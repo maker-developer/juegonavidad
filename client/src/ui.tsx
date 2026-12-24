@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { BOARD, type PlayerView, type RoomView, type Square } from '../../shared/types.ts';
+import { ArrowLeftRight, Bandage, Brain, Check, Flag, Footprints, Gift, House, PartyPopper, Shield, Sparkles, Star, Utensils, VenetianMask } from 'lucide-react';
+import { BOARD, type Award, type LandIcon, type PlayerView, type RoomView, type Square } from '../../shared/types.ts';
 import { serverNow } from './net.ts';
 
 export const byId = (r: RoomView, id: string | null | undefined) => r.players.find((p) => p.id === id);
@@ -27,7 +28,7 @@ export function Clock({ r }: { r: RoomView }) {
   const s = Math.ceil(left / 1000);
   return (
     <div className={`clock ${s <= 5 ? 'hot' : ''}`} role="timer" aria-label={`${s} segundos`}>
-      <i style={{ transform: `scaleX(${r.total ? Math.min(1, left / r.total) : 0})` }} />
+      <span><i style={{ transform: `scaleX(${r.total ? Math.min(1, left / r.total) : 0})` }} /></span>
       <b>{s}</b>
     </div>
   );
@@ -63,10 +64,10 @@ export function Ranking({ r, tv }: { r: RoomView; tv?: boolean }) {
             className={`${p.id === r.me ? 'me' : ''} ${p.id === r.turn?.targetId && r.phase !== 'spin' ? 'turn' : ''} ${p.connected ? '' : 'gone'}`}>
             <em>{i + 1}</em>
             <Avatar r={r} p={p} />
-            <span className="who">{p.name}{p.shield && ' 🛡️'}{p.double && ' ✖️2'}</span>
+            <span className="who">{p.name}{p.shield && <Shield aria-label="escudo" />}{p.double && <small>×2</small>}</span>
             <strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong>
             {gain !== 0 && <span key={`${r.phase}${r.turn?.n}${gain}`} className={`gain ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}
-            {p.done && <span className="done" aria-label="listo">✓</span>}
+            {p.done && <span className="done" aria-label="listo"><Check /></span>}
           </li>
         );
       })}
@@ -74,10 +75,15 @@ export function Ranking({ r, tv }: { r: RoomView; tv?: boolean }) {
   );
 }
 
-const ICON: Record<Square, string> = {
-  salida: '🏠', normal: '', estrella: '⭐', regalo: '🎁', carbon: '🪨',
-  escudo: '🛡️', robo: '😈', doble: '✖️2', cambio: '🔄', fiesta: '🎉',
+const ICON: Record<LandIcon, ReactNode> = {
+  salida: <House />, normal: null, estrella: <Star />, regalo: <Gift />, carbon: <b>−50</b>,
+  escudo: <Shield />, robo: <VenetianMask />, doble: <b>×2</b>, cambio: <ArrowLeftRight />, fiesta: <PartyPopper />,
+  pasos: <Footprints />, vuelta: <Flag />, comer: <Utensils />,
 };
+export const AWARD: Record<Award['icon'], ReactNode> = {
+  acierto: <Brain />, robo: <VenetianMask />, adivino: <Sparkles />, comer: <Utensils />, comido: <Bandage />,
+};
+export const LandMark = ({ icon }: { icon: LandIcon }) => <span className={`mark ${icon}`}>{ICON[icon]}</span>;
 const MEANING: [Square, string][] = [
   ['salida', 'Salida: +200 al dar la vuelta'], ['estrella', 'Seguro: nadie te come'], ['regalo', 'Regalo: 50, 100 o 150'],
   ['carbon', 'Carbón: −50'], ['escudo', 'Escudo: te protege una vez'], ['robo', 'Robas 50 a quien quieras'],
@@ -123,8 +129,8 @@ export function Board({ r, children }: { r: RoomView; children: ReactNode }) {
       {BOARD.map((sq, i) => {
         const [c, row] = cell(i);
         return (
-          <div key={i} className={`cell ${sq} side${Math.floor(i / 7)}`} style={{ gridColumn: c + 1, gridRow: row + 1 }}>
-            <span>{ICON[sq]}</span>
+          <div key={i} className={`cell ${sq}`} style={{ gridColumn: c + 1, gridRow: row + 1 }}>
+            {ICON[sq]}
           </div>
         );
       })}
@@ -160,7 +166,7 @@ export function Rules() {
         <li>Si caes sobre alguien, te lo comes: le quitas 50 y vuelve a la salida.</li>
         <li>Se puede bajar de cero. Al final, todos apuestan en una última pregunta.</li>
       </ol>
-      <ul>{MEANING.map(([s, t]) => <li key={s}><span>{ICON[s]}</span>{t}</li>)}</ul>
+      <ul>{MEANING.map(([s, t]) => <li key={s}><span className={`cell ${s}`}>{ICON[s]}</span>{t}</li>)}</ul>
     </details>
   );
 }
@@ -198,7 +204,9 @@ export function Wheel({ r }: { r: RoomView }) {
     a.currentTime = calm ? 1 : Math.min(gone, 4300);
     return () => a.cancel();
   }, [t.n]);
-  const colors = ids.map((id, i) => `${byId(r, id)?.color ?? '#888'} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
+  // Caramelo de menta: rojo y blanco, con un gajo verde si son impares.
+  const tone = (i: number) => (ids.length % 2 && i === ids.length - 1 ? '#0b8f63' : i % 2 ? '#fff' : '#d6293e');
+  const colors = ids.map((_, i) => `${tone(i)} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
   return (
     <div className="wheel">
       <div className="pointer" />

@@ -1,10 +1,11 @@
-import '@fontsource/lilita-one/latin-400.css';
+import '@fontsource-variable/fredoka/index.css';
 import '@fontsource-variable/nunito/index.css';
 import './style.css';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Ban, Camera, Crown, Flag, LogOut, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import QRCode from 'qrcode';
-import { type Fact, type RoomView } from '../../shared/types.ts';
+import type { RoomView } from '../../shared/types.ts';
 import { act, enter, profile, quit, useRoom } from './net.ts';
 import { play, setSound, soundOn } from './sound.ts';
 import { Podium, Stage } from './Stage.tsx';
@@ -54,8 +55,11 @@ function Home() {
   };
   return (
     <main className="home">
-      <h1>La Nochebuena<br />se juega</h1>
-      <p className="lead">Preguntas, dados y mala fe. Cada quien desde su móvil.</p>
+      <header>
+        <span className="candy" aria-hidden />
+        <h1>La Nochebuena <em>se juega</em></h1>
+        <p className="lead">Preguntas, apuestas y dados. Cada quien desde su móvil.</p>
+      </header>
       <form className="card" onSubmit={submit}>
         <div className="tabs" role="tablist">
           {([['crear', 'Crear sala'], ['unirse', 'Unirme'], ['tv', 'Esta es la TV']] as const).map(([k, t]) => (
@@ -65,7 +69,7 @@ function Home() {
         {mode !== 'tv' && (
           <div className="id">
             <label className="photo">
-              {me.photo ? <img src={me.photo} alt="Tu foto" /> : <span>📷<small>Tu foto</small></span>}
+              {me.photo ? <img src={me.photo} alt="Tu foto" /> : <span><Camera /><small>Tu foto</small></span>}
               <input type="file" accept="image/*" onChange={(e) => photo(e.target.files?.[0])} />
             </label>
             <label className="field">Tu nombre
@@ -99,7 +103,7 @@ function Invite({ r }: { r: RoomView }) {
   }, []);
   const link = `${base}/?sala=${r.code}`;
   useEffect(() => {
-    QRCode.toDataURL(link, { margin: 1, width: 440, color: { dark: '#0c3038', light: '#fff6e4' } }).then(setQr).catch(() => {});
+    QRCode.toDataURL(link, { margin: 1, width: 440, color: { dark: '#16243a', light: '#ffffff' } }).then(setQr).catch(() => {});
   }, [link]);
   const share = async () => {
     try {
@@ -117,26 +121,6 @@ function Invite({ r }: { r: RoomView }) {
   );
 }
 
-function Facts({ r }: { r: RoomView }) {
-  const [facts, setFacts] = useState<Fact[]>(() => [0, 1].map((i) => r.facts[i] ?? { text: '', truth: i === 0 }));
-  const [open, setOpen] = useState(!r.facts.length);
-  const set = (i: number, f: Partial<Fact>) => setFacts(facts.map((x, k) => (k === i ? { ...x, ...f } : x)));
-  if (!open) return <div className="card slim"><p>🤥 Tus frases están guardadas.</p><button className="btn small ghost" onClick={() => setOpen(true)}>Cambiar</button></div>;
-  return (
-    <form className="card facts" onSubmit={(e) => { e.preventDefault(); act({ type: 'facts', facts }); setOpen(false); }}>
-      <h3>¿Verdad o mentira?</h3>
-      <p>Escribe algo sobre ti que pueda engañar a la familia. Saldrá en un minijuego.</p>
-      {facts.map((f, i) => (
-        <div key={i} className="fact">
-          <input value={f.text} maxLength={140} aria-label={`Frase ${i + 1}`} placeholder={i ? 'Una vez canté en la televisión' : 'De niño me caí en un pozo'} onChange={(e) => set(i, { text: e.target.value })} />
-          <button type="button" className={f.truth ? 'yes' : 'no'} onClick={() => set(i, { truth: !f.truth })}>{f.truth ? 'Verdad' : 'Mentira'}</button>
-        </div>
-      ))}
-      <button className="btn small" disabled={!facts.some((f) => f.text.trim())}>Guardar</button>
-    </form>
-  );
-}
-
 function Lobby({ r }: { r: RoomView }) {
   const host = r.me === r.hostId;
   const [minutes, setMinutes] = useState(r.minutes);
@@ -149,13 +133,12 @@ function Lobby({ r }: { r: RoomView }) {
         <div className="crowd">
           {r.players.map((p) => (
             <div key={p.id} className="guest">
-              <Avatar r={r} p={p} /><span>{p.name}{p.id === r.hostId && ' 👑'}</span>
-              {host && p.id !== r.me && <button className="x" aria-label={`Sacar a ${p.name}`} onClick={() => confirm(`¿Sacar a ${p.name}?`) && act({ type: 'kick', id: p.id })}>×</button>}
+              <Avatar r={r} p={p} /><span>{p.name}{p.id === r.hostId && <Crown aria-label="anfitrión" />}</span>
+              {host && p.id !== r.me && <button className="x" aria-label={`Sacar a ${p.name}`} onClick={() => confirm(`¿Sacar a ${p.name}?`) && act({ type: 'kick', id: p.id })}><X /></button>}
             </div>
           ))}
         </div>
       </section>
-      {r.me && <Facts r={r} />}
       {host ? (
         <section className="card">
           <h3>¿Cuánto dura la partida?</h3>
@@ -177,24 +160,24 @@ function Menu({ r }: { r: RoomView }) {
   const annul = ['bet', 'answer', 'steal', 'stealAnswer', 'reveal'].includes(r.phase);
   return (
     <>
-      <button className="menubtn" onClick={() => ref.current?.showModal()} aria-label="Menú">☰</button>
+      <button className="menubtn" onClick={() => ref.current?.showModal()} aria-label="Menú"><MenuIcon /></button>
       <dialog ref={ref} onClick={(e) => e.target === ref.current && ref.current?.close()}>
         <div className="menu">
           <h3>Sala {r.code}</h3>
-          <button onClick={() => { setSound(!sound); set(!sound); }}>{sound ? '🔊 Sonido activado' : '🔇 Activar sonido'}</button>
+          <button onClick={() => { setSound(!sound); set(!sound); }}>{sound ? <><Volume2 /> Sonido activado</> : <><VolumeX /> Activar sonido</>}</button>
           {host && (
             <>
-              <button onClick={go(() => act({ type: 'pause' }))}>{r.paused !== null ? '▶️ Seguir' : '⏸️ Pausar'}</button>
-              <button disabled={!annul || r.paused !== null} onClick={go(() => act({ type: 'annul' }))}>🚫 Anular pregunta y sacar otra</button>
-              <button disabled={r.paused !== null} onClick={go(() => act({ type: 'skip' }))}>⏭️ Saltar esta espera</button>
-              <button disabled={!!r.final} onClick={go(() => confirm('¿Ir ya a la gran final?') && act({ type: 'finish' }))}>🏁 Ir a la final</button>
+              <button onClick={go(() => act({ type: 'pause' }))}>{r.paused !== null ? <><Play /> Seguir</> : <><Pause /> Pausar</>}</button>
+              <button disabled={!annul || r.paused !== null} onClick={go(() => act({ type: 'annul' }))}><Ban /> Anular pregunta y sacar otra</button>
+              <button disabled={r.paused !== null} onClick={go(() => act({ type: 'skip' }))}><SkipForward /> Saltar esta espera</button>
+              <button disabled={!!r.final} onClick={go(() => confirm('¿Ir ya a la gran final?') && act({ type: 'finish' }))}><Flag /> Ir a la final</button>
               <details><summary>Sacar a alguien</summary>
                 {r.players.filter((p) => p.id !== r.me).map((p) => <button key={p.id} onClick={go(() => confirm(`¿Sacar a ${p.name}?`) && act({ type: 'kick', id: p.id }))}>{p.name}</button>)}
               </details>
             </>
           )}
           <Rules />
-          <button onClick={() => confirm('¿Salir de la sala?') && quit()}>Salir de la sala</button>
+          <button onClick={() => confirm('¿Salir de la sala?') && quit()}><LogOut /> Salir de la sala</button>
           <button className="btn small" onClick={() => ref.current?.close()}>Cerrar</button>
         </div>
       </dialog>
@@ -251,7 +234,7 @@ function App() {
   return (
     <>
       {!online && !restoring && <div className="offline" role="status">Conectando…</div>}
-      {room?.paused != null && <div className="paused" role="status">⏸️ Partida en pausa</div>}
+      {room?.paused != null && <div className="paused" role="status">Partida en pausa</div>}
       {restoring && !room ? <p className="loading">Entrando…</p> : !room ? <Home /> : room.phase === 'lobby' ? <Lobby key={room.code} r={room} /> : <Game r={room} />}
     </>
   );

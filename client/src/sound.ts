@@ -32,7 +32,7 @@ export function play(r: RoomView) {
     case 'reveal': return r.turn?.targetRight || r.turn?.thiefAnswer === r.turn?.question?.correct
       ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
     case 'rolling': return tone(Array.from({ length: 12 }, () => 180 + Math.random() * 200), 0.11, 'square', 0.05);
-    case 'landed': return r.move?.icon === '🪨' || r.move?.icon === '🏠' ? tone([262, 196], 0.2) : tone([659, 880]);
+    case 'landed': return r.move?.icon === 'carbon' || r.move?.icon === 'salida' ? tone([262, 196], 0.2) : tone([659, 880]);
     case 'miniIntro': case 'finalBet': return tone([523, 523, 659, 784, 659, 1047], 0.12);
     case 'podium': return tone([523, 523, 523, 659, 784, 659, 784, 1047], 0.17);
   }

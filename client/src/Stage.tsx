@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { DIFF_NAME, POINTS, type Difficulty, type QuestionView, type RoomView } from '../../shared/types.ts';
 import { act } from './net.ts';
-import { Avatar, byId, Clock, Dice, fmt, nameOf, ranked, Wheel } from './ui.tsx';
+import { Dices, Trophy, Vote, Zap } from 'lucide-react';
+import { Avatar, AWARD, byId, Clock, Dice, fmt, LandMark, nameOf, ranked, Wheel } from './ui.tsx';
 
 const LETTER = ['A', 'B', 'C', 'D'];
 
@@ -103,7 +104,7 @@ export function Stage({ r }: { r: RoomView }) {
       if (!t!.question) {
         return (
           <>
-            {head(mine ? 'Están apostando por ti… 👀' : `¿La sabrá ${target}?`)}
+            {head(mine ? 'Están apostando por ti…' : `¿La sabrá ${target}?`)}
             <p className="cat">{info}</p>
             <p>{mine ? 'Tu pregunta sale en cuanto todos apuesten. Respira.' : 'Apuesten en sus móviles. ¡Sin decir la pregunta en voz alta!'}</p>
             <p className="big">{missing === 1 ? 'Falta 1 apuesta' : `Faltan ${missing} apuestas`}</p>
@@ -178,7 +179,7 @@ export function Stage({ r }: { r: RoomView }) {
         <>
           {head(mine ? 'Tira los dados' : `Tira ${target}`)}
           <p>{m!.count > 0 ? '¡Dobles! Tira otra vez' : t!.targetRight ? 'Acertó: 2 dados' : 'Falló: 1 dado'}</p>
-          {mine ? <button className="btn roll" onClick={() => act({ type: 'roll' })}>🎲 ¡Tirar!</button>
+          {mine ? <button className="btn roll" onClick={() => act({ type: 'roll' })}><Dices /> ¡Tirar!</button>
             : <Dice values={t!.targetRight ? [6, 6] : [6]} rolling={false} />}
           <Clock r={r} />
         </>
@@ -188,11 +189,11 @@ export function Stage({ r }: { r: RoomView }) {
     case 'moving':
       return <><Dice values={m!.dice} rolling={false} /><p className="big">{target} avanza {m!.dice.reduce((a, b) => a + b, 0)}</p></>;
     case 'landed':
-      return <><span className="icon">{m?.icon ?? '🎄'}</span><p className="big">{m?.text}</p></>;
+      return <><LandMark icon={m?.icon ?? 'pasos'} /><p className="big">{m?.text}</p></>;
     case 'pick':
       return (
         <>
-          <p className="big">{m!.pick === 'robo' ? '😈 ' : '🔄 '}{mine
+          <p className="big">{mine
             ? (m!.pick === 'robo' ? '¿A quién le robas 50?' : '¿Con quién cambias?')
             : `${target} está escogiendo…`}</p>
           {mine && <People r={r} skipMe onPick={(id) => act({ type: 'pick', id })} />}
@@ -202,11 +203,10 @@ export function Stage({ r }: { r: RoomView }) {
 
     case 'miniIntro': {
       const [icon, title, how] = {
-        relampago: ['⚡', 'Relámpago', '5 preguntas para todos. Mientras más rápido, más puntos.'],
-        probable: ['🫵', '¿Quién es más probable que…?', 'Voten por alguien. Si votas con la mayoría, ganas 30.'],
-        verdad: ['🤥', '¿Verdad o mentira?', 'Adivina si lo que alguien escribió es cierto. Quien engaña, gana.'],
-      }[g!.kind];
-      return <><span className="icon">{icon}</span><h2 className="question">{title}</h2><p>{how}</p></>;
+        relampago: [<Zap />, 'Relámpago', '5 preguntas para todos. Mientras más rápido, más puntos.'],
+        probable: [<Vote />, '¿Quién es más probable que…?', 'Voten por alguien. Si votas con la mayoría, ganas 30.'],
+      }[g!.kind] as [ReactNode, string, string];
+      return <><span className="mark fiesta">{icon}</span><h2 className="question">{title}</h2><p>{how}</p></>;
     }
     case 'miniAsk':
     case 'miniResult': {
@@ -216,51 +216,24 @@ export function Stage({ r }: { r: RoomView }) {
       if (g!.kind === 'relampago') {
         return (
           <>
-            <Question q={g!.question!} label={`⚡ ${g!.round} de ${g!.total} · ${g!.question!.category}`} pick={g!.mine as number | null} onPick={open ? vote : undefined} />
+            <Question q={g!.question!} label={`Relámpago ${g!.round} de ${g!.total} · ${g!.question!.category}`} pick={g!.mine as number | null} onPick={open ? vote : undefined} />
             {over ? <p className="note">{g!.winners.length ? `Acertaron: ${g!.winners.map((id) => nameOf(r, id)).join(', ')}` : 'Nadie acertó'}</p> : <Clock r={r} />}
           </>
         );
       }
-      if (g!.kind === 'probable') {
-        const count = (id: string) => Object.values(g!.votes ?? {}).filter((v) => v === id).length;
-        return (
-          <>
-            <p className="cat">🫵 {g!.round} de {g!.total}</p>
-            <h2 className="question">¿Quién es más probable que {g!.prompt}?</h2>
-            {over ? (
-              <div className="people static">
-                {r.players.filter((p) => count(p.id)).sort((a, b) => count(b.id) - count(a.id)).map((p) => (
-                  <div key={p.id} className={g!.winners.includes(p.id) ? 'win' : ''}><Avatar r={r} p={p} /><span>{p.name}</span><b>{count(p.id)}</b></div>
-                ))}
-              </div>
-            ) : open ? <People r={r} onPick={vote} /> : <p className="big">{r.me ? `Votaste por ${nameOf(r, String(g!.mine))}` : 'Voten en sus móviles'}</p>}
-            {!over && <Clock r={r} />}
-          </>
-        );
-      }
-      const author = nameOf(r, g!.authorId);
-      const isAuthor = g!.authorId === r.me && !!r.me;
+      const count = (id: string) => Object.values(g!.votes ?? {}).filter((v) => v === id).length;
       return (
         <>
-          <p className="cat">🤥 {g!.round} de {g!.total}</p>
-          <div className="turnhead"><Avatar r={r} p={byId(r, g!.authorId)} /><span>{author} dice:</span></div>
-          <h2 className="question">«{g!.prompt}»</h2>
+          <p className="cat">Votación {g!.round} de {g!.total}</p>
+          <h2 className="question">¿Quién es más probable que {g!.prompt}?</h2>
           {over ? (
-            <>
-              <p className={`verdict ${g!.truth ? 'good' : 'bad'}`}>{g!.truth ? '¡Es verdad!' : '¡Es mentira!'}</p>
-              <p className="note">{g!.winners.length ? `Acertaron: ${g!.winners.map((id) => nameOf(r, id)).join(', ')}` : `¡${author} engañó a todos!`}</p>
-            </>
-          ) : (
-            <>
-              {isAuthor ? <p className="big">Pon cara de póker 😐</p> : open ? (
-                <div className="duo">
-                  <button className="btn yes" onClick={() => vote(1)}>Verdad</button>
-                  <button className="btn no" onClick={() => vote(0)}>Mentira</button>
-                </div>
-              ) : <p className="big">{r.me ? `Dijiste: ${g!.mine === 1 ? 'verdad' : 'mentira'}` : 'Voten en sus móviles'}</p>}
-              <Clock r={r} />
-            </>
-          )}
+            <div className="people static">
+              {r.players.filter((p) => count(p.id)).sort((a, b) => count(b.id) - count(a.id)).map((p) => (
+                <div key={p.id} className={g!.winners.includes(p.id) ? 'win' : ''}><Avatar r={r} p={p} /><span>{p.name}</span><b>{count(p.id)}</b></div>
+              ))}
+            </div>
+          ) : open ? <People r={r} onPick={vote} /> : <p className="big">{r.me ? `Votaste por ${nameOf(r, String(g!.mine))}` : 'Voten en sus móviles'}</p>}
+          {!over && <Clock r={r} />}
         </>
       );
     }
@@ -268,7 +241,7 @@ export function Stage({ r }: { r: RoomView }) {
     case 'finalBet':
       return (
         <>
-          <span className="icon">🏆</span>
+          <span className="mark estrella"><Trophy /></span>
           <h2 className="question">La gran final</h2>
           <p>Una última pregunta para todos, de <b>{r.final!.category}</b>. Si aciertas ganas lo que apuestes; si no, lo pierdes.</p>
           <FinalBet r={r} />
@@ -280,7 +253,7 @@ export function Stage({ r }: { r: RoomView }) {
       const f = r.final!;
       return (
         <>
-          <Question q={f.question!} label={`🏆 Final · ${f.category}`} pick={f.mine}
+          <Question q={f.question!} label={`Gran final · ${f.category}`} pick={f.mine}
             onPick={r.phase === 'finalAsk' && r.me && f.mine === null ? (i) => act({ type: 'finalAnswer', value: i }) : undefined} />
           {f.results ? (
             <div className="people static">
@@ -304,7 +277,7 @@ export function Podium({ r }: { r: RoomView }) {
     <div className="podium">
       <div className="confetti" aria-hidden>
         {Array.from({ length: 44 }, (_, i) => (
-          <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 11) * 0.35}s`, animationDuration: `${3 + (i % 5) * 0.6}s`, background: ['#e5383b', '#ffb703', '#2a9d5c', '#2878c8'][i % 4] }} />
+          <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 11) * 0.35}s`, animationDuration: `${3 + (i % 5) * 0.6}s`, background: ['#d6293e', '#f2b01e', '#0b8f63', '#2f6fde'][i % 4] }} />
         ))}
       </div>
       <h1>¡Ganó {list[0]?.name}!</h1>
@@ -320,7 +293,7 @@ export function Podium({ r }: { r: RoomView }) {
       )}
       <div className="awards">
         {r.awards?.map((a) => (
-          <div key={a.title}><span>{a.icon}</span><div><b>{a.title}: {nameOf(r, a.id)}</b><small>{a.detail}</small></div></div>
+          <div key={a.title}>{AWARD[a.icon]}<div><b>{a.title}: {nameOf(r, a.id)}</b><small>{a.detail}</small></div></div>
         ))}
       </div>
       {r.me === r.hostId && <button className="btn" onClick={() => act({ type: 'again' })}>Jugar otra vez</button>}

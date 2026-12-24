@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   BOARD, POINTS, SAFE,
-  type Action, type Award, type Delta, type Difficulty, type Fact, type MiniKind,
-  type MoveView, type Phase, type QuestionView, type RoomView,
+  type Action, type Award, type Delta, type Difficulty, type MiniKind,
+  type LandIcon, type MoveView, type Phase, type QuestionView, type RoomView,
 } from '../shared/types.ts';
 import { QUESTIONS, type Question } from './questions/index.ts';
 import { PROBABLE } from './probable.ts';
@@ -25,15 +25,15 @@ const T = {
 };
 
 const COLORS = [
-  '#e5383b', '#2878c8', '#ffb703', '#2a9d5c', '#e85d9e', '#8a4fd3',
-  '#f3722c', '#12a5b5', '#9c6644', '#7cb518', '#5465ff', '#b5179e',
+  '#d6293e', '#2f6fde', '#e59500', '#0b8f63', '#d94f8c', '#7a57d1',
+  '#e8703a', '#1390a3', '#8a6a52', '#6f9a22', '#3f4fb8', '#a83279',
 ];
 
 export interface Player {
   id: string; token: string; name: string; color: string;
   photo: { type: string; data: Buffer } | null; photoV: number;
   connected: boolean; score: number; pos: number; turns: number;
-  shield: boolean; double: boolean; facts: Fact[];
+  shield: boolean; double: boolean;
   stats: { asked: number; right: number; steals: number; bets: number; betsWon: number; eats: number; eaten: number };
 }
 
@@ -46,7 +46,7 @@ interface Turn {
 }
 interface Mini {
   kind: MiniKind; round: number; total: number; question: ActiveQuestion | null;
-  prompt: string | null; authorId: string | null; truth: boolean | null;
+  prompt: string | null;
   votes: Map<string, { value: number | string; at: number }>; winners: string[]; startedAt: number;
 }
 interface Final {
@@ -81,7 +81,6 @@ export class Room {
   private mini: Mini | null = null;
   private miniQueue: MiniKind[] = [];
   private usedPrompts = new Set<string>();
-  private usedFacts = new Set<Fact>();
   private final: Final | null = null;
   private deltas: Delta[] = [];
 
@@ -99,7 +98,7 @@ export class Room {
     const p: Player = {
       id: randomUUID().slice(0, 8), token: randomUUID(), name, photo, photoV: photo ? 1 : 0,
       color: COLORS.find((c) => !taken.has(c)) ?? COLORS[0],
-      connected: true, pos: 0, shield: false, double: false, facts: [], stats: freshStats(),
+      connected: true, pos: 0, shield: false, double: false, stats: freshStats(),
       score: inGame && this.players.length ? Math.min(...this.players.map((x) => x.score)) : START_SCORE,
       turns: inGame ? this.minTurns() : 0,
     };
@@ -231,7 +230,6 @@ export class Room {
     this.lastTarget = '';
     this.final = null;
     this.miniQueue = [];
-    this.usedFacts.clear();
     for (const p of this.players) {
       Object.assign(p, { score: START_SCORE, pos: 0, turns: 0, shield: false, double: false, stats: freshStats() });
     }
@@ -341,7 +339,7 @@ export class Room {
     const target = this.get(this.turn!.targetId);
     if (!target) return this.startTurn();
     this.move = {
-      dice: [], from: target.pos, to: target.pos, count, back: false, again: false, text: '', icon: '', pick: null,
+      dice: [], from: target.pos, to: target.pos, count, back: false, again: false, text: '', icon: 'pasos', pick: null,
     };
     this.go('roll', T.roll, () => this.roll());
   }
@@ -363,7 +361,7 @@ export class Room {
     if (!p) return this.startTurn();
     if (m.back) {
       p.pos = m.to = 0;
-      m.icon = '🏠';
+      m.icon = 'salida';
       m.text = `¡Tres dobles seguidos! ${p.name} vuelve a la salida`;
       return this.go('landed', T.landed, () => this.afterLanding());
     }
@@ -376,13 +374,13 @@ export class Room {
   private land(p: Player, lap: boolean) {
     const m = this.move!;
     const notes: string[] = [];
-    let icon = '👣';
+    let icon: LandIcon = 'pasos';
     let then = () => this.afterLanding();
 
     if (lap) {
       this.add(p, LAP, 'vuelta completa');
       notes.push(`¡Vuelta completa! +${LAP}`);
-      icon = '🏁';
+      icon = 'vuelta';
     }
     if (!SAFE(p.pos)) {
       for (const o of this.players) {
@@ -390,7 +388,7 @@ export class Room {
         if (o.shield) {
           o.shield = false;
           notes.push(`El escudo salvó a ${o.name}`);
-          icon = '🛡️';
+          icon = 'escudo';
           continue;
         }
         o.pos = 0;
@@ -399,7 +397,7 @@ export class Room {
         this.add(o, -EAT, 'comido');
         this.add(p, EAT, 'comer');
         notes.push(`¡${p.name} se comió a ${o.name}!`);
-        icon = '😋';
+        icon = 'comer';
       }
     }
 
@@ -409,11 +407,11 @@ export class Room {
         const amount = this.pickOne([50, 100, 150]);
         this.add(p, amount, 'regalo');
         notes.push(`Regalo sorpresa: +${amount}`);
-        icon = '🎁';
+        icon = 'regalo';
         break;
       }
       case 'carbon':
-        icon = '🪨';
+        icon = 'carbon';
         if (p.shield) {
           p.shield = false;
           notes.push('Carbón… pero el escudo lo paró');
@@ -424,19 +422,19 @@ export class Room {
         break;
       case 'escudo':
         p.shield = true;
-        icon = '🛡️';
+        icon = 'escudo';
         notes.push('Gana un escudo: lo protege una vez');
         break;
       case 'doble':
         p.double = true;
-        icon = '✖️';
+        icon = 'doble';
         notes.push('Su próxima pregunta vale el doble');
         break;
       case 'robo':
       case 'cambio':
         if (others.length) {
           const kind = BOARD[p.pos] as 'robo' | 'cambio';
-          icon = kind === 'robo' ? '😈' : '🔄';
+          icon = kind;
           notes.push(kind === 'robo' ? 'Puede robarle 50 a quien quiera' : 'Puede cambiar de puesto con alguien');
           then = () => {
             m.pick = kind;
@@ -445,12 +443,12 @@ export class Room {
         }
         break;
       case 'fiesta':
-        icon = '🎉';
+        icon = 'fiesta';
         notes.push('¡Ahora juegan todos!');
         then = () => this.startMini();
         break;
       case 'estrella':
-        if (!notes.length) icon = '⭐';
+        if (!notes.length) icon = 'estrella';
         notes.push('Casilla segura: aquí nadie lo come');
         break;
       case 'salida':
@@ -477,7 +475,7 @@ export class Room {
     } else if (kind === 'robo') {
       if (o.shield) {
         o.shield = false;
-        m.icon = '🛡️';
+        m.icon = 'escudo';
         m.text = `¡El escudo de ${o.name} paró el robo!`;
       } else {
         this.add(o, -50, 'le robaron');
@@ -500,20 +498,14 @@ export class Room {
 
   // ───────── Minijuegos ─────────
 
-  private freshFacts() {
-    return this.live().flatMap((p) => p.facts.filter((f) => !this.usedFacts.has(f)).map((fact) => ({ p, fact })));
-  }
-
   private startMini() {
-    if (!this.miniQueue.length) this.miniQueue = this.shuffle<MiniKind>(['relampago', 'probable', 'verdad']);
+    if (!this.miniQueue.length) this.miniQueue = this.shuffle<MiniKind>(['relampago', 'probable']);
     let kind = this.miniQueue.shift()!;
-    const facts = this.freshFacts().length;
-    if (kind === 'verdad' && !facts) kind = this.miniQueue.shift() ?? 'relampago';
     if (kind === 'probable' && this.live().length < 3) kind = 'relampago';
     this.deltas = [];
     this.mini = {
-      kind, round: 0, total: kind === 'relampago' ? 5 : kind === 'probable' ? 3 : Math.min(3, facts),
-      question: null, prompt: null, authorId: null, truth: null, votes: new Map(), winners: [], startedAt: 0,
+      kind, round: 0, total: kind === 'relampago' ? 5 : 3,
+      question: null, prompt: null, votes: new Map(), winners: [], startedAt: 0,
     };
     this.go('miniIntro', T.miniIntro, () => this.miniAsk());
   }
@@ -528,7 +520,7 @@ export class Room {
     g.startedAt = Date.now();
     if (g.kind === 'relampago') {
       g.question = this.draw(g.round <= 3 ? 1 : 2);
-    } else if (g.kind === 'probable') {
+    } else {
       let pool = PROBABLE.filter((x) => !this.usedPrompts.has(x));
       if (!pool.length) {
         this.usedPrompts.clear();
@@ -536,14 +528,6 @@ export class Room {
       }
       g.prompt = this.pickOne(pool);
       this.usedPrompts.add(g.prompt);
-    } else {
-      const facts = this.freshFacts();
-      if (!facts.length) return this.afterLanding();
-      const pick = this.pickOne(facts);
-      this.usedFacts.add(pick.fact);
-      g.prompt = pick.fact.text;
-      g.truth = pick.fact.truth;
-      g.authorId = pick.p.id;
     }
     this.go('miniAsk', g.kind === 'relampago' ? T.lightning : T.vote, () => this.miniClose());
   }
@@ -558,7 +542,7 @@ export class Room {
         g.winners.push(id);
         this.add(p, 20 + Math.round((speed * 30) / 5) * 5, 'relámpago');
       }
-    } else if (g.kind === 'probable') {
+    } else {
       const tally = new Map<string, number>();
       for (const v of g.votes.values()) tally.set(String(v.value), (tally.get(String(v.value)) ?? 0) + 1);
       const top = Math.max(0, ...tally.values());
@@ -567,18 +551,6 @@ export class Room {
         const p = this.get(id);
         if (p && g.winners.includes(String(v.value))) this.add(p, 30, 'mayoría');
       }
-    } else {
-      const author = this.get(g.authorId);
-      let fooled = 0;
-      for (const [id, v] of g.votes) {
-        const p = this.get(id);
-        if (!p) continue;
-        if ((v.value === 1) === g.truth) {
-          g.winners.push(id);
-          this.add(p, 30, 'adivinó');
-        } else fooled++;
-      }
-      if (author && fooled) this.add(author, fooled * 20, 'engañó');
     }
     this.go('miniResult', g.kind === 'relampago' ? T.miniResult : T.voteResult, () => this.miniAsk());
   }
@@ -615,16 +587,16 @@ export class Room {
   }
 
   private awards(): Award[] {
-    const best = (icon: string, title: string, value: (p: Player) => number, detail: (p: Player) => string) => {
+    const best = (icon: Award['icon'], title: string, value: (p: Player) => number, detail: (p: Player) => string) => {
       const top = [...this.players].sort((a, b) => value(b) - value(a))[0];
       return top && value(top) > 0 ? [{ icon, title, id: top.id, detail: detail(top) }] : [];
     };
     return [
-      ...best('🧠', 'Cerebrito', (p) => p.stats.right, (p) => `${p.stats.right} de ${p.stats.asked} preguntas`),
-      ...best('🦝', 'Mano ligera', (p) => p.stats.steals, (p) => `${p.stats.steals} ${p.stats.steals === 1 ? 'robo' : 'robos'}`),
-      ...best('🔮', 'Adivino', (p) => p.stats.betsWon, (p) => `${p.stats.betsWon} de ${p.stats.bets} apuestas`),
-      ...best('😋', 'Tragón', (p) => p.stats.eats, (p) => `se comió a ${p.stats.eats}`),
-      ...best('🤕', 'El más salado', (p) => p.stats.eaten, (p) => `lo comieron ${p.stats.eaten} ${p.stats.eaten === 1 ? 'vez' : 'veces'}`),
+      ...best('acierto', 'Cerebrito', (p) => p.stats.right, (p) => `${p.stats.right} de ${p.stats.asked} preguntas`),
+      ...best('robo', 'Mano ligera', (p) => p.stats.steals, (p) => `${p.stats.steals} ${p.stats.steals === 1 ? 'robo' : 'robos'}`),
+      ...best('adivino', 'Adivino', (p) => p.stats.betsWon, (p) => `${p.stats.betsWon} de ${p.stats.bets} apuestas`),
+      ...best('comer', 'Tragón', (p) => p.stats.eats, (p) => `se comió a ${p.stats.eats}`),
+      ...best('comido', 'El más salado', (p) => p.stats.eaten, (p) => `lo comieron ${p.stats.eaten} ${p.stats.eaten === 1 ? 'vez' : 'veces'}`),
     ];
   }
 
@@ -637,21 +609,13 @@ export class Room {
     const all = (ids: { has(id: string): boolean }, skip?: string | null) =>
       live.every((p) => p.id === skip || ids.has(p.id));
     if (this.phase === 'bet' && all(this.turn!.bets, this.turn!.targetId)) this.fire();
-    else if (this.phase === 'miniAsk' && all(this.mini!.votes, this.mini!.authorId)) this.fire();
+    else if (this.phase === 'miniAsk' && all(this.mini!.votes)) this.fire();
     else if (this.phase === 'finalBet' && all(this.final!.bets)) this.fire();
     else if (this.phase === 'finalAsk' && all(this.final!.answers)) this.fire();
   }
 
   act(p: Player, a: Action) {
     if (p.id === this.hostId && this.hostAct(a)) return;
-    if (a.type === 'facts') {
-      if (!Array.isArray(a.facts)) return;
-      p.facts = a.facts
-        .filter((f) => f && typeof f.text === 'string' && f.text.trim())
-        .slice(0, 2)
-        .map((f) => ({ text: f.text.trim().slice(0, 140), truth: !!f.truth }));
-      return this.changed();
-    }
     if (this.pausedLeft !== null || !this.timer) return;
 
     const t = this.turn;
@@ -686,10 +650,8 @@ export class Room {
         break;
       case 'mini': {
         const g = this.mini;
-        if (this.phase !== 'miniAsk' || !g || g.votes.has(p.id) || g.authorId === p.id) return;
-        const ok = g.kind === 'relampago' ? option(a.value)
-          : g.kind === 'probable' ? !!this.get(String(a.value))
-          : a.value === 0 || a.value === 1;
+        if (this.phase !== 'miniAsk' || !g || g.votes.has(p.id)) return;
+        const ok = g.kind === 'relampago' ? option(a.value) : !!this.get(String(a.value));
         if (!ok) return;
         g.votes.set(p.id, { value: a.value, at: Date.now() });
         this.changed();
@@ -747,7 +709,7 @@ export class Room {
           this.final = null;
           this.turn = null;
           this.players = this.players.filter((x) => x.connected);
-          this.players.forEach((x) => Object.assign(x, { score: START_SCORE, pos: 0, facts: [] }));
+          this.players.forEach((x) => Object.assign(x, { score: START_SCORE, pos: 0 }));
           this.changed();
         }
         return true;
@@ -758,7 +720,7 @@ export class Room {
   private kick(id: string) {
     if (id === this.hostId || !this.get(id)) return;
     const involved = !this.final && this.turn && this.phase !== 'lobby'
-      && (this.turn.targetId === id || this.turn.thiefId === id || this.mini?.authorId === id);
+      && (this.turn.targetId === id || this.turn.thiefId === id);
     this.players = this.players.filter((p) => p.id !== id);
     this.turn?.bets.delete(id);
     this.mini?.votes.delete(id);
@@ -814,8 +776,8 @@ export class Room {
       // En "rolling" los dados ya están decididos; la ficha se mueve en "moving".
       move: this.move,
       mini: g && {
-        kind: g.kind, round: g.round, total: g.total, prompt: g.prompt, authorId: g.authorId,
-        question: show(g.question, miniOver), truth: miniOver ? g.truth : null,
+        kind: g.kind, round: g.round, total: g.total, prompt: g.prompt,
+        question: show(g.question, miniOver),
         mine: (me && g.votes.get(me.id)?.value) ?? null,
         votes: miniOver ? Object.fromEntries([...g.votes].map(([id, v]) => [id, v.value])) : null,
         winners: g.winners,
@@ -831,8 +793,6 @@ export class Room {
         })) : null,
       },
       awards: this.phase === 'podium' ? this.awards() : null,
-      facts: me?.facts ?? [],
-      factCount: this.players.reduce((n, p) => n + p.facts.length, 0),
     };
   }
 }
