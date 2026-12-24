@@ -124,7 +124,7 @@ function Invite({ r }: { r: RoomView }) {
 function Lobby({ r }: { r: RoomView }) {
   const host = r.me === r.hostId;
   const [minutes, setMinutes] = useState(r.minutes);
-  const ready = r.players.filter((p) => p.connected).length >= 2;
+  const solo = r.players.filter((p) => p.connected).length < 2;
   return (
     <main className={`lobby ${r.me ? '' : 'tv'}`}>
       <Invite r={r} />
@@ -143,7 +143,7 @@ function Lobby({ r }: { r: RoomView }) {
         <section className="card">
           <h3>¿Cuánto dura la partida?</h3>
           <div className="tabs">{[15, 30, 45, 60].map((m) => <button key={m} type="button" aria-selected={minutes === m} onClick={() => setMinutes(m)}>{m} min</button>)}</div>
-          <button className="btn" disabled={!ready} onClick={() => act({ type: 'start', minutes })}>{ready ? '¡Empezar!' : 'Hacen falta 2 jugadores'}</button>
+          <button className="btn" disabled={!r.canStart} onClick={() => act({ type: 'start', minutes })}>{!r.canStart ? 'Hacen falta 2 jugadores' : solo ? 'Probar con robots' : '¡Empezar!'}</button>
         </section>
       ) : <p className="wait">{nameOf(r, r.hostId)} empieza la partida cuando estén todos.</p>}
       {r.me && <Rules />}

@@ -146,6 +146,39 @@ test('pausa, desconexión de quien falta por apostar y relevo del anfitrión', a
   room.destroy();
 });
 
+test('Alejandro puede empezar solo con robots, y nadie más', async () => {
+  const other = sala(1);
+  other.act(other.players[0], { type: 'start', minutes: 15 });
+  assert.equal(other.phase, 'lobby');
+
+  const room: R = new Room('TEST', () => {});
+  const me = room.join('Alejandro', null);
+  room.act(me, { type: 'start', minutes: 15 });
+  assert.equal(room.players.length, 4);
+  room.setConnected(me, false);
+  room.ensureHost();
+  assert.equal(room.hostId, me.id, 'un robot no puede quedar de anfitrión');
+  assert.notEqual(room.view(null).paused, null, 'sin personas, se pausa');
+  room.setConnected(me, true);
+  const seen = new Set<string>();
+  const limit = Date.now() + 20000;
+  while (room.phase !== 'podium' && Date.now() < limit) {
+    seen.add(room.phase);
+    await wait(1);
+  }
+  assert.equal(room.phase, 'podium');
+  assert.ok(room.players.filter((p) => p !== me).some((p) => p.stats.right > 0 && p.stats.bets > 0));
+  room.act(me, { type: 'again' });
+  assert.deepEqual(room.players, [me]);
+
+  const real: R = new Room('TEST', () => {});
+  const host = real.join('Alejandro', null);
+  real.join('Yusimí', null);
+  real.act(host, { type: 'start', minutes: 15 });
+  assert.equal(real.players.length, 2, 'con gente de verdad no entran robots');
+  real.destroy();
+});
+
 test('30 partidas completas con 9 jugadores al azar terminan con turnos parejos', async () => {
   const minis = new Set<string>();
   let turns = 0;

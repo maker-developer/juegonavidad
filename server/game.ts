@@ -33,7 +33,7 @@ export interface Player {
   id: string; token: string; name: string; color: string;
   photo: { type: string; data: Buffer } | null; photoV: number;
   connected: boolean; score: number; pos: number; turns: number;
-  shield: boolean; double: boolean;
+  shield: boolean; double: boolean; bot: boolean;
   stats: { asked: number; right: number; steals: number; bets: number; betsWon: number; eats: number; eaten: number };
 }
 
@@ -52,6 +52,10 @@ interface Mini {
 interface Final {
   question: ActiveQuestion; bets: Map<string, number>; answers: Map<string, number>;
 }
+
+/** Quien puede empezar sin nadie más para ver el juego por dentro, con jugadores simulados. */
+const TESTER = 'alejandro';
+const BOTS = ['Lola (robot)', 'Papo (robot)', 'Yuya (robot)'];
 
 const freshStats = () => ({ asked: 0, right: 0, steals: 0, bets: 0, betsWon: 0, eats: 0, eaten: 0 });
 
@@ -98,7 +102,7 @@ export class Room {
     const p: Player = {
       id: randomUUID().slice(0, 8), token: randomUUID(), name, photo, photoV: photo ? 1 : 0,
       color: COLORS.find((c) => !taken.has(c)) ?? COLORS[0],
-      connected: true, pos: 0, shield: false, double: false, stats: freshStats(),
+      connected: true, bot: false, pos: 0, shield: false, double: false, stats: freshStats(),
       score: inGame && this.players.length ? Math.min(...this.players.map((x) => x.score)) : START_SCORE,
       turns: inGame ? this.minTurns() : 0,
     };
@@ -113,7 +117,7 @@ export class Room {
     if (on) p.turns = Math.max(p.turns, this.minTurns());
     p.connected = on;
     if (on && this.autoPaused) this.resume();
-    if (!on && this.live().length === 0 && this.timer) {
+    if (!on && !this.humans().length && this.timer) {
       this.pause();
       this.autoPaused = true;
     }
@@ -125,7 +129,7 @@ export class Room {
   ensureHost() {
     const host = this.get(this.hostId);
     if (host?.connected) return;
-    const other = this.live()[0];
+    const other = this.humans()[0];
     if (other) {
       this.hostId = other.id;
       this.changed();
@@ -134,6 +138,11 @@ export class Room {
 
   get(id: string | null | undefined) { return this.players.find((p) => p.id === id); }
   live() { return this.players.filter((p) => p.connected); }
+  private humans() { return this.live().filter((p) => !p.bot); }
+  private canStart() {
+    const humans = this.humans();
+    return humans.length >= 2 || (humans.length === 1 && humans[0].name.toLowerCase() === TESTER);
+  }
   private minTurns() {
     const live = this.live();
     return live.length ? Math.min(...live.map((p) => p.turns)) : 0;
@@ -154,6 +163,7 @@ export class Room {
     this.pausedLeft = null;
     this.arm(ms * SCALE);
     this.changed();
+    this.wakeBots();
   }
   private arm(ms: number) {
     this.endsAt = Date.now() + ms;
@@ -225,6 +235,7 @@ export class Room {
 
   private startGame(minutes: number) {
     this.minutes = minutes;
+    if (this.humans().length === 1) for (const name of BOTS) this.join(name, null).bot = true;
     this.gameEndsAt = Date.now() + minutes * 60000 * SCALE;
     this.turnCount = 0;
     this.lastTarget = '';
@@ -241,7 +252,7 @@ export class Room {
     this.mini = null;
     this.deltas = [];
     const live = this.live();
-    if (!live.length) {
+    if (!this.humans().length) {
       // Nadie conectado: se espera a que alguien vuelva.
       this.go('landed', 5000, () => this.startTurn());
       this.pause();
@@ -600,6 +611,38 @@ export class Room {
     ];
   }
 
+  // ───────── Jugadores simulados ─────────
+
+  /** Cada robot hace lo suyo tras una pausa, si la fase sigue siendo la misma. */
+  private wakeBots() {
+    const step = this.next;
+    for (const p of this.live()) {
+      if (!p.bot) continue;
+      setTimeout(() => {
+        if (this.next !== step || !this.get(p.id)) return;
+        const a = this.botMove(p);
+        if (a) this.act(p, a);
+      }, (1500 + this.rnd() * 4500) * SCALE).unref();
+    }
+  }
+  private botMove(p: Player): Action | null {
+    const guess = (q: ActiveQuestion) => (this.rnd() < 0.6 ? q.answer : Math.floor(this.rnd() * 4));
+    const other = () => this.pickOne(this.players.filter((o) => o !== p)).id;
+    switch (this.phase) {
+      case 'difficulty': return { type: 'difficulty', value: this.pickOne<Difficulty>([1, 2, 3]) };
+      case 'bet': return { type: 'bet', value: this.rnd() < 0.5 };
+      case 'answer': return { type: 'answer', value: guess(this.turn!.question!) };
+      case 'steal': return this.rnd() < 0.35 ? { type: 'buzz' } : null;
+      case 'stealAnswer': return { type: 'answer', value: guess(this.turn!.question!) };
+      case 'roll': return { type: 'roll' };
+      case 'pick': return { type: 'pick', id: other() };
+      case 'miniAsk': return { type: 'mini', value: this.mini!.question ? guess(this.mini!.question) : other() };
+      case 'finalBet': return { type: 'finalBet', value: Math.floor(this.rnd() * 20) * 10 };
+      case 'finalAsk': return { type: 'finalAnswer', value: guess(this.final!.question) };
+      default: return null;
+    }
+  }
+
   // ───────── Acciones ─────────
 
   /** Pasa de fase antes de tiempo si ya todos hicieron lo suyo. */
@@ -676,7 +719,7 @@ export class Room {
   private hostAct(a: Action): boolean {
     switch (a.type) {
       case 'start':
-        if (this.phase === 'lobby' && this.live().length >= 2) {
+        if (this.phase === 'lobby' && this.canStart()) {
           this.startGame([15, 30, 45, 60].includes(a.minutes) ? a.minutes : 45);
         }
         return true;
@@ -708,7 +751,7 @@ export class Room {
           this.phase = 'lobby';
           this.final = null;
           this.turn = null;
-          this.players = this.players.filter((x) => x.connected);
+          this.players = this.players.filter((x) => x.connected && !x.bot);
           this.players.forEach((x) => Object.assign(x, { score: START_SCORE, pos: 0 }));
           this.changed();
         }
@@ -758,7 +801,7 @@ export class Room {
 
     return {
       code: this.code, now: Date.now(), phase: this.phase, endsAt: this.endsAt, total: this.total * SCALE,
-      paused: this.pausedLeft, hostId: this.hostId, me: me?.id ?? null, minutes: this.minutes,
+      paused: this.pausedLeft, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, minutes: this.minutes,
       gameLeft: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       players: this.players.map((p) => ({
         id: p.id, name: p.name, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,

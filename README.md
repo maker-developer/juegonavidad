@@ -7,6 +7,8 @@ Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde
 2. Los demás entran con su nombre y su foto. Para la TV: abre la web y elige **Esta es la TV**.
 3. El anfitrión 👑 elige la duración y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
 
+Para ver el juego por dentro sin nadie más, crea la sala con el nombre **Alejandro** y empieza: entran 3 jugadores simulados.
+
 ## Correrlo en una laptop (sin internet, solo con el wifi de la casa)
 Hace falta Node 22. La primera vez necesita internet para instalar.
 

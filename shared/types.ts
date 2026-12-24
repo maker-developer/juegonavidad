@@ -57,7 +57,7 @@ export interface Award { icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comid
 
 export interface RoomView {
   code: string; now: number; phase: Phase; endsAt: number; total: number; paused: number | null;
-  hostId: string; me: string | null; minutes: number; gameLeft: number;
+  hostId: string; canStart: boolean; me: string | null; minutes: number; gameLeft: number;
   players: PlayerView[]; deltas: Delta[];
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null;
   awards: Award[] | null;
