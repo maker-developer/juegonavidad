@@ -1,0 +1,58 @@
+# Ciencia y naturaleza
+1|¿Cuál es el planeta más grande del sistema solar?|Júpiter|Saturno|Neptuno|La Tierra
+1|¿Cuál es el planeta más cercano al Sol?|Mercurio|Venus|Marte|La Tierra
+1|¿A qué planeta le dicen "el planeta rojo"?|Marte|Venus|Júpiter|Saturno
+1|¿Cuál es el animal más grande del mundo?|La ballena azul|El elefante africano|El tiburón ballena|La jirafa
+1|¿Cuál es el animal terrestre más rápido?|El guepardo|El león|El caballo|El avestruz
+1|¿Cuántas patas tiene una araña?|8|6|10|12
+1|¿Cuál es la fórmula del agua?|H₂O|CO₂|O₂|NaCl
+1|¿Qué gas necesitamos respirar para vivir?|Oxígeno|Helio|Hidrógeno|Metano
+1|¿Qué órgano bombea la sangre?|El corazón|El hígado|El pulmón|El riñón
+1|¿Cuántos huesos tiene un adulto?|206|106|306|256
+1|¿A cuántos grados Celsius hierve el agua a nivel del mar?|100|90|120|80
+1|¿Qué insecto hace la miel?|La abeja|La avispa|La hormiga|La mariposa
+1|¿Cuántos corazones tiene un pulpo?|3|1|2|8
+1|¿Qué animal duerme colgado boca abajo?|El murciélago|El búho|El mono|El koala
+1|¿Qué ave no vuela y vive en la Antártida?|El pingüino|El albatros|La gaviota|El flamenco
+1|¿Cuál es el hueso más largo del cuerpo?|El fémur|La tibia|El húmero|La columna
+1|¿Qué estrella nos da luz y calor?|El Sol|Sirio|La estrella polar|Alfa Centauri
+1|¿Qué comen los koalas?|Hojas de eucalipto|Bambú|Peces|Insectos
+1|¿Qué come casi exclusivamente el panda gigante?|Bambú|Eucalipto|Miel|Pescado
+1|¿Cómo se llama la cría de la rana?|Renacuajo|Larva|Oruga|Alevín
+2|¿Cuál es el órgano más grande del cuerpo humano?|La piel|El hígado|El intestino|El pulmón
+2|¿Cuál es el símbolo químico del oro?|Au|Ag|Or|Go
+2|¿Qué planeta tiene los anillos más visibles?|Saturno|Júpiter|Urano|Neptuno
+2|¿Quién propuso la teoría de la relatividad?|Albert Einstein|Isaac Newton|Stephen Hawking|Galileo Galilei
+2|¿Quién propuso la evolución por selección natural?|Charles Darwin|Gregor Mendel|Louis Pasteur|Lamarck
+2|¿Qué gas es el más abundante en el aire?|Nitrógeno|Oxígeno|Dióxido de carbono|Argón
+2|¿Quién descubrió la penicilina?|Alexander Fleming|Louis Pasteur|Robert Koch|Edward Jenner
+2|¿Cuál es la sustancia natural más dura?|El diamante|El cuarzo|El granito|El hierro
+2|¿Qué vitamina produce la piel con el sol?|Vitamina D|Vitamina C|Vitamina A|Vitamina B12
+2|¿Qué mamífero pone huevos?|El ornitorrinco|El murciélago|El canguro|El delfín
+2|¿Cuánto tarda la luz del Sol en llegar a la Tierra?|Unos 8 minutos|Unos 8 segundos|Una hora|Un día
+2|¿En qué parte del cuerpo están el yunque y el martillo?|En el oído|En la mano|En la rodilla|En la nariz
+2|¿Qué parte de la planta hace la fotosíntesis principalmente?|Las hojas|Las raíces|Las flores|Las semillas
+2|¿Qué metal es líquido a temperatura ambiente?|El mercurio|El plomo|El estaño|El aluminio
+2|¿Qué animal puede dormir de pie?|El caballo|El perro|El conejo|El león
+2|¿Cuál es el planeta más caliente del sistema solar?|Venus|Mercurio|Marte|Júpiter
+2|¿Quién se embaraza en los caballitos de mar?|El macho|La hembra|Ambos|Ninguno: es por división
+2|¿Qué mide la escala de Richter?|Los terremotos|El viento|La lluvia|El ruido
+2|¿Qué órgano produce la insulina?|El páncreas|El hígado|El riñón|El bazo
+2|¿Cuántos dientes tiene un adulto con las muelas del juicio?|32|28|30|36
+2|¿Qué científico, según la historia, pensó en la gravedad al ver caer una manzana?|Isaac Newton|Galileo|Einstein|Copérnico
+3|¿Cuál es el hueso más pequeño del cuerpo?|El estribo|El yunque|El martillo|La falange
+3|¿Cuál es el símbolo químico del potasio?|K|P|Po|Pt
+3|¿Cuál es la luna más grande del sistema solar?|Ganímedes|Titán|Europa|La Luna
+3|¿Cuál es el elemento más abundante del universo?|Hidrógeno|Helio|Oxígeno|Carbono
+3|¿Qué parte de la célula tiene su propio ADN y produce energía?|La mitocondria|El ribosoma|El aparato de Golgi|La vacuola
+3|¿Cuántos pares de cromosomas tiene normalmente el ser humano?|23|46|22|24
+3|¿Qué tipo de sangre es el donante universal de glóbulos rojos?|O negativo|AB positivo|A positivo|O positivo
+3|¿Cómo se llama el miedo a las arañas?|Aracnofobia|Agorafobia|Entomofobia|Acrofobia
+3|¿Qué científico puso al Sol en el centro del sistema en 1543?|Copérnico|Galileo|Kepler|Ptolomeo
+3|¿Qué capa de la atmósfera contiene la mayor parte del ozono?|La estratosfera|La troposfera|La mesosfera|La termosfera
+3|¿Qué animal tiene las huellas digitales más parecidas a las humanas?|El koala|El perro|El mapache|El oso
+3|¿Quién ordenó los elementos en la tabla periódica en 1869?|Mendeléyev|Lavoisier|Dalton|Bohr
+3|¿De qué color es la sangre del pulpo?|Azul|Roja|Verde|Transparente
+3|¿Qué rama de la ciencia estudia los hongos?|La micología|La botánica|La ficología|La entomología
+3|¿Cuál es la velocidad aproximada de la luz?|300 000 km/s|150 000 km/s|30 000 km/s|1 000 000 km/s
+3|¿Qué unidad mide la resistencia eléctrica?|El ohmio|El voltio|El amperio|El vatio

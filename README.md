@@ -1,1 +1,32 @@
-# juegonavidad
+# La Nochebuena se juega
+
+Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde su móvil y en tiempo real.
+
+## Jugar
+1. Alguien crea la sala y comparte el código, el enlace o el QR.
+2. Los demás entran con su nombre y su foto. Para la TV: abre la web y elige **Esta es la TV**.
+3. El anfitrión 👑 elige la duración y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
+
+## Correrlo en una laptop (sin internet, solo con el wifi de la casa)
+Hace falta Node 22. La primera vez necesita internet para instalar.
+
+```
+npm install
+npm run build
+npm start
+```
+
+La consola muestra la dirección que hay que abrir en los móviles.
+
+## Añadir preguntas
+Están en `server/questions/*.txt`, una por línea. La primera respuesta es la correcta:
+
+```
+dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
+```
+
+## Cómo está hecho
+- `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.
+- `client/`: React + Vite. Solo pinta el estado que recibe.
+- Las partidas viven en memoria: si el servidor se reinicia, se pierden.
+- `npm test` prueba las reglas y simula partidas completas.

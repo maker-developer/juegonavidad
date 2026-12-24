@@ -1,0 +1,57 @@
+# Geografía
+1|¿Cuál es el océano más grande?|El Pacífico|El Atlántico|El Índico|El Ártico
+1|¿Cuál es la capital de Francia?|París|Lyon|Marsella|Niza
+1|¿En qué país está la torre de Pisa?|Italia|Francia|España|Grecia
+1|¿En qué continente está Egipto?|África|Asia|Europa|Oceanía
+1|¿Cuál es el país más grande del mundo?|Rusia|Canadá|China|Estados Unidos
+1|¿Cuál es la capital de España?|Madrid|Barcelona|Sevilla|Valencia
+1|¿En qué país está Machu Picchu?|Perú|Bolivia|Ecuador|México
+1|¿Qué idioma se habla en Brasil?|Portugués|Español|Brasileño|Francés
+1|¿Cuál es la capital de Argentina?|Buenos Aires|Córdoba|Rosario|Montevideo
+1|¿En qué país están las pirámides de Guiza?|Egipto|México|Sudán|Irak
+1|¿Qué país tiene forma de bota?|Italia|Chile|Grecia|Portugal
+1|¿En qué ciudad está la Estatua de la Libertad?|Nueva York|Washington|Boston|Miami
+1|¿Cuál es la montaña más alta del mundo?|El Everest|El K2|El Aconcagua|El Kilimanjaro
+1|¿Cuál es la capital de Italia?|Roma|Milán|Venecia|Nápoles
+1|¿Qué país está pegado a Haití en la misma isla?|República Dominicana|Jamaica|Puerto Rico|Bahamas
+1|¿Qué separa Cuba de la Florida?|El estrecho de la Florida|El canal de Panamá|El golfo de Honduras|El paso de los Vientos
+1|¿Cuál es la capital de Japón?|Tokio|Kioto|Osaka|Seúl
+1|¿En qué país está el Taj Mahal?|India|Pakistán|Irán|Turquía
+1|¿Qué país tiene una hoja de arce en la bandera?|Canadá|Suiza|Japón|Líbano
+1|¿Qué línea imaginaria divide la Tierra en norte y sur?|El ecuador|El meridiano de Greenwich|El trópico de Cáncer|El círculo polar
+2|¿Cuál es la capital de Australia?|Canberra|Sídney|Melbourne|Perth
+2|¿Cuál es la capital de Canadá?|Ottawa|Toronto|Montreal|Vancouver
+2|¿Cuál es el desierto cálido más grande del mundo?|El Sahara|El Gobi|El Kalahari|El de Atacama
+2|¿Cuál es la capital de Turquía?|Ankara|Estambul|Esmirna|Antalya
+2|¿Qué río pasa por París?|El Sena|El Támesis|El Danubio|El Rin
+2|¿Cuál es la capital de Colombia?|Bogotá|Medellín|Cali|Cartagena
+2|¿En qué país está la ciudad de Dubái?|Emiratos Árabes Unidos|Catar|Arabia Saudita|Kuwait
+2|¿Cuál es el país más pequeño del mundo?|Ciudad del Vaticano|Mónaco|San Marino|Malta
+2|¿En qué país está el salto Ángel?|Venezuela|Brasil|Colombia|Guyana
+2|¿Cuál es la capital de Portugal?|Lisboa|Oporto|Coímbra|Braga
+2|¿Qué estrecho separa España de Marruecos?|Gibraltar|Bósforo|Magallanes|Ormuz
+2|¿Cuál es la capital de Marruecos?|Rabat|Casablanca|Marrakech|Fez
+2|¿Cuál es el lago compartido entre Perú y Bolivia?|Titicaca|Maracaibo|Nicaragua|Poopó
+2|¿Qué país tiene la bandera con un cedro verde?|Líbano|Chipre|Siria|Israel
+2|¿Cuál es la isla más grande del mundo?|Groenlandia|Nueva Guinea|Madagascar|Borneo
+2|¿Cuál es la capital de Suiza?|Berna|Zúrich|Ginebra|Basilea
+2|¿Qué país de Sudamérica tiene costas en dos océanos?|Colombia|Venezuela|Perú|Ecuador
+2|¿Qué ciudad está en dos continentes?|Estambul|Atenas|Moscú|El Cairo
+2|¿Cuál es la capital de Ecuador?|Quito|Guayaquil|Cuenca|Loja
+2|¿A qué país pertenece la isla de Pascua?|Chile|Perú|Ecuador|Francia
+2|¿Cuál es la montaña más alta de América?|El Aconcagua|El Chimborazo|El Denali|El Huascarán
+3|¿Cuál es la capital de Mongolia?|Ulán Bator|Astaná|Taskent|Biskek
+3|¿Cuál es la capital de Nueva Zelanda?|Wellington|Auckland|Christchurch|Hamilton
+3|¿Cuál es el lago más profundo del mundo?|El Baikal|El Tanganica|El Superior|El Victoria
+3|¿Cuál es la capital de Jamaica?|Kingston|Montego Bay|Nasáu|Bridgetown
+3|¿Qué país tiene la mayor cantidad de husos horarios contando sus territorios?|Francia|Rusia|Estados Unidos|China
+3|¿Cuál es la capital de Etiopía?|Adís Abeba|Nairobi|Jartum|Asmara
+3|¿Qué país rodea por completo a Lesoto?|Sudáfrica|Namibia|Botsuana|Mozambique
+3|¿Cuál es la capital de Islandia?|Reikiavik|Oslo|Helsinki|Tórshavn
+3|¿En qué país está la antigua ciudad de Petra?|Jordania|Siria|Egipto|Arabia Saudita
+3|¿Cuál es la capital de Vietnam?|Hanói|Ciudad Ho Chi Minh|Da Nang|Vientián
+3|¿Qué país está entre Francia y España, en los Pirineos?|Andorra|Mónaco|Liechtenstein|Luxemburgo
+3|¿Cuál es la capital de Kenia?|Nairobi|Mombasa|Kampala|Dodoma
+3|¿Qué mar no tiene costas?|El de los Sargazos|El Rojo|El Muerto|El de Coral
+3|¿Cuántos estados tiene México, contando la Ciudad de México como entidad?|32|30|28|35
+3|¿Cuál es la capital de Bulgaria?|Sofía|Bucarest|Belgrado|Skopie

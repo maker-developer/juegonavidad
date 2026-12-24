@@ -1,0 +1,57 @@
+# Comida y bebida
+1|¿De qué país es la pizza?|Italia|Francia|Grecia|España
+1|¿De qué país es el sushi?|Japón|China|Corea|Tailandia
+1|¿Con qué se hace el guacamole?|Aguacate|Pepino|Mango verde|Calabacín
+1|¿De qué se hace el vino?|De uvas|De manzanas|De cebada|De ciruelas
+1|¿De qué se hace el ron?|De caña de azúcar|De maíz|De papa|De uva
+1|¿De qué país son los tacos al pastor?|México|Perú|Argentina|Colombia
+1|¿Qué lleva la tortilla española?|Huevo y papa|Harina de maíz|Queso y jamón|Arroz y huevo
+1|¿De qué se hace el chocolate?|De cacao|De café|De coco|De caramelo
+1|¿Cómo se llama la uva cuando está seca?|La pasa|El orejón|El dátil|El higo
+1|¿De qué país es la paella?|España|Italia|Portugal|Marruecos
+1|¿Qué jugo sale de la caña de azúcar?|El guarapo|El pru|La horchata|El tepache
+1|¿Con qué se hace el pan normalmente?|Harina de trigo|Harina de yuca|Harina de coco|Arroz molido
+1|¿Qué lleva un "café con leche"?|Café y leche|Café y crema de ron|Té y leche|Café y hielo
+1|¿De qué está hecho el queso?|De leche|De soya|De huevo|De harina
+1|¿Qué dulce cubano acompaña mejor al queso blanco?|La guayaba|El merengue|El turrón|La gelatina
+1|¿De qué son los chicharrones cubanos de toda la vida?|De puerco|De pescado|De yuca|De queso
+1|¿Cómo se llama el cerdo que se asa entero el 24?|Lechón|Lomo|Tasajo|Vaca frita
+1|¿Qué especia hace amarillo el arroz del arroz con pollo cubano?|El bijol|La canela|El laurel|El clavo
+1|¿Qué fruta es "bomba" en Cuba?|La papaya|El mango|La guanábana|El anón
+1|¿Qué lleva un "Cuba libre"?|Ron, cola y limón|Ron, piña y coco|Ron, menta y soda|Ron y café
+2|¿Qué lleva una piña colada?|Ron, piña y coco|Vodka, piña y limón|Tequila y piña|Ron, piña y menta
+2|¿De qué país es el ceviche más famoso?|Perú|Chile|Cuba|Argentina
+2|¿Qué lleva el hummus?|Garbanzos|Lentejas|Frijoles blancos|Habas
+2|¿Qué es el tasajo?|Carne salada y seca|Un pescado|Un dulce|Una sopa
+2|¿Qué es la "vaca frita" cubana?|Carne de res desmenuzada y frita|Un bistec empanizado|Hígado frito|Una hamburguesa
+2|¿De qué se hace el tofu?|De soya|De leche de cabra|De arroz|De trigo
+2|¿Con qué planta se hace el tequila?|Agave azul|Caña|Maíz|Nopal
+2|¿Qué queso lleva el tiramisú?|Mascarpone|Ricota|Mozzarella|Parmesano
+2|¿Qué lleva el pesto genovés?|Albahaca|Perejil|Espinaca|Menta
+2|¿De qué país es el kimchi?|Corea|Japón|China|Vietnam
+2|¿De qué país es el "croissant" tal como lo conocemos?|Francia|Bélgica|Italia|Suiza
+2|¿Cuál es la especia más cara del mundo?|El azafrán|La vainilla|El cardamomo|La canela
+2|¿Qué es el ajiaco cubano?|Un caldo con viandas y carnes|Una salsa de ají|Un postre|Un arroz con mariscos
+2|¿Qué es la "caldosa" que se hace en una fiesta de cuadra?|Una sopa con viandas y carne|Un ponche de ron|Un asado|Un dulce de leche
+2|¿Qué lleva un daiquirí clásico?|Ron, limón y azúcar|Ron, coco y piña|Ron, cola y limón|Ron, menta y soda
+2|¿Qué lleva una canchánchara?|Aguardiente, miel y limón|Ron y café|Vino y canela|Ron, leche y huevo
+2|¿De qué se hace el casabe?|De yuca|De maíz|De trigo|De plátano
+2|¿Qué fruto seco lleva el turrón de Jijona?|Almendra|Nuez|Maní|Avellana
+2|¿Qué se le echa a la masa para que el pan suba?|Levadura|Vinagre|Sal|Aceite
+2|¿Qué es la "materva"?|Un refresco de yerba mate|Una medicina|Un ron|Una galleta
+2|¿Qué lleva el arroz con leche encima, espolvoreado?|Canela|Pimienta|Orégano|Sal
+3|¿De qué continente viene originalmente el tomate?|América|Europa|Asia|África
+3|¿Qué es el "foie gras"?|Hígado de pato o ganso|Huevas de pescado|Un queso|Un hongo
+3|¿De qué pez sale tradicionalmente el caviar?|Del esturión|Del salmón|Del atún|Del bacalao
+3|¿Qué bebida se hace con enebro?|La ginebra|El vodka|El whisky|El brandy
+3|¿Qué salsa lleva yema, mantequilla y limón?|Holandesa|Bechamel|Velouté|Boloñesa
+3|¿De qué país es la "moussaka" más famosa?|Grecia|India|Rusia|Polonia
+3|¿En qué ciudad nació el ron Bacardí, en 1862?|Santiago de Cuba|La Habana|San Juan|Matanzas
+3|¿De qué país es el queso gouda?|Países Bajos|Suiza|Francia|Dinamarca
+3|¿Qué chile mide 0 en la escala Scoville?|El pimiento morrón|El jalapeño|El serrano|El habanero
+3|¿Qué mide la escala Scoville?|El picante|La acidez|El azúcar|El alcohol
+3|¿De qué país es el "goulash"?|Hungría|Rusia|Austria|Rumanía
+3|¿Qué país es el mayor productor de café del mundo?|Brasil|Colombia|Vietnam|Etiopía
+3|¿Qué es el "pru oriental"?|Una bebida fermentada de raíces y hierbas|Un pan de Baracoa|Un baile|Un dulce de coco
+3|¿Qué es el "cucurucho" de Baracoa?|Dulce de coco envuelto en yagua|Un helado|Maní tostado|Un pan relleno
+3|¿Cuál es el ingrediente principal del "baba ganush"?|Berenjena|Garbanzo|Calabaza|Yogur

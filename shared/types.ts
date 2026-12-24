@@ -1,0 +1,79 @@
+export type Difficulty = 1 | 2 | 3;
+export const POINTS: Record<Difficulty, number> = { 1: 100, 2: 200, 3: 300 };
+export const DIFF_NAME: Record<Difficulty, string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
+
+export type Square =
+  | 'salida' | 'normal' | 'estrella' | 'regalo' | 'carbon'
+  | 'escudo' | 'robo' | 'doble' | 'cambio' | 'fiesta';
+
+/** 28 casillas: el borde de una cuadrícula de 8x8. Las esquinas son seguras. */
+export const BOARD: Square[] = [
+  'salida', 'regalo', 'normal', 'carbon', 'normal', 'robo', 'normal',
+  'estrella', 'normal', 'doble', 'regalo', 'fiesta', 'carbon', 'normal',
+  'estrella', 'escudo', 'normal', 'cambio', 'regalo', 'fiesta', 'robo',
+  'estrella', 'carbon', 'normal', 'regalo', 'fiesta', 'doble', 'cambio',
+];
+export const SAFE = (pos: number) => BOARD[pos] === 'estrella' || BOARD[pos] === 'salida';
+
+export type Phase =
+  | 'lobby' | 'spin' | 'difficulty' | 'bet' | 'answer' | 'steal' | 'stealAnswer' | 'reveal'
+  | 'roll' | 'rolling' | 'moving' | 'landed' | 'pick'
+  | 'miniIntro' | 'miniAsk' | 'miniResult'
+  | 'finalBet' | 'finalAsk' | 'finalResult' | 'podium';
+
+export interface PlayerView {
+  id: string; name: string; photo: number; color: string;
+  score: number; pos: number; connected: boolean;
+  shield: boolean; double: boolean; done: boolean;
+}
+export interface Delta { id: string; amount: number; why: string }
+export interface QuestionView {
+  category: string; text: string; options: string[]; correct: number | null;
+}
+export interface TurnView {
+  n: number; targetId: string; wheel: string[]; pool: string[];
+  difficulty: Difficulty | null; category: string | null; worth: number;
+  question: QuestionView | null;
+  answer: number | null; thiefId: string | null; thiefAnswer: number | null;
+  bets: Record<string, boolean> | null; myBet: boolean | null; targetRight: boolean | null;
+}
+export interface MoveView {
+  dice: number[]; from: number; to: number; count: number;
+  back: boolean; again: boolean; text: string; icon: string; pick: 'robo' | 'cambio' | null;
+}
+export type MiniKind = 'relampago' | 'probable' | 'verdad';
+export interface MiniView {
+  kind: MiniKind; round: number; total: number;
+  question: QuestionView | null; prompt: string | null; authorId: string | null;
+  truth: boolean | null; mine: number | string | null;
+  votes: Record<string, number | string> | null; winners: string[];
+}
+export interface FinalView {
+  category: string; question: QuestionView | null; maxBet: number; myBet: number | null;
+  mine: number | null; results: { id: string; bet: number; answer: number | null; right: boolean }[] | null;
+}
+export interface Award { icon: string; title: string; id: string; detail: string }
+export interface Fact { text: string; truth: boolean }
+
+export interface RoomView {
+  code: string; now: number; phase: Phase; endsAt: number; total: number; paused: number | null;
+  hostId: string; me: string | null; minutes: number; gameLeft: number;
+  players: PlayerView[]; deltas: Delta[];
+  turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null;
+  awards: Award[] | null; facts: Fact[]; factCount: number;
+}
+
+export type Action =
+  | { type: 'start'; minutes: number }
+  | { type: 'facts'; facts: Fact[] }
+  | { type: 'difficulty'; value: Difficulty }
+  | { type: 'bet'; value: boolean }
+  | { type: 'answer'; value: number }
+  | { type: 'buzz' }
+  | { type: 'roll' }
+  | { type: 'pick'; id: string }
+  | { type: 'mini'; value: number | string }
+  | { type: 'finalBet'; value: number }
+  | { type: 'finalAnswer'; value: number }
+  | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
+  | { type: 'kick'; id: string } | { type: 'again' };

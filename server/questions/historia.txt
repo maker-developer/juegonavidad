@@ -1,0 +1,56 @@
+# Historia
+1|¿En qué año llegó Colón a América?|1492|1498|1510|1482
+1|¿Quién fue el primer hombre en pisar la Luna?|Neil Armstrong|Buzz Aldrin|Yuri Gagarin|John Glenn
+1|¿Cómo se llamaban las carabelas de Colón junto a la Santa María?|La Pinta y la Niña|La Reina y la Isabel|La Perla y la Estrella|La Mayflower y la Niña
+1|¿Qué civilización construyó las pirámides de Guiza?|La egipcia|La romana|La maya|La griega
+1|¿Quién pintó la Mona Lisa?|Leonardo da Vinci|Miguel Ángel|Rafael|Picasso
+1|¿Qué barco famoso se hundió en 1912?|El Titanic|El Lusitania|El Bismarck|El Maine
+1|¿Qué muro cayó en 1989?|El de Berlín|El de Adriano|La Muralla China|El de los Lamentos
+1|¿Quién era la reina egipcia que enamoró a Julio César y Marco Antonio?|Cleopatra|Nefertiti|Hatshepsut|Isis
+1|¿Quién fue el primer presidente de Estados Unidos?|George Washington|Abraham Lincoln|Thomas Jefferson|John Adams
+1|¿Qué emperador francés perdió en Waterloo?|Napoleón|Luis XIV|Carlomagno|Robespierre
+1|¿En qué país nacieron los Juegos Olímpicos antiguos?|Grecia|Italia|Egipto|Turquía
+1|¿Dónde luchaban los gladiadores romanos?|En el Coliseo|En el Partenón|En el Foro|En el Panteón
+1|¿Quién escribió "Don Quijote de la Mancha"?|Miguel de Cervantes|Lope de Vega|Quevedo|García Lorca
+1|¿Qué imperio tenía su capital en Tenochtitlan?|El azteca|El inca|El maya|El olmeca
+1|¿Qué imperio tenía su capital en Cusco?|El inca|El azteca|El maya|El chibcha
+1|¿Quién dijo "Tengo un sueño"?|Martin Luther King|Malcolm X|Barack Obama|Nelson Mandela
+1|¿Qué pueblo del norte es famoso por sus barcos largos y sus invasiones?|Los vikingos|Los romanos|Los persas|Los fenicios
+1|¿Qué reina financió el primer viaje de Colón?|Isabel la Católica|Isabel II|María Estuardo|Juana la Loca
+2|¿En qué año empezó la Segunda Guerra Mundial?|1939|1941|1914|1936
+2|¿En qué año terminó la Primera Guerra Mundial?|1918|1914|1920|1945
+2|¿En qué año empezó la Revolución francesa?|1789|1776|1804|1815
+2|¿Quién fue el primer ser humano en el espacio?|Yuri Gagarin|Neil Armstrong|Alan Shepard|Valentina Tereshkova
+2|¿En qué año llegó el hombre a la Luna?|1969|1965|1971|1959
+2|¿A quién llaman "El Libertador" en Sudamérica?|Simón Bolívar|José de San Martín|Antonio José de Sucre|Bernardo O'Higgins
+2|¿Quién inventó la imprenta de tipos móviles en Europa?|Gutenberg|Galileo|Da Vinci|Newton
+2|¿Qué volcán destruyó Pompeya?|El Vesubio|El Etna|El Estrómboli|El Teide
+2|¿Quién pintó el techo de la Capilla Sixtina?|Miguel Ángel|Leonardo da Vinci|Botticelli|Caravaggio
+2|¿Quién pintó el "Guernica"?|Pablo Picasso|Salvador Dalí|Joan Miró|Francisco de Goya
+2|¿Quién dirigió la primera expedición que dio la vuelta al mundo, aunque murió en el camino?|Magallanes|Vasco da Gama|Américo Vespucio|Hernán Cortés
+2|¿De quién viene el nombre "América"?|Américo Vespucio|Cristóbal Colón|Un rey español|Un río
+2|¿Quién fue presidente de Sudáfrica tras pasar 27 años preso?|Nelson Mandela|Desmond Tutu|Frederik de Klerk|Jacob Zuma
+2|¿Qué presidente de Estados Unidos fue asesinado en Dallas en 1963?|John F. Kennedy|Abraham Lincoln|Lyndon Johnson|Richard Nixon
+2|¿Qué enfermedad fue la "peste negra"?|Peste bubónica|Viruela|Cólera|Malaria
+2|¿Quién conquistó el Imperio inca?|Francisco Pizarro|Hernán Cortés|Pedro de Alvarado|Diego Velázquez
+2|¿Qué filósofo fue maestro de Alejandro Magno?|Aristóteles|Platón|Sócrates|Pitágoras
+2|¿Quién fue el líder de la independencia de la India por la no violencia?|Mahatma Gandhi|Nehru|Buda|Indira Gandhi
+2|¿Cómo murió, según la leyenda, Cleopatra?|Mordida por una serpiente|En una batalla|Ahogada en el Nilo|De una caída
+2|¿Qué se firmó en Estados Unidos el 4 de julio de 1776?|La Declaración de Independencia|La Constitución|La abolición de la esclavitud|La paz con Francia
+3|¿En qué año cayó Constantinopla en manos otomanas?|1453|1492|1204|1571
+3|¿Quién fue el primer emperador romano?|Augusto|Julio César|Nerón|Trajano
+3|¿Cuál fue la primera ciudad destruida por una bomba atómica?|Hiroshima|Nagasaki|Tokio|Kioto
+3|¿Qué reina francesa murió en la guillotina en 1793?|María Antonieta|Catalina de Médici|Josefina|Ana de Austria
+3|¿Qué guerra duró 116 años entre Inglaterra y Francia?|La de los Cien Años|La de las Dos Rosas|La de los Treinta Años|La de Sucesión
+3|¿Qué país fue el primero en dar el voto a la mujer a nivel nacional, en 1893?|Nueva Zelanda|Finlandia|Reino Unido|Estados Unidos
+3|¿Quién fue la primera mujer en ganar un Nobel?|Marie Curie|Bertha von Suttner|Gabriela Mistral|Rosalind Franklin
+3|¿Qué país latinoamericano fue el primero en independizarse, en 1804?|Haití|México|Argentina|Venezuela
+3|¿En qué año se abrió el canal de Panamá?|1914|1903|1925|1898
+3|¿Qué general cartaginés cruzó los Alpes con elefantes?|Aníbal|Amílcar|Escipión|Espartaco
+3|¿Qué tratado terminó la Primera Guerra Mundial con Alemania?|El de Versalles|El de Tordesillas|El de Utrecht|El de París de 1898
+3|¿Qué tratado repartió el Nuevo Mundo entre España y Portugal en 1494?|El de Tordesillas|El de Versalles|El de Zaragoza|El de Lisboa
+3|¿Quién fue la primera mujer en viajar al espacio?|Valentina Tereshkova|Sally Ride|Svetlana Savítskaya|Mae Jemison
+3|¿Qué escritora chilena ganó el Nobel en 1945?|Gabriela Mistral|Isabel Allende|Violeta Parra|María Luisa Bombal
+3|¿Qué dinastía gobernaba Rusia hasta 1917?|Los Románov|Los Habsburgo|Los Borbones|Los Tudor
+3|¿De dónde es el código de Hammurabi?|De Babilonia|De Egipto|De Persia|De Grecia
+3|¿Qué rey inglés tuvo seis esposas?|Enrique VIII|Jorge V|Ricardo III|Carlos I

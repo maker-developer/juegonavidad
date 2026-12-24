@@ -1,0 +1,86 @@
+# Cuba
+1|¿Cuál es la flor nacional de Cuba?|La mariposa|La orquídea|El girasol|La rosa
+1|¿Cuál es el ave nacional de Cuba?|El tocororo|El zunzún|La cotorra|El cao
+1|¿Cuál es el árbol nacional de Cuba?|La palma real|La ceiba|El framboyán|El caguairán
+1|¿A quién le decían "La Reina de la Salsa"?|Celia Cruz|Gloria Estefan|Omara Portuondo|La Lupe
+1|¿Qué palabra gritaba siempre Celia Cruz?|¡Azúcar!|¡Candela!|¡Sabor!|¡Rumba!
+1|¿Qué llevan los "moros y cristianos"?|Arroz y frijoles negros|Arroz y garbanzos|Arroz y lentejas|Arroz y maíz
+1|¿De qué carne se hace la ropa vieja cubana?|De res|De cerdo|De pollo|De chivo
+1|En Cuba, ¿qué es una guagua?|Un autobús|Una fruta|Un bebé|Una guayabera
+1|Si un cubano dice "tengo tremenda pincha", ¿qué tiene?|Mucho trabajo|Mucha hambre|Mucho sueño|Mucho calor
+1|¿Qué es la "jama"?|La comida|La cama|La casa|La ropa
+1|¿Cómo le dicen a la papaya en La Habana?|Fruta bomba|Mamey|Lechosa|Melón de palo
+1|¿Qué es un almendrón?|Un carro americano viejo|Un dulce de almendra|Un árbol grande|Un tipo de tabaco
+1|¿Qué son los espejuelos?|Las gafas|Los espejos chiquitos|Las ventanas|Los faros del carro
+1|¿Dónde se sienta media Habana a coger fresco frente al mar?|En el Malecón|En el Capitolio|En el Coppelia|En la Rampa
+1|¿Qué hierba lleva el mojito?|Hierbabuena|Orégano|Albahaca|Cilantro
+1|¿A qué animal se parece la isla de Cuba en el mapa?|A un caimán|A una jutía|A un delfín|A una iguana
+1|¿En qué provincia está Varadero?|Matanzas|Villa Clara|Holguín|Cienfuegos
+1|¿Quién escribió "La Edad de Oro"?|José Martí|Nicolás Guillén|Alejo Carpentier|Onelio Jorge Cardoso
+1|¿Qué dibujo animado cubano peleaba a caballo contra los españoles?|Elpidio Valdés|Guaso|Matojo|Chuncha
+1|¿Cómo se llama el caballo de Elpidio Valdés?|Palmiche|Relámpago|Rocinante|Mambí
+1|¿A qué hora se dispara el cañonazo en La Habana?|A las 9 de la noche|A las 12 del día|A las 6 de la tarde|A medianoche
+1|¿Cuál es la heladería más famosa de La Habana?|Coppelia|Floridita|La Bodeguita|Tropicana
+1|¿Quién es la patrona de Cuba?|La Virgen de la Caridad del Cobre|La Virgen de Regla|La Virgen de Guadalupe|Santa Bárbara
+1|¿Qué es un "chama"?|Un niño|Un cocinero|Un chisme|Un sombrero
+1|¿Qué lleva sobre todo el mojo de la yuca?|Ajo y naranja agria|Tomate y queso|Mayonesa|Leche de coco
+1|¿Qué lleva un sándwich cubano además de jamón, cerdo y queso suizo?|Pepinillo y mostaza|Aguacate|Huevo frito|Piña y kétchup
+1|Si te dicen "le pusiste la tapa al pomo", ¿qué hiciste?|El colmo, lo último que faltaba|Cerraste una botella|Ganaste un premio|Cocinaste rico
+1|¿Qué es el "gao"?|La casa|El perro|El dinero|El vecino
+1|¿Qué es un "absorbente" en Cuba?|La pajita para tomar|Una esponja|Un papel|Un pañal
+1|¿Qué son los tostones?|Plátano verde frito y aplastado|Pan tostado con ajo|Yuca frita|Maíz tostado
+2|¿Cuál es el pico más alto de Cuba?|Pico Turquino|Pico Cuba|Gran Piedra|Pico San Juan
+2|¿Cuál es el río más largo de Cuba?|El Cauto|El Almendares|El Toa|El Zaza
+2|¿Cuál es la ciudad de los tinajones?|Camagüey|Holguín|Bayamo|Trinidad
+2|¿Qué ciudad es conocida como la Perla del Sur?|Cienfuegos|Santiago de Cuba|Trinidad|Manzanillo
+2|¿A qué ciudad le dicen la Atenas de Cuba?|Matanzas|La Habana|Santa Clara|Camagüey
+2|¿Cuál es la ciudad de los parques?|Holguín|Las Tunas|Bayamo|Ciego de Ávila
+2|¿En qué provincia está el valle de Viñales?|Pinar del Río|Artemisa|Sancti Spíritus|Granma
+2|¿Cuál fue la primera villa fundada por los españoles en Cuba?|Baracoa|Santiago de Cuba|La Habana|Trinidad
+2|¿Cómo se llamaba antes la Isla de la Juventud?|Isla de Pinos|Isla Bonita|Isla de Santa María|Cayo Largo
+2|¿Quién compuso "Chan Chan"?|Compay Segundo|Ibrahim Ferrer|Benny Moré|Eliades Ochoa
+2|¿A quién le decían "El Bárbaro del Ritmo"?|Benny Moré|Pérez Prado|Bola de Nieve|Barbarito Díez
+2|¿Quién fundó Los Van Van?|Juan Formell|Chucho Valdés|Adalberto Álvarez|José Luis Cortés
+2|¿Quién creó el chachachá?|Enrique Jorrín|Pérez Prado|Arsenio Rodríguez|Miguel Faílde
+2|¿A quién llamaban "El Rey del Mambo"?|Dámaso Pérez Prado|Benny Moré|Ernesto Lecuona|Félix Chappottín
+2|¿Quién escribió la canción "Yolanda"?|Pablo Milanés|Silvio Rodríguez|Carlos Varela|Amaury Pérez
+2|¿Quién canta "Ojalá"?|Silvio Rodríguez|Pablo Milanés|Descemer Bueno|Kelvis Ochoa
+2|¿Qué boxeador cubano ganó tres oros olímpicos en 1972, 1976 y 1980?|Teófilo Stevenson|Félix Savón|Kid Chocolate|Guillermo Rigondeaux
+2|¿Quién tiene el récord mundial de salto de altura, con 2,45 m?|Javier Sotomayor|Alberto Juantorena|Iván Pedroso|Dayron Robles
+2|¿Qué luchador cubano ganó su quinto oro olímpico seguido en París 2024?|Mijaín López|Luis Orta|Ismael Borrero|Alejandro Valdés
+2|¿Qué científico cubano propuso que un mosquito transmite la fiebre amarilla?|Carlos J. Finlay|Felipe Poey|Tomás Romay|Álvaro Reynoso
+2|¿Qué cubano fue campeón mundial de ajedrez?|José Raúl Capablanca|Leinier Domínguez|Lázaro Bruzón|Silvino García
+2|¿Qué bailarina fundó la compañía que hoy es el Ballet Nacional de Cuba?|Alicia Alonso|Viengsay Valdés|Rosario Cárdenas|Loipa Araújo
+2|¿Qué escritor vivió en Finca Vigía, a las afueras de La Habana?|Ernest Hemingway|Gabriel García Márquez|Graham Greene|Federico García Lorca
+2|¿Qué bar habanero es la cuna del daiquirí de Hemingway?|El Floridita|La Bodeguita del Medio|Sloppy Joe's|Dos Hermanos
+2|¿Cuántas fichas tiene el dominó de doble nueve?|55|28|45|60
+2|¿En qué pueblo son famosas las parrandas del 24 de diciembre?|Remedios|Trinidad|Viñales|Baracoa
+2|¿Qué día se celebra a San Lázaro en El Rincón?|17 de diciembre|4 de diciembre|8 de septiembre|24 de diciembre
+2|¿Qué película cubana fue nominada al Óscar y tiene una escena famosa en Coppelia?|Fresa y chocolate|Guantanamera|Conducta|Se permuta
+2|¿Quién dirigió "Vampiros en La Habana"?|Juan Padrón|Tomás Gutiérrez Alea|Fernando Pérez|Juan Carlos Tabío
+2|¿Qué personaje de "Vivir del cuento" vive peleando con la libreta?|Pánfilo|Chequera|Facundo|Ruperto
+2|¿Cuál es el ave más pequeña del mundo, que solo vive en Cuba?|El zunzuncito|El tomeguín|El negrito|El sinsonte
+2|¿De qué color juega tradicionalmente el equipo Industriales?|Azul|Rojo|Verde|Naranja
+2|¿Quién canta "La Gozadera" junto a Marc Anthony?|Gente de Zona|Orishas|Buena Fe|Charanga Habanera
+2|¿Qué es un "botero" en La Habana?|Un taxista particular|Un pescador|Un zapatero|Un vendedor de botas
+2|¿Cuál es el humedal más grande de Cuba?|La Ciénaga de Zapata|La laguna de Ariguanabo|El delta del Cauto|La laguna de la Leche
+3|¿En qué año se inauguró el Capitolio de La Habana?|1929|1902|1940|1898
+3|¿Cuál se considera el primer danzón, estrenado en 1879?|Las alturas de Simpson|Almendra|El bombín de Barreto|Tres lindas cubanas
+3|¿Quién compuso "Dos gardenias"?|Isolina Carrillo|Marta Valdés|María Teresa Vera|Ernestina Lecuona
+3|¿Quién compuso "El manisero"?|Moisés Simons|Ernesto Lecuona|Eliseo Grenet|Gonzalo Roig
+3|¿Quién escribió la novela "Cecilia Valdés"?|Cirilo Villaverde|Ramón Meza|Alejo Carpentier|Gertrudis Gómez de Avellaneda
+3|¿Quién compuso la música de la zarzuela "Cecilia Valdés"?|Gonzalo Roig|Ernesto Lecuona|Rodrigo Prats|Amadeo Roldán
+3|¿Quién fue la primera persona cubana en ganar el Premio Cervantes?|Alejo Carpentier|Dulce María Loynaz|Guillermo Cabrera Infante|José Lezama Lima
+3|¿Quién pintó "La jungla"?|Wifredo Lam|René Portocarrero|Amelia Peláez|Víctor Manuel
+3|¿Quién escribió "Paradiso"?|José Lezama Lima|Virgilio Piñera|Severo Sarduy|Eliseo Diego
+3|¿Cómo se llama el detective de las novelas de Leonardo Padura?|Mario Conde|Pepe Carvalho|Héctor Belascoarán|Manolo Palacios
+3|¿En qué Juegos Olímpicos ganó Juantorena los 400 y los 800 metros?|Montreal 1976|Moscú 1980|Múnich 1972|México 1968
+3|¿Dónde nació Benny Moré?|Santa Isabel de las Lajas|Palma Soriano|Remedios|Guanabacoa
+3|¿Quién compuso el Himno de Bayamo?|Perucho Figueredo|Carlos Manuel de Céspedes|José Fornaris|Francisco Vicente Aguilera
+3|¿En qué ingenio inició Céspedes la guerra de 1868?|La Demajagua|Jaragua|Manacas-Iznaga|Triunvirato
+3|¿A quién se le llama "El Titán de Bronce"?|Antonio Maceo|Máximo Gómez|Calixto García|Ignacio Agramonte
+3|¿En qué año nació José Martí?|1853|1868|1845|1860
+3|¿En qué provincia está Trinidad?|Sancti Spíritus|Cienfuegos|Villa Clara|Ciego de Ávila
+3|¿Quién fundó la banda Irakere?|Chucho Valdés|Arturo Sandoval|Paquito D'Rivera|Emiliano Salvador
+3|¿Cómo se llama el caracol de colores típico del oriente de Cuba?|Polymita|Cobo|Sigua|Liguus
+3|¿Qué director alemán filmó "Buena Vista Social Club"?|Wim Wenders|Werner Herzog|Tom Tykwer|Wolfgang Petersen

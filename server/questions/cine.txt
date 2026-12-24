@@ -1,0 +1,57 @@
+# Cine y series
+1|¿Cómo se llama el papá de Simba en "El Rey León"?|Mufasa|Scar|Rafiki|Timón
+1|¿Qué pez busca Marlin?|A Nemo|A Dory|A Willy|A Flounder
+1|En "Toy Story", ¿cómo se llama el vaquero?|Woody|Buzz|Andy|Rex
+1|¿Cómo se llama el burro amigo de Shrek?|Burro|Pancho|Donkey Kong|Platero
+1|¿Cómo se llama la escuela de Harry Potter?|Hogwarts|Narnia|Mordor|Beauxbatons
+1|¿Quién es el padre de Luke Skywalker?|Darth Vader|Obi-Wan|Yoda|Han Solo
+1|¿Cómo se llama el papá de Los Simpson?|Homero|Bart|Ned|Moe
+1|¿Dónde vive Bob Esponja?|En una piña|En una concha|En un coral|En una botella
+1|¿Qué superhéroe es Bruce Wayne?|Batman|Superman|Flash|Iron Man
+1|¿Qué superhéroe es Peter Parker?|Spider-Man|Ant-Man|Hulk|Thor
+1|¿Quién es el protagonista de "Titanic"?|Leonardo DiCaprio|Brad Pitt|Tom Cruise|Matt Damon
+1|¿Quién es la mamá de Quico en "El Chavo del 8"?|Doña Florinda|La Chilindrina|Doña Clotilde|Doña Nieves
+1|¿Dónde se mete El Chavo cuando está triste?|En el barril|En el armario|Debajo de la cama|En la azotea
+1|¿Qué serie española tiene ladrones con caretas de Dalí?|La casa de papel|Élite|Vis a vis|El hotel
+1|¿Qué color de piel tienen los Pitufos?|Azul|Verde|Amarillo|Morado
+1|¿Quién es el ratón que persigue Tom?|Jerry|Mickey|Speedy|Pinky
+1|¿Cómo se llama el robot amigo de R2-D2?|C-3PO|BB-8|WALL-E|T-800
+1|¿Qué princesa perdió el zapato?|Cenicienta|Blancanieves|Ariel|Bella
+1|En "Zootopia", ¿qué animal es la policía Judy Hopps?|Una coneja|Una zorra|Una ardilla|Una oveja
+1|¿Qué película trata de un parque con dinosaurios?|Jurassic Park|King Kong|Godzilla|Avatar
+2|¿Qué actor es Jack Sparrow?|Johnny Depp|Orlando Bloom|Javier Bardem|Geoffrey Rush
+2|¿Quién dirigió "Titanic" y "Avatar"?|James Cameron|Steven Spielberg|Ridley Scott|George Lucas
+2|¿Quién dirigió "E.T."?|Steven Spielberg|George Lucas|James Cameron|Robert Zemeckis
+2|¿Qué película dice "La vida es como una caja de bombones"?|Forrest Gump|Náufrago|El Padrino|Rocky
+2|¿Quién hace de Rocky Balboa?|Sylvester Stallone|Arnold Schwarzenegger|Bruce Willis|Al Pacino
+2|En "Matrix", ¿qué pastilla toma Neo?|La roja|La azul|La verde|Las dos
+2|¿Quién protagoniza "Matrix"?|Keanu Reeves|Tom Cruise|Nicolas Cage|Will Smith
+2|¿De qué familia trata "El Padrino"?|Corleone|Soprano|Montana|Gambino
+2|¿De qué país vino Tony Montana en "Scarface"?|Cuba|Colombia|Italia|México
+2|¿Qué telenovela colombiana trata de Beatriz Pinzón?|Yo soy Betty, la fea|Café con aroma de mujer|Pasión de gavilanes|Pedro el escamoso
+2|¿En qué serie sale Walter White?|Breaking Bad|Narcos|Ozark|Dexter
+2|¿Cómo se llama la cafetería de "Friends"?|Central Perk|Monk's|MacLaren's|Starbucks
+2|¿Qué película animada trata del Día de Muertos?|Coco|Encanto|Luca|Río
+2|¿En qué país se desarrolla "Encanto"?|Colombia|México|Perú|Cuba
+2|¿Qué actriz cubana protagonizó "Blonde" y "Knives Out"?|Ana de Armas|Eva Mendes|Cameron Diaz|Salma Hayek
+2|¿En qué serie coreana juegan "luz roja, luz verde"?|El juego del calamar|Parásitos|Estamos muertos|Pachinko
+2|¿Quién hace de Iron Man en las películas de Marvel?|Robert Downey Jr.|Chris Evans|Chris Hemsworth|Mark Ruffalo
+2|¿Cómo se llama el dragón que concede deseos en "Dragon Ball"?|Shenlong|Haku|Mushu|Charizard
+2|¿Quién es la villana de "La Sirenita"?|Úrsula|Maléfica|Cruella|Yzma
+2|¿Quién actuó en "Pretty Woman" junto a Richard Gere?|Julia Roberts|Sandra Bullock|Meg Ryan|Demi Moore
+2|¿Qué actor protagonizó "El príncipe del rap"?|Will Smith|Eddie Murphy|Martin Lawrence|Chris Rock
+2|¿En qué película canta Whitney Houston "I Will Always Love You"?|El guardaespaldas|Ghost|Dirty Dancing|Flashdance
+3|¿Qué película ganó 11 Óscar en 2004?|El retorno del Rey|Gladiador|Chicago|Una mente brillante
+3|¿Quién dirigió "Psicosis"?|Alfred Hitchcock|Stanley Kubrick|Orson Welles|Billy Wilder
+3|¿Quién dirigió "Pulp Fiction"?|Quentin Tarantino|Martin Scorsese|Guy Ritchie|Los hermanos Coen
+3|¿Qué película surcoreana ganó el Óscar a mejor película en 2020?|Parásitos|Oldboy|Minari|Burning
+3|¿Qué mexicano dirigió "El laberinto del fauno"?|Guillermo del Toro|Alfonso Cuarón|Alejandro González Iñárritu|Carlos Reygadas
+3|¿Qué director español hizo "Todo sobre mi madre"?|Pedro Almodóvar|Alejandro Amenábar|Fernando Trueba|Luis Buñuel
+3|¿Quién hizo de Joker en "El caballero de la noche"?|Heath Ledger|Jack Nicholson|Joaquin Phoenix|Jared Leto
+3|¿Qué película argentina ganó el Óscar en 2010?|El secreto de sus ojos|Relatos salvajes|Nueve reinas|La historia oficial
+3|¿Cuál fue el primer largometraje animado de Disney?|Blancanieves|Pinocho|Bambi|Dumbo
+3|¿Qué actriz tiene más Óscar de actuación, con cuatro?|Katharine Hepburn|Meryl Streep|Frances McDormand|Ingrid Bergman
+3|¿Qué actor dice "Siempre nos quedará París" en "Casablanca"?|Humphrey Bogart|Clark Gable|Cary Grant|Gary Cooper
+3|¿Cómo se llama el hotel de "El resplandor"?|Overlook|Bates|Grand Budapest|Continental
+3|¿Quién compuso la música de "Star Wars" y "Tiburón"?|John Williams|Hans Zimmer|Ennio Morricone|Danny Elfman
+3|¿Qué actor cubano-estadounidense protagonizó "Los intocables" y "Ocean's Eleven"?|Andy García|Steven Bauer|Jorge Perugorría|Cuba Gooding Jr.

@@ -1,0 +1,59 @@
+# Navidad
+1|¿Qué día es la Nochebuena?|24 de diciembre|25 de diciembre|31 de diciembre|6 de enero
+1|¿Cómo se llama el reno de la nariz roja?|Rodolfo|Cometa|Trueno|Cupido
+1|¿Qué trajeron los Reyes Magos?|Oro, incienso y mirra|Oro, plata y bronce|Pan, vino y miel|Ropa, juguetes y dulces
+1|¿Cómo se llaman los tres Reyes Magos?|Melchor, Gaspar y Baltasar|Melchor, Pedro y Baltasar|Gaspar, David y Salomón|Baltasar, José y Gaspar
+1|¿En qué ciudad nació Jesús según la Biblia?|Belén|Nazaret|Jerusalén|Jericó
+1|¿Qué se pone en la punta del árbol de Navidad?|Una estrella|Una bota|Una campana de pan|Una corona de flores
+1|¿Qué les traen a los niños que se portaron mal?|Carbón|Piedras preciosas|Medias viejas|Frijoles
+1|¿Cuál es la carne reina de la Nochebuena cubana?|El lechón asado|El bacalao|El pavo|El cordero
+1|¿Cuántas uvas se comen a medianoche el 31 de diciembre?|12|10|7|24
+1|¿Por dónde entra Papá Noel a las casas?|Por la chimenea|Por la ventana|Por el balcón|Por la puerta de atrás
+1|En "El Grinch", ¿de qué color es el protagonista?|Verde|Rojo|Azul|Morado
+1|¿Qué animales tiran del trineo de Papá Noel?|Renos|Caballos|Perros|Osos
+1|¿Con qué dulce de almendra se celebra la Navidad en España y Cuba?|Turrón|Flan|Tiramisú|Brownie
+1|¿Qué día llegan los Reyes Magos?|6 de enero|1 de enero|25 de diciembre|28 de diciembre
+1|En la canción, ¿quiénes "beben y beben y vuelven a beber"?|Los peces en el río|Los pastores|Los camellos|Los reyes
+1|¿Cómo sigue el villancico: "Campana sobre campana…"?|"y sobre campana una"|"y sobre campana dos"|"suena la noche entera"|"que ya llegó Navidad"
+1|¿Qué canción dice "I wanna wish you a merry Christmas"?|Feliz Navidad|Jingle Bells|Last Christmas|White Christmas
+1|¿Qué usa el muñeco de nieve como nariz?|Una zanahoria|Un botón|Un limón|Una piedra
+1|¿Cómo se llama la representación del nacimiento de Jesús con figuras?|Belén o nacimiento|Retablo de Reyes|Vía crucis|Posada
+1|¿Qué le dejan los niños de Estados Unidos a Santa Claus?|Leche y galletas|Café y pan|Vino y queso|Jugo y torta
+1|¿Qué animal comparte el pesebre con el buey?|La mula|El gallo|El camello|El perro
+2|¿Quién canta "All I Want for Christmas Is You"?|Mariah Carey|Whitney Houston|Celine Dion|Ariana Grande
+2|¿Quién canta la versión original de "Feliz Navidad"?|José Feliciano|Luis Miguel|Ricky Martin|Juan Gabriel
+2|¿De qué dúo es "Last Christmas"?|Wham!|Eurythmics|Pet Shop Boys|Roxette
+2|En "Mi pobre angelito", ¿cómo se llama el niño?|Kevin|Buzz|Harry|Marvin
+2|En "Mi pobre angelito", ¿a qué ciudad se va la familia sin el niño?|París|Londres|Miami|Roma
+2|¿Qué día es el Día de los Inocentes en el mundo hispano?|28 de diciembre|1 de abril|26 de diciembre|30 de diciembre
+2|¿En qué país nació la tradición de las posadas?|México|España|Colombia|Perú
+2|¿De qué país viene el panettone?|Italia|Francia|Alemania|Portugal
+2|¿De qué país es originaria la flor de Pascua o poinsettia?|México|Israel|Holanda|Brasil
+2|¿Qué obispo inspiró a Papá Noel?|San Nicolás|San Valentín|San Patricio|San Esteban
+2|¿Quién escribió "Cuento de Navidad", con Ebenezer Scrooge?|Charles Dickens|Mark Twain|Oscar Wilde|Hans Christian Andersen
+2|¿Cuántos fantasmas visitan a Scrooge, contando a Marley?|4|3|5|2
+2|¿En qué idioma se cantó originalmente "Noche de paz"?|Alemán|Inglés|Latín|Francés
+2|¿Cómo se llama el muñeco de nieve de "Frozen"?|Olaf|Sven|Kristoff|Hans
+2|¿Quién protagoniza "El Grinch" del año 2000?|Jim Carrey|Robin Williams|Mike Myers|Tim Allen
+2|En "El extraño mundo de Jack", ¿de qué ciudad es rey Jack?|De la ciudad de Halloween|De la ciudad de Navidad|De Londres|De la ciudad de Pascua
+2|¿Qué planta manda besarse a quien esté debajo?|El muérdago|El acebo|El pino|La hiedra
+2|¿Qué significa "Navidad", del latín "nativitas"?|Nacimiento|Noche|Regalo|Luz
+2|¿Qué bebida de huevo, leche y ron se toma en Cuba en estas fechas?|Crema de vie|Canchánchara|Guarapo|Aliñao
+2|¿En qué ciudad ponen el árbol del Rockefeller Center?|Nueva York|Chicago|Boston|Los Ángeles
+2|En Venezuela, ¿qué plato envuelto en hoja de plátano es típico de Navidad?|La hallaca|La arepa|El tequeño|El pabellón
+2|¿Qué es el "aguinaldo" en muchos países?|Una paga extra de fin de año|Un baile de Reyes|Una misa|Un pan dulce
+2|¿Cómo se llama la misa de la medianoche del 24?|Misa del gallo|Misa del alba|Misa de Reyes|Misa del buey
+3|¿En qué país está Rovaniemi, "la ciudad de Papá Noel"?|Finlandia|Noruega|Islandia|Suecia
+3|¿En qué país nació la canción "Noche de paz", en 1818?|Austria|Alemania|Suiza|Bélgica
+3|¿Qué monarca se asocia con popularizar el árbol de Navidad en Inglaterra junto al príncipe Alberto?|Victoria|Isabel I|Ana|Jorge III
+3|¿En qué territorio actual nació San Nicolás de Bari?|Turquía|Italia|Rusia|Grecia
+3|¿Qué ciudad de Noruega regala cada año un árbol a Londres?|Oslo|Bergen|Trondheim|Stavanger
+3|¿Qué ballet de Chaikovski ocurre en Nochebuena?|El cascanueces|El lago de los cisnes|La bella durmiente|Giselle
+3|¿Quién compuso "White Christmas"?|Irving Berlin|Cole Porter|George Gershwin|Bing Crosby
+3|¿Qué se conmemora el 26 de diciembre en Reino Unido?|Boxing Day|Bank Day|Thanksgiving|Guy Fawkes
+3|¿Qué santo se dice que hizo el primer pesebre viviente, en Greccio?|San Francisco de Asís|San Agustín|San Antonio de Padua|San Benito
+3|¿Qué isla lleva el nombre de Navidad y pertenece a Australia?|Christmas Island|Norfolk|Tasmania|Lord Howe
+3|¿Qué cadena se asocia con la tradición japonesa de comer pollo frito en Navidad?|KFC|Popeyes|McDonald's|Church's
+3|En la canción inglesa de "Los doce días de Navidad", ¿qué ave está en el peral?|Una perdiz|Una paloma|Un cisne|Un ganso
+3|¿En qué año ocurrió la famosa tregua de Navidad de la Primera Guerra Mundial?|1914|1916|1918|1939
+3|¿Cómo se llama el protagonista de "¡Qué bello es vivir!"?|George Bailey|Clarence Potter|Henry Bailey|James Stewart
