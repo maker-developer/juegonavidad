@@ -621,10 +621,10 @@ export class Room {
     };
     return [
       ...best('🧠', 'Cerebrito', (p) => p.stats.right, (p) => `${p.stats.right} de ${p.stats.asked} preguntas`),
-      ...best('🦝', 'Mano ligera', (p) => p.stats.steals, (p) => `${p.stats.steals} robos`),
+      ...best('🦝', 'Mano ligera', (p) => p.stats.steals, (p) => `${p.stats.steals} ${p.stats.steals === 1 ? 'robo' : 'robos'}`),
       ...best('🔮', 'Adivino', (p) => p.stats.betsWon, (p) => `${p.stats.betsWon} de ${p.stats.bets} apuestas`),
       ...best('😋', 'Tragón', (p) => p.stats.eats, (p) => `se comió a ${p.stats.eats}`),
-      ...best('🤕', 'El más salado', (p) => p.stats.eaten, (p) => `lo comieron ${p.stats.eaten} veces`),
+      ...best('🤕', 'El más salado', (p) => p.stats.eaten, (p) => `lo comieron ${p.stats.eaten} ${p.stats.eaten === 1 ? 'vez' : 'veces'}`),
     ];
   }
 

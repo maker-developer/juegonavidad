@@ -223,3 +223,23 @@ dialog::backdrop { background: #04141acc; }
 @keyframes shake { 25% { transform: rotate(90deg) translateY(-6px); } 50% { transform: rotate(180deg); } 75% { transform: rotate(270deg) translateY(6px); } to { transform: rotate(360deg); } }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .confetti { display: none; } }
+
+/* Ajustes: reloj siempre visible, ruleta sin desbordes y tu puesto a la vista */
+.stage .clock { order: -1; }
+.stage.ph-spin { overflow: clip; padding-block: 2px 8px; }
+.token { display: grid; }
+.ranking:not(.tall) .me { position: sticky; left: 12px; right: 12px; z-index: 2; box-shadow: 0 0 0 4px var(--deep); }
+.tvgame .stage { font-size: clamp(14px, 4.3cqmin, 44px); }
+.tvgame .stage .wheel { width: 76cqmin; }
+.tvgame .stage .options { font-size: .92em; }
+.tvgame .ph-finalResult, .tvgame .ph-miniResult { font-size: clamp(12px, 3.3cqmin, 34px); }
+.tvgame .people.static > * { grid-template-columns: auto 1fr; column-gap: .4em; align-items: center; justify-items: start; text-align: left; padding: .3em .5em; }
+.tvgame .people.static { grid-template-columns: repeat(3, 1fr); }
+.tvgame .people.static .avatar { grid-row: span 2; }
+.tvgame .people.static span { grid-column: 2; } .tvgame .people.static .avatar { grid-column: 1; }
+@media (min-width: 1000px) {
+  .podium { max-width: 1180px; grid-template-columns: 1fr 1fr; column-gap: 48px; align-items: start; }
+  .podium h1 { grid-column: 1 / -1; }
+  .podium .steps { grid-row: 2 / span 2; align-self: end; }
+  .podium .awards { grid-column: 2; } .podium .btn { grid-column: 1 / -1; width: auto; justify-self: center; }
+}
