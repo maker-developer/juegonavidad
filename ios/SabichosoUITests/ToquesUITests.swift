@@ -44,18 +44,18 @@ final class ToquesUITests: XCTestCase {
         let menu = app.buttons["Menú"]
         XCTAssertTrue(menu.waitForExistence(timeout: 15))
 
-        // Se toca lo que vaya saliendo.
+        // Se toca lo que vaya saliendo: el primer turno es propio y en el siguiente se apuesta por otra persona.
         var hechos: Set<String> = []
         let botones = ["La sabe", "Media", "A: ", "¡Robar!", "¡Tirar!"]
+        let necesarios: Set<String> = ["Media", "A: ", "¡Tirar!", "La sabe"]
         let tope = Date().addingTimeInterval(170)
-        while Date() < tope, hechos.count < 4 {
+        while Date() < tope, !necesarios.isSubset(of: hechos) {
             for b in botones {
                 let e = que(app, b)
                 if e.exists, e.isHittable { e.tap(); hechos.insert(b) }
             }
         }
-        XCTAssertGreaterThanOrEqual(hechos.count, 3, "Solo se pudo tocar: \(hechos)")
-        XCTAssertTrue(hechos.contains("La sabe"))
+        XCTAssertTrue(necesarios.isSubset(of: hechos), "Solo se pudo tocar: \(hechos)")
 
         // Se cierra la app a mitad de partida y se vuelve al mismo sitio.
         app.terminate()

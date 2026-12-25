@@ -49,7 +49,7 @@ jobs:
         run: |
           mkdir -p salida/partida
           npm ci --no-audit --no-fund --loglevel=error
-          PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
+          PRIMERO=1 PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
           set -o pipefail
           xcodebuild test -project ios/Sabichoso.xcodeproj -scheme Sabichoso -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -derivedDataPath dd -resultBundlePath toques.xcresult 2>&1 | tee salida/partida/consola.txt | grep -E "error:|\\*\\* |Test Case" | sed -E 's#.*/(ToquesUITests.swift:[0-9]+): error: (.*)#::error::\1 \2#'
       - name: Dejar el resultado en el borrador de release

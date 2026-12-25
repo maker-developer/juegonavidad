@@ -21,4 +21,11 @@ R.finalClose = function () {
   this.players.forEach((p: any, i: number) => { if (i < 3) p.score = 640; else p.score = Math.min(p.score, 520 - i * 70); });
   this.changed();
 };
+// PRIMERO=1: el primer turno es de quien juega con la app, para que la prueba de toques no dependa de la ruleta.
+if (process.env.PRIMERO) {
+  const alAzar = R.pickOne;
+  R.pickOne = function (lista: any[]) {
+    return (this.turnCount === 0 && lista.find((x) => x?.bot === false)) || alAzar.call(this, lista);
+  };
+}
 await import('../../server/index.ts');
