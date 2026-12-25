@@ -21,10 +21,10 @@ struct InicioView: View {
                 VStack(spacing: 0) {
                     Text("Sabichoso").font(.rotulo(64)).minimumScaleFactor(0.6).lineLimit(1).padding(.top, 18)
                     Text("Responde, apuesta y róbales la pregunta.").font(.redonda(.headline, .semibold)).multilineTextAlignment(.center)
-                    Ave(gesto: error == nil ? .normal : .mal).frame(width: 216)
+                    Ave(gesto: error == nil ? .normal : .mal).frame(width: CHICA ? 160 : 216)
                         .offset(y: asoma ? 0 : 160)
                         .animation(.spring(duration: 0.7, bounce: 0.45), value: asoma)
-                        .frame(height: 206, alignment: .top).clipped()
+                        .frame(height: CHICA ? 152 : 206, alignment: .top).clipped()
                         .padding(.top, 10)
                     VStack(spacing: 16) {
                         HStack(spacing: 14) {

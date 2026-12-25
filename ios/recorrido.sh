@@ -16,6 +16,7 @@ xcrun simctl install "$UDID" "$2"
 xcrun simctl io "$UDID" screenshot --type=jpeg /tmp/calentar.jpg >/dev/null 2>&1
 SIMCTL_CHILD_SABICHOSO_AUTO=$4 SIMCTL_CHILD_SABICHOSO_URL=http://localhost:3000 \
   xcrun simctl launch --console-pty "$UDID" app.sabichoso.juego > "$3/consola.txt" 2>&1 &
+# Más abajo, cada captura tiene 8 segundos: a veces se atascan y se perderían las demás pantallas.
 hechas=0; n=0; gente=
 for _ in $(seq 1 1900); do
   if [ "$4" = gente ] && [ -z "$gente" ]; then
@@ -27,7 +28,7 @@ for _ in $(seq 1 1900); do
     hechas=$total
     que=$(grep '^PILOTO' "$3/consola.txt" | tail -1 | tr -d '\r' | cut -d' ' -f2-)
     case "$que" in FIN|ERROR*) echo "$que"; break;; esac
-    n=$((n+1)); xcrun simctl io "$UDID" screenshot --type=jpeg "$3/$(printf %02d $n)-$que.jpg" >/dev/null 2>&1
+    n=$((n+1)); perl -e 'alarm 8; exec @ARGV' xcrun simctl io "$UDID" screenshot --type=jpeg "$3/$(printf %02d $n)-$que.jpg" >/dev/null 2>&1
   fi
   sleep 0.2
 done

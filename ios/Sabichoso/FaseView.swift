@@ -236,7 +236,7 @@ struct FaseView: View {
     private func duelo(_ d: Desempate) -> some View {
         HStack(spacing: 10) {
             ForEach(d.ids, id: \.self) { id in
-                Cara(sala: sala, jugador: sala.jugador(id), lado: d.ids.count > 3 || CHICA ? 54 : 78)
+                Cara(sala: sala, jugador: sala.jugador(id), lado: d.ids.count > 3 || CHICA || sala.phase == .tieResult ? 54 : 78)
                     .opacity(sala.phase == .tieAsk && sala.jugador(id)?.done == true || d.winner != nil && d.winner != id ? 0.4 : 1)
                     .scaleEffect(d.winner == id ? 1.15 : 1)
             }
@@ -255,11 +255,14 @@ struct FaseView: View {
     @ViewBuilder private var desempate: some View {
         if let d = sala.tie, let q = d.question {
             let dentro = d.ids.contains(sala.me ?? ""), fin = sala.phase == .tieResult
+            // Arriba del todo: si no cabe algo, que no sea quién ganó.
+            if fin {
+                Text(d.winner != nil ? "¡\(sala.nombre(d.winner)) gana!" : d.round < d.total ? "Nadie acertó. ¡Va otra!" : "Nadie acertó: decide lo hecho en la partida")
+                    .font(.rotulo(CHICA ? 26 : 32)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+            }
             duelo(d)
             PreguntaView(q: q, etiqueta: "Desempate · Pregunta \(d.round) de \(d.total)", elegida: d.mine, tocar: !fin && dentro && d.mine == nil ? { juego.hacer("tieAnswer", $0) } : nil)
-            if fin {
-                Text(d.winner != nil ? "¡\(sala.nombre(d.winner)) gana el desempate!" : d.round < d.total ? "Nadie acertó. ¡Va otra!" : "Nadie acertó: decide lo hecho en la partida").font(.rotulo(28)).multilineTextAlignment(.center)
-            } else {
+            if !fin {
                 if dentro && d.mine != nil { Text("Esa no era…").font(.redonda(.title3, .heavy)) }
                 if !dentro { Text("Juegan solo quienes empataron.").font(.redonda(.headline, .bold)) }
             }
