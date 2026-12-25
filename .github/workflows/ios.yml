@@ -9,6 +9,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   probar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { modo: robots, telefono: iPhone 17 Pro }
+          - { modo: gente, telefono: iPhone SE (3rd generation) }
+    name: probar (${{ matrix.modo }})
     runs-on: macos-latest
     timeout-minutes: 25
     steps:
@@ -22,17 +29,17 @@ jobs:
       - name: Jugar una partida
         run: |
           npm ci --no-audit --no-fund --loglevel=error
-          TIME_SCALE=0.8 PORT=3000 npx tsx server/index.ts > salida/servidor.txt 2>&1 &
+          TIME_SCALE=0.8 PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
           APP=dd/Build/Products/Debug-iphonesimulator/Sabichoso.app
-          ios/recorrido.sh "iPhone 17 Pro" "$APP" salida/partida
+          ios/recorrido.sh "${{ matrix.telefono }}" "$APP" salida/partida ${{ matrix.modo }}
       - name: Dejar las capturas en un borrador de release
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           echo "${{ github.sha }}" > salida/commit.txt
-          (cd salida && zip -qr ../salida.zip .)
-          gh release view pruebas-ios > /dev/null 2>&1 || gh release create pruebas-ios --draft --title "Capturas de prueba de la app" --notes "Borrador automático: capturas de la última partida de prueba en el iPhone simulado."
-          gh release upload pruebas-ios salida.zip --clobber
+          (cd salida && zip -qr ../${{ matrix.modo }}.zip .)
+          gh release view pruebas-ios > /dev/null
+          gh release upload pruebas-ios ${{ matrix.modo }}.zip --clobber
   iphone:
     runs-on: macos-latest
     timeout-minutes: 15

@@ -98,6 +98,7 @@ extension Sala {
     func nombre(_ id: String?) -> String { jugador(id)?.name ?? "Alguien" }
     func ganancia(_ id: String) -> Int { deltas.filter { $0.id == id }.reduce(0) { $0 + $1.amount } }
     var enTablero: Bool { [.roll, .rolling, .moving, .landed, .pick].contains(phase) }
+    var conReloj: Bool { [.difficulty, .bet, .answer, .steal, .stealAnswer, .roll, .pick, .miniAsk, .finalBet, .finalAsk, .tieAsk].contains(phase) }
     /// Cambia cada vez que la pantalla debe empezar de nuevo.
     var clave: String { "\(phase.rawValue)-\(turn?.n ?? 0)-\(move?.count ?? 0)-\(mini?.round ?? 0)-\(tie?.round ?? 0)" }
     /// Le toca hacer algo a quien mira esta pantalla.

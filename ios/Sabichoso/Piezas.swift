@@ -73,7 +73,7 @@ struct Clasificacion: View {
                 withAnimation { lector.scrollTo(sala.turn?.targetId, anchor: .center) }
             }
         }
-        .frame(height: 104)
+        .frame(height: 100)
     }
 
     private func puesto(_ j: Jugador) -> some View {
@@ -97,7 +97,7 @@ struct Clasificacion: View {
             if suma != 0 {
                 Text(suma.conSigno).font(.redonda(.footnote, .heavy)).foregroundStyle(Color.tinta).padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(suma > 0 ? Color.palma : .guayaba)).overlay(Capsule().strokeBorder(.white, lineWidth: 1.5))
-                    .offset(y: 32).transition(.scale.combined(with: .opacity)).id("\(sala.clave)\(suma)")
+                    .offset(y: 27).transition(.scale.combined(with: .opacity)).id("\(sala.clave)\(suma)")
             }
         }
         .accessibilityElement(children: .ignore)

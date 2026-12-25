@@ -56,9 +56,8 @@ struct Banda: View {
             if !quienes("vuelta completa").isEmpty { return Datos(titulo: "¡Vuelta completa!", texto: "+200 para \(sala.nombre(yo))", ids: [yo], color: .palma) }
             if sala.move?.back == true { return Datos(titulo: "¡Tres dobles!", texto: "\(sala.nombre(yo)) vuelve a la salida", ids: [yo], color: .guayaba) }
             return nil
-        case .stealAnswer: return Datos(titulo: "¡Robo!", texto: "\(sala.nombre(sala.turn?.thiefId)) va por ella", ids: [sala.turn?.thiefId ?? ""], color: .mango)
-        case .finalBet: return Datos(titulo: "¡La gran final!", texto: "Todo puede cambiar", ids: [], color: .guayaba)
-        case .tieIntro: return Datos(titulo: "¡Empate!", texto: "Muerte súbita", ids: Array((sala.tie?.ids ?? []).prefix(4)), color: .mango)
+        // A quien roba no se le tapa la pregunta: tiene pocos segundos.
+        case .stealAnswer where sala.turn?.thiefId != sala.me: return Datos(titulo: "¡Robo!", texto: "\(sala.nombre(sala.turn?.thiefId)) va por ella", ids: [sala.turn?.thiefId ?? ""], color: .mango)
         default: return nil
         }
     }
@@ -84,8 +83,7 @@ struct Banda: View {
             visible = false
             guard datos != nil else { return }
             withAnimation(.spring(duration: 0.45, bounce: 0.25)) { visible = true }
-            // Quien roba necesita ver las opciones cuanto antes.
-            try? await Task.sleep(for: .milliseconds(sala.phase == .stealAnswer ? 900 : 1900))
+            try? await Task.sleep(for: .milliseconds(sala.phase == .stealAnswer ? 1200 : 1900))
             withAnimation(.easeIn(duration: 0.25)) { visible = false }
         }
     }

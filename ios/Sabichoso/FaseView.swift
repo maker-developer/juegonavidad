@@ -63,7 +63,6 @@ struct FaseView: View {
             } else {
                 Text("Está escogiendo la dificultad…").font(.redonda(.headline, .semibold))
             }
-            Reloj(sala: sala)
         }
     }
 
@@ -89,14 +88,6 @@ struct FaseView: View {
         if let q = sala.turn?.question {
             cabeza("¿La sabe \(objetivo)?", sala.turn?.targetId)
             PreguntaView(q: q, etiqueta: datos)
-            HStack(spacing: 12) {
-                lado(true, "La sabe", "hand.thumbsup.fill", .palma)
-                lado(false, "No la sabe", "hand.thumbsdown.fill", .guayaba)
-            }
-            if sala.turn?.myBet != nil {
-                Text(faltan == 0 ? "Apuestas cerradas" : faltan == 1 ? "Falta 1 apuesta" : "Faltan \(faltan) apuestas").font(.redonda(.headline, .bold))
-            }
-            Reloj(sala: sala)
         } else {
             Ave(gesto: .normal).frame(width: 180)
             Text("Están apostando por ti").font(.rotulo(36)).multilineTextAlignment(.center)
@@ -104,21 +95,7 @@ struct FaseView: View {
             Text("Tu pregunta sale en cuanto todos apuesten. Respira.").font(.redonda(.body, .medium)).multilineTextAlignment(.center)
             HStack(spacing: -8) { ForEach(sala.players.filter(\.done)) { Cara(sala: sala, jugador: $0, lado: 46).transition(.scale) } }.frame(height: 48)
             Text(faltan == 1 ? "Falta 1 apuesta" : "Faltan \(faltan) apuestas").font(.redonda(.headline, .bold))
-            Reloj(sala: sala)
         }
-    }
-
-    private func lado(_ v: Bool, _ texto: String, _ icono: String, _ color: Color) -> some View {
-        let mia = sala.turn?.myBet
-        return Button { juego.hacer("bet", v) } label: {
-            VStack(spacing: 5) { Image(systemName: icono).font(.title2); Text(texto) }.padding(.vertical, 5)
-        }
-        .buttonStyle(Boton(color: color))
-        .opacity(mia == nil || mia == v ? 1 : 0.45)
-        .overlay(alignment: .topTrailing) {
-            if mia == v { Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, Color.tinta).font(.title2).offset(x: 5, y: -7).transition(.scale) }
-        }
-        .accessibilityAddTraits(mia == v ? .isSelected : [])
     }
 
     private func responder(_ i: Int) { enviada = i; juego.hacer("answer", i) }
@@ -126,21 +103,18 @@ struct FaseView: View {
     @ViewBuilder private var respuesta: some View {
         cabeza(sala.mio ? "¡Responde!" : "Responde \(objetivo)", sala.turn?.targetId)
         if let q = sala.turn?.question { PreguntaView(q: q, etiqueta: datos, elegida: enviada, tocar: sala.mio && enviada == nil ? responder : nil) }
-        Reloj(sala: sala)
     }
 
     @ViewBuilder private var robo: some View {
         cabeza(sala.turn?.answer == nil ? "A \(objetivo) se le acabó el tiempo" : "\(objetivo) falló", sala.turn?.targetId)
         if let q = sala.turn?.question { PreguntaView(q: q, etiqueta: datos, fallada: sala.turn?.answer) }
-        if sala.mio { Text("A ver si alguien te la roba…").font(.redonda(.title3, .bold)) } else { BotonRobar(premio: (NIVELES[sala.turn?.difficulty ?? 1]?.puntos ?? 100) / 2) { juego.hacer("buzz") } }
-        Reloj(sala: sala)
+        if sala.mio { Text("A ver si alguien te la roba…").font(.redonda(.title3, .bold)) }
     }
 
     @ViewBuilder private var respuestaRobada: some View {
         let ladron = sala.turn?.thiefId == sala.me
         cabeza(ladron ? "¡Es tuya! Responde" : "\(sala.nombre(sala.turn?.thiefId)) la quiere robar", sala.turn?.thiefId)
         if let q = sala.turn?.question { PreguntaView(q: q, etiqueta: datos, elegida: enviada, fallada: sala.turn?.answer, tocar: ladron && enviada == nil ? responder : nil) }
-        Reloj(sala: sala)
     }
 
     @ViewBuilder private var solucion: some View {
@@ -185,7 +159,7 @@ struct FaseView: View {
             if g.relampago, let q = g.question {
                 Text("Relámpago \(g.round) de \(g.total)").font(.rotulo(30))
                 PreguntaView(q: q, etiqueta: q.category, elegida: { if case .opcion(let n) = g.mine { n } else { nil } }(), tocar: g.mine == nil && !fin ? { juego.hacer("mini", $0) } : nil)
-                if fin { Text(g.winners.isEmpty ? "Nadie acertó" : "Acertaron: \(g.winners.map(sala.nombre).joined(separator: ", "))").font(.redonda(.headline, .bold)).multilineTextAlignment(.center) } else { Reloj(sala: sala) }
+                if fin { Text(g.winners.isEmpty ? "Nadie acertó" : "Acertaron: \(g.winners.map(sala.nombre).joined(separator: ", "))").font(.redonda(.headline, .bold)).multilineTextAlignment(.center) }
             } else {
                 Text("Votación \(g.round) de \(g.total)").font(.redonda(.headline, .heavy))
                 Text("¿Quién es más probable que \(g.prompt ?? "")?").font(.redonda(.title2, .heavy)).multilineTextAlignment(.center).tarjeta(22)
@@ -194,12 +168,10 @@ struct FaseView: View {
                     ForEach(sala.players.filter { cuenta[$0.id] != nil }.sorted { cuenta[$0.id]! > cuenta[$1.id]! }) { j in
                         fila(j, "\(cuenta[j.id]!)", bien: g.winners.contains(j.id))
                     }
-                } else if g.mine == nil {
-                    Personas(sala: sala) { juego.hacer("mini", $0) }
-                    Reloj(sala: sala)
+                } else if case .persona(let id) = g.mine {
+                    cabeza("Votaste por \(sala.nombre(id))", id)
                 } else {
-                    if case .persona(let id) = g.mine { cabeza("Votaste por \(sala.nombre(id))", id) }
-                    Reloj(sala: sala)
+                    Personas(sala: sala) { juego.hacer("mini", $0) }
                 }
             }
         }
@@ -238,7 +210,6 @@ struct FaseView: View {
                 .tarjeta()
                 .sensoryFeedback(.selection, trigger: apuesta)
             }
-            Reloj(sala: sala)
         }
     }
 
@@ -247,11 +218,16 @@ struct FaseView: View {
             Text("La gran final").font(.rotulo(32))
             PreguntaView(q: q, etiqueta: f.category, elegida: f.mine, tocar: sala.phase == .finalAsk && f.mine == nil ? { juego.hacer("finalAnswer", $0) } : nil)
             if let r = f.results {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                    ForEach(r) { x in if let j = sala.jugador(x.id) { fila(j, (x.right ? x.bet + x.bonus : -x.bet).conSigno, bien: x.right) } }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 60), spacing: 6)], spacing: 10) {
+                    ForEach(r) { x in
+                        VStack(spacing: -7) {
+                            Cara(sala: sala, jugador: sala.jugador(x.id), lado: 48)
+                            Text((x.right ? x.bet + x.bonus : -x.bet).conSigno).font(.redonda(.footnote, .heavy)).monospacedDigit().foregroundStyle(Color.tinta)
+                                .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(x.right ? Color.palma : .guayaba)).overlay(Capsule().strokeBorder(.white, lineWidth: 1.5))
+                        }
+                        .accessibilityElement(children: .ignore).accessibilityLabel("\(sala.nombre(x.id)): \(x.right ? "acertó" : "falló"), \(x.bet) puntos")
+                    }
                 }
-            } else {
-                Reloj(sala: sala)
             }
         }
     }
@@ -285,7 +261,6 @@ struct FaseView: View {
             } else {
                 if dentro && d.mine != nil { Text("Esa no era…").font(.redonda(.title3, .heavy)) }
                 if !dentro { Text("Juegan solo quienes empataron.").font(.redonda(.headline, .bold)) }
-                Reloj(sala: sala)
             }
         }
     }
@@ -299,12 +274,12 @@ struct PreguntaView: View {
     var tocar: ((Int) -> Void)?
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: tocar == nil ? 8 : 11) {
             Text(etiqueta).font(.redonda(.footnote, .heavy)).foregroundStyle(Color.anil).multilineTextAlignment(.center)
             Text(q.text).font(.redonda(.title3, .heavy)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
             ForEach(q.options.indices, id: \.self) { i in opcion(i) }
         }
-        .tarjeta(16)
+        .tarjeta(14)
     }
 
     private func opcion(_ i: Int) -> some View {
@@ -323,7 +298,7 @@ struct PreguntaView: View {
                 Text(q.options[i]).font(.redonda(.body, .bold)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(9).frame(maxWidth: .infinity, minHeight: 52)
+            .padding(tocar == nil ? 6 : 9).frame(maxWidth: .infinity, minHeight: tocar == nil ? 44 : 52)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color))
             .contentShape(Rectangle())
         }
@@ -336,6 +311,43 @@ struct PreguntaView: View {
 
     private struct Hundir: ButtonStyle {
         func makeBody(configuration c: Configuration) -> some View { c.label.scaleEffect(c.isPressed ? 0.96 : 1).animation(.easeOut(duration: 0.1), value: c.isPressed) }
+    }
+}
+
+/// Los botones que hay que encontrar rápido van fijos abajo, al alcance del pulgar.
+struct AccionesView: View {
+    let sala: Sala
+    @Environment(Juego.self) private var juego
+
+    var body: some View {
+        if sala.phase == .bet, !sala.mio {
+            VStack(spacing: 6) {
+                HStack(spacing: 12) {
+                    lado(true, "La sabe", "hand.thumbsup.fill", .palma)
+                    lado(false, "No la sabe", "hand.thumbsdown.fill", .guayaba)
+                }
+                if sala.turn?.myBet != nil {
+                    let faltan = sala.players.filter { $0.connected && !$0.done && $0.id != sala.turn?.targetId }.count
+                    Text(faltan == 0 ? "Apuestas cerradas" : faltan == 1 ? "Falta 1 apuesta" : "Faltan \(faltan) apuestas").font(.redonda(.subheadline, .bold))
+                }
+            }
+            .padding(.horizontal, 16).padding(.bottom, 8)
+        } else if sala.phase == .steal, !sala.mio {
+            BotonRobar(premio: (NIVELES[sala.turn?.difficulty ?? 1]?.puntos ?? 100) / 2) { juego.hacer("buzz") }.padding(.horizontal, 16).padding(.bottom, 8)
+        } else if !sala.meToca || sala.enTablero {
+            BarraReacciones(sobre: sala.sobre).transition(.opacity)
+        }
+    }
+
+    private func lado(_ v: Bool, _ texto: String, _ icono: String, _ color: Color) -> some View {
+        let mia = sala.turn?.myBet
+        return Button { juego.hacer("bet", v) } label: { Label(texto, systemImage: icono) }
+            .buttonStyle(Boton(color: color))
+            .opacity(mia == nil || mia == v ? 1 : 0.45)
+            .overlay(alignment: .topTrailing) {
+                if mia == v { Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, Color.tinta).font(.title2).offset(x: 5, y: -7).transition(.scale) }
+            }
+            .accessibilityAddTraits(mia == v ? .isSelected : [])
     }
 }
 
@@ -390,18 +402,16 @@ struct CentroView: View {
                     Text(m.count > 0 ? "¡Dobles! Otra vez" : sala.turn?.targetRight == true ? "Acertó: 2 dados" : "Falló: 1 dado").font(.redonda(.headline, .bold))
                     if sala.mio { Button { juego.hacer("roll") } label: { Label("¡Tirar!", systemImage: "dice.fill") }.buttonStyle(Boton()) }
                     else { DadosView(valores: sala.turn?.targetRight == true ? [6, 6] : [6], rodando: false) }
-                    Reloj(sala: sala)
                 case .rolling: DadosView(valores: m.dice, rodando: true)
                 case .moving:
                     DadosView(valores: m.dice, rodando: false)
                     Text("\(objetivo) avanza \(m.dice.reduce(0, +))").font(.redonda(.title3, .heavy)).multilineTextAlignment(.center)
                 case .landed:
                     Losa(casilla: m.icon).frame(width: 92)
-                    Text(m.text).font(.redonda(.title3, .heavy)).multilineTextAlignment(.center).minimumScaleFactor(0.7)
+                    Text(m.text.replacingOccurrences(of: "Le trajeron carbón", with: "Mala suerte")).font(.redonda(.title3, .heavy)).multilineTextAlignment(.center).minimumScaleFactor(0.7)
                 case .pick:
                     Text(sala.mio ? (m.pick == "robo" ? "¿A quién le robas 50?" : "¿Con quién cambias?") : "\(objetivo) está escogiendo…").font(.redonda(.title3, .heavy)).multilineTextAlignment(.center)
                     if sala.mio { Personas(sala: sala, sinMi: true, lado: sala.players.count > 7 ? 38 : 48) { juego.hacer("pick", id: $0) } }
-                    Reloj(sala: sala)
                 default: EmptyView()
                 }
             }

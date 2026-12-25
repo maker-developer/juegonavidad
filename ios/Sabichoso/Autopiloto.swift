@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 enum Autopiloto {
     static func arrancar(_ j: Juego) async {
-        guard ProcessInfo.processInfo.environment["SABICHOSO_AUTO"] != nil else { return }
+        guard let modo = ProcessInfo.processInfo.environment["SABICHOSO_AUTO"] else { return }
         func di(_ s: String) { print("PILOTO \(s)"); fflush(stdout) }
         func pausa(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
         await pausa(2.5)
@@ -13,18 +13,22 @@ enum Autopiloto {
         await pausa(2)
         j.nombre = "Alejandro"
         if let e = await j.crear() { return di("ERROR \(e)") }
+        // Con «gente» esperan a que entren los demás jugadores simulados.
+        print("CODIGO \(j.sala?.code ?? "")"); fflush(stdout)
+        let llena = Date().addingTimeInterval(modo == "gente" ? 15 : 0)
+        while Date() < llena, (j.sala?.players.count ?? 0) < 9 { await pausa(0.3) }
         await pausa(1.5)
         di("sala")
         await pausa(2)
         j.hacer("start", 15)
         var ultima = ""
-        let tope = Date().addingTimeInterval(230)
+        let tope = Date().addingTimeInterval(400)
         while Date() < tope {
             await pausa(0.1)
             guard let s = j.sala, s.clave != ultima, s.phase != .lobby else { continue }
             ultima = s.clave
             if s.phase == .podium { await pausa(5); di("podio"); await pausa(2.5); return di("FIN") }
-            await pausa(0.8)
+            await pausa(0.9)
             di(s.phase.rawValue + (s.meToca ? "-toca" : ""))
             await pausa(1.2)
             guard let a = j.sala, a.clave == s.clave else { continue }
@@ -34,7 +38,7 @@ enum Autopiloto {
     }
 
     private static func jugar(_ j: Juego, _ s: Sala) {
-        if s.phase == .difficulty, (s.turn?.n ?? 0) >= 6 { return j.hacer("finish") }
+        if s.phase == .difficulty, (s.turn?.n ?? 0) >= 5 { return j.hacer("finish") }
         guard s.meToca else { return }
         let otro = s.players.first { $0.id != s.me }?.id ?? ""
         switch s.phase {

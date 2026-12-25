@@ -9,9 +9,10 @@ struct PartidaView: View {
     var body: some View {
         ZStack {
             Fondo(color: sala.tono)
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 barra
                 Clasificacion(sala: sala)
+                Reloj(sala: sala).padding(.horizontal, 18).frame(height: 28).opacity(sala.conReloj ? 1 : 0)
                 if sala.enTablero {
                     Spacer(minLength: 0)
                     TableroView(sala: sala) { CentroView(sala: sala).id(sala.clave).transition(.scale(scale: 0.85).combined(with: .opacity)) }.padding(.horizontal, 8)
@@ -24,7 +25,7 @@ struct PartidaView: View {
                     .id(sala.clave)
                     .transition(.asymmetric(insertion: .scale(scale: 0.92).combined(with: .opacity), removal: .opacity))
                 }
-                if !sala.meToca || sala.enTablero { BarraReacciones(sobre: sala.sobre).transition(.move(edge: .bottom).combined(with: .opacity)) }
+                AccionesView(sala: sala)
             }
             if acierto { Papelillos().id(sala.clave) }
             Banda(sala: sala)
