@@ -12,6 +12,7 @@ struct PodioView: View {
         let o = sala.orden
         ZStack {
             Fondo(color: .mango)
+            if visto >= 3 { Papelillos(lluvia: true) }
             ScrollView {
                 VStack(spacing: 20) {
                     Text(visto >= 3 ? "¡Ganó \(o.first?.name ?? "")!" : "Y quien ganó es…").font(.rotulo(44)).multilineTextAlignment(.center).minimumScaleFactor(0.5).lineLimit(2).padding(.top, 24)
@@ -19,7 +20,7 @@ struct PodioView: View {
                     HStack(alignment: .bottom, spacing: 8) {
                         if o.count > 1 { escalon(o[1], 2, 118, .white) }
                         if let j = o.first { escalon(j, 3, 164, .guayaba) }
-                        if o.count > 2 { escalon(o[2], 1, 86, .naranja) }
+                        if o.count > 2 { escalon(o[2], 1, 100, .naranja) }
                     }
                     .frame(height: 330, alignment: .bottom)
                     if o.count > 3 {
@@ -31,9 +32,8 @@ struct PodioView: View {
                 }
                 .foregroundStyle(Color.tinta).padding(.horizontal, 18).padding(.bottom, 24)
             }
-            if visto >= 3 { Papelillos(lluvia: true) }
         }
-        .safeAreaInset(edge: .bottom) { BarraReacciones(sobre: .tinta) }
+        .safeAreaInset(edge: .bottom) { BarraReacciones(sobre: .tinta, solida: true) }
         .confirmationDialog("¿Salir de la sala? Se pierde de vista este podio.", isPresented: $saliendo, titleVisibility: .visible) { Button("Salir", role: .destructive) { juego.salir() } }
         .sensoryFeedback(trigger: visto) { _, n in n >= 3 ? .success : .impact(weight: .heavy) }
         // Con suspenso: tercer lugar, segundo y, al final, quien gana.

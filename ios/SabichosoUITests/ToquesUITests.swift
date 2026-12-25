@@ -1,0 +1,70 @@
+import XCTest
+
+/// Recorre la app con toques de verdad. Necesita el servidor de pruebas en localhost:3000.
+final class ToquesUITests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    private func que(_ app: XCUIApplication, _ comienzo: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND enabled == true", comienzo)).firstMatch
+    }
+
+    @MainActor
+    func testJugarSalirYVolver() {
+        let app = XCUIApplication()
+        app.launchEnvironment["SABICHOSO_URL"] = "http://localhost:3000"
+        app.launch()
+
+        // Sin nombre no se puede crear la sala, y lo dice.
+        let crear = app.buttons["Crear una sala"]
+        XCTAssertTrue(crear.waitForExistence(timeout: 30))
+        crear.tap()
+        XCTAssertTrue(app.staticTexts["Escribe tu nombre para que te reconozcan."].waitForExistence(timeout: 5))
+        app.textFields["Tu nombre"].tap()
+        app.textFields["Tu nombre"].typeText("Alejandro\n")
+
+        // Un código que no existe.
+        app.buttons["Tengo un código"].tap()
+        let codigo = app.textFields["Código de la sala"]
+        XCTAssertTrue(codigo.waitForExistence(timeout: 5))
+        if !app.keyboards.firstMatch.exists { codigo.tap() }
+        codigo.typeText("bbbb")
+        app.buttons["Entrar a jugar"].tap()
+        XCTAssertTrue(app.staticTexts["No existe esa sala. Revisa el código."].waitForExistence(timeout: 15))
+        app.buttons["Mejor creo una sala"].tap()
+
+        app.buttons["Cómo se juega"].tap()
+        XCTAssertTrue(app.buttons["Listo"].waitForExistence(timeout: 5))
+        app.buttons["Listo"].tap()
+
+        crear.tap()
+        let robots = app.buttons["Probar con robots"]
+        XCTAssertTrue(robots.waitForExistence(timeout: 20))
+        app.buttons["15 minutos"].tap()
+        robots.tap()
+        let menu = app.buttons["Menú"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 15))
+
+        // Se toca lo que vaya saliendo.
+        var hechos: Set<String> = []
+        let botones = ["La sabe", "Media", "A: ", "¡Robar!", "¡Tirar!"]
+        let tope = Date().addingTimeInterval(170)
+        while Date() < tope, hechos.count < 4 {
+            for b in botones {
+                let e = que(app, b)
+                if e.exists, e.isHittable { e.tap(); hechos.insert(b) }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(hechos.count, 3, "Solo se pudo tocar: \(hechos)")
+        XCTAssertTrue(hechos.contains("La sabe"))
+
+        // Se cierra la app a mitad de partida y se vuelve al mismo sitio.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(menu.waitForExistence(timeout: 25), "No volvió a la partida")
+
+        menu.tap()
+        app.buttons["Salir de la partida"].tap()
+        app.alerts.buttons["Salir"].tap()
+        XCTAssertTrue(crear.waitForExistence(timeout: 10))
+    }
+}

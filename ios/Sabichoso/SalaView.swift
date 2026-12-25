@@ -42,7 +42,7 @@ struct SalaView: View {
                     }
                     VStack(alignment: .leading, spacing: 14) {
                         Text(sala.players.count == 1 ? "Falta gente" : "Ya son \(sala.players.count)").font(.redonda(.title2, .heavy))
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 10)], spacing: 16) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 6)], spacing: 16) {
                             ForEach(sala.players) { j in persona(j) }
                         }
                     }
@@ -55,6 +55,14 @@ struct SalaView: View {
                 .padding(18)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom) {
+                if sala.mando {
+                    Button(!sala.canStart ? "Hacen falta 2 personas" : solo ? "Probar con robots" : "¡Empezar!") { juego.hacer("start", minutos) }
+                        .buttonStyle(Boton(color: .guayaba)).disabled(!sala.canStart)
+                        .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 6)
+                        .background(LinearGradient(colors: [Color.anil.opacity(0), .anil, .anil], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+                }
+            }
         }
         .sheet(isPresented: $verQR) { CodigoQR(enlace: juego.invitacion(sala), code: sala.code) }
         .sheet(isPresented: $reglas) { ReglasView() }
@@ -67,7 +75,7 @@ struct SalaView: View {
 
     private func persona(_ j: Jugador) -> some View {
         VStack(spacing: 6) {
-            Cara(sala: sala, jugador: j, lado: 68)
+            Cara(sala: sala, jugador: j, lado: 64)
                 .overlay(alignment: .topTrailing) {
                     if j.id == sala.hostId { Image(systemName: "crown.fill").font(.footnote).foregroundStyle(Color.tinta).padding(6).background(Circle().fill(Color.mango)).offset(x: 6, y: -4).accessibilityLabel("Creó la sala") }
                     else if sala.mando {
@@ -93,8 +101,6 @@ struct SalaView: View {
                     .buttonStyle(.plain).accessibilityLabel("\(m) minutos").accessibilityAddTraits(minutos == m ? .isSelected : [])
                 }
             }
-            Button(!sala.canStart ? "Hacen falta 2 personas" : solo ? "Probar con robots" : "¡Empezar!") { juego.hacer("start", minutos) }
-                .buttonStyle(Boton(color: .guayaba)).disabled(!sala.canStart)
         }
         .tarjeta()
         .sensoryFeedback(.selection, trigger: minutos)

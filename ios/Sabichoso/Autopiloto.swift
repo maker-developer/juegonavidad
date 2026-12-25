@@ -10,7 +10,7 @@ enum Autopiloto {
         func pausa(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
         await pausa(2.5)
         di("inicio")
-        await pausa(2)
+        await pausa(9)
         j.nombre = "Alejandro"
         if let e = await j.crear() { return di("ERROR \(e)") }
         // Con «gente» esperan a que entren los demás jugadores simulados.
@@ -19,7 +19,7 @@ enum Autopiloto {
         while Date() < llena, (j.sala?.players.count ?? 0) < 9 { await pausa(0.3) }
         await pausa(1.5)
         di("sala")
-        await pausa(2)
+        await pausa(4)
         j.hacer("start", 15)
         var ultima = ""
         let tope = Date().addingTimeInterval(400)
@@ -38,7 +38,7 @@ enum Autopiloto {
     }
 
     private static func jugar(_ j: Juego, _ s: Sala) {
-        if s.phase == .difficulty, (s.turn?.n ?? 0) >= 5 { return j.hacer("finish") }
+        if s.phase == .difficulty, s.final == nil, (s.turn?.n ?? 0) >= (s.players.count > 5 ? 1 : 5) { return j.hacer("finish") }
         guard s.meToca else { return }
         let otro = s.players.first { $0.id != s.me }?.id ?? ""
         switch s.phase {

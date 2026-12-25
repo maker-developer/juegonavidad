@@ -96,6 +96,9 @@ extension View {
     }
 }
 
+/// Pantallas bajas, como la del iPhone SE: todo un poco más apretado para que quepa sin deslizar.
+@MainActor let CHICA = UIScreen.main.bounds.height < 700
+
 struct Ave: View {
     enum Gesto: String { case normal, feliz, mal }
     let gesto: Gesto

@@ -29,7 +29,7 @@ jobs:
       - name: Jugar una partida
         run: |
           npm ci --no-audit --no-fund --loglevel=error
-          TIME_SCALE=0.8 PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
+          TIME_SCALE=0.6 PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
           APP=dd/Build/Products/Debug-iphonesimulator/Sabichoso.app
           ios/recorrido.sh "${{ matrix.telefono }}" "$APP" salida/partida ${{ matrix.modo }}
       - name: Dejar las capturas en un borrador de release
@@ -40,6 +40,25 @@ jobs:
           (cd salida && zip -qr ../${{ matrix.modo }}.zip .)
           gh release view pruebas-ios > /dev/null
           gh release upload pruebas-ios ${{ matrix.modo }}.zip --clobber
+  tocar:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recorrer la app con toques
+        run: |
+          mkdir -p salida/partida
+          npm ci --no-audit --no-fund --loglevel=error
+          PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
+          set -o pipefail
+          xcodebuild test -project ios/Sabichoso.xcodeproj -scheme Sabichoso -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -derivedDataPath dd -resultBundlePath toques.xcresult 2>&1 | tee salida/partida/consola.txt | grep -E "error:|\\*\\* |Test Case" | sed -E 's#.*/(ToquesUITests.swift:[0-9]+): error: (.*)#::error::\1 \2#'
+      - name: Dejar el resultado en el borrador de release
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          echo "${{ github.sha }}" > salida/commit.txt
+          xcrun xcresulttool export attachments --path toques.xcresult --output-path salida/partida || true
+          (cd salida && zip -qr ../toques.zip .) && gh release upload pruebas-ios toques.zip --clobber
   iphone:
     runs-on: macos-latest
     timeout-minutes: 15

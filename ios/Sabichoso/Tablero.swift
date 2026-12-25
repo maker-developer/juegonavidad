@@ -15,7 +15,7 @@ struct Losa: View {
         case .robo, .comer: (.molino, .uva, Color(hex: 0xC6AEFF), .mango)
         case .doble: (.petalos, .naranja, .mango, .white)
         case .cambio: (.cuartos, Color(hex: 0x12B5C4), .white, .tinta)
-        case .fiesta: (.molino, .mango, .guayaba, .cielo)
+        case .fiesta: (.molino, .mango, .guayaba, .palma)
         case .normal, .pasos: (.cuartos, Color(hex: 0x4644B4), Color(hex: 0x5C5AD0), Color(hex: 0x7A78EA))
         }
     }

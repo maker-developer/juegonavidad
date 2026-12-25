@@ -91,6 +91,8 @@ struct Banda: View {
 
 struct BarraReacciones: View {
     let sobre: Color
+    /// Con fondo propio, para cuando pasa contenido por debajo.
+    var solida = false
     @Environment(Juego.self) private var juego
     @State private var toques = 0
     var body: some View {
@@ -100,7 +102,7 @@ struct BarraReacciones: View {
                     .buttonStyle(Saltarin())
             }
         }
-        .padding(.horizontal, 8).background(Capsule().fill(sobre.opacity(0.14))).padding(.horizontal, 16).padding(.bottom, 6)
+        .padding(.horizontal, 8).background { if solida { Capsule().fill(.white).shadow(color: .black.opacity(0.22), radius: 10, y: 3) } else { Capsule().fill(sobre.opacity(0.14)) } }.padding(.horizontal, 16).padding(.bottom, 6)
         .sensoryFeedback(.impact(weight: .light), trigger: toques)
     }
     private struct Saltarin: ButtonStyle {

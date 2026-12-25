@@ -61,4 +61,4 @@ NOMBRES.forEach((name, i) => setTimeout(() => {
     if (['spin', 'landed', 'rolling', 'podium'].includes(r.phase) && Math.random() < 0.4) setTimeout(() => s.emit('reaccion', { emoji: ['😂', '👏', '🔥'][i % 3] }), Math.random() * 2500);
   });
 }, 250 * i));
-setTimeout(() => process.exit(0), 6 * 60_000);
+setTimeout(() => process.exit(0), 12 * 60_000);

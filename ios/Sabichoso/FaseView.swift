@@ -10,7 +10,7 @@ struct FaseView: View {
     private var objetivo: String { sala.nombre(sala.turn?.targetId) }
 
     var body: some View {
-        VStack(spacing: 14) { contenido }.frame(maxWidth: .infinity).padding(.vertical, 4)
+        VStack(spacing: CHICA ? 8 : 14) { contenido }.frame(maxWidth: .infinity).padding(.vertical, 4)
     }
 
     @ViewBuilder private var contenido: some View {
@@ -43,15 +43,15 @@ struct FaseView: View {
 
     private func cabeza(_ texto: String, _ id: String?) -> some View {
         HStack(spacing: 12) {
-            Cara(sala: sala, jugador: sala.jugador(id), lado: 56)
-            Text(texto).font(.rotulo(29)).lineLimit(2).minimumScaleFactor(0.7)
+            Cara(sala: sala, jugador: sala.jugador(id), lado: CHICA ? 44 : 56)
+            Text(texto).font(.rotulo(CHICA ? 24 : 29)).lineLimit(2).minimumScaleFactor(0.7)
         }
         .accessibilityElement(children: .combine)
     }
 
     private var dificultad: some View {
-        VStack(spacing: 18) {
-            if sala.mio { Ave(gesto: .feliz).frame(width: 150) } else { Cara(sala: sala, jugador: sala.jugador(sala.turn?.targetId), lado: 132) }
+        VStack(spacing: CHICA ? 10 : 18) {
+            if sala.mio { Ave(gesto: .feliz).frame(width: CHICA ? 92 : 150) } else { Cara(sala: sala, jugador: sala.jugador(sala.turn?.targetId), lado: 132) }
             Text(sala.mio ? "¡Te toca a ti!" : "¡Le toca a \(objetivo)!").font(.rotulo(40)).multilineTextAlignment(.center).minimumScaleFactor(0.6)
             if sala.jugador(sala.turn?.targetId)?.double == true { Text("Esta pregunta vale el doble").font(.redonda(.headline, .heavy)) }
             if sala.mio {
@@ -89,7 +89,7 @@ struct FaseView: View {
             cabeza("¿La sabe \(objetivo)?", sala.turn?.targetId)
             PreguntaView(q: q, etiqueta: datos)
         } else {
-            Ave(gesto: .normal).frame(width: 180)
+            Ave(gesto: .normal).frame(width: CHICA ? 120 : 180)
             Text("Están apostando por ti").font(.rotulo(36)).multilineTextAlignment(.center)
             Text(datos).font(.redonda(.headline, .bold)).multilineTextAlignment(.center)
             Text("Tu pregunta sale en cuanto todos apuesten. Respira.").font(.redonda(.body, .medium)).multilineTextAlignment(.center)
@@ -121,9 +121,9 @@ struct FaseView: View {
         if let t = sala.turn, let q = t.question {
             let bien = t.targetRight == true || t.robada
             HStack(spacing: 10) {
-                Ave(gesto: bien ? .feliz : .mal).frame(width: 96)
+                Ave(gesto: bien ? .feliz : .mal).frame(width: CHICA ? 58 : 78)
                 Text(t.targetRight == true ? "¡\(objetivo) la sabía!" : t.robada ? "¡\(sala.nombre(t.thiefId)) la robó!" : t.thiefId != nil ? "\(sala.nombre(t.thiefId)) tampoco la sabía" : "Nadie la sabía")
-                    .font(.rotulo(31)).minimumScaleFactor(0.6).lineLimit(3)
+                    .font(.rotulo(CHICA ? 24 : 29)).minimumScaleFactor(0.55).lineLimit(2)
             }
             PreguntaView(q: q, etiqueta: datos, elegida: t.thiefAnswer ?? t.answer, fallada: t.targetRight == true ? nil : t.answer)
             if let b = t.bets, !b.isEmpty {
@@ -148,7 +148,7 @@ struct FaseView: View {
 
     @ViewBuilder private var miniEntrada: some View {
         let rayo = sala.mini?.relampago == true
-        Losa(casilla: .fiesta).frame(width: 130)
+        Losa(casilla: .fiesta).frame(width: CHICA ? 90 : 130)
         Text(rayo ? "Relámpago" : "¿Quién es más probable que…?").font(.rotulo(42)).multilineTextAlignment(.center).minimumScaleFactor(0.6)
         Text(rayo ? "5 preguntas para todos. Mientras más rápido, más puntos." : "Voten por alguien. Si votas con la mayoría, ganas 30.").font(.redonda(.title3, .semibold)).multilineTextAlignment(.center)
     }
@@ -193,9 +193,9 @@ struct FaseView: View {
 
     @ViewBuilder private var finalApuesta: some View {
         if let f = sala.final {
-            Ave(gesto: .normal).frame(width: 130)
+            if !CHICA { Ave(gesto: .normal).frame(width: 130) }
             Text("La gran final").font(.rotulo(42))
-            Text("Una última pregunta para todos, de \(f.category). Si aciertas ganas lo que apuestes; si no, lo pierdes.").font(.redonda(.headline, .semibold)).multilineTextAlignment(.center)
+            Text("Una última pregunta para todos. Tema: \(f.category). Si aciertas ganas lo que apuestes; si no, lo pierdes.").font(.redonda(.headline, .semibold)).multilineTextAlignment(.center)
             if let mia = f.myBet {
                 Text("Apostaste \(mia)").font(.rotulo(34))
                 let faltan = sala.players.filter { $0.connected && !$0.done }.count
@@ -218,7 +218,8 @@ struct FaseView: View {
             Text("La gran final").font(.rotulo(32))
             PreguntaView(q: q, etiqueta: f.category, elegida: f.mine, tocar: sala.phase == .finalAsk && f.mine == nil ? { juego.hacer("finalAnswer", $0) } : nil)
             if let r = f.results {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 60), spacing: 6)], spacing: 10) {
+                let columnas = Array(repeating: GridItem(.flexible(), spacing: 6), count: min(r.count, r.count > 5 ? (r.count + 1) / 2 : 5))
+                LazyVGrid(columns: columnas, spacing: 10) {
                     ForEach(r) { x in
                         VStack(spacing: -7) {
                             Cara(sala: sala, jugador: sala.jugador(x.id), lado: 48)
@@ -235,7 +236,7 @@ struct FaseView: View {
     private func duelo(_ d: Desempate) -> some View {
         HStack(spacing: 10) {
             ForEach(d.ids, id: \.self) { id in
-                Cara(sala: sala, jugador: sala.jugador(id), lado: d.ids.count > 3 ? 56 : 78)
+                Cara(sala: sala, jugador: sala.jugador(id), lado: d.ids.count > 3 || CHICA ? 54 : 78)
                     .opacity(sala.phase == .tieAsk && sala.jugador(id)?.done == true || d.winner != nil && d.winner != id ? 0.4 : 1)
                     .scaleEffect(d.winner == id ? 1.15 : 1)
             }
@@ -274,12 +275,12 @@ struct PreguntaView: View {
     var tocar: ((Int) -> Void)?
 
     var body: some View {
-        VStack(spacing: tocar == nil ? 8 : 11) {
+        VStack(spacing: tocar == nil ? (CHICA ? 6 : 8) : (CHICA ? 8 : 11)) {
             Text(etiqueta).font(.redonda(.footnote, .heavy)).foregroundStyle(Color.anil).multilineTextAlignment(.center)
             Text(q.text).font(.redonda(.title3, .heavy)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
             ForEach(q.options.indices, id: \.self) { i in opcion(i) }
         }
-        .tarjeta(14)
+        .tarjeta(CHICA ? 11 : 14)
     }
 
     private func opcion(_ i: Int) -> some View {
@@ -298,7 +299,7 @@ struct PreguntaView: View {
                 Text(q.options[i]).font(.redonda(.body, .bold)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(tocar == nil ? 6 : 9).frame(maxWidth: .infinity, minHeight: tocar == nil ? 44 : 52)
+            .padding(tocar == nil ? (CHICA ? 3 : 6) : (CHICA ? 6 : 9)).frame(maxWidth: .infinity, minHeight: tocar == nil ? (CHICA ? 40 : 44) : (CHICA ? 46 : 52))
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color))
             .contentShape(Rectangle())
         }
@@ -341,7 +342,7 @@ struct AccionesView: View {
 
     private func lado(_ v: Bool, _ texto: String, _ icono: String, _ color: Color) -> some View {
         let mia = sala.turn?.myBet
-        return Button { juego.hacer("bet", v) } label: { Label(texto, systemImage: icono) }
+        return Button { juego.hacer("bet", v) } label: { Label(texto, systemImage: icono).lineLimit(1).minimumScaleFactor(0.7) }
             .buttonStyle(Boton(color: color))
             .opacity(mia == nil || mia == v ? 1 : 0.45)
             .overlay(alignment: .topTrailing) {
