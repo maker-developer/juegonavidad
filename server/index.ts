@@ -7,6 +7,7 @@ import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { MAX_PLAYERS, Room, type Player, type Snapshot } from './game.ts';
 import { REACTIONS, type Action } from '../shared/types.ts';
+import { Trees } from './tree.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(import.meta.dirname, '../dist');
@@ -38,6 +39,17 @@ app.get('/foto/:code/:id', (req, res) => {
   if (!photo) { res.status(404).end(); return; }
   res.set({ 'Content-Type': photo.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
   res.send(photo.data);
+});
+const trees = new Trees(io, app, {
+  newCode, parsePhoto, isRoom: (code) => rooms.has(code),
+  moveScreens(seat: any, code) {
+    const room = rooms.get(seat?.code);
+    if (!room || room.get(room.hostId)?.token !== seat.token) return;
+    for (const id of io.sockets.adapter.rooms.get(room.code) ?? []) {
+      const s = io.sockets.sockets.get(id);
+      if (s?.data.playerId === null) s.emit('arbol:ir', code);
+    }
+  },
 });
 app.use(express.static(DIST));
 app.use((_req, res) => { res.sendFile(path.join(DIST, 'index.html')); });
@@ -123,12 +135,12 @@ const cleanCode = (v: unknown) => (typeof v === 'string' ? v.trim().toUpperCase(
 function newCode() {
   let code: string;
   do code = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
-  while (rooms.has(code));
+  while (rooms.has(code) || trees.has(code));
   return code;
 }
 
 /** `gone`: la sala o el puesto ya no existen, no vale la pena reintentar. */
-type Reply = (r: { ok: true; code: string; token?: string } | { ok: false; error: string; gone?: boolean }) => void;
+type Reply = (r: { ok: true; code: string; token?: string; tree?: boolean } | { ok: false; error: string; gone?: boolean }) => void;
 
 function enter(s: Socket, room: Room, player: Player | null) {
   leave(s);
@@ -213,7 +225,10 @@ io.on('connection', (s) => {
     reply({ ok: true, code: room.code });
   });
 
+  trees.attach(s, on as Parameters<Trees['attach']>[1]);
+
   on('tv', (d, reply) => {
+    if (trees.has(cleanCode(d.code))) return reply({ ok: true, code: cleanCode(d.code), tree: true });
     const room = findRoom(d.code, d.backup);
     if (!room) return reply({ ok: false, gone: true, error: 'No existe esa sala. Revisa el código.' });
     enter(s, room, null);

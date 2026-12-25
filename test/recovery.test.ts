@@ -100,6 +100,7 @@ test('la partida sobrevive a cortes de wifi y a dos caídas del servidor', async
     assert.doesNotMatch(log, /atascada|error/i);
 
     // Mismo nombre desde otro navegador: recupera el puesto si estaba fuera.
+    await wait(700); // que no quede ninguna reconexión pendiente de las de arriba
     phones[3].s.disconnect();
     await wait(200);
     const other = new Phone();

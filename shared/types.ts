@@ -93,3 +93,12 @@ export type Action =
   | { type: 'tieAnswer'; value: number }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
   | { type: 'kick'; id: string } | { type: 'again' };
+
+/** El árbol de los regalos: `people` va en el orden del ranking y `key` decide al azar dónde cuelga cada bola. */
+export interface TreePerson { id: string; name: string; v: number; key: number }
+export interface TreeView {
+  code: string; title: string; message: string; people: TreePerson[]; lit: string[]; now: string | null;
+}
+export const TREE_MAX = 14;
+export const TREE_FX = ['confeti', 'fuegos', 'corazones', 'estrellas'] as const;
+export type TreeFx = (typeof TREE_FX)[number];

@@ -1,36 +1,24 @@
 import '@fontsource-variable/fredoka/index.css';
 import '@fontsource-variable/nunito/index.css';
+import '@fontsource/lobster/index.css';
 import './style.css';
+import './tree.css';
 import { Component, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Ban, Camera, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { Ban, Camera, Crown, Flag, Gift, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import type { RoomView } from '../../shared/types.ts';
 import { Burst, MyBar, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
 import { act, enter, profile, quit, useRoom } from './net.ts';
+import { shrink } from './photo.ts';
 import { play, setSound, soundOn } from './sound.ts';
 import { Podium, Stage } from './Stage.tsx';
+import { TreeControl } from './TreeControl.tsx';
+import { TreeScreen } from './TreeScene.tsx';
 import { Avatar, Board, nameOf, Ranking, Rules } from './ui.tsx';
 
 const params = new URLSearchParams(location.search);
 const linkCode = (params.get('sala') ?? '').toUpperCase().slice(0, 4);
-
-/** Recorta la foto en cuadrado y la reduce antes de enviarla. */
-async function shrink(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
-    const c = document.createElement('canvas');
-    c.width = c.height = 256;
-    c.getContext('2d')!.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
-    return c.toDataURL('image/jpeg', 0.82);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 function Home() {
   const [me, setMe] = useState(profile.get);
@@ -87,6 +75,7 @@ function Home() {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : mode === 'crear' ? 'Crear la sala' : mode === 'tv' ? 'Mostrar en la TV' : 'Entrar a jugar'}</button>
       </form>
+      <a className="soft" href="/?arbol"><Gift /> El árbol de los regalos</a>
       <Rules />
     </main>
   );
@@ -268,6 +257,9 @@ function App() {
   );
 }
 
+/** `/?arbol` es el control en el móvil y `/?arbol=CÓDIGO` la pantalla de la TV. */
+const treeCode = params.get('arbol')?.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) ?? null;
+
 /** Si una pantalla falla, se recarga sola y vuelve a la misma partida. */
 class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
@@ -284,4 +276,4 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
 }
 
-createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>);
+createRoot(document.getElementById('root')!).render(<Rescue>{treeCode ? <TreeScreen code={treeCode} /> : treeCode === '' ? <TreeControl /> : <App />}</Rescue>);

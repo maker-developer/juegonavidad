@@ -23,16 +23,19 @@ export const profile = {
 const used = (): string[] => { try { return JSON.parse(read('usadas') ?? '[]'); } catch { return []; } };
 socket.on('respaldo', (copy: string) => write('respaldo', copy));
 socket.on('disconnect', (why) => { if (why === 'io server disconnect') socket.connect(); });
+// Quien creó el árbol de los regalos se lleva la TV de la sala.
+socket.on('arbol:ir', (code: string) => { seat.set(null); location.href = `/?arbol=${code}`; });
 socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify([...new Set([...used(), ...ids])].slice(-1500))));
 
-type Reply = { ok: boolean; code?: string; token?: string; error?: string; gone?: boolean };
+type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean };
 export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
       ...data, ...(event === 'crear' ? {} : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
     });
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
-    if (r.ok && event === 'tv') seat.set({ code: r.code! });
+    if (r.ok && r.tree) location.href = `/?arbol=${r.code}`;
+    else if (r.ok && event === 'tv') seat.set({ code: r.code! });
     return r;
   } catch {
     return { ok: false, error: 'No hay conexión con el juego. Prueba otra vez.' };

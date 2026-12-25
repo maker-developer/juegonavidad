@@ -41,3 +41,47 @@ export function play(r: RoomView) {
       return void setTimeout(() => tone([523, 523, 523, 659, 784, 659, 784, 1047], 0.17), 3300);
   }
 }
+
+// ───────── Árbol de los regalos ─────────
+const NOTE: Record<string, number> = { G4: 392, A4: 440, B4: 494, C5: 523, D5: 587, E5: 659, F5: 698, G5: 784, A5: 880, C6: 1047 };
+function melody(score: string, beat: number) {
+  if (!on || !ctx) return;
+  let t = ctx.currentTime + 0.1;
+  for (const item of score.trim().split(/\s+/)) {
+    const [name, beats] = item.split(':');
+    const long = Number(beats) * beat;
+    for (const [mult, gain] of [[1, 0.13], [2, 0.05], [3, 0.02]]) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = NOTE[name] * mult;
+      g.gain.setValueAtTime(gain, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + long + 0.5);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + long + 0.55);
+    }
+    t += long;
+  }
+}
+export const chime = () => melody('C5:.4 E5:.4 G5:.4 C6:1.4', 0.28);
+export const fanfare = () => melody('G4:.5 G4:.5 G4:.5 C5:1 G4:.5 C5:.5 E5:2', 0.24);
+/** Jingle Bells, de 1857: es de dominio público. */
+export const jingle = () => melody(`E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4
+  F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2
+  E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4
+  F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4`, 0.27);
+export function boom() {
+  if (!on || !ctx) return;
+  const n = ctx.createBuffer(1, ctx.sampleRate * 0.7, ctx.sampleRate);
+  const d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 4;
+  const s = ctx.createBufferSource();
+  const f = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  s.buffer = n;
+  f.type = 'lowpass';
+  f.frequency.value = 480;
+  g.gain.value = 0.22;
+  s.connect(f).connect(g).connect(ctx.destination);
+  s.start();
+}

@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { DIFF_NAME, POINTS, type Difficulty, type QuestionView, type RoomView } from '../../shared/types.ts';
 import { act } from './net.ts';
-import { Dices, Trophy, Vote, Zap } from 'lucide-react';
+import { treeFromGame } from './TreeControl.tsx';
+import { Dices, Gift, Trophy, Vote, Zap } from 'lucide-react';
 import { Avatar, AWARD, byId, Clock, Dice, fmt, LandMark, nameOf, ranked, Wheel } from './ui.tsx';
 
 const LETTER = ['A', 'B', 'C', 'D'];
@@ -326,7 +327,8 @@ export function Podium({ r }: { r: RoomView }) {
           <div key={a.title}>{AWARD[a.icon]}<div><b>{a.title}: {nameOf(r, a.id)}</b><small>{a.detail}</small></div></div>
         ))}
       </div>
-      {r.me === r.hostId && <button className="btn" onClick={() => act({ type: 'again' })}>Jugar otra vez</button>}
+      {r.me === r.hostId && <button className="btn" onClick={() => void treeFromGame(r)}><Gift /> El árbol de los regalos</button>}
+      {r.me === r.hostId && <button className="btn again" onClick={() => act({ type: 'again' })}>Jugar otra vez</button>}
     </div>
   );
 }
