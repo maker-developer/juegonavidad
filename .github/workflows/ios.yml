@@ -3,7 +3,7 @@ on:
   push:
     paths: ['ios/**', '.github/workflows/ios.yml']
 permissions:
-  contents: read
+  contents: write # para dejar las capturas en un borrador de release
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
@@ -25,9 +25,14 @@ jobs:
           TIME_SCALE=0.8 PORT=3000 npx tsx server/index.ts > salida/servidor.txt 2>&1 &
           APP=dd/Build/Products/Debug-iphonesimulator/Sabichoso.app
           ios/recorrido.sh "iPhone 17 Pro" "$APP" salida/partida
-      - uses: actions/upload-artifact@v4
+      - name: Dejar las capturas en un borrador de release
         if: always()
-        with: { name: salida, path: salida, retention-days: 7 }
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          echo "${{ github.sha }}" > salida/commit.txt
+          (cd salida && zip -qr ../salida.zip .)
+          gh release view pruebas-ios > /dev/null 2>&1 || gh release create pruebas-ios --draft --title "Capturas de prueba de la app" --notes "Borrador automático: capturas de la última partida de prueba en el iPhone simulado."
+          gh release upload pruebas-ios salida.zip --clobber
   iphone:
     runs-on: macos-latest
     timeout-minutes: 15
