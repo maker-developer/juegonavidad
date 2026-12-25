@@ -63,8 +63,13 @@ final class ToquesUITests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 25), "No volvió a la partida")
 
         menu.tap()
-        app.buttons["Salir de la partida"].tap()
-        app.alerts.buttons["Salir"].tap()
+        let salir = app.buttons["Salir de la partida"]
+        XCTAssertTrue(salir.waitForExistence(timeout: 5), "No se ve cómo salir")
+        XCTAssertTrue(salir.isHittable, "Hay que deslizar para poder salir")
+        salir.tap()
+        let confirmar = app.alerts.buttons["Salir"]
+        XCTAssertTrue(confirmar.waitForExistence(timeout: 5))
+        confirmar.tap()
         XCTAssertTrue(crear.waitForExistence(timeout: 10))
     }
 }

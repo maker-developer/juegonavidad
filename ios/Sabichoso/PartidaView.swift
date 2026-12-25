@@ -87,7 +87,7 @@ private struct MenuView: View {
             .navigationTitle("Sala \(juego.sala?.code ?? "")").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { cerrar() } } }
         }
-        .tint(.anil).preferredColorScheme(.light).presentationDetents([.medium, .large])
+        .tint(.anil).preferredColorScheme(.light).presentationDetents(juego.sala?.mando == true ? [.large] : [.medium, .large])
         .alert(pregunta?.texto ?? "", isPresented: .init(get: { pregunta != nil }, set: { if !$0 { pregunta = nil } }), presenting: pregunta) { d in
             Button("Cancelar", role: .cancel) {}
             switch d {

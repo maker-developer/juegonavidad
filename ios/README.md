@@ -6,9 +6,11 @@ App nativa en Swift y SwiftUI (iOS 17 o posterior), sin librerías de terceros. 
 
 Hace falta una Mac con Xcode 16 o posterior.
 
-1. Abre `Sabichoso.xcodeproj`.
-2. En *Signing & Capabilities*, elige tu equipo (tu Apple ID) y cambia el *Bundle Identifier* por uno tuyo.
-3. Conecta el iPhone, elígelo arriba y pulsa ▶.
+1. En Xcode, añade tu Apple ID en *Settings → Accounts* y abre `Sabichoso.xcodeproj`.
+2. En el *target* Sabichoso, *Signing & Capabilities*, elige tu equipo. Si el *Bundle Identifier* da error, cámbialo por uno tuyo.
+3. Conecta el iPhone por cable, toca *Confiar* y activa *Ajustes → Privacidad y seguridad → Modo de desarrollador* (se reinicia).
+4. Elige tu iPhone arriba en Xcode y pulsa ▶.
+5. Si no abre, confía en tu Apple ID en *Ajustes → General → VPN y gestión de dispositivos*.
 
 Con la cuenta gratis la app deja de abrir a los 7 días: se vuelve a instalar igual y no se pierde nada.
 
@@ -27,4 +29,4 @@ El servidor se cambia en `Juego.servidor`.
 
 ## Pruebas
 
-Cada cambio en `ios/` compila la app en GitHub Actions y juega dos partidas completas en iPhones simulados: una con robots y otra con ocho jugadores simulados. Las capturas quedan en el borrador de release `pruebas-ios`.
+Cada cambio en `ios/` compila la app en GitHub Actions y juega dos partidas completas en iPhones simulados: una con robots y otra con ocho jugadores simulados. Además, `SabichosoUITests` recorre la app tocando los botones de verdad: crear una sala, jugar, cerrar la app, volver y salir. Las capturas quedan en el borrador de release `pruebas-ios`.
