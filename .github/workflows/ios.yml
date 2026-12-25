@@ -1,0 +1,19 @@
+name: App de iPhone
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  entorno:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          mkdir -p salida
+          { sw_vers; xcodebuild -version; ls -d /Applications/Xcode*.app; swift --version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -i iphone; node -v; } 2>&1 | tee salida/entorno.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: salida, path: salida, retention-days: 5 }
