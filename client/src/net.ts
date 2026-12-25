@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import type { Action, RoomView } from '../../shared/types.ts';
 
-export const socket = io({ reconnectionDelayMax: 3000 });
+export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000 });
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => {
@@ -21,12 +21,16 @@ export const profile = {
   set: (p: { name: string; photo: string | null }) => write('perfil', JSON.stringify(p)),
 };
 const used = (): string[] => { try { return JSON.parse(read('usadas') ?? '[]'); } catch { return []; } };
+socket.on('respaldo', (copy: string) => write('respaldo', copy));
+socket.on('disconnect', (why) => { if (why === 'io server disconnect') socket.connect(); });
 socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify(ids)));
 
-type Reply = { ok: boolean; code?: string; token?: string; error?: string };
+type Reply = { ok: boolean; code?: string; token?: string; error?: string; gone?: boolean };
 export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
   try {
-    const r: Reply = await socket.timeout(12000).emitWithAck(event, event === 'crear' ? { ...data, used: used() } : data);
+    const r: Reply = await socket.timeout(12000).emitWithAck(event, {
+      ...data, ...(event === 'crear' ? { used: used() } : { backup: read('respaldo') }), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
+    });
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
     if (r.ok && event === 'tv') seat.set({ code: r.code! });
     return r;
@@ -36,7 +40,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
 }
 export const act = (a: Action) => socket.emit('accion', a);
 export const react = (emoji: string) => socket.emit('reaccion', { emoji });
-export const quit = () => { socket.emit('salir'); seat.set(null); location.href = '/'; };
+export const quit = () => { socket.emit('salir'); seat.set(null); write('respaldo', null); location.href = '/'; };
 
 /** Diferencia entre el reloj del servidor y el de este aparato. */
 let offset = 0;
@@ -49,19 +53,46 @@ export function useRoom() {
 
   useEffect(() => {
     const state = (r: RoomView) => { offset = r.now - Date.now(); setRoom(r); };
+    let run = 0;
     const connect = async () => {
       setOnline(true);
+      const mine = ++run;
       const s = seat.get();
-      if (!s) return setRestoring(false);
-      const r = await enter(s.token ? 'volver' : 'tv', s);
-      if (!r.ok && socket.connected) { seat.set(null); setRoom(null); }
-      setRestoring(false);
+      // Solo se abandona la sala si el servidor dice que ya no existe; con mala señal se insiste.
+      while (s && mine === run && socket.connected) {
+        const r = await enter(s.token ? 'volver' : 'tv', s);
+        if (mine !== run) return;
+        if (r.ok) break;
+        if (r.gone) { seat.set(null); setRoom(null); break; }
+        await new Promise((ok) => setTimeout(ok, 1200));
+      }
+      if (mine === run) setRestoring(false);
     };
+    // Al desbloquear el móvil la conexión puede estar muerta sin saberlo.
+    const wake = async () => {
+      if (document.hidden || !seat.get()) return;
+      if (!socket.connected) return void socket.connect();
+      try {
+        const r: Reply = await socket.timeout(3000).emitWithAck('sincronizar', {});
+        if (!r.ok) void connect();
+      } catch {
+        socket.disconnect().connect();
+      }
+    };
+    // Tráfico regular para que el alojamiento gratis no duerma el servidor.
+    const awake = setInterval(() => { if (seat.get()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
     const disconnect = () => setOnline(false);
     const kicked = () => { seat.set(null); setRoom(null); alert('El anfitrión te sacó de la sala.'); };
     socket.on('estado', state).on('connect', connect).on('disconnect', disconnect).on('expulsado', kicked);
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('pageshow', wake);
+    window.addEventListener('online', wake);
     if (socket.connected) void connect();
     return () => {
+      clearInterval(awake);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('pageshow', wake);
+      window.removeEventListener('online', wake);
       socket.off('estado', state).off('connect', connect).off('disconnect', disconnect).off('expulsado', kicked);
     };
   }, []);

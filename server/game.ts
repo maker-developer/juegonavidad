@@ -37,6 +37,13 @@ export interface Player {
   stats: { asked: number; right: number; steals: number; bets: number; betsWon: number; eats: number; eaten: number };
 }
 
+/** Lo necesario para reconstruir la sala si el servidor se reinicia. */
+export interface Snapshot {
+  at: number; code: string; stage: 'sala' | 'juego' | 'podio'; hostId: string; minutes: number; left: number;
+  turnCount: number; lastTarget: string; used: string[]; usedPrompts: string[];
+  players: Omit<Player, 'photo' | 'photoV' | 'connected'>[];
+}
+
 interface ActiveQuestion extends QuestionView { answer: number }
 interface Turn {
   n: number; targetId: string; wheel: string[]; pool: string[];
@@ -69,6 +76,8 @@ export class Room {
   used = new Set<string>();
 
   private tvs = 0;
+  /** Último punto seguro de la partida: el comienzo de cada turno. */
+  saved: Snapshot | null = null;
   private onChange: (room: Room) => void;
   private rnd: () => number;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -95,6 +104,52 @@ export class Room {
     this.rnd = rnd;
   }
 
+  // ───────── Copia de seguridad ─────────
+
+  private save() {
+    // Si alguien entra a mitad de turno, ese turno se repetiría al recuperar.
+    const open = this.turn && !this.final && ['spin', 'difficulty', 'bet', 'answer', 'steal', 'stealAnswer'].includes(this.phase);
+    this.saved = {
+      at: Date.now(), code: this.code, hostId: this.hostId, minutes: this.minutes,
+      stage: this.phase === 'lobby' ? 'sala' : this.phase === 'podium' ? 'podio' : 'juego',
+      left: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
+      turnCount: this.turnCount, lastTarget: this.lastTarget,
+      used: [...this.used], usedPrompts: [...this.usedPrompts],
+      players: this.players.map(({ photo, photoV, connected, ...p }) => ({
+        ...p, stats: { ...p.stats }, turns: open && p.id === this.turn!.targetId ? p.turns - 1 : p.turns,
+      })),
+    };
+  }
+
+  static restore(s: Snapshot, onChange: (room: Room) => void): Room {
+    const room = new Room(s.code, onChange);
+    Object.assign(room, {
+      hostId: s.hostId, minutes: s.minutes, turnCount: s.turnCount, lastTarget: s.lastTarget,
+      used: new Set(s.used), usedPrompts: new Set(s.usedPrompts), saved: s,
+      players: s.players.map((p) => ({ ...p, photo: null, photoV: 0, connected: p.bot })),
+    });
+    if (s.stage === 'podio') room.phase = 'podium';
+    if (s.stage === 'juego') {
+      room.gameEndsAt = Date.now() + s.left;
+      room.move = {
+        dice: [], from: 0, to: -1, count: 0, back: false, again: false, icon: 'pasos', pick: null,
+        text: 'Hubo un corte, pero la partida está a salvo. Seguimos en un momento…',
+      };
+      // Unos segundos para que vuelvan todos los móviles.
+      room.go('landed', 9000, () => room.startTurn());
+    }
+    return room;
+  }
+
+  /** Red de seguridad: si una fase se quedó sin reloj, la partida sigue. */
+  watchdog() {
+    if (this.phase === 'lobby' || this.phase === 'podium' || this.pausedLeft !== null) return;
+    if (this.timer && Date.now() - this.endsAt < 5000) return;
+    console.error(`[${this.code}] atascada en ${this.phase}; se continúa`);
+    if (this.final) this.toPodium();
+    else this.startTurn();
+  }
+
   // ───────── Jugadores ─────────
 
   join(name: string, photo: Player['photo']): Player {
@@ -109,6 +164,7 @@ export class Room {
     };
     this.players.push(p);
     if (!this.hostId) this.hostId = p.id;
+    this.save();
     this.changed();
     return p;
   }
@@ -265,6 +321,8 @@ export class Room {
       this.autoPaused = true;
       return;
     }
+    this.turn = null;
+    this.save();
     const min = this.minTurns();
     const even = live.every((p) => p.turns === min);
     if (even && this.turnCount > 0 && Date.now() >= this.gameEndsAt) return this.startFinal();
@@ -594,13 +652,15 @@ export class Room {
       const bet = f.bets.get(p.id) ?? 0;
       this.add(p, f.answers.get(p.id) === f.question.answer ? bet : -bet, 'final');
     }
-    this.go('finalResult', T.finalResult, () => {
-      this.stop();
-      this.next = null;
-      this.phase = 'podium';
-      this.deltas = [];
-      this.changed();
-    });
+    this.go('finalResult', T.finalResult, () => this.toPodium());
+  }
+  private toPodium() {
+    this.stop();
+    this.next = null;
+    this.phase = 'podium';
+    this.deltas = [];
+    this.save();
+    this.changed();
   }
 
   private awards(): Award[] {
@@ -759,6 +819,7 @@ export class Room {
           this.turn = null;
           this.players = this.players.filter((x) => x.connected && !x.bot);
           this.players.forEach((x) => Object.assign(x, { score: START_SCORE, pos: 0 }));
+          this.save();
           this.changed();
         }
         return true;
@@ -773,6 +834,7 @@ export class Room {
     this.players = this.players.filter((p) => p.id !== id);
     this.turn?.bets.delete(id);
     this.mini?.votes.delete(id);
+    this.save();
     if (involved) {
       if (this.pausedLeft !== null) this.resume();
       this.startTurn();

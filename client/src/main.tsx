@@ -1,7 +1,7 @@
 import '@fontsource-variable/fredoka/index.css';
 import '@fontsource-variable/nunito/index.css';
 import './style.css';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Component, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Ban, Camera, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -266,4 +266,20 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+/** Si una pantalla falla, se recarga sola y vuelve a la misma partida. */
+class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false };
+  static getDerivedStateFromError() { return { broken: true }; }
+  componentDidCatch(err: unknown) {
+    console.error(err);
+    let last = 0;
+    try { last = Number(sessionStorage.getItem('rescate')); sessionStorage.setItem('rescate', String(Date.now())); } catch { return; }
+    if (Date.now() - last > 15000) setTimeout(() => location.reload(), 600);
+  }
+  render() {
+    if (!this.state.broken) return this.props.children;
+    return <div className="loading"><p>Un momento, volviendo a la partida…</p><button className="btn small" onClick={() => location.reload()}>Volver ahora</button></div>;
+  }
+}
+
+createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>);

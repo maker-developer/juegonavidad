@@ -1,9 +1,11 @@
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
+import { deflateSync, inflateSync } from 'node:zlib';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
-import { MAX_PLAYERS, Room, type Player } from './game.ts';
+import { MAX_PLAYERS, Room, type Player, type Snapshot } from './game.ts';
 import { REACTIONS, type Action } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -40,9 +42,58 @@ app.get('/foto/:code/:id', (req, res) => {
 app.use(express.static(DIST));
 app.use((_req, res) => { res.sendFile(path.join(DIST, 'index.html')); });
 
+// ───────── Copia de seguridad ─────────
+// El servidor no guarda nada en disco. Cada aparato de la sala conserva una copia cifrada de la
+// partida; si el servidor se reinicia, el primero que vuelve la entrega y la sala revive.
+
+const KEY = createHash('sha256').update(process.env.BACKUP_KEY || randomBytes(32)).digest();
+const sealed = new WeakMap<Snapshot, string>();
+
+function seal(s: Snapshot): string {
+  let text = sealed.get(s);
+  if (!text) {
+    const iv = randomBytes(12);
+    const c = createCipheriv('aes-256-gcm', KEY, iv);
+    const body = Buffer.concat([c.update(deflateSync(JSON.stringify(s))), c.final()]);
+    text = Buffer.concat([iv, c.getAuthTag(), body]).toString('base64');
+    sealed.set(s, text);
+  }
+  return text;
+}
+function unseal(text: unknown): Snapshot | null {
+  if (typeof text !== 'string' || text.length > 200_000) return null;
+  try {
+    const raw = Buffer.from(text, 'base64');
+    const d = createDecipheriv('aes-256-gcm', KEY, raw.subarray(0, 12));
+    d.setAuthTag(raw.subarray(12, 28));
+    const s: Snapshot = JSON.parse(inflateSync(Buffer.concat([d.update(raw.subarray(28)), d.final()])).toString());
+    return Date.now() - s.at < ROOM_TTL ? s : null;
+  } catch {
+    return null;
+  }
+}
+/** Busca la sala y, si ya no existe, la reconstruye con la copia que trae el aparato. */
+function findRoom(code: unknown, backup: unknown): Room | undefined {
+  const id = cleanCode(code);
+  const room = rooms.get(id);
+  if (room) return room;
+  const s = unseal(backup);
+  if (!s || s.code !== id) return undefined;
+  console.log(`[${id}] partida recuperada (${s.stage}, turno ${s.turnCount})`);
+  const back = Room.restore(s, broadcast);
+  rooms.set(id, back);
+  return back;
+}
+
+const lastSaved = new WeakMap<Room, Snapshot>();
+
 function broadcast(room: Room) {
   const ids = io.sockets.adapter.rooms.get(room.code);
   if (!ids) return;
+  if (room.saved && lastSaved.get(room) !== room.saved) {
+    lastSaved.set(room, room.saved);
+    io.to(room.code).emit('respaldo', seal(room.saved));
+  }
   for (const id of ids) {
     const s = io.sockets.sockets.get(id);
     if (!s) continue;
@@ -72,7 +123,8 @@ function newCode() {
   return code;
 }
 
-type Reply = (r: { ok: true; code: string; token?: string } | { ok: false; error: string }) => void;
+/** `gone`: la sala o el puesto ya no existen, no vale la pena reintentar. */
+type Reply = (r: { ok: true; code: string; token?: string } | { ok: false; error: string; gone?: boolean }) => void;
 
 function enter(s: Socket, room: Room, player: Player | null) {
   leave(s);
@@ -80,6 +132,7 @@ function enter(s: Socket, room: Room, player: Player | null) {
   s.join(room.code);
   if (player) room.setConnected(player, true);
   else room.setTv(true);
+  if (room.saved) s.emit('respaldo', seal(room.saved));
   s.emit('estado', room.view(player?.id ?? null));
 }
 
@@ -128,8 +181,16 @@ io.on('connection', (s) => {
     if (!room) return reply({ ok: false, error: 'No existe esa sala. Revisa el código.' });
     const name = cleanName(d.name);
     if (!name) return reply({ ok: false, error: 'Escribe tu nombre' });
+    // Quien se quedó fuera (otro navegador, otro móvil) recupera su puesto con su mismo nombre.
+    const same = room.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (same && !same.connected && !same.bot) {
+      const photo = parsePhoto(d.photo);
+      if (photo) Object.assign(same, { photo, photoV: same.photoV + 1 });
+      enter(s, room, same);
+      return reply({ ok: true, code: room.code, token: same.token });
+    }
     if (room.players.length >= MAX_PLAYERS) return reply({ ok: false, error: `La sala está llena (${MAX_PLAYERS})` });
-    if (room.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
+    if (same) {
       return reply({ ok: false, error: 'Ya hay alguien con ese nombre. Usa otro.' });
     }
     const p = room.join(name, parsePhoto(d.photo));
@@ -138,16 +199,20 @@ io.on('connection', (s) => {
   });
 
   on('volver', (d, reply) => {
-    const room = rooms.get(cleanCode(d.code));
+    const room = findRoom(d.code, d.backup);
     const p = room?.players.find((x) => x.token === d.token);
-    if (!room || !p) return reply({ ok: false, error: 'Esa partida ya terminó' });
+    if (!room || !p) return reply({ ok: false, gone: true, error: 'Esa partida ya terminó' });
+    if (!p.photo) {
+      p.photo = parsePhoto(d.photo);
+      if (p.photo) p.photoV++;
+    }
     enter(s, room, p);
     reply({ ok: true, code: room.code });
   });
 
   on('tv', (d, reply) => {
-    const room = rooms.get(cleanCode(d.code));
-    if (!room) return reply({ ok: false, error: 'No existe esa sala. Revisa el código.' });
+    const room = findRoom(d.code, d.backup);
+    if (!room) return reply({ ok: false, gone: true, error: 'No existe esa sala. Revisa el código.' });
     enter(s, room, null);
     reply({ ok: true, code: room.code });
   });
@@ -159,6 +224,15 @@ io.on('connection', (s) => {
     room.act(p, a as Action);
     // El anfitrión guarda las preguntas ya salidas para no repetirlas otro día.
     if (p.id === room.hostId) s.emit('usadas', [...room.used]);
+  });
+
+  // Un móvil que se desbloquea pregunta si sigue dentro y recibe el estado al día.
+  on('sincronizar', (_d, reply) => {
+    const { code, playerId } = s.data;
+    const room = rooms.get(code);
+    if (!room || (playerId && !room.get(playerId))) return reply({ ok: false, error: 'fuera' });
+    s.emit('estado', room.view(playerId ?? null));
+    reply({ ok: true, code });
   });
 
   let lastReaction = 0;
@@ -182,6 +256,15 @@ setInterval(() => {
   }
 }, 10 * 60 * 1000).unref();
 
+setInterval(() => {
+  for (const room of rooms.values()) {
+    try { room.watchdog(); } catch (err) { console.error('vigilante', err); }
+  }
+}, 4000).unref();
+
+// Al actualizar o reiniciar, se corta enseguida para que los móviles pasen al servidor nuevo.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => process.exit(0));
+process.on('unhandledRejection', (err) => console.error('promesa sin atender', err));
 process.on('uncaughtException', (err) => console.error('error inesperado', err));
 
 http.listen(PORT, '0.0.0.0', () => {
