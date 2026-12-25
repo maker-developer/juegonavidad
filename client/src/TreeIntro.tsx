@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode }
 import type { TreePerson, TreeView } from '../../shared/types.ts';
 import { chime, fanfare, jingle } from './sound.ts';
 import type { Sparks } from './sparks.ts';
-import { Bow, Gifts, seeded, Star } from './treeArt.tsx';
+import { Bow, Crop, Gifts, seeded, Star } from './treeArt.tsx';
 
 const OPEN = 3600;
 const ACT = 5000;
@@ -43,33 +43,37 @@ const NEEDLES = (() => {
   return out;
 })();
 const HANG = [[-300, 120, 'rojo'], [-110, 76, 'oro'], [90, 96, 'oro'], [205, 158, 'rojo'], [310, 92, 'plata'], [495, 104, 'azul'], [606, 172, 'oro'], [712, 98, 'rojo'], [890, 100, 'plata'], [1002, 164, 'rojo'], [1108, 96, 'oro'], [1290, 98, 'azul'], [1402, 160, 'oro'], [1514, 94, 'rojo'], [1710, 120, 'oro'], [1880, 90, 'rojo']] as const;
+const TONES: Record<string, string[]> = { oro: ['#ffe9a6', '#e0a52a', '#8a5a0c'], rojo: ['#ff9aa5', '#d6293e', '#7c0f20'], azul: ['#b9e3ff', '#2f7fd0', '#123f7c'], plata: ['#ffffff', '#c3cfde', '#7688a0'] };
+const Shine = ({ id }: { id: string }) => {
+  const [a, b, c] = TONES[id.slice(2)];
+  return <radialGradient id={id} cx=".35" cy=".3" r=".8"><stop offset="0" stopColor={a} /><stop offset=".45" stopColor={b} /><stop offset="1" stopColor={c} /></radialGradient>;
+};
 /** Guirnalda de pino que cuelga del borde de arriba, con luces, bolas y lazos. */
 export const Garland = memo(() => (
-  <svg className="guirnalda" viewBox="0 0 1600 900" aria-hidden>
-    <defs>
-      {([['oro', '#ffe9a6', '#e0a52a', '#8a5a0c'], ['rojo', '#ff9aa5', '#d6293e', '#7c0f20'], ['azul', '#b9e3ff', '#2f7fd0', '#123f7c'], ['plata', '#ffffff', '#c3cfde', '#7688a0']]).map(([id, a, b, c]) => (
-        <radialGradient key={id} id={`g-${id}`} cx=".35" cy=".3" r=".8"><stop offset="0" stopColor={a} /><stop offset=".45" stopColor={b} /><stop offset="1" stopColor={c} /></radialGradient>
-      ))}
-    </defs>
+  <div className="guirnalda" aria-hidden>
     {HANG.map(([x, y, c], i) => (
-      <g key={i} className={`cuelga c${i % 3}`} style={{ transformOrigin: `${x}px 30px` }}>
+      <Crop key={i} className={`cuelga c${i % 3}`} x={x - 26} y={28} w={52} h={y + 24} origin={[x, 30]}>
+        <defs><Shine id={`g-${c}`} /></defs>
         <path d={`M${x} 30V${y}`} stroke="#ffe39a" strokeWidth="2" /><rect x={x - 5} y={y - 2} width="10" height="9" rx="2" fill="#d9a94a" />
         <circle cx={x} cy={y + 26} r="22" fill={`url(#g-${c})`} /><ellipse cx={x - 8} cy={y + 17} rx="6" ry="4" fill="#fff" opacity=".7" transform={`rotate(-35 ${x - 8} ${y + 17})`} />
-      </g>
+      </Crop>
     ))}
-    <g fill="none" strokeLinecap="round" strokeWidth="3"><path d={NEEDLES[0]} stroke="#0c4a37" /><path d={NEEDLES[1]} stroke="#1f7a52" /><path d={NEEDLES[2]} stroke="#58ab72" /></g>
+    <Crop x={-430} y={-30} w={2460} h={140}>
+      <defs><Shine id="g-oro" /><Shine id="g-rojo" /></defs>
+      <g fill="none" strokeLinecap="round" strokeWidth="3"><path d={NEEDLES[0]} stroke="#0c4a37" /><path d={NEEDLES[1]} stroke="#1f7a52" /><path d={NEEDLES[2]} stroke="#58ab72" /></g>
+      {[-400, 0, 400, 800, 1200, 1600, 2000].map((x) => <g key={x} transform={`translate(${x} 32) scale(1.45)`}><Bow color="#e23a4e" dark="#9c1528" /></g>)}
+    </Crop>
     {[0, 1, 2].map((n) => (
-      <g key={n} className={`tw t${n}`}>
-        {Array.from({ length: 48 }, (_, i) => i).filter((i) => i % 3 === n).map((i) => {
-          const x = -400 + i * 50;
-          const y = 12 + 58 * Math.sin((Math.PI * ((x + 2000) % 400)) / 400) + (i % 2 ? 9 : -5);
+      <Crop key={n} className={`tw t${n}`} x={-20} y={-14} w={1640} h={112}>
+        {Array.from({ length: 33 }, (_, i) => i).filter((i) => i % 3 === n).map((i) => {
+          const x = i * 50;
+          const y = 12 + 58 * Math.sin((Math.PI * (x % 400)) / 400) + (i % 2 ? 9 : -5);
           const c = ['#ffe39a', '#ff6b76', '#8fe8ff', '#9df0a9'][i % 4];
           return <g key={i}><circle cx={x} cy={y} r="15" fill={c} opacity=".35" /><circle cx={x} cy={y} r="6.5" fill={c} /><circle cx={x - 2} cy={y - 2} r="2.2" fill="#fff" /></g>;
         })}
-      </g>
+      </Crop>
     ))}
-    {[-400, 0, 400, 800, 1200, 1600, 2000].map((x) => <g key={x} transform={`translate(${x} 32) scale(1.45)`}><Bow color="#e23a4e" dark="#9c1528" /></g>)}
-  </svg>
+  </div>
 ));
 
 const Flake = () => <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round">{[0, 60, 120, 180, 240, 300].map((a) => <path key={a} transform={`rotate(${a})`} d="M0 0V-46M0 -20L-12 -32M0 -20L12 -32M0 -34L-9 -43M0 -34L9 -43" />)}</g>;
@@ -77,12 +81,12 @@ const Holly = () => <g fill="#fff"><path d="M0 0C8 -14 18 -12 24 -22C32 -16 42 -
 const MOTIFS = [<Flake key="f" />, <Holly key="h" />, <g key="s" transform="scale(.9)" style={{ '--s1': '#fff', '--s2': '#fff' } as CSSProperties}><Star /></g>];
 /** Dibujo de fondo que sube despacio, como papel de regalo. */
 const Paper = ({ kind }: { kind: number }) => (
-  <svg className="papel" viewBox="0 0 3200 2700" aria-hidden>
+  <svg className="papel" aria-hidden>
     <defs><pattern id={`papel${kind}`} width="300" height="300" patternUnits="userSpaceOnUse">
       <g transform="translate(80 90) rotate(-12)">{MOTIFS[kind % 3]}</g><g transform="translate(230 240) scale(.66) rotate(20)">{MOTIFS[kind % 3]}</g>
       <circle cx="225" cy="80" r="7" fill="#fff" /><circle cx="75" cy="235" r="7" fill="#fff" /><circle cx="150" cy="160" r="4" fill="#fff" />
     </pattern></defs>
-    <rect width="3200" height="2700" fill={`url(#papel${kind})`} />
+    <rect width="100%" height="100%" fill={`url(#papel${kind})`} />
   </svg>
 );
 
@@ -259,7 +263,7 @@ export function Intro({ t, url, sparks, onDone }: { t: Show; url: PhotoOf; spark
     let ms = OPEN;
     for (let i = 0; i <= (n > 1 ? n : n - 1); i++) {
       const start = ms;
-      at(start - 420, () => setWipe(i));
+      at(start - 470, () => setWipe(i));
       at(start, () => setAct(i));
       if (i < n - 1) {
         at(start + 350, fanfare);

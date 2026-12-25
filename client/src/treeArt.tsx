@@ -1,4 +1,4 @@
-import { Fragment, memo, type CSSProperties, type ReactNode } from 'react';
+import { memo, type CSSProperties, type ReactNode } from 'react';
 
 /** Dibujo del árbol, los regalos y la noche habanera. Todo en un lienzo lógico de 1600 × 900. */
 export const TREE = { x: 800, top: 96, base: 728, half: 352 };
@@ -12,6 +12,13 @@ export function seeded(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** Recorte del lienzo de 1600 × 900. Lo que se mueve va en recortes justos: cada capa ocupa memoria según su tamaño. */
+interface CropProps { x: number; y: number; w: number; h: number; className?: string; origin?: [number, number]; style?: CSSProperties; children: ReactNode }
+export const Crop = ({ x, y, w, h, className = '', origin, style, children }: CropProps) => (
+  <svg className={`crop ${className}`} viewBox={`${x} ${y} ${w} ${h}`} aria-hidden
+    style={{ left: x, top: y, width: w, height: h, ...(origin && { transformOrigin: `${origin[0] - x}px ${origin[1] - y}px` }), ...style }}>{children}</svg>
+);
+
 const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
 
 // ───────── Dónde va cada cosa ─────────
@@ -57,10 +64,10 @@ export const LIGHTS = SWAGS.flatMap((y, i) => {
 
 // ───────── El árbol, aguja por aguja ─────────
 
-/** Se dibuja una vez en un lienzo; `lit` añade el resplandor de las luces entre las ramas. */
-export function paintTree(c: HTMLCanvasElement, lit: boolean, scale = 1.5) {
-  c.width = 860 * scale;
-  c.height = 760 * scale;
+/** Se dibuja una vez en dos lienzos: el apagado y el mismo con el resplandor de las luces entre las ramas. */
+export function paintTree(c: HTMLCanvasElement, warm: HTMLCanvasElement, scale: number) {
+  warm.width = c.width = Math.round(860 * scale);
+  warm.height = c.height = Math.round(760 * scale);
   const g = c.getContext('2d')!;
   g.scale(scale, scale);
   g.translate(430 - TREE.x, -40);
@@ -129,14 +136,16 @@ export function paintTree(c: HTMLCanvasElement, lit: boolean, scale = 1.5) {
       }
     }
   }
-  if (lit) {
-    g.globalCompositeOperation = 'source-atop';
-    for (const p of LIGHTS) {
-      const glow = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, 74);
-      glow.addColorStop(0, 'rgba(255,214,110,.3)'); glow.addColorStop(1, 'rgba(255,190,80,0)');
-      g.fillStyle = glow;
-      g.fillRect(p.x - 74, p.y - 74, 148, 148);
-    }
+  const w = warm.getContext('2d')!;
+  w.drawImage(c, 0, 0);
+  w.scale(scale, scale);
+  w.translate(430 - TREE.x, -40);
+  w.globalCompositeOperation = 'source-atop';
+  for (const p of LIGHTS) {
+    const glow = w.createRadialGradient(p.x, p.y, 0, p.x, p.y, 74);
+    glow.addColorStop(0, 'rgba(255,214,110,.3)'); glow.addColorStop(1, 'rgba(255,190,80,0)');
+    w.fillStyle = glow;
+    w.fillRect(p.x - 74, p.y - 74, 148, 148);
   }
 }
 
@@ -217,7 +226,7 @@ function GiftBox({ b, i }: { b: Box; i: number }) {
   const lid = Math.max(15, b.h * 0.2);
   const line = b.w * 0.15;
   return (
-    <svg className={`layer gift g${i % 4}`} viewBox="0 0 1600 900" style={{ transformOrigin: `${b.x + b.w / 2}px ${y + b.h}px` }}>
+    <Crop className={`gift g${i % 4}`} x={b.x - 14} y={y - 36} w={b.w + 28} h={b.h + 50} origin={[b.x + b.w / 2, y + b.h]}>
       <defs>
         <linearGradient id={id}><stop offset="0" stopColor={b.a} /><stop offset=".62" stopColor={b.a} /><stop offset="1" stopColor={b.b} /></linearGradient>
         <clipPath id={`${id}c`}><rect x={b.x} y={y + lid} width={b.w} height={b.h - lid} rx="3" /></clipPath>
@@ -236,7 +245,7 @@ function GiftBox({ b, i }: { b: Box; i: number }) {
       <rect x={b.x - 5} y={y} width={b.w + 10} height="4" rx="2" fill="#fff" opacity=".28" />
       <rect x={b.x + b.w / 2 - line / 2} y={y} width={line} height={lid} fill={b.rib} />
       <g transform={`translate(${b.x + b.w / 2} ${y - 3}) scale(${Math.min(1, b.w / 100)})`}><Bow color={b.rib} dark={b.ribDark} /></g>
-    </svg>
+    </Crop>
   );
 }
 export const Gifts = memo(({ front }: { front?: boolean }) => <>{(front ? FRONT : BACK).map((b, i) => <GiftBox key={b.x} b={b} i={i + (front ? 1 : 0)} />)}</>);
@@ -244,7 +253,7 @@ export const Gifts = memo(({ front }: { front?: boolean }) => <>{(front ? FRONT 
 // ───────── La noche: Morro, Capitolio, palmas y trineo ─────────
 
 const rs = seeded(91);
-const STARS = Array.from({ length: 120 }, (_, i) => ({ x: rs() * 1600, y: rs() * 425, r: 0.7 + rs() * 1.7, group: i % 3 })).filter((s) => Math.hypot(s.x - 1392, s.y - 138) > 74);
+export const STARS = Array.from({ length: 120 }, (_, i) => ({ x: rs() * 1600, y: rs() * 425, r: 0.7 + rs() * 1.7, group: i % 3 })).filter((s) => Math.hypot(s.x - 1392, s.y - 138) > 74);
 const HOUSES = Array.from({ length: 30 }, (_, i) => ({ x: i * 56 - 20 + rs() * 14, w: 44 + rs() * 26, h: 34 + rs() * 74, win: Array.from({ length: 6 }, () => rs() < 0.5) }));
 
 /** Penca de palma real: un nervio curvo con sus hojas colgando. */
@@ -281,28 +290,10 @@ const Crown = ({ x, y, h, k }: Palm) => (
   </g>
 );
 
-const Reindeer = ({ x, y }: { x: number; y: number }) => (
-  <g transform={`translate(${x} ${y})`}>
-    <path d="M5 17 C10 12 18 14 25 14 L31 5 C32 2 36 1 39 3 L43 6 L38 8 L35 9 L31 18 C29 23 24 23 20 22 L11 23 C6 24 3 21 5 17Z" />
-    <path d="M9 21 L1 27 M13 22 L8 31 M25 20 L34 24 M23 21 L31 30 M34 3 L31 -6 M33 -1 L28 -3 M36 2 L39 -6 M37 -2 L42 -4 M5 16 L2 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </g>
-);
-const Sleigh = () => (
-  <g fill="currentColor">
-    <path d="M58 6 L330 10" stroke="currentColor" strokeWidth="1.2" fill="none" />
-    <path d="M0 4 C2 20 8 24 18 24 H46 C58 24 62 14 60 4 C54 10 46 12 40 10 C36 0 26 -2 20 2 C12 4 6 0 0 -4Z" />
-    <path d="M-2 32 H52 C64 32 68 24 66 16 M12 24 V32 M44 24 V32" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-    <path d="M2 2 C-6 -14 8 -26 20 -18 C28 -12 24 2 20 4Z" />
-    <path d="M26 8 C24 -8 30 -14 36 -14 C44 -14 46 -4 46 8Z M30 -15 C30 -24 42 -24 42 -15Z M29 -18 C30 -28 40 -30 46 -26 L40 -24 L43 -18Z" />
-    {[90, 150, 210, 270].map((x, i) => <Reindeer key={x} x={x} y={-8 - i * 3} />)}
-  </g>
-);
-
 export const Night = memo(function Night() {
-  const layer = (className: string, children: ReactNode, style?: CSSProperties) => <svg className={`capa ${className}`} viewBox="0 0 1600 900" style={style}>{children}</svg>;
   return (
     <>
-      {layer('', <>
+      <svg className="capa" viewBox="0 0 1600 900">
       <defs>
         <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#081a40" /><stop offset=".42" stopColor="#15407a" /><stop offset=".6" stopColor="#3f73a4" /><stop offset=".7" stopColor="#f0b184" /><stop offset=".74" stopColor="#f7cf9d" />
@@ -310,7 +301,6 @@ export const Night = memo(function Night() {
         <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6d8fae" /><stop offset=".3" stopColor="#1f5284" /><stop offset="1" stopColor="#0c2a55" /></linearGradient>
         <linearGradient id="suelo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e6eefb" /><stop offset=".16" stopColor="#a9c0e2" /><stop offset="1" stopColor="#2c4c80" /></linearGradient>
         <radialGradient id="halo"><stop offset="0" stopColor="#fff6d8" stopOpacity=".6" /><stop offset=".4" stopColor="#ffe9b0" stopOpacity=".2" /><stop offset="1" stopColor="#ffe9b0" stopOpacity="0" /></radialGradient>
-        <linearGradient id="faro"><stop offset="0" stopColor="#fff6cf" stopOpacity=".75" /><stop offset="1" stopColor="#fff6cf" stopOpacity="0" /></linearGradient>
       </defs>
       <rect width="1600" height="900" fill="url(#cielo)" />
       <circle cx="1392" cy="138" r="190" fill="url(#halo)" />
@@ -329,14 +319,6 @@ export const Night = memo(function Night() {
       </g>
       <rect y="650" width="1600" height="130" fill="url(#mar)" />
       {/* El Morro */}
-      </>)}
-      {[0, 1, 2].map((n) => <Fragment key={n}>{layer(`tw t${n}`, <g fill="#fff">{STARS.filter((s) => s.group === n).map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} />)}</g>)}</Fragment>)}
-      <svg className="sleigh" viewBox="-12 -34 350 80" width="350" height="80" color="#0a1c40"><Sleigh /></svg>
-      {layer('waves', <g stroke="#ffe2b0" strokeWidth="2.5" strokeLinecap="round">
-        {Array.from({ length: 34 }, (_, i) => <path key={i} d={`M${(i * 173) % 1600} ${658 + (i % 7) * 11} h${16 + (i % 5) * 11}`} opacity={0.5 - (i % 7) * 0.055} />)}
-      </g>)}
-      {layer('beam', <path d="M1296 500 L1936 420 L1936 580Z" fill="url(#faro)" />, { transformOrigin: '1296px 500px' })}
-      {layer('', <>
       <g transform="translate(1296 0)">
         <path d="M-150 664 L-128 628 L-96 622 L-84 598 L92 598 L104 620 L160 626 L204 664Z" fill="#17335c" />
         <path d="M-84 598 h176 v-9 h-14 v5 h-16 v-5 h-16 v5 h-16 v-5 h-16 v5 h-16 v-5 h-16 v5 h-16 v-5 h-16 v5 h-16 v-5 h-18Z" fill="#17335c" />
@@ -347,8 +329,11 @@ export const Night = memo(function Night() {
 
       <path d="M0 782 C260 716 520 742 800 736 C1090 742 1350 716 1600 782 V900 H0Z" fill="url(#suelo)" />
       {PALMS.map((p) => <Trunk key={p.x} {...p} />)}
-      </>)}
-      {PALMS.map((p) => <Fragment key={p.x}>{layer('crown', <Crown {...p} />, { transformOrigin: `${p.x}px ${p.y - p.h - 40}px`, animationDelay: `${-p.x / 300}s` })}</Fragment>)}
+      </svg>
+      {PALMS.map((p) => {
+        const top = p.y - p.h - 44;
+        return <Crop key={p.x} className="crown" x={p.x - 218 * p.k} y={top - 176 * p.k} w={436 * p.k} h={330 * p.k} origin={[p.x, top + 4]} style={{ animationDelay: `${-p.x / 300}s` }}><Crown {...p} /></Crop>;
+      })}
     </>
   );
 });

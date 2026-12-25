@@ -1,10 +1,9 @@
 /* ───────── Pantalla del árbol ───────── */
-.arbol { position: fixed; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #0c2a55; --gold: #ffd877; --script: 'Lobster', cursive; }
-.arbol .noche { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; }
+.arbol { position: fixed; top: 0; left: 0; overflow: hidden; transform-origin: 0 0; background: #0c2a55; --gold: #ffd877; --script: 'Lobster', cursive; }
+.arbol .noche { position: absolute; width: 1600px; height: 900px; }
 .noche .capa { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
-.noche .sleigh { position: absolute; left: 0; top: 0; }
-.noche .tw, .sleigh, .beam, .waves, .crown, .gift, .layer.tw { will-change: transform, opacity; }
-.lite .tw, .lite .crown, .lite .waves, .lite .gift, .lite .ball, .lite .halo.lit { animation: none !important; }
+.crop { position: absolute; overflow: hidden; }
+.lite .tw, .lite .crown, .lite .gift, .lite .ball, .lite .halo.lit { animation: none !important; }
 .arbol .stagebox { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
 .arbol .over { pointer-events: none; }
 .arbol .layer { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: visible; }
@@ -14,11 +13,6 @@
 
 .tw { animation: tw 3s ease-in-out infinite; } .t1 { animation-delay: -1s; animation-duration: 3.7s; } .t2 { animation-delay: -2.1s; animation-duration: 4.4s; }
 @keyframes tw { 50% { opacity: .35; } }
-.sleigh { animation: sleigh 46s linear infinite; }
-@keyframes sleigh { 0% { transform: translate(-420px, 330px) rotate(-7deg) scale(.8); } 42% { transform: translate(1080px, 90px) rotate(-5deg) scale(.8); } 60%, 100% { transform: translate(1750px, 60px) rotate(-1deg) scale(.8); } }
-.beam { animation: beam 9s ease-in-out infinite; }
-@keyframes beam { 0%, 100% { transform: scaleX(1); opacity: .9; } 25% { transform: scaleX(.05); opacity: 0; } 50% { transform: scaleX(-1); opacity: .9; } 75% { transform: scaleX(-.05); opacity: 0; } }
-.waves { animation: waves 6s ease-in-out infinite; } @keyframes waves { 50% { transform: translateX(26px); opacity: .6; } }
 .crown { animation: crown 7s ease-in-out infinite; } @keyframes crown { 50% { transform: rotate(1.6deg); } }
 .gift { animation: hop 11s infinite; } .g1 { animation-delay: -3s; } .g2 { animation-delay: -6s; } .g3 { animation-delay: -8.5s; }
 @keyframes hop { 0%, 90%, 100% { transform: none; } 92% { transform: scale(1.06, .92); } 95% { transform: translateY(-16px) rotate(-3deg); } 98% { transform: scale(1.04, .95); } }
@@ -59,7 +53,7 @@
 .party .sign { top: 480px; } .party .sign::before { display: none; }
 
 /* Presentación */
-.spot .shade { position: absolute; left: -1600px; top: -900px; width: 4800px; height: 2700px; background: rgba(5, 18, 46, .72); opacity: 0; animation: shade 6.4s both; }
+.spot .shade { position: absolute; left: var(--vl); top: var(--vt); width: var(--vw); height: var(--vh); background: rgba(5, 18, 46, .72); opacity: 0; animation: shade 6.4s both; }
 @keyframes shade { 8%, 86% { opacity: 1; } 100% { opacity: 0; } }
 .card-now { position: absolute; left: 50px; top: 310px; width: 330px; text-align: center; color: #fff; animation: aside 6.4s cubic-bezier(.5, 0, .2, 1) both; }
 @keyframes aside { 0% { transform: translate(585px, -70px) scale(.2); opacity: 0; } 9% { transform: translate(585px, -70px) scale(1.95); opacity: 1; } 84% { transform: translate(585px, -70px) scale(1.85); } 100% { transform: none; } }
@@ -114,10 +108,10 @@
 /* ───────── Presentación: decoración común ───────── */
 .arbol.marco { position: relative; border-radius: 0; }
 .monton { position: absolute; left: 0; top: 600px; width: 1600px; height: 199px; } .aire { position: absolute; left: 0; top: 0; width: 1600px; height: 799px; }
-.guirnalda { position: absolute; left: 0; top: 2px; width: 1600px; height: 900px; overflow: visible; pointer-events: none; }
+.guirnalda { position: absolute; left: 0; top: 2px; width: 1600px; height: 0; pointer-events: none; }
 .cuelga { animation: sway 5s ease-in-out infinite; } .c1 { animation-duration: 6.2s; animation-delay: -2s; } .c2 { animation-duration: 7s; animation-delay: -4s; }
 .portada { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; text-align: center; color: #fff3cf; }
-.portada::before { content: ''; position: absolute; left: -1600px; top: -900px; width: 4800px; height: 2700px; background: radial-gradient(circle at 50% 50%, rgba(5, 18, 46, .35), rgba(5, 18, 46, .75)); }
+.portada::before { content: ''; position: absolute; left: var(--vl); top: var(--vt); width: var(--vw); height: var(--vh); background: radial-gradient(circle at 50% 50%, rgba(5, 18, 46, .35), rgba(5, 18, 46, .75)); }
 .portada .guirnalda { left: 0; }
 .portada h1 { position: relative; margin-top: 290px; font-family: var(--script); font-weight: 400; line-height: 1.1; white-space: nowrap; text-shadow: 0 6px 0 #8f1526, 0 0 70px rgba(255, 216, 119, .55); animation: pop 1.1s cubic-bezier(.2, 1.6, .4, 1) both; }
 .portada .raya { position: relative; width: 600px; height: 40px; margin-top: 22px; overflow: visible; }
@@ -126,12 +120,12 @@
 @keyframes sube { 0% { transform: translateY(50px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 
 .acto { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; color: #fff; }
-.acto .fondo { position: absolute; left: -1600px; top: -900px; width: 4800px; height: 2700px; }
-.rojo .fondo { background: radial-gradient(circle at 50% 50%, #e8425a, #b01b33 32%, #6f0d1f 60%); } .verde .fondo { background: radial-gradient(circle at 50% 50%, #23a274, #0c6a4d 32%, #053a2d 60%); }
-.azul .fondo { background: radial-gradient(circle at 50% 50%, #3c86dd, #1c4f9e 32%, #0a2453 60%); } .dorado .fondo { background: radial-gradient(circle at 50% 50%, #f6bb45, #d18a1c 32%, #8a4f0c 60%); }
-.campeon .fondo { background: radial-gradient(circle at 50% 46%, #ffb63d, #c8332f 26%, #7d0f22 44%, #33060f 66%); }
-.papel { position: absolute; left: -800px; top: -700px; width: 3200px; height: 2700px; opacity: .13; animation: papel 14s linear infinite; will-change: transform; } @keyframes papel { to { transform: translate(-300px, -300px); } }
-.rayos { position: absolute; left: 500px; top: 470px; width: 2000px; height: 2000px; margin: -1000px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 243, 207, .2) 0 8deg, rgba(255, 243, 207, 0) 8deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent); mask: radial-gradient(closest-side, #000 20%, transparent); animation: turn 40s linear infinite; }
+.acto .fondo { position: absolute; left: var(--vl); top: var(--vt); width: var(--vw); height: var(--vh); }
+.rojo .fondo { background: radial-gradient(circle at 50% 50%, #e8425a, #b01b33 880px, #6f0d1f 1650px); } .verde .fondo { background: radial-gradient(circle at 50% 50%, #23a274, #0c6a4d 880px, #053a2d 1650px); }
+.azul .fondo { background: radial-gradient(circle at 50% 50%, #3c86dd, #1c4f9e 880px, #0a2453 1650px); } .dorado .fondo { background: radial-gradient(circle at 50% 50%, #f6bb45, #d18a1c 880px, #8a4f0c 1650px); }
+.campeon .fondo { background: radial-gradient(circle at 50% 46%, #ffb63d, #c8332f 720px, #7d0f22 1210px, #33060f 1800px); }
+.papel { position: absolute; left: var(--vl); top: var(--vt); width: calc(var(--vw) + 300px); height: calc(var(--vh) + 300px); opacity: .13; animation: papel 14s linear infinite; } @keyframes papel { to { transform: translate(-300px, -300px); } }
+.rayos { position: absolute; left: 500px; top: 470px; width: 1500px; height: 1500px; margin: -750px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 243, 207, .2) 0 8deg, rgba(255, 243, 207, 0) 8deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent); mask: radial-gradient(closest-side, #000 20%, transparent); animation: turn 40s linear infinite; }
 .vuelta .rayos { left: 1100px; } .campeon .rayos { left: 800px; top: 400px; background: repeating-conic-gradient(rgba(255, 226, 140, .42) 0 7deg, rgba(255, 226, 140, 0) 7deg 18deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent); mask: radial-gradient(closest-side, #000 20%, transparent); }
 
 .retrato { position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px; box-sizing: border-box; border-radius: 50%; overflow: hidden; border: 14px solid #ffd877; background: #d6293e; display: grid; place-items: center; box-shadow: 0 24px 60px rgba(4, 18, 43, .45), inset 0 0 0 4px #8a5a0c; }
@@ -179,7 +173,7 @@
 .foco { position: absolute; top: -200px; width: 460px; height: 1500px; background: linear-gradient(rgba(255, 243, 207, .5), rgba(255, 243, 207, 0) 90%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); transform-origin: 50% 0; } .f1 { left: 60px; animation: foco 4s ease-in-out infinite; } .f2 { right: 60px; animation: foco 4s -2s ease-in-out infinite; } @keyframes foco { 0%, 100% { transform: rotate(-26deg); } 50% { transform: rotate(26deg); } }
 
 /* Todos juntos, y salen volando */
-.todos::before { content: ''; position: absolute; left: -1600px; top: -900px; width: 4800px; height: 2700px; background: rgba(5, 18, 46, .55); }
+.todos::before { content: ''; position: absolute; left: var(--vl); top: var(--vt); width: var(--vw); height: var(--vh); background: rgba(5, 18, 46, .55); }
 .uno { position: absolute; animation: pop .7s cubic-bezier(.2, 1.6, .4, 1) both, lluvia .75s cubic-bezier(.6, -.3, .8, .5) forwards; }
 @keyframes lluvia { to { transform: translateY(900px) scale(.12) rotate(300deg); } }
 .uno .retrato { width: 100%; height: 100%; margin: 0; left: 0; top: 0; border-width: 8px; } .uno .retrato b { font-size: 84px; }
@@ -187,8 +181,9 @@
 .todos .ya { position: absolute; left: 0; right: 0; margin: 0; font-size: 88px; text-align: center; color: #fff3cf; animation-delay: .9s; }
 
 /* Banda de caramelo que tapa el cambio entre una persona y la siguiente */
-.barrido { position: absolute; left: 0; top: -500px; width: 3000px; height: 1900px; pointer-events: none; background: repeating-linear-gradient(115deg, #d6293e 0 90px, #fff6e6 90px 180px); border: solid #ffd877; border-width: 0 22px; animation: barrido .9s cubic-bezier(.45, .1, .55, .9) both; will-change: transform; } .b1 { background: repeating-linear-gradient(65deg, #0f7a58 0 90px, #fff6e6 90px 180px); }
-@keyframes barrido { 0% { transform: translateX(-3700px) skewX(-10deg); } 100% { transform: translateX(2300px) skewX(-10deg); } }
+.barrido { position: absolute; left: var(--vl); top: var(--vt); width: calc(var(--vw) + 500px); height: var(--vh); pointer-events: none; background: repeating-linear-gradient(115deg, #d6293e 0 90px, #fff6e6 90px 180px); border: solid #ffd877; border-width: 0 22px; animation: barrido 1s linear both; } .b1 { background: repeating-linear-gradient(65deg, #0f7a58 0 90px, #fff6e6 90px 180px); }
+/* Se queda un instante tapándolo todo: ahí cambia la persona, aunque la TV vaya justa. */
+@keyframes barrido { 0% { transform: translateX(-100%); } 40% { transform: translateX(-300px); } 62% { transform: translateX(-200px); } 100% { transform: translateX(calc(var(--vw) + 10px)); } }
 
 /* El árbol crece después de la presentación */
 .nace .tree { animation: crece 1.3s cubic-bezier(.2, 1.35, .4, 1) both; transform-origin: 50% 98%; } @keyframes crece { 0% { transform: scale(.05, 0); } 100% { transform: none; } }
@@ -201,3 +196,4 @@
 .previa .cuadro { position: relative; margin: 0 auto; } .previa .opciones { display: grid; gap: 12px; padding: 18px 16px 40px; max-width: 520px; margin: auto; text-align: center; } .previa .soft, .previa .fx button { background: #fff; color: var(--ink); } .previa .fx button:disabled { opacity: .5; }
 .cerrar { position: absolute; right: 14px; top: 14px; width: 48px; height: 48px; border-radius: 50%; background: rgba(8, 26, 64, .8); color: #fff; display: grid; place-items: center; }
 .fx .ancho { grid-column: 1 / -1; } .soft:disabled { opacity: .5; }
+a.btn { text-decoration: none; }

@@ -62,14 +62,13 @@ export class Rain {
   private a: CanvasRenderingContext2D;
   private b: CanvasRenderingContext2D;
   constructor(private air: HTMLCanvasElement, private ground: HTMLCanvasElement, private q: number) {
-    air.width = 1600 * q;
-    air.height = PILE.floor * q;
+    air.width = air.height = 1;
     ground.width = 1600 * q;
     ground.height = (PILE.floor - PILE.top) * q;
     this.a = air.getContext('2d')!;
     this.b = ground.getContext('2d')!;
   }
-  stop() { this.dead = true; cancelAnimationFrame(this.raf); }
+  stop() { this.dead = true; cancelAnimationFrame(this.raf); this.air.width = this.air.height = 1; }
 
   async people(list: Someone[]) {
     this.faces = await Promise.all(list.map(async (p, i) => {
@@ -121,7 +120,6 @@ export class Rain {
   fall(quick = false) {
     if (this.dead || !this.faces.length) return;
     cancelAnimationFrame(this.raf);
-    this.a.clearRect(0, 0, this.air.width, this.air.height);
     this.b.clearRect(0, 0, this.ground.width, this.ground.height);
     this.dots = pile(this.faces.length);
     if (quick) {
@@ -129,6 +127,8 @@ export class Rain {
       return;
     }
     this.dots.forEach((d, i) => { d.at = (i / this.dots.length) * 5400 + Math.random() * 60; });
+    this.air.width = 1600 * this.q;
+    this.air.height = PILE.floor * this.q;
     this.start = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -159,6 +159,6 @@ export class Rain {
       this.draw(a, d, d.x + d.from * (1 - f), y, d.turn + (1 - f) * d.from * 0.05);
     }
     if (left) this.raf = requestAnimationFrame(this.frame);
-    else a.clearRect(0, 0, this.air.width, this.air.height);
+    else this.air.width = this.air.height = 1;
   };
 }
