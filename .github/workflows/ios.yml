@@ -8,12 +8,35 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  entorno:
+  probar:
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      - run: |
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
           mkdir -p salida
-          { sw_vers; xcodebuild -version; ls -d /Applications/Xcode*.app; swift --version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -i iphone; node -v; } 2>&1 | tee salida/entorno.txt
+          { xcodebuild -version; xcrun simctl list devices available | grep -i iphone; } | tee salida/entorno.txt
+          set -o pipefail
+          xcodebuild -project ios/Sabichoso.xcodeproj -scheme Sabichoso -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee salida/compilar.txt | grep -E "error:|warning: |BUILD" | sort -u
+      - name: Jugar una partida
+        run: |
+          npm ci --no-audit --no-fund --loglevel=error
+          TIME_SCALE=0.8 PORT=3000 npx tsx server/index.ts > salida/servidor.txt 2>&1 &
+          APP=dd/Build/Products/Debug-iphonesimulator/Sabichoso.app
+          ios/recorrido.sh "iPhone 17 Pro" "$APP" salida/partida
       - uses: actions/upload-artifact@v4
-        with: { name: salida, path: salida, retention-days: 5 }
+        if: always()
+        with: { name: salida, path: salida, retention-days: 7 }
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar para iPhone, sin firmar
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Sabichoso.xcodeproj -scheme Sabichoso -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | sort -u
+          mkdir -p Payload && cp -R dd/Build/Products/Release-iphoneos/Sabichoso.app Payload/ && zip -qry Sabichoso-sin-firmar.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa-sin-firmar, path: Sabichoso-sin-firmar.ipa, retention-days: 30 }
