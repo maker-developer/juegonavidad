@@ -57,11 +57,15 @@ export interface Award { icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comid
 
 export interface RoomView {
   code: string; now: number; phase: Phase; endsAt: number; total: number; paused: number | null;
+  /** Hay una TV mostrando la sala: los móviles enseñan solo lo suyo. */
+  tv: boolean;
   hostId: string; canStart: boolean; me: string | null; minutes: number; gameLeft: number;
   players: PlayerView[]; deltas: Delta[];
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null;
   awards: Award[] | null;
 }
+
+export const REACTIONS = ['😂', '👏', '🔥', '😱', '🤡', '❤️'];
 
 export type Action =
   | { type: 'start'; minutes: number }

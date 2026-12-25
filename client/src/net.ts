@@ -35,6 +35,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
   }
 }
 export const act = (a: Action) => socket.emit('accion', a);
+export const react = (emoji: string) => socket.emit('reaccion', { emoji });
 export const quit = () => { socket.emit('salir'); seat.set(null); location.href = '/'; };
 
 /** Diferencia entre el reloj del servidor y el de este aparato. */

@@ -4,7 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { MAX_PLAYERS, Room, type Player } from './game.ts';
-import type { Action } from '../shared/types.ts';
+import { REACTIONS, type Action } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(import.meta.dirname, '../dist');
@@ -79,6 +79,7 @@ function enter(s: Socket, room: Room, player: Player | null) {
   s.data = { code: room.code, playerId: player?.id ?? null };
   s.join(room.code);
   if (player) room.setConnected(player, true);
+  else room.setTv(true);
   s.emit('estado', room.view(player?.id ?? null));
 }
 
@@ -88,6 +89,7 @@ function leave(s: Socket) {
   if (!code) return;
   s.leave(code);
   const room = rooms.get(code);
+  if (playerId === null) return room?.setTv(false);
   const p = room?.get(playerId);
   if (!room || !p) return;
   // El mismo jugador puede tener otra pestaña abierta.
@@ -157,6 +159,14 @@ io.on('connection', (s) => {
     room.act(p, a as Action);
     // El anfitrión guarda las preguntas ya salidas para no repetirlas otro día.
     if (p.id === room.hostId) s.emit('usadas', [...room.used]);
+  });
+
+  let lastReaction = 0;
+  on('reaccion', (d) => {
+    const { code, playerId } = s.data;
+    if (!playerId || !REACTIONS.includes(d.emoji) || Date.now() - lastReaction < 350) return;
+    lastReaction = Date.now();
+    io.to(code).emit('reaccion', { id: playerId, emoji: d.emoji });
   });
 
   on('salir', () => leave(s));

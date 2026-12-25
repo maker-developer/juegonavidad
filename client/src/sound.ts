@@ -34,6 +34,8 @@ export function play(r: RoomView) {
     case 'rolling': return tone(Array.from({ length: 12 }, () => 180 + Math.random() * 200), 0.11, 'square', 0.05);
     case 'landed': return r.move?.icon === 'carbon' || r.move?.icon === 'salida' ? tone([262, 196], 0.2) : tone([659, 880]);
     case 'miniIntro': case 'finalBet': return tone([523, 523, 659, 784, 659, 1047], 0.12);
-    case 'podium': return tone([523, 523, 523, 659, 784, 659, 784, 1047], 0.17);
+    case 'podium':
+      tone(Array.from({ length: 34 }, () => 140), 0.09, 'square', 0.04);
+      return void setTimeout(() => tone([523, 523, 523, 659, 784, 659, 784, 1047], 0.17), 3300);
   }
 }

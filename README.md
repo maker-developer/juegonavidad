@@ -5,6 +5,7 @@ Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde
 ## Jugar
 1. Alguien crea la sala y comparte el código, el enlace o el QR.
 2. Los demás entran con su nombre y su foto. Para la TV: abre la web y elige **Esta es la TV**.
+   Con una TV conectada, ella enseña el tablero y el ranking y los móviles quedan como mandos.
 3. El anfitrión 👑 elige la duración y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
 
 Para ver el juego por dentro sin nadie más, crea la sala con el nombre **Alejandro** y empieza: entran 3 jugadores simulados.

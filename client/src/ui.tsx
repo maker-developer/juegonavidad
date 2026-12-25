@@ -8,6 +8,27 @@ export const nameOf = (r: RoomView, id: string | null | undefined) => byId(r, id
 export const ranked = (r: RoomView) => [...r.players].sort((a, b) => b.score - a.score);
 export const fmt = (n: number) => String(n).replace('-', '−');
 
+/** Número que sube o baja contando hasta el nuevo valor. */
+export function Num({ value }: { value: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 900));
+      from.current = Math.round(start + (value - start) * (1 - (1 - k) ** 3));
+      setShown(from.current);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{fmt(shown)}</>;
+}
+
 export function Avatar({ r, p, className = '' }: { r: RoomView; p: PlayerView | undefined; className?: string }) {
   if (!p) return <span className={`avatar ${className}`}>?</span>;
   return (
@@ -65,7 +86,7 @@ export function Ranking({ r, tv }: { r: RoomView; tv?: boolean }) {
             <em>{i + 1}</em>
             <Avatar r={r} p={p} />
             <span className="who">{p.name}{p.shield && <Shield aria-label="escudo" />}{p.double && <small>×2</small>}</span>
-            <strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong>
+            <strong className={p.score < 0 ? 'neg' : ''}><Num value={p.score} /></strong>
             {gain !== 0 && <span key={`${r.phase}${r.turn?.n}${gain}`} className={`gain ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}
             {p.done && <span className="done" aria-label="listo"><Check /></span>}
           </li>
@@ -129,7 +150,7 @@ export function Board({ r, children }: { r: RoomView; children: ReactNode }) {
       {BOARD.map((sq, i) => {
         const [c, row] = cell(i);
         return (
-          <div key={i} className={`cell ${sq}`} style={{ gridColumn: c + 1, gridRow: row + 1 }}>
+          <div key={i} className={`cell ${sq} ${r.phase === 'landed' && r.move?.to === i ? 'hit' : ''}`} style={{ gridColumn: c + 1, gridRow: row + 1 }}>
             {ICON[sq]}
           </div>
         );
@@ -144,7 +165,7 @@ export function Board({ r, children }: { r: RoomView; children: ReactNode }) {
         const left = c * 12.5 + 6.25 + ((k % per) - (per - 1) / 2) * (11.5 / per) - size / 2;
         const top = row * 12.5 + 6.25 + (Math.floor(k / per) - (Math.ceil(here.length / per) - 1) / 2) * (11.5 / per) - size / 2;
         return (
-          <div key={p.id} className={`token ${p.id === r.turn?.targetId ? 'active' : ''}`}
+          <div key={p.id} className={`token ${p.id === r.turn?.targetId ? 'active' : ''} ${walk?.id === p.id ? 'walking' : ''}`}
             style={{ left: `${left}%`, top: `${top}%`, width: `${size}%`, height: `${size}%` }}>
             <Avatar r={r} p={p} />
           </div>

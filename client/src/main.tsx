@@ -3,9 +3,10 @@ import '@fontsource-variable/nunito/index.css';
 import './style.css';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Ban, Camera, Crown, Flag, LogOut, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { Ban, Camera, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import type { RoomView } from '../../shared/types.ts';
+import { Burst, MyBar, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
 import { act, enter, profile, quit, useRoom } from './net.ts';
 import { play, setSound, soundOn } from './sound.ts';
 import { Podium, Stage } from './Stage.tsx';
@@ -127,6 +128,7 @@ function Lobby({ r }: { r: RoomView }) {
   const solo = r.players.filter((p) => p.connected).length < 2;
   return (
     <main className={`lobby ${r.me ? '' : 'tv'}`}>
+      {!r.me && <Snow />}
       <Invite r={r} />
       <section>
         <h2>{r.players.length === 1 ? 'Falta gente' : `Ya son ${r.players.length}`}</h2>
@@ -165,6 +167,7 @@ function Menu({ r }: { r: RoomView }) {
         <div className="menu">
           <h3>Sala {r.code}</h3>
           <button onClick={() => { setSound(!sound); set(!sound); }}>{sound ? <><Volume2 /> Sonido activado</> : <><VolumeX /> Activar sonido</>}</button>
+          {!r.me && <button onClick={go(() => void document.documentElement.requestFullscreen?.())}><Maximize /> Pantalla completa</button>}
           {host && (
             <>
               <button onClick={go(() => act({ type: 'pause' }))}>{r.paused !== null ? <><Play /> Seguir</> : <><Pause /> Pausar</>}</button>
@@ -193,9 +196,11 @@ function Game({ r }: { r: RoomView }) {
   useEffect(() => play(r), [key]);
   const left = Math.max(0, Math.ceil(r.gameLeft / 60000));
   const status = r.final ? 'Gran final' : left > 0 ? `Quedan ${left} min` : 'Últimos turnos';
+  const t = r.turn;
+  const cheer = r.phase === 'reveal' && t && (t.targetRight || (t.thiefId && t.thiefAnswer === t.question?.correct)) ? <Burst key={t.n} /> : null;
   const stage = <div className={`stage ph-${r.phase}`} key={key}><Stage r={r} /></div>;
 
-  if (r.phase === 'podium') return <main className="end"><Podium r={r} /><Menu r={r} /></main>;
+  if (r.phase === 'podium') return <main className="end"><Podium r={r} /><Menu r={r} />{tv ? <Reactions r={r} /> : r.tv && <ReactionBar />}</main>;
   if (tv) {
     return (
       <main className="tvgame">
@@ -204,6 +209,25 @@ function Game({ r }: { r: RoomView }) {
           <header><span>Sala <b>{r.code}</b></span><span>{status}</span><Menu r={r} /></header>
           <Ranking r={r} tv />
         </aside>
+        {cheer}
+        <Splash r={r} />
+        <Reactions r={r} />
+      </main>
+    );
+  }
+  if (r.tv) {
+    // Los emojis se quitan cuando hay botones que tocar, para no taparlos en móviles pequeños.
+    const busy = ['bet', 'steal', 'miniAsk', 'finalBet', 'finalAsk'].includes(r.phase)
+      || (t?.targetId === r.me && ['answer', 'pick'].includes(r.phase)) || (t?.thiefId === r.me && r.phase === 'stealAnswer');
+    return (
+      <main className="game remote">
+        <header className="top">
+          <div className="bar"><span>{r.code}</span><span>{status}</span><Menu r={r} /></div>
+          <MyBar r={r} />
+        </header>
+        <section className="card play">{stage}</section>
+        {cheer}
+        {!busy && <ReactionBar />}
       </main>
     );
   }
@@ -216,6 +240,8 @@ function Game({ r }: { r: RoomView }) {
       </header>
       {!onBoard && <section className="card play">{stage}</section>}
       <Board r={r}>{onBoard ? stage : <div className="idle">{r.turn && !r.mini ? <>Turno de<b>{r.phase === 'spin' ? '…' : nameOf(r, r.turn.targetId)}</b></> : <b>¡Juegan todos!</b>}</div>}</Board>
+      {cheer}
+      <Splash r={r} />
     </main>
   );
 }

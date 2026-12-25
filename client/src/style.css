@@ -218,6 +218,7 @@ input.code { font: 600 2rem var(--display) !important; letter-spacing: .3em; tex
 
 /* Podio */
 .end { position: relative; min-height: 100dvh; padding: 24px 16px 40px; }
+.end:has(.reactions) { padding-bottom: 96px; }
 .end .menubtn { position: absolute; top: 8px; right: 8px; }
 .podium { max-width: 640px; margin: auto; display: grid; gap: 22px; text-align: center; }
 .podium h1 { font-size: clamp(2.2rem, 10vw, 3.6rem); padding: 0 34px; letter-spacing: -.01em; }
@@ -253,10 +254,73 @@ dialog::backdrop { background: #16243a99; }
 .paused { bottom: 64px; background: var(--ink); font-size: 1.1rem; }
 .loading { text-align: center; padding: 40vh 0; }
 
+.candy { flex: none; }
+
+/* Animaciones */
+.token.walking .avatar { animation: hop .23s infinite; }
+.cell.hit { animation: hit .5s 3 alternate; z-index: 1; }
+.ph-answer .option, .ph-miniAsk .option, .ph-finalAsk .option { animation: rise .35s backwards; }
+.option:nth-child(2) { animation-delay: .1s !important; } .option:nth-child(3) { animation-delay: .2s !important; } .option:nth-child(4) { animation-delay: .3s !important; }
+.option.right, .option.wrong { animation-delay: 0s !important; }
+.verdict.good { animation: pop .5s cubic-bezier(.2, 1.8, .4, 1); } .verdict.bad { animation: nope .5s; }
+.ph-rolling .dice { animation: throw .6s cubic-bezier(.2, .8, .3, 1.2); }
+.ph-moving .die { animation: pop .35s cubic-bezier(.2, 1.8, .4, 1); }
+.inbets { display: flex; flex-wrap: wrap; justify-content: center; gap: .3em; min-height: 2.6em; font-size: 1.15em; }
+.inbets .avatar { animation: pop .45s cubic-bezier(.2, 1.8, .4, 1); }
+.burst { position: fixed; left: 50%; top: 45%; z-index: 9; pointer-events: none; }
+.tvgame .burst { left: 28%; top: 48%; }
+.burst i { position: absolute; width: 1.6vmin; height: 2.4vmin; border-radius: 2px; opacity: 0; animation: burst 1.3s cubic-bezier(.1, .8, .3, 1); }
+.splash { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: grid; place-items: center; overflow: hidden; }
+.splash > div { --b: var(--red); width: 130vw; display: flex; align-items: center; justify-content: center; gap: 4vmin; padding: 4vmin; background: var(--b); color: #fff; font-size: clamp(1rem, 3.6vmin, 2.4rem); font-weight: 700; animation: band 2.3s both; }
+.splash.green > div { --b: var(--green); } .splash.dark > div { --b: var(--ink); }
+.splash b { display: block; font: 600 2.6em/1.05 var(--display); }
+.splash span { display: flex; gap: 1vmin; } .splash .avatar { font-size: 2.4em; border-color: #fff; }
+.splash.eat .avatar:not(:first-child) { animation: gulp .7s 1s both cubic-bezier(.6, 0, .9, .5); }
+.splash.eat .avatar:first-child { z-index: 1; animation: chomp .28s 1.45s 2; }
+.snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.snow i { position: absolute; top: -30px; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px #16243a26; animation: snow linear infinite; }
+.lobby.tv > :not(.snow) { position: relative; z-index: 1; }
+.floats { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 11; }
+.floats span { position: absolute; bottom: -14vh; font-size: 9vh; line-height: 1; display: grid; justify-items: center; animation: float 3.2s ease-out both; }
+.floats b { font: 600 2.2vh/1.3 var(--display); background: var(--ink); color: #fff; padding: .2em .7em; border-radius: 99px; }
+
+/* El móvil como mando */
+.remote { padding-bottom: 92px; }
+.mybar { display: flex; align-items: center; gap: 10px; padding: 0 16px 2px; font-weight: 750; position: relative; }
+.mybar em { font: 600 1.35rem var(--display); color: var(--red); } .mybar .avatar { font-size: 1.1rem; }
+.mybar span:not(.avatar) { flex: 1; min-width: 0; } .mybar small { margin-left: 7px; font-size: .75rem; font-weight: 800; color: var(--blue); }
+.mybar strong { font: 600 1.6rem var(--display); font-variant-numeric: tabular-nums; } .mybar strong.neg { color: var(--red); }
+.mybar i { font: 600 1rem var(--display); background: var(--green); color: #fff; border-radius: 10px; padding: 2px 9px; animation: pop .5s cubic-bezier(.2, 1.8, .4, 1); } .mybar i.neg { background: var(--red); }
+.remote .stage.ph-roll, .remote .stage.ph-spin, .remote .stage.ph-landed, .remote .stage.ph-moving, .remote .stage.ph-rolling { padding-block: 26px; }
+.remote .btn.roll { font-size: 1.8em; padding-block: 1.1em; }
+.reactions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; gap: 4px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -1px 0 var(--line); }
+.reactions button { flex: 1; max-width: 72px; height: 50px; font-size: 1.65rem; border-radius: 13px; background: var(--soft); }
+.reactions .sent { animation: pop .3s cubic-bezier(.2, 1.8, .4, 1); }
+
+/* El podio se descubre del tercero al primero */
+.step { animation: podium .7s both cubic-bezier(.2, 1.3, .4, 1); }
+.s3 { animation-delay: .5s; } .s2 { animation-delay: 1.8s; } .s1 { animation-delay: 3.3s; }
+.podium h1 { animation: pop .6s 3.7s both cubic-bezier(.2, 1.7, .4, 1); }
+.podium .confetti { animation: show .1s 3.7s both; }
+.podium .awards, .podium .btn { animation: rise .5s 4.4s both; }
+
+@keyframes hop { 50% { transform: translateY(-38%); } }
+@keyframes hit { to { transform: scale(1.14); box-shadow: 0 0 0 .5vmin var(--gold); } }
+@keyframes nope { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+@keyframes throw { from { transform: translate(-60%, 90%) rotate(-50deg) scale(.4); opacity: 0; } }
+@keyframes burst { 0% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), calc(var(--y) + 12vmin)) rotate(var(--r)); opacity: 0; } }
+@keyframes band { 0% { transform: translateX(-130vw) rotate(-4deg); } 14%, 82% { transform: rotate(-4deg); } 100% { transform: translateX(130vw) rotate(-4deg); } }
+@keyframes gulp { to { transform: translateX(-110%) scale(0) rotate(-120deg); } }
+@keyframes chomp { 50% { transform: scale(1.25) rotate(-8deg); } }
+@keyframes snow { to { transform: translate(6vw, 108vh); } }
+@keyframes float { 12% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-105vh) rotate(8deg); opacity: 0; } }
+@keyframes podium { from { transform: translateY(60vh); opacity: 0; } }
+@keyframes show { from { opacity: 0; } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes pop { from { transform: scale(.5); opacity: 0; } }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
 @keyframes throb { to { transform: scale(1.03); } }
 @keyframes shake { 25% { transform: rotate(90deg) translateY(-6px); } 50% { transform: rotate(180deg); } 75% { transform: rotate(270deg) translateY(6px); } to { transform: rotate(360deg); } }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .confetti { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .confetti, .snow, .burst, .splash { display: none; } }
+

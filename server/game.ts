@@ -68,6 +68,7 @@ export class Room {
   touched = Date.now();
   used = new Set<string>();
 
+  private tvs = 0;
   private onChange: (room: Room) => void;
   private rnd: () => number;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -123,6 +124,11 @@ export class Room {
     }
     this.changed();
     if (!on) this.checkDone();
+  }
+
+  setTv(on: boolean) {
+    this.tvs += on ? 1 : -1;
+    this.changed();
   }
 
   /** Si el anfitrión se fue, otro toma el mando. */
@@ -801,7 +807,7 @@ export class Room {
 
     return {
       code: this.code, now: Date.now(), phase: this.phase, endsAt: this.endsAt, total: this.total * SCALE,
-      paused: this.pausedLeft, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, minutes: this.minutes,
+      paused: this.pausedLeft, tv: this.tvs > 0, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, minutes: this.minutes,
       gameLeft: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       players: this.players.map((p) => ({
         id: p.id, name: p.name, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,

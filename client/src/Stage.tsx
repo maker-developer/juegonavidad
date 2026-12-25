@@ -67,6 +67,7 @@ export function Stage({ r }: { r: RoomView }) {
   const g = r.mini;
   const mine = !!r.me && t?.targetId === r.me;
   const target = nameOf(r, t?.targetId);
+  const remote = r.tv && !!r.me;
   const [sent, setSent] = useState<string | null>(null);
   const key = `${r.phase}${t?.n}${m?.count}${g?.round}`;
   useEffect(() => setSent(null), [key]);
@@ -78,7 +79,9 @@ export function Stage({ r }: { r: RoomView }) {
 
   switch (r.phase) {
     case 'spin':
-      return <><p className="cat">¿A quién le toca?</p><Wheel r={r} /></>;
+      return remote
+        ? <><span className="candy" /><p className="big">¿A quién le toca?</p><p>Mira la ruleta en la TV</p></>
+        : <><p className="cat">¿A quién le toca?</p><Wheel r={r} /></>;
 
     case 'difficulty':
       return (
@@ -107,6 +110,7 @@ export function Stage({ r }: { r: RoomView }) {
             {head(mine ? 'Están apostando por ti…' : `¿La sabrá ${target}?`)}
             <p className="cat">{info}</p>
             <p>{mine ? 'Tu pregunta sale en cuanto todos apuesten. Respira.' : 'Apuesten en sus móviles. ¡Sin decir la pregunta en voz alta!'}</p>
+            {!mine && <div className="inbets">{r.players.filter((p) => p.done).map((p) => <Avatar key={p.id} r={r} p={p} />)}</div>}
             <p className="big">{missing === 1 ? 'Falta 1 apuesta' : `Faltan ${missing} apuestas`}</p>
             <Clock r={r} />
           </>
