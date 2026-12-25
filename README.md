@@ -37,3 +37,14 @@ dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
 - Empate en el primer lugar: hasta 3 preguntas de muerte súbita; si nadie acierta, deciden los aciertos, robos,
   apuestas y fichas comidas, y en último caso la suerte.
 - `npm test` prueba las reglas y simula partidas completas.
+
+## El árbol de los regalos
+
+Pantalla para la entrega de regalos, en `/?arbol` (móvil de quien controla) y `/?tv` con el código (TV).
+
+- En el móvil se ponen fotos, nombres y el orden del ranking; el anfitrión también puede traerlos desde el podio.
+- La TV presenta a cada persona, hace crecer el árbol y suelta una lluvia con las fotos de todos.
+- Las bolas cuelgan al azar y se encienden una a una; el ranking va en la cinta de abajo.
+- El móvil guarda el árbol entero (`localStorage`), así que sobrevive a un reinicio del servidor. **Vista previa** en el propio móvil.
+
+Código: `server/tree.ts`, `client/src/TreeControl.tsx`, `TreeScene.tsx`, `TreeIntro.tsx`, `treeArt.tsx`, `rain.ts` y `sparks.ts`.

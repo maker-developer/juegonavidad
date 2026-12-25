@@ -52,6 +52,7 @@ export class Trees {
       code, people, title: text(d.title, 40), message: text(d.message, 90),
       lit: [...new Set((Array.isArray(d.lit) ? d.lit : []).filter((x: unknown) => seen.has(x as string)))] as string[],
       now: seen.has(d.now) ? d.now : null,
+      scene: ['portada', 'presenta'].includes(d.scene) ? d.scene : 'arbol', run: Number(d.run) || 0,
     };
   }
 

@@ -4,7 +4,7 @@ import { Fragment, memo, type CSSProperties, type ReactNode } from 'react';
 export const TREE = { x: 800, top: 96, base: 728, half: 352 };
 export const halfAt = (y: number) => Math.max(0, (TREE.half * (y - TREE.top)) / (TREE.base - TREE.top));
 
-function seeded(seed: number) {
+export function seeded(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -169,7 +169,7 @@ export const Ornaments = memo(function Ornaments({ taken }: { taken: Slot[] }) {
   );
 });
 
-const Bow = ({ color, dark }: { color: string; dark: string }) => (
+export const Bow = ({ color, dark }: { color: string; dark: string }) => (
   <g>
     <path d="M-3 4 C-10 18 -16 26 -24 32 L-12 31 L-9 40 C-2 28 2 16 3 6Z M3 4 C10 18 16 26 24 32 L12 31 L9 40 C2 28 -2 16 -3 6Z" fill={dark} />
     <path d="M0 2 C-10 -20 -38 -24 -38 -4 C-38 14 -12 12 0 2Z M0 2 C10 -20 38 -24 38 -4 C38 14 12 12 0 2Z" fill={color} />

@@ -29,7 +29,7 @@ test('árbol: el móvil manda, la TV lo ve, y sigue igual tras reiniciar el serv
   const all: Socket[] = [];
   try {
     const phone = await open(); all.push(phone);
-    const made = await ask(phone, 'arbol:poner', { state: { title: 'Hola', people, lit: ['zz'], now: 'a1' } });
+    const made = await ask(phone, 'arbol:poner', { state: { title: 'Hola', people, lit: ['zz'], now: 'a1', scene: 'presenta', run: 7 } });
     assert.match(made.code, /^[A-Z]{4}$/);
     assert.deepEqual(made.missing, ['a1']);
     const tv = await open(); all.push(tv);
@@ -38,6 +38,7 @@ test('árbol: el móvil manda, la TV lo ve, y sigue igual tras reiniciar el serv
     assert.equal((await ask(tv, 'arbol:ver', { code: 'ZZZZ' })).ok, false);
     assert.ok((await ask(tv, 'arbol:ver', { code: made.code })).ok);
     assert.deepEqual([view!.now, view!.lit, view!.people.map((p) => p.v)], ['a1', [], [0, 0]], 'lo desconocido se ignora');
+    assert.deepEqual([view!.scene, view!.run], ['presenta', 7]);
     assert.equal((await ask(tv, 'tv', { code: made.code })).tree, true, 'la entrada normal de la TV también lo encuentra');
 
     // Otra persona con el código no puede cambiarlo.

@@ -3,49 +3,122 @@ import { Gift, Maximize, Trophy, Volume2, VolumeX } from 'lucide-react';
 import type { TreeFx, TreePerson, TreeView } from '../../shared/types.ts';
 import { socket } from './net.ts';
 import { boom, chime, fanfare, jingle, setSound, soundOn } from './sound.ts';
+import { Rain } from './rain.ts';
 import { Sparks } from './sparks.ts';
+import { Cover, Face, Intro, type PhotoOf } from './TreeIntro.tsx';
 import { BEADS, Gifts, LIGHTS, Night, Ornaments, paintTree, slots, Star, TREE } from './treeArt.tsx';
 
 const FLY = 1300;
-const photoUrl = (t: TreeView, p: TreePerson) => `/arbol/${t.code}/${p.id}?v=${p.v}`;
-
-function Face({ t, p }: { t: TreeView; p: TreePerson }) {
-  return p.v ? <img src={photoUrl(t, p)} alt="" /> : <b>{[...p.name][0]?.toUpperCase() ?? '?'}</b>;
+/** El escenario mide siempre 1600 × 900 y se escala al hueco que haya. */
+function fit([w, h]: number[]) {
+  const k = Math.min(w / 1600, h / 900);
+  return { k, x: (w - 1600 * k) / 2, y: (h - 900 * k) / 2, cover: Math.max(w / 1600, h / 900) };
 }
-
-/** El escenario mide siempre 1600 × 900 y se escala a la pantalla. */
-function useScale() {
+export function useWindow() {
   const [size, set] = useState([innerWidth, innerHeight]);
   useEffect(() => {
     const f = () => set([innerWidth, innerHeight]);
     window.addEventListener('resize', f);
     return () => window.removeEventListener('resize', f);
   }, []);
-  const k = Math.min(size[0] / 1600, size[1] / 900);
-  return { k, x: (size[0] - 1600 * k) / 2, y: (size[1] - 900 * k) / 2, cover: Math.max(size[0] / 1600, size[1] / 900) };
+  return size;
 }
 
-function Scene({ t }: { t: TreeView }) {
-  const { k, x, y, cover } = useScale();
-  const dim = useRef<HTMLCanvasElement>(null);
-  const warm = useRef<HTMLCanvasElement>(null);
+/** Todo el espectáculo. Lo usan la TV y la vista previa del móvil. */
+export function Spectacle({ t, url, box, tv }: { t: TreeView; url: PhotoOf; box: number[]; tv?: boolean }) {
+  const view = fit(box);
+  const { k, x, y, cover } = view;
   const sky = useRef<HTMLCanvasElement>(null);
   const sparks = useRef<Sparks | null>(null);
   const [lite, setLite] = useState(false);
-  const view = useRef({ k, x, y });
-  view.current = { k, x, y };
-
+  const [sound, set] = useState(soundOn());
+  const people = t.people.filter((p) => p.name || p.v);
+  const [phase, setPhase] = useState<TreeView['scene']>(t.scene);
+  // Si el árbol llega después de la presentación, crece en vez de aparecer de golpe.
+  const [born, setBorn] = useState(false);
+  const first = useRef(true);
   useEffect(() => {
-    paintTree(dim.current!, false);
-    paintTree(warm.current!, true);
+    if (first.current) { first.current = false; return; }
+    setBorn(t.scene === 'arbol' && phase !== 'arbol');
+    setPhase(t.scene);
+  }, [t.scene, t.run]);
+  useEffect(() => {
     const s = new Sparks(sky.current!);
     s.onBoom = boom;
     s.onSlow = () => setLite(true);
     sparks.current = s;
     return () => s.stop();
   }, []);
+  useEffect(() => sparks.current?.size(box[0], box[1]), [box[0], box[1]]);
+  useEffect(() => {
+    if (!tv) return;
+    const fx = (kind: TreeFx) => {
+      const s = sparks.current;
+      if (!s) return;
+      if (kind === 'confeti') s.confetti();
+      if (kind === 'corazones') s.hearts();
+      if (kind === 'estrellas') s.stars();
+      if (kind === 'fuegos') for (let i = 0; i < 14; i++) setTimeout(() => s.rocket(), i * 330);
+    };
+    socket.on('arbol:efecto', fx);
+    return () => { socket.off('arbol:efecto', fx); };
+  }, []);
+  const place: CSSProperties = { transform: `translate(${x}px,${y}px) scale(${k})` };
+  const playing = phase === 'presenta' && people.length > 0;
+  return (
+    <div className={`arbol ${lite ? 'lite' : ''} ${tv ? '' : 'marco'}`} style={tv ? undefined : { width: box[0], height: box[1] }}>
+      <div className="noche" style={{ transform: `translate(-50%, -50%) scale(${cover})` }} aria-hidden><Night /></div>
+      {phase === 'arbol' ? <Tree t={t} people={people} url={url} view={view} sparks={sparks} born={born} /> : (
+        <div className="stagebox" style={place}>
+          {playing ? <Intro key={t.run} t={{ title: t.title, people }} url={url} sparks={sparks} onDone={() => { setBorn(true); setPhase('arbol'); }} /> : <Cover title={t.title} />}
+        </div>
+      )}
+      <canvas className="sparks" ref={sky} aria-hidden />
+      {tv && (
+        <div className="tools">
+          <button onClick={() => { setSound(!sound); set(!sound); }}>{sound ? <Volume2 /> : <VolumeX />}{sound ? 'Sonido activado' : 'Activar sonido'}</button>
+          <button onClick={() => void document.documentElement.requestFullscreen?.()}><Maximize />Pantalla completa</button>
+        </div>
+      )}
+    </div>
+  );
+}
 
-  const people = t.people.filter((p) => p.name || p.v);
+interface TreeProps { t: TreeView; people: TreePerson[]; url: PhotoOf; view: ReturnType<typeof fit>; sparks: { current: Sparks | null }; born: boolean }
+function Tree({ t, people, url, view: place_, sparks, born }: TreeProps) {
+  const { k, x, y } = place_;
+  const dim = useRef<HTMLCanvasElement>(null);
+  const warm = useRef<HTMLCanvasElement>(null);
+  const air = useRef<HTMLCanvasElement>(null);
+  const ground = useRef<HTMLCanvasElement>(null);
+  const rain = useRef<Rain | null>(null);
+  const view = useRef(place_);
+  view.current = place_;
+
+  useEffect(() => {
+    paintTree(dim.current!, false);
+    paintTree(warm.current!, true);
+  }, []);
+
+  // La lluvia de fotos: cae al llegar el árbol y se queda amontonada debajo.
+  const cast = people.map((p) => `${p.id}${p.v}${p.v ? '' : p.name[0]}`).join();
+  const rained = useRef(!born);
+  useEffect(() => {
+    const drops = new Rain(air.current!, ground.current!, Math.max(0.6, Math.min(1.25, view.current.k)));
+    rain.current = drops;
+    let timer: ReturnType<typeof setTimeout>;
+    void drops.people(people.map((p) => ({ name: p.name, src: url(p) }))).then(() => {
+      if (rained.current) return drops.fall(true);
+      timer = setTimeout(() => { rained.current = true; drops.fall(); }, 1500);
+    });
+    return () => { clearTimeout(timer); drops.stop(); };
+  }, [cast]);
+  useEffect(() => {
+    const again = (kind: TreeFx) => { if (kind === 'lluvia') rain.current?.fall(); };
+    socket.on('arbol:efecto', again);
+    return () => { socket.off('arbol:efecto', again); };
+  }, []);
+
   const places = useMemo(() => slots(people.length), [people.length]);
   // El sitio en el árbol sale de `key`, que es al azar: no delata el ranking.
   const hung = [...people].sort((a, b) => a.key - b.key).map((p, i) => ({ p, s: places[i] })).filter((h) => h.s);
@@ -98,33 +171,18 @@ function Scene({ t }: { t: TreeView }) {
     return () => { timers.forEach(clearTimeout); clearInterval(every); };
   }, [full]);
 
-  useEffect(() => {
-    const fx = (kind: TreeFx) => {
-      const s = sparks.current;
-      if (!s) return;
-      if (kind === 'confeti') s.confetti();
-      if (kind === 'corazones') s.hearts();
-      if (kind === 'estrellas') s.stars();
-      if (kind === 'fuegos') for (let i = 0; i < 14; i++) setTimeout(() => s.rocket(), i * 330);
-    };
-    socket.on('arbol:efecto', fx);
-    return () => { socket.off('arbol:efecto', fx); };
-  }, []);
-
   const now = people.find((p) => p.id === t.now);
   const lit = people.length ? shown.filter((id) => people.some((p) => p.id === id)).length / people.length : 0;
   const lamps = Math.round(LIGHTS.length * (0.3 + 0.7 * lit));
-  const [sound, set] = useState(soundOn());
 
   return (
-    <div className={`arbol ${party ? 'party' : ''} ${lite ? 'lite' : ''}`}>
-      <div className="noche" style={{ transform: `translate(-50%, -50%) scale(${cover})` }} aria-hidden><Night /></div>
+    <div className={`${party ? 'party' : ''} ${born ? 'nace' : ''}`}>
       <div className="stagebox" style={{ transform: `translate(${x}px,${y}px) scale(${k})` }}>
         <div className="glow" style={{ opacity: 0.35 + lit * 0.65 }} />
         <Gifts />
         <canvas className="tree" ref={dim} />
         <canvas className="tree" ref={warm} style={{ opacity: 0.15 + lit * 0.85 }} />
-        <svg className="layer" viewBox="0 0 1600 900" aria-hidden>
+        <svg className="layer adornos" viewBox="0 0 1600 900" aria-hidden>
           <defs>
             {([['oro', '#ffe9a6', '#e0a52a', '#8a5a0c'], ['rojo', '#ff9aa5', '#d6293e', '#7c0f20'], ['azul', '#b9e3ff', '#2f7fd0', '#123f7c'], ['plata', '#ffffff', '#c3cfde', '#7688a0']]).map(([id, a, b, c]) => (
               <radialGradient key={id} id={id} cx=".35" cy=".3" r=".8"><stop offset="0" stopColor={a} /><stop offset=".45" stopColor={b} /><stop offset="1" stopColor={c} /></radialGradient>
@@ -139,7 +197,7 @@ function Scene({ t }: { t: TreeView }) {
               {LIGHTS.map((l, i) => (l.group === n && i < lamps ? <g key={i}><circle cx={l.x} cy={l.y} r="15" fill={l.color} opacity=".35" /><circle cx={l.x} cy={l.y} r="6.6" fill={l.color} /><circle cx={l.x - 1.4} cy={l.y - 1.6} r="2.2" fill="#fff" /></g> : null))}
             </svg>
           ))}
-        <svg className="layer" viewBox="0 0 1600 900" aria-hidden>
+        <svg className="layer adornos" viewBox="0 0 1600 900" aria-hidden>
           <g transform={`translate(${TREE.x} ${TREE.top - 6})`}>
             <g className="rays">{Array.from({ length: 12 }, (_, i) => <path key={i} d="M-5 -40 L0 -128 L5 -40Z" fill="#ffe9a6" transform={`rotate(${i * 30})`} opacity={i % 2 ? 0.35 : 0.7} />)}</g>
             <g className="star"><Star /></g>
@@ -149,12 +207,14 @@ function Scene({ t }: { t: TreeView }) {
         {hung.map(({ p, s }) => <i key={p.id} className={`halo ${shown.includes(p.id) ? 'lit' : p.id === t.now ? 'now' : ''}`} style={{ left: s.x - s.d * 1.1, top: s.y - s.d * 1.1, width: s.d * 2.2, height: s.d * 2.2 }} />)}
         {hung.map(({ p, s }, i) => (
           <div key={p.id} className={`ball ${shown.includes(p.id) ? 'lit' : ''} ${p.id === t.now ? 'now' : ''}`}
-            style={{ left: s.x - s.d / 2, top: s.y - s.d / 2, width: s.d, height: s.d, animationDelay: `${-i * 1.3}s`, zIndex: hung.length - i }}>
+            style={{ left: s.x - s.d / 2, top: s.y - s.d / 2, width: s.d, height: s.d, animationDelay: born ? `${2.6 + (i % 4) * 0.4}s, ${1 + i * 0.13}s` : `${-i * 1.3}s`, zIndex: hung.length - i }}>
             <i className="cap" />
-            <div className="glass"><Face t={t} p={p} /></div>
+            <div className="glass"><Face p={p} url={url} /></div>
             {p.name && <span>{p.name}</span>}
           </div>
         ))}
+        <canvas className="monton" ref={ground} />
+        <canvas className="aire" ref={air} />
         <Gifts front />
 
         {!party && <h1 className="title">{t.title}</h1>}
@@ -167,7 +227,7 @@ function Scene({ t }: { t: TreeView }) {
             <ol className={people.length > 9 ? 'many' : ''}>
               {people.map((p, i) => (
                 <li key={p.id} className={`${shown.includes(p.id) ? 'lit' : ''} ${p.id === t.now ? 'now' : ''}`}>
-                  <span className="pic"><Face t={t} p={p} />{shown.includes(p.id) && <Gift className="tag" />}<em>{i + 1}</em></span>
+                  <span className="pic"><Face p={p} url={url} />{shown.includes(p.id) && <Gift className="tag" />}<em>{i + 1}</em></span>
                   <b style={people.length > 9 ? undefined : { fontSize: Math.max(11, Math.min(19, 158 / Math.max(...p.name.split(' ').map((w) => w.length)))) }}>{p.name}</b>
                 </li>
               ))}
@@ -176,8 +236,6 @@ function Scene({ t }: { t: TreeView }) {
           </div>
         </footer>
       </div>
-      <canvas className="sparks" ref={sky} aria-hidden />
-
       {/* Presentación de quien recibe sus regalos: primero en grande y luego a un lado. */}
       <div className="stagebox over" style={{ transform: `translate(${x}px,${y}px) scale(${k})` }}>
         {now && !flyer && (
@@ -185,7 +243,7 @@ function Scene({ t }: { t: TreeView }) {
             <i className="shade" />
             <div className="card-now">
               <i className="sun" />
-              <div className="medal"><Face t={t} p={now} /></div>
+              <div className="medal"><Face p={now} url={url} /></div>
               <h2>¡Le toca a {now.name || 'esta persona'}!</h2>
               <p><Gift /> Que pasen los regalos</p>
             </div>
@@ -193,13 +251,9 @@ function Scene({ t }: { t: TreeView }) {
         )}
         {flyer && (
           <div className="flyer" style={{ '--x': `${flyer.s.x - 215}px`, '--y': `${flyer.s.y - 425}px`, '--k': flyer.s.d / 230, animationDuration: `${FLY}ms` } as CSSProperties}>
-            <Face t={t} p={flyer.p} />
+            <Face p={flyer.p} url={url} />
           </div>
         )}
-      </div>
-      <div className="tools">
-        <button onClick={() => { setSound(!sound); set(!sound); }}>{sound ? <Volume2 /> : <VolumeX />}{sound ? 'Sonido activado' : 'Activar sonido'}</button>
-        <button onClick={() => void document.documentElement.requestFullscreen?.()}><Maximize />Pantalla completa</button>
       </div>
     </div>
   );
@@ -209,6 +263,7 @@ function Scene({ t }: { t: TreeView }) {
 export function TreeScreen({ code }: { code: string }) {
   const [t, setT] = useState<TreeView | null>(null);
   const [wait, setWait] = useState(false);
+  const box = useWindow();
   useEffect(() => {
     let run = 0;
     const join = async () => {
@@ -234,5 +289,5 @@ export function TreeScreen({ code }: { code: string }) {
     return () => { run++; clearInterval(awake); void lock?.release(); socket.off('connect', join).off('arbol', state); };
   }, [code]);
   if (!t) return <p className="loading">{wait ? `Buscando el árbol ${code}… Déjalo abierto en tu móvil.` : 'Preparando el árbol…'}</p>;
-  return <Scene t={t} />;
+  return <Spectacle tv t={t} box={box} url={(p) => (p.v ? `/arbol/${t.code}/${p.id}?v=${p.v}` : null)} />;
 }

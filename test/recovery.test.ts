@@ -30,7 +30,14 @@ class Phone {
     this.s.on('respaldo', (b: string) => { this.backup = b; });
     this.s.on('connect', async () => {
       if (!this.code) return;
-      const r = await this.ask(this.token ? 'volver' : 'tv', { code: this.code, token: this.token, backup: this.backup });
+      let r;
+      try {
+        r = await this.ask(this.token ? 'volver' : 'tv', { code: this.code, token: this.token, backup: this.backup });
+      } catch (e) {
+        // Se cortó otra vez mientras volvía: lo reintenta la próxima conexión, igual que el navegador.
+        if (/disconnected/.test(String(e))) return;
+        throw e;
+      }
       assert.ok(r.ok, `no pudo volver: ${JSON.stringify(r)}`);
     });
   }

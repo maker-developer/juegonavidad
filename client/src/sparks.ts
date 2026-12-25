@@ -24,21 +24,19 @@ export class Sparks {
 
   constructor(private c: HTMLCanvasElement) {
     this.g = c.getContext('2d')!;
-    this.resize();
-    window.addEventListener('resize', this.resize);
     this.raf = requestAnimationFrame(this.frame);
   }
-  stop() { cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.resize); }
+  stop() { cancelAnimationFrame(this.raf); }
 
-  private resize = () => {
-    this.c.width = innerWidth;
-    this.c.height = innerHeight;
-    const k = innerHeight / 900;
+  size(w: number, h: number) {
+    this.c.width = w;
+    this.c.height = h;
+    const k = h / 900;
     this.flakes = Array.from({ length: 70 }, () => ({
-      x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: (1 + Math.random() * 2.6) * k,
+      x: Math.random() * w, y: Math.random() * h, r: (1 + Math.random() * 2.6) * k,
       v: (18 + Math.random() * 34) * k, w: Math.random() * 6,
     }));
-  };
+  }
 
   rocket() {
     const w = this.c.width;
