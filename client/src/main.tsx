@@ -159,7 +159,7 @@ function Menu({ r }: { r: RoomView }) {
   const [sound, set] = useState(soundOn());
   const host = r.me === r.hostId;
   const go = (fn: () => void) => () => { fn(); ref.current?.close(); };
-  const annul = ['bet', 'answer', 'steal', 'stealAnswer', 'reveal'].includes(r.phase);
+  const annul = ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
   return (
     <>
       <button className="menubtn" onClick={() => ref.current?.showModal()} aria-label="Menú"><MenuIcon /></button>
@@ -192,12 +192,13 @@ const ON_BOARD = ['roll', 'rolling', 'moving', 'landed', 'pick'];
 
 function Game({ r }: { r: RoomView }) {
   const tv = !r.me;
-  const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}`;
+  const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.tie?.round}-${r.final?.question?.text}`;
   useEffect(() => play(r), [key]);
   const left = Math.max(0, Math.ceil(r.gameLeft / 60000));
-  const status = r.final ? 'Gran final' : left > 0 ? `Quedan ${left} min` : 'Últimos turnos';
+  const status = r.tie ? 'Desempate' : r.final ? 'Gran final' : left > 0 ? `Quedan ${left} min` : 'Últimos turnos';
   const t = r.turn;
-  const cheer = r.phase === 'reveal' && t && (t.targetRight || (t.thiefId && t.thiefAnswer === t.question?.correct)) ? <Burst key={t.n} /> : null;
+  const cheer = r.phase === 'reveal' && t && (t.targetRight || (t.thiefId && t.thiefAnswer === t.question?.correct)) ? <Burst key={t.n} />
+    : r.phase === 'tieResult' && r.tie?.winner ? <Burst key="empate" /> : null;
   const stage = <div className={`stage ph-${r.phase}`} key={key}><Stage r={r} /></div>;
 
   if (r.phase === 'podium') return <main className="end"><Podium r={r} /><Menu r={r} />{tv ? <Reactions r={r} /> : r.tv && <ReactionBar />}</main>;
@@ -218,7 +219,8 @@ function Game({ r }: { r: RoomView }) {
   if (r.tv) {
     // Los emojis se quitan cuando hay botones que tocar, para no taparlos en móviles pequeños.
     const busy = ['bet', 'steal', 'miniAsk', 'finalBet', 'finalAsk'].includes(r.phase)
-      || (t?.targetId === r.me && ['answer', 'pick'].includes(r.phase)) || (t?.thiefId === r.me && r.phase === 'stealAnswer');
+      || (t?.targetId === r.me && ['answer', 'pick'].includes(r.phase)) || (t?.thiefId === r.me && r.phase === 'stealAnswer')
+      || (r.phase === 'tieAsk' && r.tie!.ids.includes(r.me!));
     return (
       <main className="game remote">
         <header className="top">
@@ -239,7 +241,7 @@ function Game({ r }: { r: RoomView }) {
         <Ranking r={r} />
       </header>
       {!onBoard && <section className="card play">{stage}</section>}
-      <Board r={r}>{onBoard ? stage : <div className="idle">{r.turn && !r.mini ? <>Turno de<b>{r.phase === 'spin' ? '…' : nameOf(r, r.turn.targetId)}</b></> : <b>¡Juegan todos!</b>}</div>}</Board>
+      <Board r={r}>{onBoard ? stage : <div className="idle">{r.turn && !r.mini ? <>Turno de<b>{r.phase === 'spin' ? '…' : nameOf(r, r.turn.targetId)}</b></> : <b>{r.tie ? '¡Desempate!' : '¡Juegan todos!'}</b>}</div>}</Board>
       {cheer}
       <Splash r={r} />
     </main>

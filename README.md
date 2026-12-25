@@ -31,5 +31,9 @@ dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
 ## Cómo está hecho
 - `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.
 - `client/`: React + Vite. Solo pinta el estado que recibe.
-- Las partidas viven en memoria: si el servidor se reinicia, se pierden.
+- Las partidas viven en memoria, y cada aparato guarda una copia cifrada. Si el servidor se reinicia, la primera
+  persona que vuelve trae la copia y la partida sigue; se repite como mucho el turno en curso. La clave es `BACKUP_KEY`.
+- Las preguntas no se repiten en una partida. Cada móvil recuerda las que ya vio, y salen antes las que nadie de la sala conoce.
+- Empate en el primer lugar: hasta 3 preguntas de muerte súbita; si nadie acierta, deciden los aciertos, robos,
+  apuestas y fichas comidas, y en último caso la suerte.
 - `npm test` prueba las reglas y simula partidas completas.

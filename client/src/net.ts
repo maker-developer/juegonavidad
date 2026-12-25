@@ -23,13 +23,13 @@ export const profile = {
 const used = (): string[] => { try { return JSON.parse(read('usadas') ?? '[]'); } catch { return []; } };
 socket.on('respaldo', (copy: string) => write('respaldo', copy));
 socket.on('disconnect', (why) => { if (why === 'io server disconnect') socket.connect(); });
-socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify(ids)));
+socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify([...new Set([...used(), ...ids])].slice(-1500))));
 
 type Reply = { ok: boolean; code?: string; token?: string; error?: string; gone?: boolean };
 export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
-      ...data, ...(event === 'crear' ? { used: used() } : { backup: read('respaldo') }), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
+      ...data, ...(event === 'crear' ? {} : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
     });
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
     if (r.ok && event === 'tv') seat.set({ code: r.code! });

@@ -195,7 +195,7 @@ test('30 partidas completas con 9 jugadores al azar terminan con turnos parejos'
       const moves: Action[] = [
         { type: 'difficulty', value: ((n % 3) + 1) as 1 }, { type: 'bet', value: n > 1 }, { type: 'answer', value: n },
         { type: 'buzz' }, { type: 'roll' }, { type: 'pick', id }, { type: 'mini', value: n }, { type: 'mini', value: id },
-        { type: 'finalBet', value: n * 90 }, { type: 'finalAnswer', value: n },
+        { type: 'finalBet', value: n * 90 }, { type: 'finalAnswer', value: n }, { type: 'tieAnswer', value: n },
       ];
       moves.forEach((m) => room.act(p, m));
       if (k < 3 && i === 700) room.act(room.players[0], { type: 'kick', id: room.players[5].id });

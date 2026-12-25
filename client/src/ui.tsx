@@ -5,7 +5,7 @@ import { serverNow } from './net.ts';
 
 export const byId = (r: RoomView, id: string | null | undefined) => r.players.find((p) => p.id === id);
 export const nameOf = (r: RoomView, id: string | null | undefined) => byId(r, id)?.name ?? 'Alguien';
-export const ranked = (r: RoomView) => [...r.players].sort((a, b) => b.score - a.score);
+export const ranked = (r: RoomView) => [...r.players].sort((a, b) => a.place - b.place);
 export const fmt = (n: number) => String(n).replace('-', '−');
 
 /** Número que sube o baja contando hasta el nuevo valor. */
@@ -78,12 +78,12 @@ export function Ranking({ r, tv }: { r: RoomView; tv?: boolean }) {
   }, [order]);
   return (
     <ol className={`ranking ${tv ? 'tall' : ''}`} ref={box} aria-label="Ranking">
-      {list.map((p, i) => {
+      {list.map((p) => {
         const gain = r.deltas.filter((d) => d.id === p.id).reduce((n, d) => n + d.amount, 0);
         return (
           <li key={p.id} data-id={p.id}
             className={`${p.id === r.me ? 'me' : ''} ${p.id === r.turn?.targetId && r.phase !== 'spin' ? 'turn' : ''} ${p.connected ? '' : 'gone'}`}>
-            <em>{i + 1}</em>
+            <em>{p.place}</em>
             <Avatar r={r} p={p} />
             <span className="who">{p.name}{p.shield && <Shield aria-label="escudo" />}{p.double && <small>×2</small>}</span>
             <strong className={p.score < 0 ? 'neg' : ''}><Num value={p.score} /></strong>
@@ -185,7 +185,8 @@ export function Rules() {
         <li>Le sale la pregunta y tiene 20 segundos. Si falla, el primero en pulsar puede robar: gana la mitad o pierde 50.</li>
         <li>Tira 2 dados si acertó y 1 si falló. Con dobles repite; al tercer doble vuelve a la salida.</li>
         <li>Si caes sobre alguien, te lo comes: le quitas 50 y vuelve a la salida.</li>
-        <li>Se puede bajar de cero. Al final, todos apuestan en una última pregunta.</li>
+        <li>Se puede bajar de cero. Al final, todos apuestan en una última pregunta, y los tres primeros en acertar suman 15, 10 y 5 extra.</li>
+        <li>Si hay empate en el primer lugar, muerte súbita: gana la primera respuesta correcta. En los demás puestos decide quién acertó, robó y apostó mejor.</li>
       </ol>
       <ul>{MEANING.map(([s, t]) => <li key={s}><span className={`cell ${s}`}>{ICON[s]}</span>{t}</li>)}</ul>
     </details>

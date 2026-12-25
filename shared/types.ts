@@ -19,12 +19,17 @@ export type Phase =
   | 'lobby' | 'spin' | 'difficulty' | 'bet' | 'answer' | 'steal' | 'stealAnswer' | 'reveal'
   | 'roll' | 'rolling' | 'moving' | 'landed' | 'pick'
   | 'miniIntro' | 'miniAsk' | 'miniResult'
-  | 'finalBet' | 'finalAsk' | 'finalResult' | 'podium';
+  | 'finalBet' | 'finalAsk' | 'finalResult'
+  | 'tieIntro' | 'tieAsk' | 'tieResult' | 'podium';
 
 export interface PlayerView {
   id: string; name: string; photo: number; color: string;
   score: number; pos: number; connected: boolean;
   shield: boolean; double: boolean; done: boolean;
+  /** Puesto en el ranking. Con los mismos puntos se comparte, salvo en el podio. */
+  place: number;
+  /** En el podio: por qué quedó por delante de alguien con sus mismos puntos. */
+  edge: string | null;
 }
 export interface Delta { id: string; amount: number; why: string }
 export interface QuestionView {
@@ -33,6 +38,8 @@ export interface QuestionView {
 export interface TurnView {
   n: number; targetId: string; wheel: string[]; pool: string[];
   difficulty: Difficulty | null; category: string | null; worth: number;
+  /** Niveles a los que aún les quedan preguntas sin salir. */
+  levels: Difficulty[];
   question: QuestionView | null;
   answer: number | null; thiefId: string | null; thiefAnswer: number | null;
   bets: Record<string, boolean> | null; myBet: boolean | null; targetRight: boolean | null;
@@ -51,7 +58,12 @@ export interface MiniView {
 }
 export interface FinalView {
   category: string; question: QuestionView | null; maxBet: number; myBet: number | null;
-  mine: number | null; results: { id: string; bet: number; answer: number | null; right: boolean }[] | null;
+  mine: number | null; results: { id: string; bet: number; answer: number | null; right: boolean; bonus: number }[] | null;
+}
+/** Muerte súbita entre quienes empatan en el primer lugar. */
+export interface TieView {
+  ids: string[]; round: number; total: number; question: QuestionView | null;
+  mine: number | null; winner: string | null;
 }
 export interface Award { icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido'; title: string; id: string; detail: string }
 
@@ -61,7 +73,7 @@ export interface RoomView {
   tv: boolean;
   hostId: string; canStart: boolean; me: string | null; minutes: number; gameLeft: number;
   players: PlayerView[]; deltas: Delta[];
-  turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null;
+  turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
   awards: Award[] | null;
 }
 
@@ -78,5 +90,6 @@ export type Action =
   | { type: 'mini'; value: number | string }
   | { type: 'finalBet'; value: number }
   | { type: 'finalAnswer'; value: number }
+  | { type: 'tieAnswer'; value: number }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
   | { type: 'kick'; id: string } | { type: 'again' };

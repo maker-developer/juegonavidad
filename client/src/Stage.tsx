@@ -91,8 +91,8 @@ export function Stage({ r }: { r: RoomView }) {
           {mine ? (
             <div className="levels">
               {([1, 2, 3] as Difficulty[]).map((d) => (
-                <button key={d} className={`level l${d}`} onClick={() => act({ type: 'difficulty', value: d })}>
-                  <b>{POINTS[d]}</b>{DIFF_NAME[d]}
+                <button key={d} className={`level l${d}`} disabled={!t!.levels.includes(d)} onClick={() => act({ type: 'difficulty', value: d })}>
+                  <b>{POINTS[d]}</b>{t!.levels.includes(d) ? DIFF_NAME[d] : 'Agotada'}
                 </button>
               ))}
             </div>
@@ -247,7 +247,7 @@ export function Stage({ r }: { r: RoomView }) {
         <>
           <span className="mark estrella"><Trophy /></span>
           <h2 className="question">La gran final</h2>
-          <p>Una última pregunta para todos, de <b>{r.final!.category}</b>. Si aciertas ganas lo que apuestes; si no, lo pierdes.</p>
+          <p>Una última pregunta para todos, de <b>{r.final!.category}</b>. Si aciertas ganas lo que apuestes; si no, lo pierdes. Los tres primeros en acertar suman 15, 10 y 5 extra.</p>
           <FinalBet r={r} />
           <Clock r={r} />
         </>
@@ -262,10 +262,36 @@ export function Stage({ r }: { r: RoomView }) {
           {f.results ? (
             <div className="people static">
               {f.results.map((x) => (
-                <div key={x.id} className={x.right ? 'win' : ''}><Avatar r={r} p={byId(r, x.id)} /><span>{nameOf(r, x.id)}</span><b>{x.right ? '+' : '−'}{x.bet}</b></div>
+                <div key={x.id} className={x.right ? 'win' : ''}><Avatar r={r} p={byId(r, x.id)} /><span>{nameOf(r, x.id)}</span><b>{x.right ? '+' : '−'}{x.bet + x.bonus}</b></div>
               ))}
             </div>
           ) : <Clock r={r} />}
+        </>
+      );
+    }
+
+    case 'tieIntro': {
+      const d = r.tie!;
+      return (
+        <>
+          <div className="duel">{d.ids.map((id) => <Avatar key={id} r={r} p={byId(r, id)} />)}</div>
+          <h2 className="question">¡Empate en el primer lugar!</h2>
+          <p>{d.ids.includes(r.me ?? '') ? <b>¡Estás en el desempate! </b> : null}Gana la primera respuesta correcta. Cada quien tiene un solo intento por pregunta.</p>
+        </>
+      );
+    }
+    case 'tieAsk':
+    case 'tieResult': {
+      const d = r.tie!;
+      const over = r.phase === 'tieResult';
+      const inside = d.ids.includes(r.me ?? '');
+      return (
+        <>
+          <div className="duel">{d.ids.map((id) => <Avatar key={id} r={r} p={byId(r, id)} className={d.winner === id ? 'won' : byId(r, id)?.done ? 'out' : ''} />)}</div>
+          <Question q={d.question!} label={`Desempate · Pregunta ${d.round} de ${d.total}`} pick={d.mine}
+            onPick={!over && inside && d.mine === null ? (i) => act({ type: 'tieAnswer', value: i }) : undefined} />
+          {over ? <p className={`verdict ${d.winner ? 'good' : 'bad'}`}>{d.winner ? `¡${nameOf(r, d.winner)} gana el desempate!` : d.round < d.total ? 'Nadie acertó. ¡Va otra!' : 'Nadie acertó: decide lo hecho en la partida'}</p>
+            : <>{inside && d.mine !== null && <p className="big">Esa no era…</p>}{r.me && !inside && <p>Juegan solo quienes empataron.</p>}<Clock r={r} /></>}
         </>
       );
     }
@@ -288,12 +314,12 @@ export function Podium({ r }: { r: RoomView }) {
       <div className="steps">
         {top.map((p, i) => p && (
           <div key={p.id} className={`step s${[2, 1, 3][i]}`}>
-            <Avatar r={r} p={p} /><b>{p.name}</b><div><em>{[2, 1, 3][i]}</em><span>{fmt(p.score)}</span></div>
+            <Avatar r={r} p={p} /><b>{p.name}</b>{p.edge && <small className="edge">Desempate: {p.edge}</small>}<div><em>{p.place}</em><span>{fmt(p.score)}</span></div>
           </div>
         ))}
       </div>
       {list.length > 3 && (
-        <ol className="rest" start={4}>{list.slice(3).map((p, i) => <li key={p.id}><em>{i + 4}</em><Avatar r={r} p={p} /><span>{p.name}</span><b>{fmt(p.score)}</b></li>)}</ol>
+        <ol className="rest" start={4}>{list.slice(3).map((p) => <li key={p.id}><em>{p.place}</em><Avatar r={r} p={p} /><span>{p.name}{p.edge && <small className="edge">Desempate: {p.edge}</small>}</span><b>{fmt(p.score)}</b></li>)}</ol>
       )}
       <div className="awards">
         {r.awards?.map((a) => (

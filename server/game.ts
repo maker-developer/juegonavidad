@@ -16,12 +16,16 @@ const LAP = 200;
 const EAT = 50;
 const STEAL_FAIL = 50;
 const BET_WIN = 20;
+/** Extra para los tres primeros en acertar la final: premia la rapidez y evita empates. */
+const FINAL_BONUS = [15, 10, 5];
+const TIE_ROUNDS = 3;
 
 const T = {
   spin: 5600, difficulty: 12000, bet: 20000, answer: 20000, steal: 8000, stealAnswer: 12000,
   reveal: 6500, roll: 10000, rolling: 1700, landed: 2800, pick: 15000,
   miniIntro: 4000, lightning: 12000, vote: 18000, miniResult: 4500, voteResult: 6500,
   finalBet: 25000, finalAsk: 25000, finalResult: 9000,
+  tieIntro: 5500, tieAsk: 15000, tieResult: 5500,
 };
 
 const COLORS = [
@@ -35,16 +39,21 @@ export interface Player {
   connected: boolean; score: number; pos: number; turns: number;
   shield: boolean; double: boolean; bot: boolean;
   stats: { asked: number; right: number; steals: number; bets: number; betsWon: number; eats: number; eaten: number };
+  /** Temas que ya le tocaron en esta partida. */
+  themes: string[];
 }
 
 /** Lo necesario para reconstruir la sala si el servidor se reinicia. */
 export interface Snapshot {
   at: number; code: string; stage: 'sala' | 'juego' | 'podio'; hostId: string; minutes: number; left: number;
-  turnCount: number; lastTarget: string; used: string[]; usedPrompts: string[];
+  turnCount: number; lastTarget: string; used: string[]; seen: [string, number][]; usedPrompts: string[];
+  champion: Champion | null;
   players: Omit<Player, 'photo' | 'photoV' | 'connected'>[];
 }
 
-interface ActiveQuestion extends QuestionView { answer: number }
+interface Champion { id: string; why: string }
+
+interface ActiveQuestion extends QuestionView { answer: number; difficulty: Difficulty }
 interface Turn {
   n: number; targetId: string; wheel: string[]; pool: string[];
   difficulty: Difficulty | null; worth: number; question: ActiveQuestion | null;
@@ -58,7 +67,27 @@ interface Mini {
 }
 interface Final {
   question: ActiveQuestion; bets: Map<string, number>; answers: Map<string, number>;
+  bonus: Map<string, number>; undo: (() => void) | null;
 }
+interface Tie {
+  ids: string[]; round: number; question: ActiveQuestion | null;
+  answers: Map<string, number>; winner: string | null;
+}
+
+/** Con los mismos puntos decide, en este orden, lo que cada quien hizo durante la partida. */
+const EDGES: [string, (p: Player) => number][] = [
+  ['más respuestas acertadas', (p) => p.stats.right],
+  ['más preguntas robadas', (p) => p.stats.steals],
+  ['más apuestas ganadas', (p) => p.stats.betsWon],
+  ['se comió a más gente', (p) => p.stats.eats],
+  ['lo comieron menos veces', (p) => -p.stats.eaten],
+];
+const byEdges = (a: Player, b: Player) => {
+  for (const [, value] of EDGES) if (value(a) !== value(b)) return value(b) - value(a);
+  return 0;
+};
+
+const THEME = new Map(QUESTIONS.map((q) => [q.id, q.category]));
 
 /** Quien puede empezar sin nadie más para ver el juego por dentro, con jugadores simulados. */
 const TESTER = 'alejandro';
@@ -73,7 +102,10 @@ export class Room {
   phase: Phase = 'lobby';
   minutes = 45;
   touched = Date.now();
+  /** Preguntas de esta partida: no se repiten. */
   used = new Set<string>();
+  /** Las que alguien de la sala ya vio otro día, y cuánta gente: salen solo si se acaban las nuevas. */
+  seen = new Map<string, number>();
 
   private tvs = 0;
   /** Último punto seguro de la partida: el comienzo de cada turno. */
@@ -95,7 +127,10 @@ export class Room {
   private mini: Mini | null = null;
   private miniQueue: MiniKind[] = [];
   private usedPrompts = new Set<string>();
+  private lastTheme = '';
   private final: Final | null = null;
+  private tie: Tie | null = null;
+  private champion: Champion | null = null;
   private deltas: Delta[] = [];
 
   constructor(code: string, onChange: (room: Room) => void, rnd: () => number = Math.random) {
@@ -114,9 +149,9 @@ export class Room {
       stage: this.phase === 'lobby' ? 'sala' : this.phase === 'podium' ? 'podio' : 'juego',
       left: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       turnCount: this.turnCount, lastTarget: this.lastTarget,
-      used: [...this.used], usedPrompts: [...this.usedPrompts],
+      used: [...this.used], seen: [...this.seen], usedPrompts: [...this.usedPrompts], champion: this.champion,
       players: this.players.map(({ photo, photoV, connected, ...p }) => ({
-        ...p, stats: { ...p.stats }, turns: open && p.id === this.turn!.targetId ? p.turns - 1 : p.turns,
+        ...p, stats: { ...p.stats }, themes: [...p.themes], turns: open && p.id === this.turn!.targetId ? p.turns - 1 : p.turns,
       })),
     };
   }
@@ -125,8 +160,9 @@ export class Room {
     const room = new Room(s.code, onChange);
     Object.assign(room, {
       hostId: s.hostId, minutes: s.minutes, turnCount: s.turnCount, lastTarget: s.lastTarget,
-      used: new Set(s.used), usedPrompts: new Set(s.usedPrompts), saved: s,
-      players: s.players.map((p) => ({ ...p, photo: null, photoV: 0, connected: p.bot })),
+      used: new Set(s.used), seen: new Map(s.seen ?? []), usedPrompts: new Set(s.usedPrompts), saved: s,
+      champion: s.champion ?? null,
+      players: s.players.map((p) => ({ ...p, themes: p.themes ?? [], photo: null, photoV: 0, connected: p.bot })),
     });
     if (s.stage === 'podio') room.phase = 'podium';
     if (s.stage === 'juego') {
@@ -158,7 +194,7 @@ export class Room {
     const p: Player = {
       id: randomUUID().slice(0, 8), token: randomUUID(), name, photo, photoV: photo ? 1 : 0,
       color: COLORS.find((c) => !taken.has(c)) ?? COLORS[0],
-      connected: true, bot: false, pos: 0, shield: false, double: false, stats: freshStats(),
+      connected: true, bot: false, pos: 0, shield: false, double: false, stats: freshStats(), themes: [],
       score: inGame && this.players.length ? Math.min(...this.players.map((x) => x.score)) : START_SCORE,
       turns: inGame ? this.minTurns() : 0,
     };
@@ -243,7 +279,8 @@ export class Room {
       fn?.();
     } catch (err) {
       console.error(`[${this.code}] error en ${this.phase}`, err);
-      this.startTurn();
+      if (this.final) this.toPodium();
+      else this.startTurn();
     }
   }
   private pause() {
@@ -278,19 +315,62 @@ export class Room {
     this.deltas.push({ id: p.id, amount, why });
   }
 
-  private draw(difficulty: Difficulty): ActiveQuestion {
-    const level = QUESTIONS.filter((q) => q.difficulty === difficulty);
-    let pool = level.filter((q) => !this.used.has(q.id));
-    if (!pool.length) {
-      level.forEach((q) => this.used.delete(q.id));
-      pool = level;
+  /** Apunta lo que alguien de la sala ya vio en otras partidas. */
+  sawBefore(ids: Iterable<unknown>) {
+    for (const id of new Set(ids)) {
+      if (typeof id === 'string' && THEME.has(id)) this.seen.set(id, (this.seen.get(id) ?? 0) + 1);
     }
-    // Primero la categoría y luego la pregunta: así salen temas variados.
-    const category = this.pickOne([...new Set(pool.map((q) => q.category))]);
-    const q: Question = this.pickOne(pool.filter((x) => x.category === category));
+  }
+
+  /**
+   * Preguntas que pueden salir ahora. Primero las que nadie ha visto nunca; si se acaban, las de otro día
+   * que menos gente vio. Una de esta misma partida no vuelve salvo que ya hayan salido todas las que existen.
+   */
+  private available(): Question[] {
+    let left = QUESTIONS.filter((q) => !this.used.has(q.id));
+    if (!left.length) {
+      this.used.clear();
+      left = QUESTIONS;
+    }
+    const fresh = left.filter((q) => !this.seen.has(q.id));
+    if (fresh.length) return fresh;
+    const least = Math.min(...left.map((q) => this.seen.get(q.id)!));
+    return left.filter((q) => this.seen.get(q.id) === least);
+  }
+  private levels(): Difficulty[] {
+    const list = this.available();
+    return ([1, 2, 3] as Difficulty[]).filter((d) => list.some((q) => q.difficulty === d));
+  }
+
+  /** Saca una pregunta nueva del nivel pedido, o del más cercano, variando los temas. */
+  private draw(wanted: Difficulty, target?: Player): ActiveQuestion {
+    const list = this.available();
+    const gap = (q: Question) => Math.abs(q.difficulty - wanted);
+    const nearest = Math.min(...list.map(gap));
+    let pool = list.filter((q) => gap(q) === nearest);
+    if (new Set(pool.map((q) => q.difficulty)).size > 1) pool = pool.filter((q) => q.difficulty < wanted);
+
+    // Pesa más el tema con más preguntas por salir y menos el que ya salió, sobre todo a la misma persona.
+    const count = (themes: Iterable<string | undefined>, theme: string) => [...themes].filter((x) => x === theme).length;
+    const played = [...this.used].map((id) => THEME.get(id));
+    const themes = [...new Set(pool.map((q) => q.category))];
+    const options = themes.length > 1 ? themes.filter((x) => x !== this.lastTheme) : themes;
+    const weights = options.map((x) => Math.sqrt(count(pool.map((q) => q.category), x))
+      / (1 + count(played, x)) / (1 + 3 * count(target?.themes ?? [], x)));
+    let roll = this.rnd() * weights.reduce((a, b) => a + b, 0);
+    const at = weights.findIndex((w) => (roll -= w) < 0);
+    const category = options[at < 0 ? options.length - 1 : at];
+
+    const q = this.pickOne(pool.filter((x) => x.category === category));
     this.used.add(q.id);
-    const options = this.shuffle(q.options);
-    return { category, text: q.text, options, correct: null, answer: options.indexOf(q.options[0]) };
+    this.lastTheme = category;
+    target?.themes.push(category);
+    // La copia de seguridad se entera enseguida: ni un corte puede repetir una pregunta.
+    if (this.saved) this.saved = { ...this.saved, used: [...this.used] };
+    const answers = this.shuffle(q.options);
+    return {
+      category, difficulty: q.difficulty, text: q.text, options: answers, correct: null, answer: answers.indexOf(q.options[0]),
+    };
   }
 
   // ───────── Turno ─────────
@@ -302,9 +382,14 @@ export class Room {
     this.turnCount = 0;
     this.lastTarget = '';
     this.final = null;
+    this.tie = null;
+    this.champion = null;
     this.miniQueue = [];
+    // Las de la partida anterior pasan a ser preguntas ya vistas.
+    this.sawBefore(this.used);
+    this.used.clear();
     for (const p of this.players) {
-      Object.assign(p, { score: START_SCORE, pos: 0, turns: 0, shield: false, double: false, stats: freshStats() });
+      Object.assign(p, { score: START_SCORE, pos: 0, turns: 0, shield: false, double: false, stats: freshStats(), themes: [] });
     }
     this.startTurn();
   }
@@ -342,15 +427,17 @@ export class Room {
 
   private chooseDifficulty(d: Difficulty) {
     const t = this.turn!;
-    const target = this.get(t.targetId)!;
     t.difficulty = d;
-    t.worth = POINTS[d] * (target.double ? 2 : 1);
     this.openBets();
   }
 
   private openBets() {
     const t = this.turn!;
-    t.question = this.draw(t.difficulty!);
+    const target = this.get(t.targetId)!;
+    // Si a ese nivel no le quedan preguntas, sale del más cercano y vale lo que ese nivel.
+    t.question = this.draw(t.difficulty!, target);
+    t.difficulty = t.question.difficulty;
+    t.worth = POINTS[t.difficulty] * (target.double ? 2 : 1);
     t.bets = new Map();
     t.answer = t.thiefAnswer = t.thiefId = t.right = null;
     this.deltas = [];
@@ -637,7 +724,7 @@ export class Room {
     this.move = null;
     this.mini = null;
     this.deltas = [];
-    this.final = { question: this.draw(2), bets: new Map(), answers: new Map() };
+    this.final = { question: this.draw(2), bets: new Map(), answers: new Map(), bonus: new Map(), undo: null };
     this.go('finalBet', T.finalBet, () => this.finalAsk());
   }
   private maxBet(p: Player) { return Math.max(200, Math.floor(p.score / 20) * 10); }
@@ -648,16 +735,83 @@ export class Room {
   }
   private finalClose() {
     const f = this.final!;
+    const before = this.players.map((p) => ({ p, score: p.score }));
+    f.undo = () => before.forEach(({ p, score }) => { p.score = score; });
     for (const p of this.live()) {
       const bet = f.bets.get(p.id) ?? 0;
       this.add(p, f.answers.get(p.id) === f.question.answer ? bet : -bet, 'final');
     }
-    this.go('finalResult', T.finalResult, () => this.toPodium());
+    // Las respuestas están en orden de llegada.
+    f.bonus = new Map();
+    for (const [id, value] of f.answers) {
+      const p = this.get(id);
+      const extra = FINAL_BONUS[f.bonus.size];
+      if (!p?.connected || value !== f.question.answer || !extra) continue;
+      f.bonus.set(id, extra);
+      this.add(p, extra, 'rapidez');
+    }
+    this.go('finalResult', T.finalResult, () => this.settle());
   }
+
+  // ───────── Desempate ─────────
+
+  /** Si hay empate en el primer lugar, se decide jugando. */
+  private settle() {
+    const top = Math.max(...this.players.map((p) => p.score));
+    const tied = this.players.filter((p) => p.score === top);
+    if (tied.length < 2 || !tied.some((p) => p.connected)) return this.toPodium();
+    this.deltas = [];
+    this.tie = { ids: tied.map((p) => p.id), round: 0, question: null, answers: new Map(), winner: null };
+    this.go('tieIntro', T.tieIntro, () => this.tieAsk());
+  }
+  private tieAsk() {
+    const d = this.tie!;
+    d.round++;
+    // Tras la primera, preguntas fáciles: gana quien reacciona antes.
+    d.question = this.draw(d.round === 1 ? 2 : 1);
+    d.answers = new Map();
+    d.winner = null;
+    this.go('tieAsk', T.tieAsk, () => this.tieClose());
+  }
+  private tieClose() {
+    const d = this.tie!;
+    this.go('tieResult', T.tieResult, () => (d.winner || d.round >= TIE_ROUNDS ? this.toPodium() : this.tieAsk()));
+  }
+
+  /** Quien gana siempre es una sola persona: muerte súbita, luego lo hecho en la partida y, si no, la suerte. */
+  private crown() {
+    if (this.tie?.winner && this.get(this.tie.winner)) {
+      this.champion = { id: this.tie.winner, why: 'muerte súbita' };
+      return;
+    }
+    const [first, ...others] = this.standings().map((x) => x.p);
+    const same = others.filter((p) => p.score === first.score && byEdges(p, first) === 0);
+    if (same.length) this.champion = { id: this.pickOne([first, ...same]).id, why: 'la suerte' };
+  }
+
+  /** Durante la partida, los mismos puntos comparten puesto; en el podio se aplican los desempates. */
+  private standings(): { p: Player; place: number; edge: string | null }[] {
+    const over = this.phase === 'podium';
+    const top = (p: Player) => (over && p.id === this.champion?.id ? 1 : 0);
+    const compare = (a: Player, b: Player) => b.score - a.score || (over ? top(b) - top(a) || byEdges(a, b) : 0);
+    const list = [...this.players].sort(compare);
+    let place = 0;
+    return list.map((p, i) => {
+      if (!i || compare(list[i - 1], p) !== 0) place = i + 1;
+      const next = list[i + 1];
+      const tied = over && next?.score === p.score;
+      const edge = !tied ? null : top(p) ? this.champion!.why
+        : EDGES.find(([, value]) => value(p) !== value(next))?.[0] ?? null;
+      return { p, place, edge };
+    });
+  }
+
   private toPodium() {
     this.stop();
     this.next = null;
     this.phase = 'podium';
+    this.champion = null;
+    if (this.players.length) this.crown();
     this.deltas = [];
     this.save();
     this.changed();
@@ -695,7 +849,7 @@ export class Room {
     const guess = (q: ActiveQuestion) => (this.rnd() < 0.6 ? q.answer : Math.floor(this.rnd() * 4));
     const other = () => this.pickOne(this.players.filter((o) => o !== p)).id;
     switch (this.phase) {
-      case 'difficulty': return { type: 'difficulty', value: this.pickOne<Difficulty>([1, 2, 3]) };
+      case 'difficulty': return { type: 'difficulty', value: this.pickOne(this.levels()) };
       case 'bet': return { type: 'bet', value: this.rnd() < 0.5 };
       case 'answer': return { type: 'answer', value: guess(this.turn!.question!) };
       case 'steal': return this.rnd() < 0.35 ? { type: 'buzz' } : null;
@@ -705,6 +859,7 @@ export class Room {
       case 'miniAsk': return { type: 'mini', value: this.mini!.question ? guess(this.mini!.question) : other() };
       case 'finalBet': return { type: 'finalBet', value: Math.floor(this.rnd() * 20) * 10 };
       case 'finalAsk': return { type: 'finalAnswer', value: guess(this.final!.question) };
+      case 'tieAsk': return { type: 'tieAnswer', value: guess(this.tie!.question!) };
       default: return null;
     }
   }
@@ -721,6 +876,7 @@ export class Room {
     else if (this.phase === 'miniAsk' && all(this.mini!.votes)) this.fire();
     else if (this.phase === 'finalBet' && all(this.final!.bets)) this.fire();
     else if (this.phase === 'finalAsk' && all(this.final!.answers)) this.fire();
+    else if (this.phase === 'tieAsk' && live.every((p) => !this.tie!.ids.includes(p.id) || this.tie!.answers.has(p.id))) this.fire();
   }
 
   act(p: Player, a: Action) {
@@ -733,7 +889,7 @@ export class Room {
 
     switch (a.type) {
       case 'difficulty':
-        if (this.phase === 'difficulty' && mine && [1, 2, 3].includes(a.value)) this.chooseDifficulty(a.value);
+        if (this.phase === 'difficulty' && mine && this.levels().includes(a.value)) this.chooseDifficulty(a.value);
         break;
       case 'bet':
         if (this.phase !== 'bet' || mine || typeof a.value !== 'boolean') return;
@@ -779,6 +935,19 @@ export class Room {
         this.changed();
         this.checkDone();
         break;
+      case 'tieAnswer': {
+        const d = this.tie;
+        if (this.phase !== 'tieAsk' || !d || !d.ids.includes(p.id) || !option(a.value) || d.answers.has(p.id)) return;
+        d.answers.set(p.id, a.value);
+        // Una sola respuesta por cabeza, y la primera correcta que llega gana.
+        if (a.value === d.question!.answer) {
+          d.winner = p.id;
+          return this.fire();
+        }
+        this.changed();
+        this.checkDone();
+        break;
+      }
     }
   }
 
@@ -801,6 +970,16 @@ export class Room {
         if (this.pausedLeft === null && ['bet', 'answer', 'steal', 'stealAnswer', 'reveal'].includes(this.phase)) {
           this.turn!.undo!();
           this.openBets();
+        } else if (this.pausedLeft === null && ['finalAsk', 'finalResult'].includes(this.phase)) {
+          // Se conservan las apuestas y se saca otra pregunta.
+          const f = this.final!;
+          f.undo?.();
+          Object.assign(f, { question: this.draw(2), answers: new Map(), bonus: new Map(), undo: null });
+          this.deltas = [];
+          this.go('finalAsk', T.finalAsk, () => this.finalClose());
+        } else if (this.pausedLeft === null && ['tieAsk', 'tieResult'].includes(this.phase)) {
+          this.tie!.round--;
+          this.tieAsk();
         }
         return true;
       case 'finish':
@@ -816,6 +995,8 @@ export class Room {
         if (this.phase === 'podium') {
           this.phase = 'lobby';
           this.final = null;
+          this.tie = null;
+          this.champion = null;
           this.turn = null;
           this.players = this.players.filter((x) => x.connected && !x.bot);
           this.players.forEach((x) => Object.assign(x, { score: START_SCORE, pos: 0 }));
@@ -834,7 +1015,9 @@ export class Room {
     this.players = this.players.filter((p) => p.id !== id);
     this.turn?.bets.delete(id);
     this.mini?.votes.delete(id);
+    if (this.tie) this.tie.ids = this.tie.ids.filter((x) => x !== id);
     this.save();
+    if (this.tie && this.phase !== 'podium' && this.tie.ids.length < 2) return this.toPodium();
     if (involved) {
       if (this.pausedLeft !== null) this.resume();
       this.startTurn();
@@ -863,9 +1046,12 @@ export class Room {
         : this.phase === 'miniAsk' ? !!g?.votes.has(p.id)
         : this.phase === 'finalBet' ? !!f?.bets.has(p.id)
         : this.phase === 'finalAsk' ? !!f?.answers.has(p.id)
+        : this.phase === 'tieAsk' ? !!this.tie?.answers.has(p.id)
         : false;
     const miniOver = this.phase === 'miniResult';
-    const finalOver = this.phase === 'finalResult' || this.phase === 'podium';
+    const finalOver = !['finalBet', 'finalAsk'].includes(this.phase);
+    const d = this.tie;
+    const rank = new Map(this.standings().map((x) => [x.p.id, x]));
 
     return {
       code: this.code, now: Date.now(), phase: this.phase, endsAt: this.endsAt, total: this.total * SCALE,
@@ -874,11 +1060,12 @@ export class Room {
       players: this.players.map((p) => ({
         id: p.id, name: p.name, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,
         connected: p.connected, shield: p.shield, double: p.double, done: done(p),
+        place: rank.get(p.id)!.place, edge: rank.get(p.id)!.edge,
       })),
       deltas: this.deltas,
       turn: t && {
         n: t.n, targetId: t.targetId, wheel: t.wheel, pool: t.pool, difficulty: t.difficulty,
-        category: t.question?.category ?? null, worth: t.worth,
+        category: t.question?.category ?? null, worth: t.worth, levels: this.levels(),
         question: hidden ? null : show(t.question, past),
         answer: t.answer, thiefId: t.thiefId, thiefAnswer: t.thiefAnswer,
         bets: settled ? Object.fromEntries(t.bets) : null,
@@ -900,8 +1087,12 @@ export class Room {
         mine: (me && f.answers.get(me.id)) ?? null,
         results: finalOver ? this.players.map((p) => ({
           id: p.id, bet: f.bets.get(p.id) ?? 0, answer: f.answers.get(p.id) ?? null,
-          right: f.answers.get(p.id) === f.question.answer,
+          right: f.answers.get(p.id) === f.question.answer, bonus: f.bonus.get(p.id) ?? 0,
         })) : null,
+      },
+      tie: d && {
+        ids: d.ids, round: d.round, total: TIE_ROUNDS, winner: d.winner,
+        question: show(d.question, this.phase !== 'tieAsk'), mine: (me && d.answers.get(me.id)) ?? null,
       },
       awards: this.phase === 'podium' ? this.awards() : null,
     };

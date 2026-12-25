@@ -47,7 +47,7 @@ class Phone {
     const moves: Action[] = [
       { type: 'difficulty', value: 1 }, { type: 'bet', value: n > 1 }, { type: 'answer', value: n }, { type: 'buzz' },
       { type: 'roll' }, { type: 'pick', id }, { type: 'mini', value: n }, { type: 'mini', value: id },
-      { type: 'finalBet', value: 100 }, { type: 'finalAnswer', value: n },
+      { type: 'finalBet', value: 100 }, { type: 'finalAnswer', value: n }, { type: 'tieAnswer', value: n },
     ];
     moves.forEach((m) => this.act(m));
   }

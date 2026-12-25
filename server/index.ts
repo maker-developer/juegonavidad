@@ -86,6 +86,7 @@ function findRoom(code: unknown, backup: unknown): Room | undefined {
 }
 
 const lastSaved = new WeakMap<Room, Snapshot>();
+const lastUsed = new WeakMap<Room, number>();
 
 function broadcast(room: Room) {
   const ids = io.sockets.adapter.rooms.get(room.code);
@@ -94,6 +95,9 @@ function broadcast(room: Room) {
     lastSaved.set(room, room.saved);
     io.to(room.code).emit('respaldo', seal(room.saved));
   }
+  // Cada móvil recuerda las preguntas que ya vio, para que no le salgan otro día.
+  if (room.used.size && lastUsed.get(room) !== room.used.size) io.to(room.code).emit('usadas', [...room.used]);
+  lastUsed.set(room, room.used.size);
   for (const id of ids) {
     const s = io.sockets.sockets.get(id);
     if (!s) continue;
@@ -167,9 +171,7 @@ io.on('connection', (s) => {
     const name = cleanName(d.name);
     if (!name) return reply({ ok: false, error: 'Escribe tu nombre' });
     const room = new Room(newCode(), broadcast);
-    if (Array.isArray(d.used)) {
-      d.used.slice(0, 2000).forEach((x: unknown) => typeof x === 'string' && x.length < 20 && room.used.add(x));
-    }
+    if (Array.isArray(d.used)) room.sawBefore(d.used.slice(0, 2000));
     rooms.set(room.code, room);
     const p = room.join(name, parsePhoto(d.photo));
     enter(s, room, p);
@@ -193,6 +195,7 @@ io.on('connection', (s) => {
     if (same) {
       return reply({ ok: false, error: 'Ya hay alguien con ese nombre. Usa otro.' });
     }
+    if (Array.isArray(d.used)) room.sawBefore(d.used.slice(0, 2000).filter((x: unknown) => !room.used.has(x as string)));
     const p = room.join(name, parsePhoto(d.photo));
     enter(s, room, p);
     reply({ ok: true, code: room.code, token: p.token });
@@ -222,8 +225,6 @@ io.on('connection', (s) => {
     const p = room?.get(s.data.playerId);
     if (!room || !p) return;
     room.act(p, a as Action);
-    // El anfitrión guarda las preguntas ya salidas para no repetirlas otro día.
-    if (p.id === room.hostId) s.emit('usadas', [...room.used]);
   });
 
   // Un móvil que se desbloquea pregunta si sigue dentro y recibe el estado al día.

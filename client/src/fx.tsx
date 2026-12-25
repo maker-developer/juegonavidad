@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { REACTIONS, type RoomView } from '../../shared/types.ts';
 import { react, socket } from './net.ts';
-import { Avatar, byId, nameOf, Num, ranked } from './ui.tsx';
+import { Avatar, byId, nameOf, Num } from './ui.tsx';
 
 const FEST = ['#d6293e', '#f2b01e', '#0b8f63', '#2f6fde'];
 
@@ -21,6 +21,8 @@ export function Splash({ r }: { r: RoomView }) {
     s = { title: '¡Robo!', text: `${nameOf(r, r.turn!.thiefId)} va por ella`, ids: [r.turn!.thiefId!], tone: 'dark' };
   } else if (r.phase === 'finalBet' && !r.me) {
     s = { title: '¡La gran final!', text: 'Todo puede cambiar', ids: [], tone: 'red' };
+  } else if (r.phase === 'tieIntro') {
+    s = { title: '¡Empate!', text: 'Muerte súbita', ids: r.tie!.ids.slice(0, 4), tone: 'dark' };
   }
   if (!s) return null;
   return (
@@ -86,7 +88,7 @@ export function MyBar({ r }: { r: RoomView }) {
   const gain = r.deltas.filter((d) => d.id === me.id).reduce((n, d) => n + d.amount, 0);
   return (
     <div className="mybar">
-      <em>{ranked(r).indexOf(me) + 1}.º</em>
+      <em>{me.place}.º</em>
       <Avatar r={r} p={me} />
       <span>{me.name}{me.shield && <small>Escudo</small>}{me.double && <small>×2</small>}</span>
       {gain !== 0 && <i key={`${r.phase}${r.turn?.n}${gain}`} className={gain < 0 ? 'neg' : ''}>{gain > 0 ? '+' : '−'}{Math.abs(gain)}</i>}

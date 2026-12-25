@@ -334,3 +334,10 @@ dialog::backdrop { background: #16243a99; }
   .tvgame .board { max-height: none; }
   .snow i { height: 13px; }
 }
+
+/* Desempate */
+.duel { display: flex; justify-content: center; font-size: 1.35em; }
+.duel .avatar { margin: 0 .15em; transition: transform .3s, opacity .3s; }
+.duel .out { opacity: .4; } .duel .won { opacity: 1; transform: scale(1.25); }
+.edge { display: block; color: var(--mute); font-size: .78rem; font-weight: 600; line-height: 1.2; }
+.level:disabled { opacity: .4; }
