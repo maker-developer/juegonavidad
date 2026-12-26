@@ -1,18 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import type React from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, LogOut, MessageCircle, Mic, Pencil, Pin, PinOff, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, UserPlus, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, LogOut, MessageCircle, Mic, Pencil, Pin, PinOff, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, UserPlus, UserRound, Users, X } from 'lucide-react';
 import { CHAT_REACTIONS, EDIT_MS, STICKERS, type Card, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
 import { fold, match } from '../../shared/buscar.ts';
 import { parts, typingAt, withNames } from '../../shared/menciones.ts';
-import { ask, loadFriends, statusOf, toast, useAccount } from './cuenta.ts';
-import { change, discard, drafts, fix, forgetTalks, hidePeek, joinFrom, loadBack, loadOlder, loadRows, playHere, post, preview, sayInRoom, send, setDraft, setMuted, setPinned, show, talkOf, talkTo, unreadCount, useChat, type Draft } from './chat.ts';
+import { ask, loadFriends, openSheet, statusOf, toast, useAccount } from './cuenta.ts';
+import { change, discard, drafts, fix, forgetTalks, hidePeek, joinFrom, leaveTalk, loadBack, loadOlder, loadRows, playHere, post, preview, quit, sayInRoom, send, setDraft, setMuted, setPinned, show, talkOf, talkTo, unreadCount, useChat, type Draft } from './chat.ts';
 import { socket } from './net.ts';
 import { GroupBoard, MoreTray, Parrot, PollCard, PollForm, Recorder, StoryCard, VoiceNote } from './Piezas.tsx';
 import { shrinkTo } from './photo.ts';
-import { Face } from './Social.tsx';
+import { Face } from './Cara.tsx';
 import { Finder, Gallery, Hit, PhotoSheet, RowMenu, useFound } from './Hojas.tsx';
-import { backdrop, closeTop, heldOpen, useLayer } from './layers.ts';
+import { backdrop, heldOpen, useLayer } from './layers.ts';
+import { steps, useModal, useWide } from './Plena.tsx';
 import { ifSure } from './sure.tsx';
 import { cutLink } from './links.ts';
 import { tint } from './tint.ts';
@@ -55,7 +56,6 @@ const Text = ({ t, people = [], me = '' }: { t: string; people?: Member[]; me?: 
 })}</>;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Con sitio de sobra, la lista y la conversación van una al lado de la otra. */
-const useWide = () => useSyncExternalStore((f) => { addEventListener('resize', f); return () => removeEventListener('resize', f); }, () => innerWidth >= 900 && innerHeight >= 480);
 const onlyEmoji = (t: string) => t.length <= 14 && /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s)+$/u.test(t) && /\p{Extended_Pictographic}/u.test(t);
 
 /** Cuánto hay que deslizar un mensaje para responderlo. */
@@ -295,7 +295,7 @@ function Conversation({ id, me }: { id: string; me: string }) {
   useLayer(polling, () => setPolling(false));
   useLayer(!!menu, () => setMenu(null));
   useLayer(!!photo, () => setPhoto(''));
-  const top = (body: ReactNode) => <header className="chathead"><button className="atras" aria-label="Volver a los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button>{body}</header>;
+  const top = (body: ReactNode) => <header className="chathead"><button className="atras" aria-label="Volver a los chats" onClick={leaveTalk}><ArrowLeft /></button>{body}</header>;
   if (!c || !t.ready) return <>{top(<b className="grow">{c?.name ?? ''}</b>)}<p className="empty mid">Cargando…</p></>;
   const others = c.members.filter((m) => m.id !== me);
   const writing = others.filter((m) => (st.typing[id]?.[m.id] ?? 0) > Date.now());
@@ -389,7 +389,7 @@ function List({ me, r }: { me: string; r: RoomView | null }) {
   const rest = friends.filter((f) => !known.has(f.id) && (!like || match(like, f) >= 0));
   return (
     <>
-      <header className="chathead huge"><h2>Chats</h2><button className="mini go" onClick={() => show({ kind: 'grupo' })}><Plus /> Grupo</button><button aria-label="Cerrar" onClick={() => show(null)}><X /></button></header>
+      <header className="chathead huge"><h2>Chats</h2><button className="mini go" onClick={() => show({ kind: 'grupo' })}><Plus /> Grupo</button><button aria-label="Cerrar" onClick={quit}><X /></button></header>
       <div className="listbody">
         <label className="search"><Search /><input value={q} maxLength={60} placeholder="Personas o mensajes" aria-label="Buscar personas o mensajes" enterKeyHint="search" onChange={(e) => setQ(e.target.value)} />{q && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setQ('')}><X /></button>}</label>
         {r && <button className="chatrow roomrow" onClick={() => show({ kind: 'sala' })}><img src={ave} alt="" /><span><b>Sala {r.code}</b><small>{room.at(-1) ? `${room.at(-1)!.name}: ${preview(room.at(-1)!)}` : 'Con todos los que están jugando'}</small></span>{roomNew > 0 && <em>{roomNew}</em>}</button>}
@@ -449,6 +449,7 @@ function Info({ c, me }: { c: ChatRow; me: string }) {
   const [name, setName] = useState(c.name);
   const [edit, setEdit] = useState(false);
   const group = c.kind === 'grupo';
+  const pal = group ? undefined : c.members.find((m) => m.id !== me);
   const [who, setWho] = useState('');
   const friend = async (m: Member, op: string, done: string) => {
     const r = await ask('amigos:cambiar', { op, id: m.id });
@@ -469,6 +470,7 @@ function Info({ c, me }: { c: ChatRow; me: string }) {
         {group && <GroupBoard c={c} me={me} />}
         <Gallery c={c} />
         <h3>Ajustes</h3>
+        {pal?.rel === 'amigo' && <button className="row" onClick={() => { show(null); openSheet('amigos', pal.id); }}><UserRound /> Ver su ficha</button>}
         <button className="row" onClick={() => show({ kind: 'buscar', id: c.id })}><Search /> Buscar en el chat</button>
         <button className="row" onClick={() => void setPinned(c, !c.pinned)}>{c.pinned ? <><PinOff /> Quitar de arriba</> : <><Pin /> Fijar arriba</>}</button>
         <button className="row" onClick={() => setMuted(c.id, !c.muted)}>{c.muted ? <><Bell /> Activar los avisos</> : <><BellOff /> Silenciar los avisos</>}</button>
@@ -523,36 +525,30 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
   const ref = useRef<HTMLDialogElement>(null);
   const wide = useWide();
   const me = session?.me?.id ?? '';
-  useEffect(() => {
-    const d = ref.current!;
-    d.showModal();
-    document.documentElement.classList.add('locked');
-    // Con el teclado abierto, el chat ocupa solo lo que se ve.
-    const v = window.visualViewport;
-    const fit = () => { if (v) { d.classList.toggle('kb', innerHeight - v.height > 120 || v.height < 480); d.style.setProperty('--h', `${v.height}px`); d.style.setProperty('--y', `${v.offsetTop}px`); } };
-    fit();
-    v?.addEventListener('resize', fit); v?.addEventListener('scroll', fit);
-    return () => { document.documentElement.classList.remove('locked'); v?.removeEventListener('resize', fit); v?.removeEventListener('scroll', fit); };
-  }, []);
+  useModal(ref);
   // Las amistades entran y salen: su estado se pone al día mientras el chat está abierto.
   useEffect(() => { if (me) { const t = setInterval(() => { if (!document.hidden) void loadRows(); }, 60_000); return () => clearInterval(t); } }, [me]);
+  /** Un paso atrás: de la ficha a la conversación, de ahí a la lista y al final se cierra. */
+  useLayer(true, () => {
+    if (!view || view.kind === 'lista' || view.kind === 'sala') show(null);
+    else if (view.kind === 'info' || view.kind === 'buscar') show({ kind: 'chat', id: view.id });
+    else if (view.kind === 'grupo') show(view.chat ? { kind: 'info', id: view.chat } : { kind: 'lista' });
+    else leaveTalk();
+  }, true);
   if (!view) return null;
   // Jugando, el chat ocupa solo la parte de abajo y la partida se sigue viendo.
   const dock = view.kind === 'sala' && playing(r);
   const two = wide && !dock && !!me;
   const waiting = !!r && r.paused === null && busy(r);
-  /** Un paso atrás: lo que esté abierto encima, luego la conversación y al final el chat. */
-  const back = () => { if (closeTop()) return; if (view.kind !== 'lista' && view.kind !== 'sala') show(view.kind === 'info' || view.kind === 'buscar' ? { kind: 'chat', id: view.id } : { kind: 'lista' }); else show(null); };
   const c = 'id' in view ? rows?.find((x) => x.id === view.id) : view.kind === 'grupo' ? rows?.find((x) => x.id === view.chat) : undefined;
   return (
-    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''} ${two ? 'dos' : ''}`} onClick={(e) => { if ((dock || two) && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); back(); } }}
-      onKeyDown={(e) => { if (e.key === 'Escape' && !e.nativeEvent.isComposing && (e.target as Element).closest('dialog') === ref.current) { e.preventDefault(); back(); } }}>
+    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''} ${two ? 'dos' : ''}`} onClick={(e) => { if (dock && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} {...steps(ref)}>
       {two && <nav className="lado" aria-label="Chats"><List me={me} r={r} /></nav>}
       <div className="pane">
-      {waiting && <button className="backgame" onClick={() => show(null)}>El juego te espera <b>Volver</b></button>}
+      {waiting && <button className="backgame" onClick={quit}>El juego te espera <b>Volver</b></button>}
       {view.kind === 'sala' ? r && <RoomChat r={r} account={!!me} dock={dock} />
         : !me ? null
-          : view.kind === 'lista' ? (two ? <div className="elige"><img src={feliz} alt="" /><b>Escoge un chat</b><p>O empieza uno con cualquiera de tus amistades.</p></div> : <List me={me} r={r} />)
+          : view.kind === 'lista' ? (two ? <div className="elige"><img src={feliz} alt="" /><b>Escoge un chat</b></div> : <List me={me} r={r} />)
             : view.kind === 'grupo' ? <GroupForm key={view.chat ?? 'nuevo'} c={c} />
               : view.kind === 'info' ? (c ? <Info c={c} me={me} /> : null)
               : view.kind === 'buscar' ? (c ? <Finder key={c.id} c={c} me={me} when={when} /> : null)

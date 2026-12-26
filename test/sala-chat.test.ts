@@ -62,7 +62,12 @@ test('chat de la sala: llega a todos menos a quien le toca, que lo recibe despuÃ
   assert.ok(!target.got.some((m) => m.body === 'es la B'), 'no le llega el soplo');
   assert.equal((await target.ask('sala:chat', { kind: 'texto', body: 'ayuda' })).ok, false);
   for (let i = 0; i < 1500 && ['bet', 'answer'].includes(target.room.phase); i++) {
-    assert.ok(!target.got.some((m) => m.body === 'es la B'));
+    if (target.got.some((m) => m.body === 'es la B')) {
+      // Al terminar, el mensaje sale un instante antes que el estado nuevo: tiene que venir pegado a Ã©l.
+      await wait(80);
+      assert.ok(!['bet', 'answer'].includes(target.room.phase), 'no le llega antes de responder');
+      break;
+    }
     await wait(20);
   }
   await wait(80);

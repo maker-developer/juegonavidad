@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { sure } from './sure.tsx';
 import { STICKERS, type ChatEvent, type ChatMessage, type ChatRow, type RoomMessage, type StickerId } from '../../shared/types.ts';
-import { ask, clearNotes, goToRoom, openSheet, toast } from './cuenta.ts';
+import { ask, clearNotes, goToRoom, openSheet, sheetNow, toast } from './cuenta.ts';
 import { enter, profile, seat, socket } from './net.ts';
 import { pop } from './sound.ts';
 import { withNames } from '../../shared/menciones.ts';
@@ -172,10 +172,14 @@ export async function fix(m: ChatMessage, body: string): Promise<boolean> {
 
 export function show(view: View) {
   set({ view, ...(view?.kind === 'sala' ? { roomNew: 0 } : {}), peek: null });
-  if (view) openSheet(null);
   if (view?.kind === 'lista') void loadRows();
   if (view?.kind === 'chat') void loadTalk(view.id);
 }
+export const viewNow = () => state.view;
+/** Sale de una conversación: si se abrió desde una ficha, vuelve a ella; si no, a la lista. */
+export const leaveTalk = () => show(sheetNow() ? null : { kind: 'lista' });
+/** Cierra todo y vuelve a lo que había antes del chat. */
+export const quit = () => { openSheet(null); show(null); };
 /** Abre la conversación con una amistad. */
 export async function talkTo(id: string) {
   const r = await ask('chat:con', { id });

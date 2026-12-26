@@ -2,12 +2,13 @@ import { useEffect, useRef, type MouseEvent } from 'react';
 
 // Lo que se abre encima de la conversación, en orden: Escape y «atrás» cierran solo lo último.
 const layers: { close: () => void }[] = [];
-export function useLayer(open: boolean, close: () => void) {
+/** `base`: la pantalla misma, que va debajo de todo lo que se abra en ella. */
+export function useLayer(open: boolean, close: () => void, base = false) {
   const last = useRef(close); last.current = close;
   useEffect(() => {
     if (!open) return;
     const it = { close: () => last.current() };
-    layers.push(it);
+    if (base) layers.unshift(it); else layers.push(it);
     return () => { layers.splice(layers.indexOf(it), 1); };
   }, [open]);
 }

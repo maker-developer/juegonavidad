@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, LoaderCircle, MessageCircle, Search, SearchX, Share2, UserPlus, WifiOff, X } from 'lucide-react';
+import QRCode from 'qrcode';
 import type { Account, Card, Relation } from '../../shared/types.ts';
 import { fold } from '../../shared/buscar.ts';
 import { ask, playWith, refresh, seen, toast, useAccount } from './cuenta.ts';
 import { talkTo } from './chat.ts';
-import { Face } from './Social.tsx';
+import { Face } from './Cara.tsx';
+import { Head } from './Plena.tsx';
 
 /** Marca lo que coincide con lo escrito, aunque lleve acentos. */
 export function Mark({ text, q }: { text: string; q: string }) {
@@ -53,8 +55,23 @@ export const Ghosts = () => <ul aria-hidden>{[0, 1, 2].map((i) => <li key={i} cl
 
 type State = { kind: 'corta' } | { kind: 'buscando' } | { kind: 'error'; text: string } | { kind: 'lista'; q: string; found: Card[] };
 
-/** El buscador de personas. Mientras se busca, ocupa el sitio de la lista de amistades. */
-export function People({ me, first, share, children }: { me: Account; first: Card | null; share: () => void; children: ReactNode }) {
+const linkOf = (me: Account) => `${location.origin}/?amigo=${me.alias}`;
+async function shareMe(me: Account) {
+  try {
+    if (navigator.share) return await navigator.share({ title: 'Sabichoso', text: 'Agrégame en Sabichoso', url: linkOf(me) });
+    await navigator.clipboard.writeText(linkOf(me)); toast('Enlace copiado');
+  } catch { /* canceló */ }
+}
+/** El código para que apunten con la cámara, y el mismo enlace para mandarlo. */
+function MyCode({ me }: { me: Account }) {
+  const [qr, setQr] = useState('');
+  const link = linkOf(me);
+  useEffect(() => { QRCode.toDataURL(link, { margin: 0, width: 480, color: { dark: '#1b1540', light: '#ffffff' } }).then(setQr).catch(() => {}); }, [link]);
+  return <section className="micodigo"><div>{qr ? <img src={qr} alt={`Código QR para agregar a ${me.name}`} /> : <i />}<b>@{me.alias}</b></div><button className="btn yes" onClick={() => void shareMe(me)}><Share2 /> Enviar mi enlace</button></section>;
+}
+
+/** Agregar gente: buscar, enseñar el código propio y a quién quizás conoce. */
+export function Add({ me, first, sent, cancel, changed, back }: { me: Account; first: Card | null; sent: Card[]; cancel: (c: Card) => void; changed: () => void; back?: () => void }) {
   const { version } = useAccount();
   const [q, setQ] = useState('');
   const [st, setSt] = useState<State>({ kind: 'corta' });
@@ -84,43 +101,47 @@ export function People({ me, first, share, children }: { me: Account; first: Car
   const update = (c: Card, rel: Relation) => {
     setSt((s) => (s.kind === 'lista' ? { ...s, found: s.found.map((x) => (x.id === c.id ? { ...x, rel } : x)) } : s));
     setSeed((x) => (x?.id === c.id ? { ...x, rel } : x));
+    changed();
   };
   const stale = st.kind === 'buscando' || (st.kind === 'lista' && st.q !== text);
   const mine = st.kind === 'lista' ? st.found.filter((c) => c.rel === 'amigo') : [];
   const others = st.kind === 'lista' ? st.found.filter((c) => c.rel !== 'amigo') : [];
   return (
     <>
+      <Head title="Agregar" back={back} />
+      <div className="adentro agregar">
       <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); input.current?.blur(); setAgain((n) => n + 1); }}>
         {stale && q ? <LoaderCircle className="spin" /> : <Search />}
-        <input ref={input} type="search" value={q} maxLength={24} placeholder="Busca por nombre o alias" enterKeyHint="search" autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="Buscar personas" onChange={(e) => setQ(e.target.value)} />
+        <input ref={input} type="search" value={q} maxLength={24} placeholder="Nombre o alias" enterKeyHint="search" autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="Buscar personas" onChange={(e) => setQ(e.target.value)} />
         {q && <button type="button" aria-label="Borrar la búsqueda" onClick={() => { setQ(''); input.current?.focus(); }}><X /></button>}
       </form>
       {!q ? (
         <>
-          {seed && <section className="results"><h3>Encontraste a</h3><ul><Person c={seed} onChange={update} /></ul></section>}
-          {children}
-          <Known me={me} />
+          {seed && <ul className="results"><Person c={seed} onChange={update} /></ul>}
+          <MyCode me={me} />
+          <Known me={me} changed={changed} />
+          {sent.length > 0 && <section><h3>Esperan respuesta</h3><ul>{sent.map((c) => <li key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" aria-label={`Cancelar la solicitud a ${c.name}`} onClick={() => cancel(c)}>Cancelar</button></li>)}</ul></section>}
         </>
       ) : (
         <div className="found" aria-live="polite" aria-busy={stale}>
-          {st.kind === 'corta' && <Blank icon={<Search />} title="Escribe al menos dos letras" />}
           {st.kind === 'buscando' && <Ghosts />}
           {st.kind === 'error' && <Blank icon={<WifiOff />} title={st.text}><button className="mini" onClick={() => setAgain((n) => n + 1)}>Volver a buscar</button></Blank>}
           {mine.length > 0 && <section><h3>Tus amistades</h3><ul>{mine.map((c) => <Person key={c.id} c={c} q={text} onChange={update} />)}</ul></section>}
           {others.length > 0 && <section>{mine.length > 0 && <h3>Más personas</h3>}<ul>{others.map((c) => <Person key={c.id} c={c} q={text} onChange={update} />)}</ul></section>}
           {st.kind === 'lista' && !st.found.length && (
-            <Blank icon={<SearchX />} title={`Nadie aparece como «${q.trim()}»`}><p>Pídele su alias, o mándale tu enlace para que te agregue.</p><button className="btn small" onClick={share}><Share2 /> Enviar mi enlace</button></Blank>
+            <Blank icon={<SearchX />} title={`Nadie aparece como «${q.trim()}»`}><button className="btn small" onClick={() => void shareMe(me)}><Share2 /> Enviar mi enlace</button></Blank>
           )}
         </div>
       )}
+      </div>
     </>
   );
 }
 
-function Known({ me }: { me: Account }) {
+function Known({ me, changed }: { me: Account; changed: () => void }) {
   const { version } = useAccount();
   const [list, setList] = useState<Card[]>([]);
   useEffect(() => { void ask('amigos:conocidos').then((r) => { if (r.ok) setList((old) => [...old.filter((c) => c.rel === 'enviada'), ...r.known.filter((c: Card) => !old.some((x) => x.id === c.id && x.rel === 'enviada'))]); }); }, [me.id, version]);
   if (!list.length) return null;
-  return <section><h3>Quizás conoces a</h3><ul>{list.map((c) => <Person key={c.id} c={c} onChange={(x, rel) => setList((l) => l.map((y) => (y.id === x.id ? { ...y, rel } : y)))} />)}</ul></section>;
+  return <section><h3>Quizás conoces a</h3><ul>{list.map((c) => <Person key={c.id} c={c} onChange={(x, rel) => { setList((l) => l.map((y) => (y.id === x.id ? { ...y, rel } : y))); changed(); }} />)}</ul></section>;
 }

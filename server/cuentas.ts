@@ -603,20 +603,21 @@ export class Accounts {
     ]);
     const { perfect, ...rest } = t;
     const trophy = (tid: string, name: string, how: string, won: boolean): Trophy => ({ id: tid, name, how, won });
+    const reach = (tid: string, name: string, how: string, have: number, need: number): Trophy => ({ ...trophy(tid, name, how, have >= need), count: [Math.min(have, need), need] });
     return {
       ...rest, topic: topic ?? null, victim: victim ?? null,
       trophies: [
         trophy('estreno', 'Estreno', 'Termina tu primera partida', t.games >= 1),
         trophy('corona', 'Corona', 'Gana una partida', t.wins >= 1),
-        trophy('fijo', 'De la casa', 'Juega 10 partidas', t.games >= 10),
-        trophy('leyenda', 'Leyenda', 'Gana 10 partidas', t.wins >= 10),
+        reach('fijo', 'De la casa', 'Juega 10 partidas', t.games, 10),
+        reach('leyenda', 'Leyenda', 'Gana 10 partidas', t.wins, 10),
         trophy('perfecto', 'Sin fallar', 'Acierta todas tus preguntas en una partida, con 4 o más', perfect),
-        trophy('sabio', 'Sabichoso', 'Acierta 100 preguntas', t.right >= 100),
-        trophy('mano', 'Mano ligera', 'Roba 10 preguntas', t.steals >= 10),
-        trophy('adivino', 'Adivino', 'Gana 50 apuestas', t.betsWon >= 50),
+        reach('sabio', 'Sabichoso', 'Acierta 100 preguntas', t.right, 100),
+        reach('mano', 'Mano ligera', 'Roba 10 preguntas', t.steals, 10),
+        reach('adivino', 'Adivino', 'Gana 50 apuestas', t.betsWon, 50),
         trophy('rayo', 'Rayo', 'Acierta en menos de 2 segundos', t.fast !== null && t.fast < 2000),
         trophy('gato', 'Gato', 'Reacciona en menos de 0,30 s en Reflejos', t.reflex !== null && t.reflex < 300),
-        trophy('pandilla', 'Pandilla', 'Ten 5 amistades', social.n >= 5),
+        reach('pandilla', 'Pandilla', 'Ten 5 amistades', social.n, 5),
       ],
     };
   }

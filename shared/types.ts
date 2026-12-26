@@ -166,7 +166,8 @@ export interface Card {
 }
 /** De la insignia que más cuesta a la que menos: así se escoge el marco automático. */
 export const FRAME_RANK = ['leyenda', 'sabio', 'adivino', 'gato', 'rayo', 'perfecto', 'mano', 'fijo', 'pandilla', 'corona', 'estreno'];
-export interface Trophy { id: string; name: string; how: string; won: boolean }
+/** `count`: cuánto lleva y cuánto hace falta, cuando se puede contar. */
+export interface Trophy { id: string; name: string; how: string; won: boolean; count?: [number, number] }
 export interface Stats {
   games: number; wins: number; podiums: number; asked: number; right: number; steals: number; betsWon: number;
   fast: number | null; reflex: number | null;

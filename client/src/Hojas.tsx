@@ -6,7 +6,8 @@ import { fold, snippet } from '../../shared/buscar.ts';
 import { withNames } from '../../shared/menciones.ts';
 import { ask, toast } from './cuenta.ts';
 import { markRead, setMuted, setPinned, show } from './chat.ts';
-import { backdrop, useLayer } from './layers.ts';
+import { useLayer } from './layers.ts';
+import { Lift } from './Plena.tsx';
 
 const finePointer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -96,11 +97,11 @@ export function Finder({ c, me, when }: { c: ChatRow; me: string; when: (at: num
         <label className="search">{f.busy ? <LoaderCircle className="spin" /> : <Search />}<input ref={input} value={q} maxLength={60} autoFocus placeholder="Una palabra o una frase" aria-label={`Buscar en ${c.name}`} enterKeyHint="search" onChange={(e) => setQ(e.target.value)} />
           {q && <button type="button" aria-label="Borrar la búsqueda" onClick={() => { setQ(''); input.current?.focus(); }}><X /></button>}</label>
         <div aria-live="polite" className="hallados">
-          {short ? <p className="empty">Escribe lo que recuerdes. No hacen falta los acentos.</p>
+          {short ? null
             : f.error ? <p className="empty">{f.error}</p>
               : f.list.map((m) => <Hit key={m.id} m={m} c={c} q={f.q} me={me} when={when(m.at)} />)}
           {!short && !f.busy && !f.error && !f.list.length && <div className="blank"><i><SearchX /></i><b>Nadie ha dicho «{q.trim()}»</b></div>}
-          {f.list.length >= 40 && <p className="empty">Aquí están los 40 más recientes. Escribe algo más para afinar.</p>}
+          {f.list.length >= 40 && <p className="empty">Los 40 más recientes</p>}
         </div>
       </div>
     </>
@@ -109,19 +110,14 @@ export function Finder({ c, me, when }: { c: ChatRow; me: string; when: (at: num
 
 /** Al dejar pulsada una conversación de la lista. */
 export function RowMenu({ c, close }: { c: ChatRow; close: () => void }) {
-  useLayer(true, close);
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => { const back = document.activeElement as HTMLElement | null; first.current?.focus({ preventScroll: true }); return () => back?.focus?.({ preventScroll: true }); }, []);
   const run = (f: () => void) => { close(); f(); };
   return (
-    <div className="msgmenu" role="dialog" aria-label={`Opciones de ${c.name}`} {...backdrop(close)}>
-      <div>
+    <Lift label={`Opciones de ${c.name}`} close={close}>
         <h3>{c.name}</h3>
-        <button ref={first} onClick={() => run(() => void setPinned(c, !c.pinned))}>{c.pinned ? <><PinOff /> Quitar de arriba</> : <><Pin /> Fijar arriba</>}</button>
+        <button onClick={() => run(() => void setPinned(c, !c.pinned))}>{c.pinned ? <><PinOff /> Quitar de arriba</> : <><Pin /> Fijar arriba</>}</button>
         <button onClick={() => run(() => setMuted(c.id, !c.muted))}>{c.muted ? <><Bell /> Activar los avisos</> : <><BellOff /> Silenciar los avisos</>}</button>
         {c.unread > 0 && <button onClick={() => run(() => markRead(c))}><CheckCheck /> Marcar como leído</button>}
         <button onClick={close}><X /> Cerrar</button>
-      </div>
-    </div>
+    </Lift>
   );
 }
