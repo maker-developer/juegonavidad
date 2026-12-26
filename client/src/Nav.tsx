@@ -10,10 +10,10 @@ const ORDER: Place[] = ['jugar', 'amigos', 'chats', 'perfil'];
 /** Dónde quedó la losa: cada pantalla pone su barra, y la losa sigue desde ahí como si fuera la misma. */
 let last = 0;
 
-/** Ir a una de las cuatro pantallas: cierra la que esté abierta y abre esa. */
-export function goTo(p: Place) {
+/** Ir a una de las cuatro pantallas: cierra la que esté abierta y abre esa. `sub`: una de dentro, ya abierta. */
+export function goTo(p: Place, sub?: string) {
   if (p !== 'chats') show(null);
-  openSheet(p === 'amigos' || p === 'perfil' ? p : null);
+  openSheet(p === 'amigos' || p === 'perfil' ? p : null, sub);
   if (p === 'chats') show({ kind: 'lista' });
 }
 

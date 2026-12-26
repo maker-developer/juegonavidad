@@ -78,7 +78,7 @@
 /* La barra de las cuatro pantallas: se queda quieta mientras lo de arriba cambia. */
 dialog.con[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); box-shadow: 0 60vh 0 #1b1540; } dialog.con.dos[open] { grid-template-columns: clamp(310px, 30vw, 420px) minmax(0, 1fr); } .con > .lado { width: auto; }
 .con > .nav { position: relative; grid-column: 1 / -1; grid-row: 2; view-transition-name: barra; } .con.kb > .nav { display: none; } .chatapp > .nav button:not([aria-current]) { color: #c9c6ef; } .con.plena > .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
-.con > .nav { z-index: 0; } .con > .pane { z-index: 1; } .con:not(.dos) .msgmenu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; }
+.con > .pane { z-index: 1; } .con > .nav { z-index: 2; } .encima .con > .nav { z-index: 0; } .con:not(.dos) .msgmenu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; }
 .con .adentro { padding-bottom: 24px; } .quieta, .quieta::backdrop { animation: none !important; }
 [data-paso]::view-transition-old(barra) { animation: hundir .2s both; } [data-paso]::view-transition-new(barra) { animation: hundir .2s reverse both; } @keyframes hundir { to { transform: translateY(100%); } }
 

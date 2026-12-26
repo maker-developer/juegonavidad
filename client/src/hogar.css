@@ -1,5 +1,5 @@
 /* Inicio y entrada. Todo se reparte el alto que haya: la mesa crece y se encoge, nada se desplaza. */
-.hogar { height: 100vh; height: 100dvh; color: #fff; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); }
+.hogar { height: 100vh; height: 100dvh; color: #fff; display: flex; flex-direction: column; overflow: hidden; overflow: clip; padding-top: env(safe-area-inset-top); }
 .hogar.connav { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } .connav ~ .toast { bottom: calc(104px + env(safe-area-inset-bottom)); }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .abajo { position: relative; z-index: 2; flex: none; width: 100%; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0 18px max(18px, env(safe-area-inset-bottom)); } .abajo form { display: grid; gap: 12px; } .connav .abajo { padding-bottom: 32px; }

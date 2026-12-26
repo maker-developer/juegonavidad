@@ -1,15 +1,18 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 
 // Lo que se abre encima de la conversación, en orden: Escape y «atrás» cierran solo lo último.
-const layers: { close: () => void }[] = [];
+const layers: { close: () => void; base: boolean }[] = [];
+/** Con algo abierto encima, la barra de abajo se aparta: si no, taparía el menú. */
+const mark = () => document.documentElement.classList.toggle('encima', layers.some((l) => !l.base));
 /** `base`: la pantalla misma, que va debajo de todo lo que se abra en ella. */
 export function useLayer(open: boolean, close: () => void, base = false) {
   const last = useRef(close); last.current = close;
   useEffect(() => {
     if (!open) return;
-    const it = { close: () => last.current() };
+    const it = { close: () => last.current(), base };
     if (base) layers.unshift(it); else layers.push(it);
-    return () => { layers.splice(layers.indexOf(it), 1); };
+    mark();
+    return () => { layers.splice(layers.indexOf(it), 1); mark(); };
   }, [open]);
 }
 /** Cierra lo último abierto. Dice si había algo. */

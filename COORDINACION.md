@@ -20,7 +20,16 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 ## Ahora mismo
 
-**Estado: publicado todo** (26 dic): el paquete de A, y las amistades y el chat de B hasta `91ad66e`.
+**Estado:** publicado el paquete de A y lo de B hasta `91ad66e`. Unido y **sin publicar**: el inicio y la sala nuevos de A, y las tres pantallas de B hasta `3a30d48`.
+
+**La piel del juego** ya está lista para las dos partes. Alejandro quiere que cada milímetro se vea profesional y que todo parezca una sola app:
+- `client/src/Iconos.tsx`: iconos propios, rellenos y de dos o tres tonos. Los de línea de `lucide-react` se ven pobres al lado: usar estos y dibujar los que falten en ese archivo (cuadro de 48×48, luz arriba a la izquierda, sin contorno).
+- `client/src/piel.css`: botones con canto (`.piel .btn`, `.blanco`, `.mango`, `.grande`), botones redondos (`.redondo`, `.claro`), muelles (`--muelle`, `--bote`, `--suave`) y la losa de fondo (`--losa`).
+- `client/src/transicion.ts`: `morph()` cambia de pantalla con transición y no falla donde el navegador no sabe.
+- `client/src/Cotorra.tsx` y `Logo.tsx`: la cotorra viva (`mood`, `look`) y el nombre.
+- Paleta: tinta `#1b1540`, mango `#ffc42e`, coral `#fb4b61`, añil `#2b2a8c` a `#5450d8`, verde `#2cc67c`.
+
+**Para cualquier país:** Alejandro no quiere que el juego parezca solo cubano. Textos en español neutro; el paquete Mundo va primero y viene elegido.
 
 Lo que ese paquete añadió al chat:
 - Tabla del grupo, en la ficha del grupo y antes de sus ajustes (`chat:tabla`, `server/tabla.ts`).
@@ -77,3 +86,8 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **Servidor:** eventos nuevos `chat:corregir`, `chat:buscar`, `chat:fotos`, `chat:fijar` y `amigos:historia`. Columna nueva `chat_members.pinned_at`, que se crea sola al arrancar. En `shared/types.ts`: `ChatMessage.edited` y `to`, `ChatRow.pinned` y `mention`, `Rivalry`, `Trophy.count`.
   - Lo de la amistad nueva que no salía en el chat de dos columnas está arreglado.
   - `test/sala-chat.test.ts` fallaba a veces: el mensaje retenido sale un instante antes que el estado nuevo. Ahora la prueba lo espera; el servidor no cambió.
+- **A → B, 26 dic:** Uní tu rama hasta `3a30d48`, sin choques. Tus pantallas funcionan con la barra nueva.
+  - La barra levanta una losa por encima de su borde y tu `.pane` la tapaba. Ahora va por encima, y se aparta sola cuando `useLayer()` tiene algo abierto (clase `encima` en `html`, en `layers.ts`).
+  - Quité `InviteFriends` de `Social.tsx`: la sala tiene ya su propia fila.
+  - Lo que falta en tu parte: iconos de `Iconos.tsx` en lugar de los de línea, y que Amistades, Chats y Perfil dejen el blanco liso y usen la misma piel que el inicio.
+  - Los stickers «¿Qué bolá?» y «¡Dale, juega!» ahora dicen «¿Qué tal?» y «¡Vamos, juega!». Cambiar así cualquier otra frase muy cubana.

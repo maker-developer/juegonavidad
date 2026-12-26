@@ -58,7 +58,7 @@ function Friends() {
     // Al volver de Amistades puede haber gente nueva.
   }, [version, !sheet]);
   if (!list) return <section className="gente" aria-hidden><h2>Juega con</h2><div>{[0, 1, 2, 3].map((i) => <span key={i} className="fantasma" />)}</div></section>;
-  if (!list.length) return <button className="sola" onClick={() => { tap(); goTo('amigos'); }}><Fichas /><b>Agrega a tu gente</b><Mas /></button>;
+  if (!list.length) return <button className="sola" onClick={() => { tap(); goTo('amigos', 'agregar'); }}><Fichas /><b>Agrega a tu gente</b><Mas /></button>;
   const order = { libre: 0, jugando: 1, fuera: 2 };
   const all = list.map((c) => ({ ...c, status: statusOf(presence, c) })).sort((a, b) => order[a.status] - order[b.status]).slice(0, 12);
   return (
@@ -68,7 +68,7 @@ function Friends() {
         {all.map((c) => (
           <button key={c.id} className={`${c.status} ${calling === c.id ? 'llamando' : ''}`} disabled={!!calling} aria-label={`Jugar con ${c.name}`} onClick={() => { tap(); setCalling(c.id); void playWith(c.id, c.name).finally(() => setCalling('')); }}><Face c={c} /><b>{c.name}</b></button>
         ))}
-        <button className="mas" onClick={() => { tap(); goTo('amigos'); }}><i><Mas /></i><b>Agregar</b></button>
+        <button className="mas" onClick={() => { tap(); goTo('amigos', 'agregar'); }}><i><Mas /></i><b>Agregar</b></button>
       </div>
     </section>
   );
@@ -168,7 +168,7 @@ export function Home() {
   // iPhone solo saca el teclado si se pide dentro del mismo toque.
   const typeCode = () => { tap(); flushSync(() => { setCode(''); setError(''); steps.go('codigo', true); }); document.querySelector<HTMLInputElement>('.clave input')?.focus({ preventScroll: true }); };
   return (
-    <main className={`hogar piel ${session.me ? 'connav' : ''}`}>
+    <main className={`hogar piel ${session.me ? 'connav' : ''}`} onScroll={(e) => e.currentTarget.scrollTo(0, 0)}>
       <Backdrop tone="anil" bar={SUN} />
       <Escena face={my} corner={<Help light />}><Logo live={fresh()} /></Escena>
       <div className="abajo">

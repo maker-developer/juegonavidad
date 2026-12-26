@@ -1,5 +1,5 @@
 /* La sala en el móvil: el boleto, la gente, lo elegido y empezar. Llena la pantalla y no se desplaza. */
-.sala { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; gap: min(2vh, 16px); padding: calc(12px + env(safe-area-inset-top)) max(18px, calc(50vw - 242px)) calc(16px + env(safe-area-inset-bottom)); color: #fff; overflow: hidden; }
+.sala { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; gap: min(2vh, 16px); padding: calc(12px + env(safe-area-inset-top)) max(18px, calc(50vw - 242px)) calc(16px + env(safe-area-inset-bottom)); color: #fff; overflow: hidden; overflow: clip; }
 .sala > header { flex: none; display: flex; align-items: center; gap: 10px; } .sala > header > span { flex: 1; } .sala .ayuda { position: relative; top: auto; right: auto; } .sala > header .redondo:nth-of-type(2) .ico { width: 27px; height: 27px; }
 
 /* El boleto, con sus muescas y su línea de cortar */

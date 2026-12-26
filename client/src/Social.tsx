@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { BellRing, Check, UserPlus, Users, X } from 'lucide-react';
+import { BellRing, Check, UserPlus, X } from 'lucide-react';
 import type { Card, RoomView, Session } from '../../shared/types.ts';
-import { ask, badge, canPush, goToRoom, invite, loadFriends, openSheet, praised, pushOn, reconnect, seen, setMe, setPush, sheetNow, statusOf, toast, useAccount } from './cuenta.ts';
+import { ask, badge, canPush, goToRoom, openSheet, praised, pushOn, reconnect, seen, setMe, setPush, sheetNow, toast, useAccount } from './cuenta.ts';
 import { ChatApp, Peek } from './Chat.tsx';
 import { setMyId, show, unreadCount, useChat, viewNow } from './chat.ts';
 import { Face } from './Cara.tsx';
@@ -137,35 +137,6 @@ export function Social({ r }: { r: RoomView | null }) {
   return sheet === 'amigos' ? <Friends key={s.me.id} me={s.me} over={over} room={!!r} /> : <Profile key={s.me.id} me={s.me} over={over} room={!!r} />;
 }
 
-export function InviteFriends({ r }: { r: RoomView }) {
-  const { session: s, version, presence } = useAccount();
-  const [list, setList] = useState<Card[] | null>(null);
-  const [sent, setSent] = useState<string[]>([]);
-  useEffect(() => {
-    if (!s?.me) return;
-    const load = () => void loadFriends().then((x) => x.ok && setList(x.friends.filter((c: Card) => c.rel === 'amigo')));
-    load();
-    const t = setInterval(() => { if (!document.hidden) load(); }, 60_000);
-    return () => clearInterval(t);
-  }, [s?.me?.id, version]);
-  if (!s?.on || (!s.me && !s.google && !s.mail)) return null;
-  if (!s.me) return <button className="invitecta" onClick={() => openSheet('amigos')}><Users /> Invita a tus amistades</button>;
-  const here = new Set(r.players.map((p) => p.alias));
-  const free = (list ?? []).filter((c) => !here.has(c.alias)).map((c) => ({ ...c, status: statusOf(presence, c) })).sort((a, b) => Number(b.status === 'libre') - Number(a.status === 'libre'));
-  return (
-    <section className="invites">
-      <h3>Invita a tus amistades</h3>
-      <div>
-        {free.map((c) => (
-          <button key={c.id} disabled={sent.includes(c.id)} onClick={() => void invite(c.id, c.name).then((ok) => { if (ok) { setSent((x) => [...x, c.id]); setTimeout(() => setSent((x) => x.filter((y) => y !== c.id)), 20_000); } })}>
-            <Face c={c} /><b>{c.name}</b><small>{sent.includes(c.id) ? 'Enviada' : 'Invitar'}</small>
-          </button>
-        ))}
-        <button className="add" onClick={() => openSheet('amigos', 'agregar')}><i><UserPlus /></i><b>Agregar</b><small>gente</small></button>
-      </div>
-    </section>
-  );
-}
 
 /** En el podio: guardar los puntos o agregar a quien jugó. */
 export function AfterGame({ r }: { r: RoomView }) {

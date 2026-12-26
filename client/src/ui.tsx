@@ -3,7 +3,7 @@ import { Bandage, Brain, Check, Lock, PartyPopper, Shield, Sparkles, Utensils, V
 import { BOARD, type Award, type LandIcon, type MiniKind, type PlayerView, type RoomView } from '../../shared/types.ts';
 import { FRAMES } from './marcos.ts';
 import { serverNow } from './net.ts';
-import { ART, LABEL, MEANING } from './tiles.tsx';
+import { ART, LABEL } from './tiles.tsx';
 
 export const byId = (r: RoomView, id: string | null | undefined) => r.players.find((p) => p.id === id);
 export const nameOf = (r: RoomView, id: string | null | undefined) => byId(r, id)?.name ?? 'Alguien';
