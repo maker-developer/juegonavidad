@@ -1,6 +1,7 @@
 // La web instalada en un iPhone simulado, con el Safari de verdad. Arranca el juego con la base en memoria y una cuenta con
 // amistades y chats, y delante pone una puerta, la 3000, que sirve la página tal como se publica.
-// La página hace sola el recorrido (gira.js) y pide aquí cada captura.
+// La página hace sola el recorrido (gira.js) y pide aquí cada captura. Se instala desde /instalar, una hoja quieta con el mismo
+// manifiesto: con la mesa del inicio moviéndose, la prueba esperaría para siempre a que Safari se quede quieto.
 import { execFile, spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -40,11 +41,13 @@ for (const [u, body] of [[B, '¡Hola! ¿Jugamos esta noche?'], [A, '¡Claro! A l
 const group = (await A.ask('chat:grupo', { name: 'La familia', people: [B.me.id, C.me.id] })).chat;
 await C.ask('chat:enviar', { chat: group, kind: 'texto', body: '¿Quién trae la TV?' });
 
+const QUIET = readFileSync('dist/index.html', 'utf8').replace(/<script[\s\S]*?<\/script>|<link[^>]*(stylesheet|modulepreload)[^>]*>|<img[^>]*>/g, '');
 const signed = (c?: string) => (c?.includes('sesion=') ? c : [c, A.cookie].filter(Boolean).join('; '));
 /** Una puerta: deja pasar todo al juego, ya con la cuenta puesta, y añade el recorrido a la página. */
 function door(port: number) {
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url!, 'http://x');
+    if (u.pathname === '/instalar') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(QUIET); return; }
     if (u.pathname === '/gira.js') { res.setHeader('Content-Type', 'text/javascript'); res.end(readFileSync('test/iphone/gira.js')); return; }
     if (u.pathname === '/captura' || u.pathname === '/fin') {
       let body = '';

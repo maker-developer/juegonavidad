@@ -60,7 +60,8 @@ export function Viva({ face, spark }: MesaProps) {
       // La mesa puede ser más ancha que su sitio. Solo se pinta lo que cabe en la pantalla.
       const middle = box.left + box.width / 2, left = -Math.min(em * 25.5, Math.max(em * 12, middle)), right = Math.min(em * 25.5, Math.max(em * 12, innerWidth - middle));
       w = Math.round((right - left) * fine); h = Math.round((box.height + over + under) * fine); top = -box.height / 2 - over; aside = -(left + right) / 2;
-      sheet.width = w; sheet.height = h;
+      // Cambiar el tamaño borra el lienzo: solo si hace falta.
+      if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; }
       sheet.style.cssText = `position:absolute;left:${left}px;top:${top - em * 4.2}px;width:${w / fine}px;height:${h / fine}px`;
     };
     const camera = (): Camera => ({ rise: RISE, far: 82, unit: em * fine, x: aside * fine, y: (em * 4.2 - top) * fine - h / 2 + life.shake.x * em * fine * 0.12, w, h });

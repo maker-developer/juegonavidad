@@ -124,6 +124,7 @@ const pieces = {
     // El aro de laca y el hueco.
     .add(72, 16, torus(8.72, 0.68, 0.1, 0.6), { c: CORAL, gloss: 1.4 })
     .add(72, 12, lathe((v) => [8.2 - v * 0.7, 0.1 - v * 8.5]), { c: (_, v) => mix(rgb('#8f1d3c'), rgb('#0b0722'), step(0, 0.42, v)), gloss: 0.25, open: (_, v) => 1 - step(0, 0.7, v) * 0.96 })
+    .add(36, 2, lathe((v) => [7.6 * v, -8.4]), { c: rgb('#0b0722'), gloss: 0, open: 0.04 })
     // La base blanca con su canto.
     .add(96, 4, lathe((v) => [13.9 + 8 * v, 0]), { c: WHITE, gloss: 0.9 })
     .add(96, 10, lathe((v) => { const a = v * Math.PI * 0.5; return [21.9 + Math.sin(a) * 0.8, -0.8 + Math.cos(a) * 0.8]; }), { c: WHITE, gloss: 0.9 })
@@ -215,6 +216,8 @@ void pose(inout vec3 p, inout vec3 n, float t){
   // Se dobla como un junco: la base no se mueve.
   float b = clamp((p.y + 5.)/13., 0., 1.4); o = vec3(0., -5., 0.); p = spinX(spinZ(p - o, uBody.z*b), -uBody.w*b) + o; n = spinX(spinZ(n, uBody.z*b), -uBody.w*b);
   p.y += uBody.x; p = p*uFly.w + uFly.xyz;
+  // Dentro del hueco no pasa del fondo: por debajo de la mesa no asoma nada.
+  if (uFly.y < .5) p.y = max(p.y, -8.7);
 }
 `;
 const SHADE = `

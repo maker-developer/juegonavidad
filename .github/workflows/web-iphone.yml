@@ -41,6 +41,7 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project test/iphone/Mirar.xcodeproj -scheme Mirar -destination "id=$UDID" -derivedDataPath dd 2>&1 | tee /tmp/mirar/compilar.txt | grep -E "error:|\*\* " | sort -u
       - name: Instalar y recorrer
+        timeout-minutes: 18
         run: |
           npx tsx test/iphone/servidor.mts > /tmp/mirar/servidor.txt 2>&1 &
           for _ in $(seq 60); do [ -f /tmp/mirar/listo ] && break; sleep 1; done

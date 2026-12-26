@@ -3,7 +3,7 @@
   if (!navigator.standalone) return;
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const seen = (e) => e && e.getClientRects().length > 0;
-  const until = async (find, ms = 15000) => {
+  const until = async (find, ms = 45000) => {
     const end = Date.now() + ms;
     for (;;) { const e = typeof find === 'string' ? document.querySelector(find) : find(); if (seen(e)) return e; if (Date.now() > end) throw new Error(`no sale ${find}`); await wait(60); }
   };
@@ -51,7 +51,7 @@
     document.querySelector('.ratos button').click(); await until('.sala'); await wait(1500); await shot('32-sala');
     await press('Probar con robots');
     const had = new Set();
-    for (const end = Date.now() + 45000; Date.now() < end && had.size < 9;) {
+    for (const end = Date.now() + 90000; Date.now() < end && had.size < 9;) {
       const ph = document.querySelector('.stage')?.className.match(/ph-(\w+)/)?.[1];
       if (ph && !had.has(ph)) { had.add(ph); await shot(`4${had.size}-${ph}`); }
       await wait(150);

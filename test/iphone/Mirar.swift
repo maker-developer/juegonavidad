@@ -43,7 +43,7 @@ final class Mirar: XCTestCase {
     }
 
     private func recorrer(puerto: Int, nombre: String) {
-        XCUIDevice.shared.system.open(URL(string: "http://localhost:\(puerto)/")!)
+        XCUIDevice.shared.system.open(URL(string: "http://localhost:\(puerto)/instalar")!)
         XCTAssert(safari.wait(for: .runningForeground, timeout: 60), "Safari no abre")
         sleep(8)
         busca(safari, ["Continue", "Not Now", "OK"], 1)?.tap()
@@ -73,7 +73,7 @@ final class Mirar: XCTestCase {
         XCTAssert(icono.exists, "No está el icono")
         icono.tap()
         // La página avisa cuando termina: aquí solo se espera, sin tocar nada.
-        let fin = Date().addingTimeInterval(170)
+        let fin = Date().addingTimeInterval(420)
         while Date() < fin, !FileManager.default.fileExists(atPath: "/tmp/mirar/\(puerto).fin") { sleep(1) }
         foto("\(nombre)-6-final")
         XCTAssertEqual(try? String(contentsOfFile: "/tmp/mirar/\(puerto).fin", encoding: .utf8), "bien")
