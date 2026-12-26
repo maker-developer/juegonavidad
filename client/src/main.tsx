@@ -109,7 +109,7 @@ function Home() {
       </header>
       {signup ? (
         <div className="card">
-          {session ? <Login s={session} title="Entra para jugar" why={mode === 'unirse' && code.length === 4 ? `Te esperan en la sala ${code}. Entra con tu cuenta, es gratis.` : 'Es gratis, y ahí se guardan tus partidas, tus récords y tus amistades.'} /> : <p className="hint">Conectando…</p>}
+          {session ? <Login s={session} title="Entra para jugar" why={mode === 'unirse' && code.length === 4 ? `Te esperan en la sala ${code}.` : ''} /> : <p className="hint">Conectando…</p>}
           <button className="textbtn astv" onClick={() => setMode('tv')}>Esta pantalla es la TV</button>
         </div>
       ) : welcome ? (

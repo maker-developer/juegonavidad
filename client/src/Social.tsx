@@ -37,7 +37,7 @@ export function Login({ s, why, title = 'Tu cuenta' }: { s: Session; why?: strin
   return (
     <div className="login">
       <h2>{title}</h2>
-      <p>{why ?? 'Guarda tus partidas y tus récords, y juega con tus amistades. Es gratis.'}</p>
+      {why && <p>{why}</p>}
       {s.google && !sent && <a className="google" href="/entrar/google"><Google />Entrar con Google</a>}
       {s.google && s.mail && !sent && <p className="or"><span>o</span></p>}
       {s.mail && (
