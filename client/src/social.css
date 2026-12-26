@@ -87,3 +87,13 @@ mark { background: #ffe19a; color: inherit; border-radius: 4px; box-shadow: 0 0 
 
 /* Sin esto, al desbordar la hoja las filas se encogen hasta su mínimo y el texto se sale. */
 .sheetbody, .sheet section, .menu { grid-auto-rows: max-content; }
+
+/* ───────── Amistades: ficha, marcador y estado ───────── */
+.sheet h3 small b { color: #0b7a4a; } .friend.lejos .avatar { opacity: .78; }
+.ficha { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 2px 0 4px; } .ficha .avatar { font-size: 2.6rem; } .ficha .face > i { width: 22px; height: 22px; right: 4px; bottom: 4px; border-width: 3.5px; }
+.ficha h2 { margin-top: 6px; outline: none; } .ficha p { color: #5a5675; font-weight: 700; } .ficha p b { color: #0b7a4a; } .ficha p b.jugando { color: #9a5200; }
+.marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 12px; background: #2b2a8c; color: #fff; border-radius: 22px; padding: 14px 18px 12px; text-align: center; } .marcador i { font: 600 1.1rem var(--display); padding-bottom: 12px; opacity: .8; }
+.marcador span { font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .marcador b { display: block; font: 600 2.9rem/1.1 var(--display); } .marcador .gana b { color: #ffc42e; }
+.sheet .duo .btn svg { width: 21px; height: 21px; vertical-align: -4px; margin-right: 4px; } .mycode > i { aspect-ratio: 1; border-radius: 12px; background: #ecebf7; }
+/* La foto viaja de la lista a la ficha; lo demás se funde. */
+::view-transition-group(cara) { animation-duration: .28s; animation-timing-function: cubic-bezier(.2, .9, .3, 1); } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }

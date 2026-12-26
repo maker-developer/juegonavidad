@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, Ban, Bell, BellRing, Brain, Camera, Cat, ChevronRight, Crown, Download, Gamepad2, House, Lock, LogOut, Medal, MessageCircle, PartyPopper, Search, Share2, Sparkles, Target, Trophy, UserMinus, UserPlus, UserRound, Users, VenetianMask, Volume2, VolumeX, X, Zap } from 'lucide-react';
-import QRCode from 'qrcode';
+import { Ban, Bell, BellRing, Brain, Camera, Cat, ChevronRight, Crown, Download, House, Lock, LogOut, Medal, PartyPopper, Search, Share2, Sparkles, Target, Trophy, UserPlus, UserRound, Users, VenetianMask, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import type { Account, Card, RoomView, Session, Stats } from '../../shared/types.ts';
-import { ask, badge, canInstall, canPush, goToRoom, install, installed, invite, isIOS, openSheet, playWith, pushOn, reconnect, refresh, remember, seen, setMe, setPush, toast, useAccount } from './cuenta.ts';
+import { ask, badge, canInstall, canPush, goToRoom, install, installed, invite, isIOS, loadFriends, openSheet, pushOn, reconnect, refresh, remember, seen, setMe, setPush, statusOf, toast, useAccount } from './cuenta.ts';
 import { ChatApp, ChatButton, Peek } from './Chat.tsx';
-import { setMyId, show, talkTo, unreadCount, useChat } from './chat.ts';
+import { setMyId, show, unreadCount, useChat } from './chat.ts';
+import { Friends } from './Friends.tsx';
 import { profile, seat } from './net.ts';
 import { busy as mustPlay } from './Phone.tsx';
 import { shrink } from './photo.ts';
-import { People } from './Search.tsx';
 import { setSound, soundOn } from './sound.ts';
 import { ifSure, sure } from './sure.tsx';
 
@@ -73,7 +72,7 @@ const TROPHY: Record<string, ReactNode> = {
   mano: <VenetianMask />, adivino: <Sparkles />, rayo: <Zap />, gato: <Cat />, pandilla: <Users />,
 };
 const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
-function StatsView({ id }: { id?: string }) {
+export function StatsView({ id }: { id?: string }) {
   const [st, setSt] = useState<Stats | null>(null);
   const [error, setError] = useState('');
   useEffect(() => { void ask('cuenta:datos', { id }).then((r) => (r.ok ? setSt(r.stats) : setError(r.error!))); }, [id]);
@@ -213,90 +212,6 @@ function Profile({ me }: { me: Account }) {
   );
 }
 
-const rivalry = (c: Card) => {
-  const [won, lost] = c.duel ?? [0, 0];
-  if (!won && !lost) return 'Todavía no han jugado';
-  return won === lost ? `Van ${won} a ${lost}, empate` : won > lost ? `Le vas ganando ${won} a ${lost}` : `Te va ganando ${lost} a ${won}`;
-};
-const STATUS = { libre: 'En línea', jugando: 'Jugando ahora', fuera: '' };
-
-const linkOf = (me: Account) => `${location.origin}/?amigo=${me.alias}`;
-async function shareMe(me: Account) {
-  try {
-    if (navigator.share) return await navigator.share({ title: 'Sabichoso', text: 'Agrégame en Sabichoso', url: linkOf(me) });
-    await navigator.clipboard.writeText(linkOf(me)); toast('Enlace copiado');
-  } catch { /* canceló */ }
-}
-
-function MyCode({ me }: { me: Account }) {
-  const [qr, setQr] = useState('');
-  const link = linkOf(me);
-  useEffect(() => { QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: '#1b1540', light: '#ffffff' } }).then(setQr).catch(() => {}); }, [link]);
-  return <div className="mycode">{qr && <img src={qr} alt={`Código QR para agregar a ${me.name}`} />}<div><b>@{me.alias}</b><p>Que apunten con la cámara, o mándales tu enlace.</p><button className="btn small" onClick={() => void shareMe(me)}><Share2 /> Enviar mi enlace</button></div></div>;
-}
-
-function Friends({ me }: { me: Account }) {
-  const { version, notice } = useAccount();
-  const [list, setList] = useState<Card[] | null>(null);
-  const [first, setFirst] = useState<Card | null>(null);
-  const [open, setOpen] = useState<Card | null>(null);
-  const [error, setError] = useState('');
-  const load = () => void ask('amigos').then((r) => { if (r.ok) { setList(r.friends); setError(''); } else setError(r.error!); });
-  useEffect(() => { load(); const t = setInterval(load, 15_000); return () => clearInterval(t); }, [version]);
-  useEffect(() => {
-    // Llegó por el enlace o el QR de alguien.
-    let alias: string | null = null;
-    try { alias = sessionStorage.getItem('amigo'); sessionStorage.removeItem('amigo'); } catch { /* modo privado */ }
-    if (alias && alias.toLowerCase() !== me.alias) void ask('amigos:alias', { alias }).then((r) => (r.ok ? setFirst(r.card) : toast(r.error!)));
-  }, []);
-  const change = async (c: Card, op: string, done?: string) => {
-    const r = await ask('amigos:cambiar', { op, id: c.id });
-    if (!r.ok) return toast(r.error!);
-    if (done) toast(done);
-    if (notice?.from.id === c.id) seen();
-    load(); void refresh();
-  };
-  if (open) {
-    return (
-      <>
-        <button className="row back" onClick={() => setOpen(null)}><ArrowLeft /> Mis amistades</button>
-        <div className="who"><Face c={open} /><div><h2>{open.name}</h2><p>@{open.alias}</p><p>{rivalry(open)}</p></div></div>
-        <button className="btn" onClick={() => void playWith(open.id, open.name)}><Gamepad2 /> Invitar a jugar</button>
-        <button className="btn plain" onClick={() => void talkTo(open.id)}><MessageCircle /> Chatear</button>
-        <StatsView id={open.id} />
-        <button className="row" onClick={() => ifSure(`¿Quitar a ${open.name} de tus amistades?`, 'Quitar', true, () => { void change(open, 'quitar'); setOpen(null); })}><UserMinus /> Quitar de mis amistades</button>
-        <button className="row" onClick={() => ifSure(`¿Bloquear a ${open.name}? No podrá encontrarte ni invitarte.`, 'Bloquear', true, () => { void change(open, 'bloquear', `Bloqueaste a ${open.name}`); setOpen(null); })}><Ban /> Bloquear</button>
-      </>
-    );
-  }
-  const asks = list?.filter((c) => c.rel === 'recibida') ?? [];
-  const sent = list?.filter((c) => c.rel === 'enviada') ?? [];
-  const order = { libre: 0, jugando: 1, fuera: 2 };
-  const friends = (list?.filter((c) => c.rel === 'amigo') ?? []).sort((a, b) => order[a.status!] - order[b.status!]);
-  return (
-    <>
-      <People me={me} first={first} share={() => void shareMe(me)}>
-      {asks.length > 0 && (
-        <section><h3>Quieren agregarte</h3>
-          {asks.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" aria-label={`Rechazar a ${c.name}`} onClick={() => void change(c, 'quitar')}><X /></button><button className="mini go" onClick={() => void change(c, 'aceptar', `${c.name} ya está en tus amistades`)}>Aceptar</button></div>)}
-        </section>
-      )}
-      <section>
-        <h3>Mis amistades {friends.length > 0 && <small>{friends.length}</small>}</h3>
-        {error && <p className="empty">{error}</p>}
-        {list && !friends.length && <p className="empty">Aún no tienes a nadie. Busca arriba o manda tu enlace.</p>}
-        {friends.map((c) => (
-          <div key={c.id} className="friend"><button className="open" onClick={() => setOpen(c)}><Face c={c} /><div><b>{c.name}</b><small>{STATUS[c.status!] || rivalry(c)}</small></div></button>
-            <button className="mini" aria-label={`Chatear con ${c.name}`} onClick={() => void talkTo(c.id)}><MessageCircle /></button><button className="mini go" onClick={() => void playWith(c.id, c.name)}>Jugar</button></div>
-        ))}
-      </section>
-      {sent.length > 0 && <section><h3>Esperando respuesta</h3>{sent.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" onClick={() => void change(c, 'quitar')}>Cancelar</button></div>)}</section>}
-      <MyCode me={me} />
-      </People>
-    </>
-  );
-}
-
 function Panel({ children }: { children: ReactNode }) {
   const { session: s, sheet } = useAccount();
   const ref = useRef<HTMLDialogElement>(null);
@@ -368,20 +283,20 @@ export function AccountButton() {
 }
 
 export function InviteFriends({ r }: { r: RoomView }) {
-  const { session: s, version } = useAccount();
+  const { session: s, version, presence } = useAccount();
   const [list, setList] = useState<Card[] | null>(null);
   const [sent, setSent] = useState<string[]>([]);
   useEffect(() => {
     if (!s?.me) return;
-    const load = () => void ask('amigos').then((x) => x.ok && setList(x.friends.filter((c: Card) => c.rel === 'amigo')));
+    const load = () => void loadFriends().then((x) => x.ok && setList(x.friends.filter((c: Card) => c.rel === 'amigo')));
     load();
-    const t = setInterval(load, 15_000);
+    const t = setInterval(() => { if (!document.hidden) load(); }, 60_000);
     return () => clearInterval(t);
   }, [s?.me?.id, version]);
   if (!s?.on || (!s.me && !s.google && !s.mail)) return null;
   if (!s.me) return <button className="invitecta" onClick={() => openSheet('amigos')}><Users /> Entra con tu cuenta para invitar a tus amistades</button>;
   const here = new Set(r.players.map((p) => p.alias));
-  const free = (list ?? []).filter((c) => !here.has(c.alias)).sort((a, b) => Number(b.status === 'libre') - Number(a.status === 'libre'));
+  const free = (list ?? []).filter((c) => !here.has(c.alias)).map((c) => ({ ...c, status: statusOf(presence, c) })).sort((a, b) => Number(b.status === 'libre') - Number(a.status === 'libre'));
   return (
     <section className="invites">
       <h3>Invita a tus amistades</h3>

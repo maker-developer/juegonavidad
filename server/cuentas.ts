@@ -30,6 +30,8 @@ interface Options {
   room(code: string): Room | undefined;
   rooms(): Iterable<Room>;
   mail?: Mail | null;
+  /** Milisegundos que se espera antes de dar por ida a una persona: un corte de wifi no la apaga y la enciende. */
+  calm?: number;
   /** Para las pruebas. */
   push?: typeof webpush.sendNotification;
   google?: { id: string; secret: string; exchange?: (code: string, uri: string) => Promise<Record<string, unknown>> } | null;
@@ -286,7 +288,8 @@ export class Accounts {
 
   private status(id: string): NonNullable<Card['status']> {
     const list = this.live.get(id);
-    if (!list?.size) return 'fuera';
+    // En un corte breve sigue como estaba, igual que lo ven sus amistades.
+    if (!list?.size) return (this.leaving.has(id) && this.shown.get(id)) || 'fuera';
     for (const s of list) {
       const room = s.data.code && this.opt.room(s.data.code);
       if (room && room.phase !== 'lobby' && room.phase !== 'podium') return 'jugando';
@@ -297,6 +300,41 @@ export class Accounts {
   private static rel = (me: string, f: { state: string | null; by_id: string | null } | undefined): Relation =>
     !f?.state || f.state === 'bloqueo' ? null : f.state === 'amigos' ? 'amigo' : f.by_id === me ? 'enviada' : 'recibida';
   private static pair = (x: string, y: string) => (x < y ? [x, y] : [y, x]);
+
+  /** Lo último que se contó a sus amistades. Quien no sale aquí está fuera. */
+  private shown = new Map<string, NonNullable<Card['status']>>();
+  private leaving = new Map<string, ReturnType<typeof setTimeout>>();
+  private seated = new WeakMap<Room, Set<string>>();
+  /** Si cambió su estado, se lo cuenta a las amistades que tienen el juego abierto. Sin cambio no toca la base. */
+  private presence(id: string) {
+    clearTimeout(this.leaving.get(id));
+    this.leaving.delete(id);
+    const now = this.status(id);
+    if (now === (this.shown.get(id) ?? 'fuera')) return;
+    if (now === 'fuera') this.shown.delete(id); else this.shown.set(id, now);
+    this.db.query(`select case when a = $1 then b else a end id from friends where (a = $1 or b = $1) and state = 'amigos'`, [id])
+      .then((rows) => { for (const f of rows) for (const s of this.live.get(f.id) ?? []) s.emit('presencia', { id, status: now }); })
+      .catch((err) => console.error('presencia', err.message));
+  }
+  private left(id: string) {
+    clearTimeout(this.leaving.get(id));
+    this.leaving.set(id, setTimeout(() => this.presence(id), this.opt.calm ?? 4000).unref());
+  }
+  /** Quien entra o sale de una partida cambia de estado, también si lo sacaron de la sala. */
+  private presences(room: Room) {
+    const now = new Set(room.players.flatMap((p) => (p.user ? [p.user.id] : [])));
+    const all = new Set([...now, ...this.seated.get(room) ?? []]);
+    this.seated.set(room, now);
+    // Se mira al terminar: la conexión de quien sale todavía figura en la sala.
+    if (all.size) setImmediate(() => { for (const id of all) if (this.live.has(id)) this.presence(id); });
+  }
+  /** La amistad entre dos personas cambió: sus listas y su conversación se ponen al día sin esperar. */
+  private changed(ids: string[], except?: Socket) {
+    for (const id of ids) for (const s of this.live.get(id) ?? []) {
+      if (s !== except) s.emit('amistades');
+      s.emit('chat', { kind: 'lista' });
+    }
+  }
 
   private async friends(me: string): Promise<Card[]> {
     const rows = await this.db.query(
@@ -358,7 +396,7 @@ export class Accounts {
     return f?.state === 'bloqueo' ? null : Accounts.card(u, Accounts.rel(me, f));
   }
 
-  private async friendship(me: Row, op: string, id: string): Promise<{ ok: boolean; error?: string; rel?: Relation }> {
+  private async friendship(me: Row, op: string, id: string, s?: Socket): Promise<{ ok: boolean; error?: string; rel?: Relation }> {
     if (id === me.id || !(await this.db.query('select 1 from users where id = $1', [id])).length) return { ok: false, error: 'Esa cuenta ya no existe' };
     const [a, b] = Accounts.pair(me.id, id);
     if (op === 'pedir') {
@@ -370,6 +408,7 @@ export class Accounts {
          returning state, by_id, (xmax = 0) as fresh`, [a, b, me.id]);
       if (f.state === 'bloqueo') return { ok: true, rel: 'enviada' };
       const rel = Accounts.rel(me.id, f);
+      if (f.fresh || rel === 'amigo') this.changed([me.id, id], s);
       if (f.fresh) void this.notify(id, { kind: 'solicitud', from: Accounts.card(me, 'recibida') });
       else if (rel === 'amigo') void this.notify(id, { kind: 'aceptada', from: Accounts.card(me, 'amigo') });
       return { ok: true, rel };
@@ -377,16 +416,20 @@ export class Accounts {
     if (op === 'aceptar') {
       const [f] = await this.db.query(`update friends set state = 'amigos' where a = $1 and b = $2 and state = 'pedida' and by_id <> $3 returning state`, [a, b, me.id]);
       if (!f) return { ok: false, error: 'Esa solicitud ya no está' };
+      this.changed([me.id, id], s);
       void this.notify(id, { kind: 'aceptada', from: Accounts.card(me, 'amigo') });
       return { ok: true, rel: 'amigo' };
     }
     if (op === 'quitar') {
-      await this.db.query(`delete from friends where a = $1 and b = $2 and state <> 'bloqueo'`, [a, b]);
+      const gone = await this.db.query(`delete from friends where a = $1 and b = $2 and state <> 'bloqueo' returning a`, [a, b]);
+      if (gone.length) this.changed([me.id, id], s);
       return { ok: true, rel: null };
     }
     if (op === 'bloquear') {
       await this.db.query(`insert into friends (a, b, state, by_id) values ($1, $2, 'bloqueo', $3)
         on conflict (a, b) do update set state = 'bloqueo', by_id = case when friends.state = 'bloqueo' then friends.by_id else $3 end`, [a, b, me.id]);
+      // A la otra persona le llega lo mismo que si solo la quitaran: no se le dice que la bloquearon.
+      this.changed([me.id, id], s);
       return { ok: true, rel: null };
     }
     if (op === 'desbloquear') {
@@ -420,6 +463,7 @@ export class Accounts {
   private told = new WeakMap<Room, string>();
   /** A quien se fue a otra cosa se le avisa de que empezó la partida o de que le toca. */
   turn(room: Room) {
+    this.presences(room);
     const t = room.phase === 'difficulty' ? room.turn : null;
     const key = room.phase === 'lobby' ? 'sala' : t ? `turno${t.n}` : '';
     const before = this.told.get(room);
@@ -511,7 +555,8 @@ export class Accounts {
       let list = this.live.get(u.id);
       if (!list) this.live.set(u.id, (list = new Set()));
       list.add(s);
-      s.on('disconnect', () => { list.delete(s); if (!list.size && this.live.get(u.id) === list) this.live.delete(u.id); });
+      this.presence(u.id);
+      s.on('disconnect', () => { list.delete(s); if (!list.size && this.live.get(u.id) === list) this.live.delete(u.id); this.left(u.id); });
     });
     /** Todo lo de aquí exige haber entrado; `me` se relee porque pudo cambiar en otro aparato. */
     const on = (event: string, fn: (me: Row, d: any) => Promise<object>) => s.on(event, async (data: unknown, reply: unknown) => {
@@ -564,8 +609,10 @@ export class Accounts {
       return { stats: await this.stats(id) };
     });
     on('cuenta:borrar', async (me) => {
+      const known = (await this.db.query('select case when a = $1 then b else a end id from friends where a = $1 or b = $1', [me.id])).map((f) => f.id);
       await this.chat.forget(me.id);
       await this.db.query('delete from users where id = $1', [me.id]);
+      this.changed(known);
       for (const room of this.opt.rooms()) room.unlink(me.id);
       return {};
     });
@@ -577,7 +624,7 @@ export class Accounts {
       const card = await this.byAlias(me.id, text(d.alias, 20));
       return card ? { card } : { ok: false, error: 'No encontramos esa cuenta' };
     });
-    on('amigos:cambiar', async (me, d) => this.friendship(me, text(d.op, 12), text(d.id, 20)));
+    on('amigos:cambiar', async (me, d) => this.friendship(me, text(d.op, 12), text(d.id, 20), s));
     on('amigos:bloqueados', async (me) => ({
       blocked: (await this.db.query(`select u.id, u.alias, u.name, u.photo_v from friends f join users u on u.id = case when f.a = $1 then f.b else f.a end
         where (f.a = $1 or f.b = $1) and f.state = 'bloqueo' and f.by_id = $1 order by lower(u.name)`, [me.id])).map((u) => Accounts.card(u, null)),
