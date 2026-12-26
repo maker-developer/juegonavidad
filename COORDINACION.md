@@ -22,6 +22,8 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 **Estado:** publicado el paquete de A y lo de B hasta `91ad66e`. Unido y **sin publicar**: el inicio y la sala nuevos de A, y las tres pantallas de B hasta `3a30d48`.
 
+**Para que todo salga igual:** las reglas de diseño, con medidas, están en [`DISENO.md`](DISENO.md). Las dos sesiones las seguimos. A Alejandro no le gusta lo que se ve barato; le gustan la simetría y el diseño caro.
+
 **La piel del juego** ya está lista para las dos partes. Alejandro quiere que cada milímetro se vea profesional y que todo parezca una sola app:
 - `client/src/Iconos.tsx`: iconos propios, rellenos y de dos o tres tonos. Los de línea de `lucide-react` se ven pobres al lado: usar estos y dibujar los que falten en ese archivo (cuadro de 48×48, luz arriba a la izquierda, sin contorno).
 - `client/src/piel.css`: botones con canto (`.piel .btn`, `.blanco`, `.mango`, `.grande`), botones redondos (`.redondo`, `.claro`), muelles (`--muelle`, `--bote`, `--suave`) y la losa de fondo (`--losa`).

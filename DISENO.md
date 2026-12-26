@@ -1,0 +1,94 @@
+# Guía de diseño de Sabichoso
+
+Vale para las dos sesiones. Si una pantalla no cumple esto, no está terminada.
+
+## Lo que quiere Alejandro, con sus palabras
+
+- «No me gusta lo que luce barato. Me gusta la simetría y el buen diseño caro.»
+- «Cada milímetro de pantalla (…) a detalle pro.»
+- «Las aplicaciones que realmente no son baratas no tienen exceso de texto explicativo.»
+- «Que haya flujo de pantallas, no una pantalla infinita hasta abajo.»
+- «Me encanta (…) que sobresale el icono de la pantalla abierta.» La barra de abajo se queda así.
+- «Para que sea internacional no deberíamos (…) cubanizar tanto el juego.»
+
+**La referencia es el inicio** (`Hogar.tsx`, `Pasos.tsx`, `Sala.tsx`). Antes de dar por buena una pantalla, ponla al lado de una captura del inicio: tienen que parecer de la misma app.
+
+## Simetría
+
+- **Márgenes iguales** a izquierda y derecha: 16 px.
+- **Cabecera:** título centrado y, a los lados, dos huecos iguales de 46 px. En cada uno va un botón redondo o nada; nunca un botón ancho a un solo lado.
+- **Cuadrículas:** casillas del mismo tamaño, en 2, 3 o 4 columnas. Si la última fila queda incompleta, se centra.
+- **Lo suelto va centrado:** foto, título, número y botón comparten el mismo eje.
+- **Dentro de un botón,** el icono y el texto se centran juntos.
+- **Números en columna:** `font-variant-numeric: tabular-nums` y alineados entre sí.
+
+## Medidas
+
+| Qué | Valor |
+|---|---|
+| Separaciones | 4, 8, 12, 16, 24 y 32 px; ninguna otra |
+| Esquinas | 14 (pequeño), 20 (botones y filas), 26 (tarjetas y botón principal), círculo |
+| Botones | 46 px redondo, 56 px normal, 74 px el principal |
+| Lo mínimo que se toca | 44 × 44 px |
+| Letra más pequeña | 13 px |
+| Contraste del texto | 4,5 a 1 o más |
+
+- **Un solo botón principal por pantalla** (coral, `.btn.grande`). Los demás, blancos o redondos.
+- **Tres letras y cada una en lo suyo:** Shrikhand para títulos, Fredoka (`--display`) para botones, nombres y números, Nunito para lo que se lee.
+
+## Material
+
+- **La luz viene de arriba:** un degradado del tono claro al base, una línea clara arriba (`inset 0 2px 0 #ffffff59`) y un canto abajo.
+- **El canto es del mismo color, más oscuro.** Nunca gris ni negro transparente: es lo que más abarata.
+- **Los botones se hunden** al tocarlos, y se nota.
+- **Ninguna pantalla con fondo blanco liso.** Añil con la losa (`<Backdrop tone="anil" />`) y encima tarjetas claras o filas translúcidas (`#ffffff1c` con su línea de luz). La conversación puede ser clara, con la losa muy tenue.
+- **Paleta:** tinta `#1b1540`, añil `#2b2a8c` a `#5450d8`, coral `#fb4b61`, mango `#ffc42e`, verde `#2cc67c`, azul `#2f6bff`, violeta `#7a4df0`. No se añaden colores.
+
+## Iconos
+
+- **Solo los de `client/src/Iconos.tsx`.** Los de línea de `lucide-react` se ven pobres al lado.
+- El que falte se dibuja ahí: cuadro de 48 × 48, relleno, dos o tres tonos, luz arriba a la izquierda, sin contorno.
+- Los signos (volver, cerrar, más, listo) van gruesos, redondos y de un solo color.
+- Nada de emojis como iconos. En los mensajes de la gente, sí.
+
+## Movimiento
+
+- **Llega con muelle** (`--muelle`, de 350 a 550 ms) **y se va rápido** (`--suave`, 200 a 300 ms). Al tocar, 90 ms.
+- **Las pantallas cambian con `morph()`**, nunca de golpe.
+- **Se anima lo que significa algo:** lo que acaba de llegar, lo que cambió, lo que hay que tocar. Lo demás está quieto.
+- **Solo `transform` y `opacity`,** para que no se trabe en un móvil lento.
+- Con `prefers-reduced-motion`, sin movimiento.
+
+## Texto
+
+- **Un título y un botón bastan.** Si hace falta explicarlo, primero hay que mejorar el dibujo.
+- No se repite con palabras lo que ya se ve.
+- Títulos de cuatro palabras o menos. Botones de una o dos.
+- **Español neutro,** que entienda cualquiera que lo hable. Sin «bolá», «dale» ni «asere». Y sin marcar género: «quien», «la gente», «cada persona».
+
+## Flujo
+
+- **Una decisión por pantalla,** y se avanza al tocar (`useSteps()` y `<Step>` de `Pasos.tsx`).
+- Si hay que bajar para ver las opciones, son dos pantallas. Solo bajan las listas: personas, mensajes, partidas.
+- «Atrás» del teléfono vuelve un paso.
+
+## Lo que se ve barato
+
+- Fondo blanco liso con cosas sueltas arriba y media pantalla vacía.
+- Iconos de línea fina.
+- Sombras grises, bordes de 1 px y tarjetas sin relieve.
+- Esquinas distintas en la misma pantalla.
+- Textos cortados cuando hay sitio, o que casi se tocan.
+- Un botón ancho a un lado y nada al otro.
+- Párrafos que explican cómo se usa.
+- Dos botones principales que compiten.
+
+## Todos los estados se diseñan
+
+Vacío (cotorra, un título y un botón), cargando (la forma de lo que viene, sin palabras), error (qué pasó y un botón), tocado, desactivado y con el nombre más largo posible.
+
+## Antes de subir
+
+1. Mirar capturas en 320×568, 375×667, 393×852, 844×390, 820×1180 y 1280×800.
+2. Comprobar con una lista vacía, con una persona y con doce.
+3. Ponerla al lado del inicio. Si se nota el salto, falta trabajo.
