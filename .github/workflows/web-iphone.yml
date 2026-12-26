@@ -1,0 +1,56 @@
+name: Web en iPhone
+# La web instalada en la pantalla de inicio de un iPhone simulado, con el Safari de verdad. Solo corre si cambia la prueba.
+on:
+  push:
+    paths: ['test/iphone/**', '.github/workflows/web-iphone.yml']
+permissions:
+  contents: write # para dejar las capturas en un borrador de release
+concurrency:
+  group: web-iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mirar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ios: '26', mac: macos-latest }
+          - { ios: '27', mac: xcode-27 }
+    name: mirar (iOS ${{ matrix.ios }})
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        run: |
+          mkdir -p /tmp/mirar
+          { xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available; } > /tmp/mirar/entorno.txt; cat /tmp/mirar/entorno.txt | head -12
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          l = sorted((k, x['udid']) for k, v in d.items() if 'iOS-${{ matrix.ios }}' in k for x in v if x['name'].endswith('Pro Max'))
+          print(l[-1][1])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          (xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null) &
+          curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xg.zip && unzip -qo /tmp/xg.zip -d /tmp/xg
+          (cd test/iphone && /tmp/xg/xcodegen/bin/xcodegen generate)
+          npm ci --no-audit --no-fund --loglevel=error && npm run build
+          wait
+      - name: Compilar la prueba
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project test/iphone/Mirar.xcodeproj -scheme Mirar -destination "id=$UDID" -derivedDataPath dd 2>&1 | tee /tmp/mirar/compilar.txt | grep -E "error:|\*\* " | sort -u
+      - name: Instalar y recorrer
+        run: |
+          npx tsx test/iphone/servidor.mts > /tmp/mirar/servidor.txt 2>&1 &
+          for _ in $(seq 60); do [ -f /tmp/mirar/listo ] && break; sleep 1; done
+          set -o pipefail
+          xcodebuild test-without-building -project test/iphone/Mirar.xcodeproj -scheme Mirar -destination "id=$UDID" -derivedDataPath dd -resultBundlePath mirar.xcresult 2>&1 | tee /tmp/mirar/consola.txt | grep -E "error:|Test Case|\*\* "
+      - name: Dejar las capturas en un borrador de release
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          echo "${{ github.sha }}" > /tmp/mirar/commit.txt
+          xcrun xcresulttool export attachments --path mirar.xcresult --output-path /tmp/mirar/pasos || true
+          (cd /tmp/mirar && zip -qr "$GITHUB_WORKSPACE/web-ios${{ matrix.ios }}.zip" .)
+          gh release upload pruebas-ios "web-ios${{ matrix.ios }}.zip" --clobber

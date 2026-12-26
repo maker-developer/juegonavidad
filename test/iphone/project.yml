@@ -1,0 +1,8 @@
+name: Mirar
+options: { bundleIdPrefix: app.sabichoso.mirar }
+settings: { SWIFT_VERSION: '5.0', IPHONEOS_DEPLOYMENT_TARGET: '17.0', GENERATE_INFOPLIST_FILE: true }
+targets:
+  Casa: { type: application, platform: iOS, sources: [Casa.swift] }
+  Mirar: { type: bundle.ui-testing, platform: iOS, sources: [Mirar.swift], dependencies: [{ target: Casa }] }
+schemes:
+  Mirar: { build: { targets: { Casa: all, Mirar: [test] } }, test: { targets: [Mirar] } }
