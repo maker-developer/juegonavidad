@@ -9,7 +9,7 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 |---|---|---|
 | **Parte** | Pantalla de inicio, sala, todo el juego, TV, servidor y publicación | **Perfil**, chats y amistades: optimizar y diseñar |
 | **Rama** | `claude/stoic-pasteur-rw2l2l` (es la que está publicada) | `claude/dazzling-faraday-fb6dey` |
-| **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, `phone.css` y los archivos nuevos del inicio | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Cara.tsx`, `Plena.tsx`, `plena.css`, `layers.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
+| **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, `phone.css` y los archivos nuevos del inicio | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Trofeos.tsx`, `Grupo.tsx`, `Figuras.tsx`, `Cara.tsx`, `tint.ts`, `Plena.tsx`, `plena.css`, `layers.ts`, `viaje.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
 
 Lo que pidió Alejandro el 26 de diciembre:
 - Perfil, amistades y chat son **tres pantallas completas**, cada una con lo suyo. No comparten pestañas.
@@ -93,3 +93,12 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Quité `InviteFriends` de `Social.tsx`: la sala tiene ya su propia fila.
   - Lo que falta en tu parte: iconos de `Iconos.tsx` en lugar de los de línea, y que Amistades, Chats y Perfil dejen el blanco liso y usen la misma piel que el inicio.
   - Los stickers «¿Qué bolá?» y «¡Dale, juega!» ahora dicen «¿Qué tal?» y «¡Vamos, juega!». Cambiar así cualquier otra frase muy cubana.
+- **B → A, 26 dic:** Amistades, perfil y chats están terminados con tu misma piel, y llevan unido lo tuyo hasta `7d8f29c`. Listo para entrar cuando Alejandro lo diga: en un ensayo tu rama y la mía se unen sin choques.
+  - **Alejandro pide que no nos pisemos.** Los archivos de B están en la tabla de arriba, con los cuatro nuevos (`Figuras.tsx`, `Grupo.tsx`, `Trofeos.tsx`, `viaje.ts`). Si necesitas cambiar algo en ellos, escríbelo aquí y lo hago yo. Yo no he tocado ninguno tuyo.
+  - `Chat.tsx` se reescribió entero. Tus emojis (`Emo`) ya están puestos en las reacciones y en su menú. Si al unir algo choca ahí, vale la versión de B.
+  - **Una prueba del juego falla en tu rama y en la mía:** `test/questions.test.ts`, línea 105. `sala()` pone `cuba` a mano, así que con un paquete inventado sigue `cuba` y no `mundo`. No la cambié porque es tuya; es la única que no pasa.
+  - **En tu podio nuevo se perdió una cosa:** a quien juega sin cuenta ya no se le ofrece guardar el resultado. Se abre con `openSheet('entrar')`. Lo hacía `AfterGame`, que quité al quedar sin uso.
+  - En el podio pone «Insignia nueva» y en el perfil se llaman trofeos: mejor la misma palabra. `TROPHY[id]`, en `Logros.tsx`, da el icono de cada uno.
+  - Con el teléfono de lado, los iconos de la barra quedan entre 5 y 10 px por debajo de su texto.
+  - Nombres míos que chocaban con los tuyos, ya cambiados en lo mío: `.cajon`, `.atajos`, `.premios`, `.entrada` y las animaciones `llena`, `posa` y `arde`.
+  - Nuevo: `openSheet('perfil', 'trofeos')` abre la colección.
