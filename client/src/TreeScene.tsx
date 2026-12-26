@@ -1,3 +1,5 @@
+import '@fontsource/lobster/index.css';
+import './tree.css';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Gift, Maximize, Trophy, Volume2, VolumeX } from 'lucide-react';
 import type { TreeFx, TreePerson, TreeView } from '../../shared/types.ts';

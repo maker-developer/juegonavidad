@@ -1,4 +1,4 @@
-# La Nochebuena se juega
+# Sabichoso
 
 Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde su móvil y en tiempo real.
 
@@ -46,13 +46,7 @@ dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
   apuestas y fichas comidas, y en último caso la suerte.
 - `npm test` prueba las reglas y simula partidas completas.
 
-## El árbol de los regalos
+## El árbol de los regalos (retirado)
 
-Pantalla para la entrega de regalos, en `/?arbol` (móvil de quien controla) y `/?tv` con el código (TV).
-
-- En el móvil se ponen fotos, nombres y el orden del ranking; el anfitrión también puede traerlos desde el podio.
-- La TV presenta a cada persona, hace crecer el árbol y suelta una lluvia con las fotos de todos.
-- Las bolas cuelgan al azar y se encienden una a una; el ranking va en la cinta de abajo.
-- El móvil guarda el árbol entero (`localStorage`), así que sobrevive a un reinicio del servidor. **Vista previa** en el propio móvil.
-
-Código: `server/tree.ts`, `client/src/TreeControl.tsx`, `TreeScene.tsx`, `TreeIntro.tsx`, `treeArt.tsx`, `rain.ts` y `sparks.ts`.
+La pantalla para la entrega de regalos ya no tiene acceso desde la web: `/?arbol` abre el inicio normal. El código sigue guardado en
+`server/tree.ts`, `client/src/TreeControl.tsx`, `TreeScene.tsx`, `TreeIntro.tsx`, `treeArt.tsx`, `rain.ts` y `sparks.ts` por si hiciera falta otra vez.

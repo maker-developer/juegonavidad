@@ -16,6 +16,7 @@
     "@fontsource-variable/fredoka": "^5.3.1",
     "@fontsource-variable/nunito": "^5.3.1",
     "@fontsource/lobster": "^5.3.1",
+    "@fontsource/shrikhand": "^5.3.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",

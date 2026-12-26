@@ -1,11 +1,10 @@
 import '@fontsource-variable/fredoka/index.css';
 import '@fontsource-variable/nunito/index.css';
-import '@fontsource/lobster/index.css';
+import '@fontsource/shrikhand/index.css';
 import './style.css';
-import './tree.css';
 import { Component, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Ban, Camera, Crown, Flag, Gift, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { Ban, Camera, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import { PACKS, type Pack, type RoomView } from '../../shared/types.ts';
 import { Burst, MyBar, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
@@ -13,13 +12,15 @@ import { act, enter, profile, quit, useRoom } from './net.ts';
 import { shrink } from './photo.ts';
 import { play, setSound, soundOn } from './sound.ts';
 import { Podium, Stage } from './Stage.tsx';
-import { TreeControl } from './TreeControl.tsx';
-import { TreeScreen } from './TreeScene.tsx';
+import ave from './ave.svg';
 import { ART } from './tiles.tsx';
 import { Avatar, Board, nameOf, Pot, Ranking, Rules } from './ui.tsx';
 
 const params = new URLSearchParams(location.search);
 const linkCode = (params.get('sala') ?? '').toUpperCase().slice(0, 4);
+
+/** El nombre y la cotorra, iguales que en la app de iPhone. */
+const Brand = () => <><img className="ave" src={ave} alt="" /><span className="brand">Sabichoso</span></>;
 
 function Home() {
   const [me, setMe] = useState(profile.get);
@@ -46,8 +47,8 @@ function Home() {
   return (
     <main className="home">
       <header>
+        <h1><Brand /></h1>
         <div className="fan" aria-hidden>{(['regalo', 'cohete', 'sorpresa', 'estrella', 'fiesta'] as const).map((k) => <span key={k} className={`cell ${k}`}>{ART[k]}</span>)}</div>
-        <h1>La Nochebuena <em>se juega</em></h1>
         <p className="lead">Preguntas, apuestas y dados. Cada quien desde su móvil.</p>
       </header>
       <form className="card" onSubmit={submit}>
@@ -76,7 +77,6 @@ function Home() {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : mode === 'crear' ? 'Crear la sala' : mode === 'tv' ? 'Mostrar en la TV' : 'Entrar a jugar'}</button>
       </form>
-      <a className="soft" href="/?arbol"><Gift /> El árbol de los regalos</a>
       <Rules />
     </main>
   );
@@ -98,7 +98,7 @@ function Invite({ r }: { r: RoomView }) {
   }, [link]);
   const share = async () => {
     try {
-      if (navigator.share) return await navigator.share({ title: 'La Nochebuena se juega', text: `Entra a mi sala: ${r.code}`, url: link });
+      if (navigator.share) return await navigator.share({ title: 'Sabichoso', text: `Entra a mi sala: ${r.code}`, url: link });
       await navigator.clipboard.writeText(link);
       setCopied(true);
     } catch { /* canceló */ }
@@ -134,7 +134,7 @@ function Lobby({ r }: { r: RoomView }) {
   if (!r.me) {
     return (
       <main className="tvgame">
-        <Board r={r} wide><div className="waiting"><Invite r={r} /><div>{crowd}<p className="wait">{nameOf(r, r.hostId)} empieza la partida cuando estén todos.</p></div><Menu r={r} /></div></Board>
+        <Board r={r} wide><div className={`waiting ${r.players.length > 8 ? 'lleno' : ''}`}><Invite r={r} /><div><p className="marca"><Brand /></p>{crowd}<p className="wait">{nameOf(r, r.hostId)} empieza la partida cuando estén todos.</p></div><Menu r={r} /></div></Board>
         <Snow />
       </main>
     );
@@ -294,9 +294,6 @@ function App() {
   );
 }
 
-/** `/?arbol` es el control en el móvil y `/?arbol=CÓDIGO` la pantalla de la TV. */
-const treeCode = params.get('arbol')?.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) ?? null;
-
 /** Si una pantalla falla, se recarga sola y vuelve a la misma partida. */
 class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
@@ -313,4 +310,4 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
 }
 
-createRoot(document.getElementById('root')!).render(<Rescue>{treeCode ? <TreeScreen code={treeCode} /> : treeCode === '' ? <TreeControl /> : <App />}</Rescue>);
+createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>);

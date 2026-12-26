@@ -39,7 +39,10 @@ ol, ul { list-style: none; padding: 0; }
 .home header { display: grid; gap: 10px; }
 .candy { width: 58px; height: 58px; border-radius: 50%; border: 4px solid #fff; box-shadow: var(--shadow); background: repeating-conic-gradient(from 12deg, var(--red) 0 30deg, #fff 30deg 60deg); animation: turn 26s linear infinite; }
 .home h1 { font-size: clamp(2.5rem, 12vw, 3.3rem); letter-spacing: -.02em; }
-.home h1 em { font-style: normal; color: var(--red); }
+.brand { font-family: 'Shrikhand', var(--display); font-weight: 400; color: var(--red); letter-spacing: 0; white-space: nowrap; }
+.home h1 { display: grid; justify-items: center; line-height: 1; } .home h1 .brand { font-size: clamp(3.1rem, 16vw, 4.4rem); padding: .06em .08em 0; }
+.home h1 .ave { width: 132px; height: 118px; object-fit: cover; object-position: top; }
+.marca { display: flex; align-items: flex-end; justify-content: flex-start; font-size: 7.4vh; line-height: 1; margin-bottom: 1.6vh; } .marca .ave { width: 1.5em; height: 1.32em; object-fit: cover; object-position: top; margin-right: .16em; }
 .lead { font-size: 1.08rem; color: var(--mute); }
 .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 13px; padding: 4px; }
 .tabs button { flex: 1; padding: 10px 4px; border-radius: 10px; font-weight: 750; font-size: .92rem; color: var(--mute); }
@@ -85,6 +88,8 @@ input.code { font: 600 2rem var(--display) !important; letter-spacing: .3em; tex
 .waiting h2 { font-size: 5vh; }
 .waiting .crowd { grid-template-columns: repeat(4, 1fr); gap: 1.8vh 1vh; margin-top: 2vh; }
 .waiting .guest .avatar { font-size: 4vh; }
+.waiting.lleno .marca { font-size: 5.6vh; margin-bottom: .8vh; } .waiting.lleno h2 { font-size: 3.8vh; } .waiting.lleno .crowd { gap: .8vh; margin-top: 1vh; } .waiting.lleno .guest { font-size: .86em; } .waiting.lleno .guest .avatar { font-size: 3.2vh; }
+.waiting.lleno .wait { margin-top: 1.2vh; }
 .waiting .wait { text-align: left; margin-top: 2.4vh; font-size: 2.5vh; color: var(--mute); }
 
 /* Partida en el móvil */
@@ -270,7 +275,7 @@ input.code { font: 600 2rem var(--display) !important; letter-spacing: .3em; tex
 .fan { display: flex; justify-content: center; padding: 6px 0 2px; }
 .fan .cell { width: 66px; height: 66px; margin: 0 -5px; padding: 8px 8px 10px; border-radius: 16px; box-shadow: inset 0 -5px 0 #00000029, 0 0 0 3px #fff, 0 6px 14px #16243a33; }
 .fan .cell:nth-child(1) { transform: rotate(-14deg) translateY(9px); } .fan .cell:nth-child(2) { transform: rotate(-7deg); } .fan .cell:nth-child(3) { transform: scale(1.14); z-index: 1; } .fan .cell:nth-child(4) { transform: rotate(7deg); } .fan .cell:nth-child(5) { transform: rotate(14deg) translateY(9px); }
-.home header { text-align: center; }
+.home header { text-align: center; } .home .lead { margin-top: 6px; }
 .remote .stage.ph-card { padding-block: 26px; }
 .quake { animation: quake .16s 9 .7s; }
 
