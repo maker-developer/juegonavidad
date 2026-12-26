@@ -42,7 +42,7 @@ jobs:
           gh release upload pruebas-ios ${{ matrix.modo }}.zip --clobber
   tocar:
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Recorrer la app con toques
@@ -51,7 +51,16 @@ jobs:
           npm ci --no-audit --no-fund --loglevel=error
           PRIMERO=1 EXTRAS=reflejos,ojimetro PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
           set -o pipefail
-          xcodebuild test -project ios/Sabichoso.xcodeproj -scheme Sabichoso -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -derivedDataPath dd -resultBundlePath toques.xcresult 2>&1 | tee salida/partida/consola.txt | grep -E "error:|\\*\\* |Test Case" | sed -E 's#.*/(ToquesUITests.swift:[0-9]+): error: (.*)#::error::\1 \2#'
+          mostrar() { grep -E "error:|\\*\\* |Test Case" | sed -E 's#.*/(ToquesUITests.swift:[0-9]+): error: (.*)#::error::\1 \2#'; }
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([x['udid'] for l in json.load(sys.stdin)['devices'].values() for x in l if x['name']=='iPhone 17'][-1])")
+          PRUEBA="-project ios/Sabichoso.xcodeproj -scheme Sabichoso -destination id=$UDID -derivedDataPath dd"
+          xcodebuild build-for-testing $PRUEBA 2>&1 | tee salida/compilar.txt | mostrar
+          # Un simulador recién encendido puede tardar más de un minuto en abrir la app, y la prueba se rinde antes de tocar nada.
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" dd/Build/Products/Debug-iphonesimulator/Sabichoso.app
+          for _ in 1 2 3 4 5; do SIMCTL_CHILD_SABICHOSO_URL=http://localhost:3000 xcrun simctl launch "$UDID" app.sabichoso.juego && break; sleep 10; done
+          sleep 5; xcrun simctl terminate "$UDID" app.sabichoso.juego || true
+          xcodebuild test-without-building $PRUEBA -resultBundlePath toques.xcresult 2>&1 | tee salida/partida/consola.txt | mostrar
       - name: Dejar el resultado en el borrador de release
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
@@ -61,7 +70,7 @@ jobs:
           (cd salida && zip -qr ../toques.zip .) && gh release upload pruebas-ios toques.zip --clobber
   iphone:
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Compilar para iPhone, sin firmar
