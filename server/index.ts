@@ -74,6 +74,7 @@ async function openAccounts(wait = 5000): Promise<void> {
     for (const s of io.sockets.sockets.values()) next.attach(s);
     io.emit('cuentas');
     console.log('👤 Cuentas listas');
+    void next.count();
   } catch (err) {
     console.error('cuentas', (err as Error).message);
     setTimeout(() => void openAccounts(Math.min(wait * 2, 300_000)), wait).unref();

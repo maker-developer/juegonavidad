@@ -125,6 +125,7 @@ export class Accounts {
     const id = newId();
     await this.db.query('insert into users (id, alias, name, google, email) values ($1, $2, $3, $4, $5)',
       [id, await this.freeAlias(name), name, by.google ?? null, by.email]);
+    void this.count();
     return id;
   }
 
@@ -213,6 +214,15 @@ export class Accounts {
   };
 
   // ───────── Partidas ─────────
+
+  /** Deja en el registro del servidor cuántas cuentas hay, sin datos de nadie. */
+  async count() {
+    try {
+      const [n] = await this.db.query(`select count(*)::int total, count(*) filter (where created_at > now() - interval '1 day')::int nuevas,
+        (select count(*)::int from games) partidas from users`);
+      console.log(`📊 ${n.total} cuentas (${n.nuevas} en el último día), ${n.partidas} partidas guardadas`);
+    } catch (err) { console.error('recuento', (err as Error).message); }
+  }
 
   /** Con alguna forma de entrar configurada, para jugar hay que tener cuenta. */
   get required() { return !!(this.opt.google || this.opt.mail); }
