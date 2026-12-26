@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import type { RoomView } from '../../shared/types.ts';
 import { Fit, Phone, toneOf } from './Phone.tsx';
 import { Backdrop, isDark, TONES } from './Fondo.tsx';
-import { Burst, Reactions, Splash } from './fx.tsx';
+import { Burst, Grada, Splash } from './fx.tsx';
 import { Pausa } from './IconosJuego.tsx';
 import { Clock, Ranking, Tiempo, timed } from './Marcador.tsx';
 import { Menu } from './Menu.tsx';
@@ -33,14 +33,14 @@ function Tele({ r, stage, cheer }: { r: RoomView; stage: ReactNode; cheer: React
       </Board>
       {cheer}
       <Splash r={r} />
-      <Reactions r={r} />
+      <Grada r={r} tv />
     </main>
   );
 }
 
 /** La pausa se ve en todas las pantallas; seguir, solo quien creó la sala. */
 const EnPausa = ({ r }: { r: RoomView }) => (
-  <div className="en-pausa piel" role="status"><Pausa /><b>En pausa</b>{r.me === r.hostId && <button className="btn mango" onClick={() => { tap(); act({ type: 'pause' }); }}>Seguir</button>}</div>
+  <div className="en-pausa piel" role="status"><div><Pausa /><b>En pausa</b>{r.me === r.hostId && <button className="btn mango" onClick={() => { tap(); act({ type: 'pause' }); }}>Seguir</button>}</div></div>
 );
 
 export function Game({ r }: { r: RoomView }) {

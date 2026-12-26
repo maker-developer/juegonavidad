@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MiniKind, MiniView, RoomView } from '../../shared/types.ts';
 import { Mas } from './Iconos.tsx';
 import { CARD_ART, Menos } from './IconosJuego.tsx';
+import { Emo } from './Emociones.tsx';
 import { act } from './net.ts';
 import { tap, tick } from './sound.ts';
 import { People, Question, Results, Seats, Tema, track, Verdict } from './Stage.tsx';
@@ -126,7 +127,7 @@ export function Mini({ r }: { r: RoomView }) {
       );
 
     case 'memoria':
-      if (g.grid) return <><p className="tema suelto">{label}</p><h2 className="titular">Miren bien…</h2><div className="dibujos">{g.grid.map((s, i) => <span key={i}>{s}</span>)}</div></>;
+      if (g.grid) return <><p className="tema suelto">{label}</p><h2 className="titular">Miren bien…</h2><div className="dibujos">{g.grid.map((s, i) => <span key={i}><Emo e={s} /></span>)}</div></>;
       return (
         <>
           <div className={g.question!.options.every((o) => /^\d+$/.test(o)) ? 'numeros' : 'numeros figuras'}><Question q={g.question!} label={label} pick={g.mine as number | null} onPick={open ? vote : undefined} /></div>

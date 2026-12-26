@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
 import { ChatButton } from './Chat.tsx';
+import { busy } from './Fondo.tsx';
+import { useFaces } from './fx.tsx';
 import { Hoja } from './Hoja.tsx';
 import { Bote, Corona, Listo } from './Iconos.tsx';
 import { Crono } from './IconosJuego.tsx';
@@ -72,6 +74,7 @@ export function Ranking({ r, tv, show }: { r: RoomView; tv?: boolean; show?: () 
   const turn = r.phase === 'spin' ? null : onTurn(r) ?? null;
   const focus = turn ?? r.me;
   const many = list.length > 9;
+  const face = useFaces(!tv && !!r.me && busy(r));
   const rows = () => [...(box.current?.children ?? [])] as HTMLElement[];
   useLayoutEffect(() => {
     const next = new Map<string, { x: number; y: number }>();
@@ -109,12 +112,12 @@ export function Ranking({ r, tv, show }: { r: RoomView; tv?: boolean; show?: () 
     <div className={`tanteo ${tv ? 'alto' : ''} ${many ? 'muchos' : ''} ${!tv && list.length <= 6 ? 'con-nombre' : ''}`} ref={rail} style={{ '--n': list.length } as CSSProperties}>
       <i className="placa" ref={plate} aria-hidden />
       <ol ref={box} aria-label="Ranking">
-        {list.map((p) => {
+        {list.map((p, i) => {
           const gain = r.deltas.filter((d) => d.id === p.id).reduce((n, d) => n + d.amount, 0);
           return (
             <li key={p.id} data-id={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.id === turn ? 'turno' : ''} ${p.connected ? '' : 'lejos'}`} aria-label={`${p.place}.º ${p.name}, ${p.score}`}>
-              <span className="retrato"><Avatar r={r} p={p} />{p.place === 1 && <Corona />}<em>{p.place}</em>{p.done && <i className="ok"><Listo /></i>}</span>
-              <span className="quien">{tv ? p.name : brief(r, p)}</span>
+              <span className="retrato"><Avatar r={r} p={p} />{p.place === 1 && (!tv || i === 0) && <Corona />}<em>{p.place}</em>{p.done && <i className="ok"><Listo /></i>}{face(p.id)}</span>
+              <span className="quien" style={{ '--l': (tv ? p.name : brief(r, p)).length } as CSSProperties}>{tv ? p.name : brief(r, p)}</span>
               <Marcas p={p} />
               <strong className={p.score < 0 ? 'neg' : ''}><Num value={p.score} /></strong>
               {gain !== 0 && <span key={`${r.phase}${r.turn?.n}${gain}`} className={`suma ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}
@@ -127,13 +130,23 @@ export function Ranking({ r, tv, show }: { r: RoomView; tv?: boolean; show?: () 
   );
 }
 
+/** Todo el mundo, del primero al último. Los renglones se reparten el alto que haya. */
+export function Clasif({ r, from = 0 }: { r: RoomView; from?: number }) {
+  const list = ranked(r).slice(from);
+  return (
+    <ol className="clasif" style={{ '--f': list.length, '--m': Math.ceil(list.length / 2) } as CSSProperties}>
+      {list.map((p) => <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected ? '' : 'lejos'}`}><em>{p.place}</em><Avatar r={r} p={p} /><b>{from ? brief(r, p) : p.name}</b>{r.phase !== 'podium' && <Marcas p={p} />}<strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong></li>)}
+    </ol>
+  );
+}
+
 /** Con la TV puesta, el móvil solo enseña tu puesto, tu foto y tus puntos. */
 function Yo({ r, show }: { r: RoomView; show: () => void }) {
   const me = byId(r, r.me)!;
   const gain = r.deltas.filter((d) => d.id === me.id).reduce((n, d) => n + d.amount, 0);
   return (
     <button className="yo-solo" onClick={show} aria-label={`Vas en el puesto ${me.place} con ${me.score} puntos. Ver el ranking`}>
-      <em>{me.place}<sup>.º</sup></em>
+      <em>{me.place}<small>.º</small></em>
       <span className="retrato"><Avatar r={r} p={me} />{me.place === 1 && <Corona />}<Marcas p={me} /></span>
       <strong className={me.score < 0 ? 'neg' : ''}><Num value={me.score} />{gain !== 0 && <span key={`${r.phase}${r.turn?.n}${gain}`} className={`suma ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}</strong>
     </button>
@@ -167,19 +180,26 @@ function Passed({ r }: { r: RoomView }) {
   return <p className={`paso-a ${note.up ? '' : 'baja'}`} role="status"><Avatar r={r} p={byId(r, note.id)} />{note.up ? `¡Pasaste a ${nameOf(r, note.id)}${more}!` : `¡${nameOf(r, note.id)} te pasó!`}</p>;
 }
 
+const FLAT = '(min-width: 620px) and (max-height: 480px)';
 /** Lo de arriba en el móvil: el menú y el chat a los lados, el tiempo en el centro y el ranking debajo. */
 export function Hud({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const [open, setOpen] = useState(false);
+  // Con el móvil acostado todo esto pasa a la izquierda y el ranking se pone en vertical.
+  const [flat, setFlat] = useState(() => matchMedia(FLAT).matches);
+  useEffect(() => {
+    const m = matchMedia(FLAT);
+    const f = () => setFlat(m.matches);
+    addEventListener('resize', f);
+    return () => removeEventListener('resize', f);
+  }, []);
   const show = () => { tap(); setOpen(true); };
   return (
     <header className="hud">
       <div className="hud-fila">{menu}<div>{timed(r) ? <Clock r={r} /> : <Tiempo r={r} />}</div><ChatButton room write /></div>
-      {r.tv ? <Yo r={r} show={show} /> : <Ranking r={r} show={show} />}
+      {r.tv ? <Yo r={r} show={show} /> : <Ranking key={String(flat)} r={r} tv={flat} show={show} />}
       <Passed r={r} />
       <Hoja open={open} close={() => setOpen(false)} title="Ranking">
-        <ol className="clasif">
-          {ranked(r).map((p) => <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected ? '' : 'lejos'}`}><em>{p.place}</em><Avatar r={r} p={p} /><b>{p.name}</b><Marcas p={p} /><strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong></li>)}
-        </ol>
+        <Clasif r={r} />
       </Hoja>
     </header>
   );

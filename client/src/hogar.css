@@ -1,5 +1,5 @@
 /* Inicio y entrada. Todo se reparte el alto que haya: la mesa crece y se encoge, nada se desplaza. */
-.hogar { height: 100vh; height: 100dvh; color: #fff; display: flex; flex-direction: column; overflow: hidden; overflow: clip; padding-top: env(safe-area-inset-top); }
+.hogar { height: 100vh; height: 100dvh; color: #fff; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); }
 .hogar.connav { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } .connav ~ .toast { bottom: calc(104px + env(safe-area-inset-bottom)); }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .abajo { position: relative; z-index: 2; flex: none; width: 100%; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0 18px max(18px, env(safe-area-inset-bottom)); } .abajo form { display: grid; gap: 12px; } .connav .abajo { padding-bottom: 32px; }
@@ -9,7 +9,7 @@
 
 /* La mesa. Todo se mide en em, y el em sale del hueco que queda. */
 .escena { position: relative; flex: 1 1 0; min-height: 210px; container-type: size; }
-.vista { position: absolute; top: 0; right: 0; bottom: 0; left: 0; font-size: min(2.56vw, 1.2vh); font-size: min(2.86cqw, 2.42cqh); } .eje { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.vista { position: absolute; top: 0; right: 0; bottom: 0; left: 0; font-size: 2.5vw; font-size: min(2.56vw, 1.2vh); font-size: min(2.86cqw, 2.42cqh); } .eje { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .pared { position: absolute; left: -62em; top: -140em; width: 124em; height: 148.5em; border-radius: 0 0 50% 50% / 0 0 13em 13em; background: radial-gradient(circle at 50% calc(100% - 13em), #fff3bd 0, #ffdf73 11em, #ffc638 23em, #ffb627 40em); overflow: hidden; box-shadow: 0 .8em 0 #1b154059, 0 1.6em 4em #0e0a2680; }
 .pared i { position: absolute; left: 50%; bottom: -47em; width: 120em; height: 120em; margin-left: -60em; background: repeating-conic-gradient(#ffffff57 0 8deg, #fff0 8deg 16deg); border-radius: 50%; -webkit-mask: radial-gradient(circle, #000 16%, #0000 56%); mask: radial-gradient(circle, #000 16%, #0000 56%); animation: turn 80s linear infinite; }
 .logo { position: absolute; display: block; left: -16.2em; top: -20em; width: 32.4em; height: auto; filter: drop-shadow(0 .5em .5em #8a500038); } .logo path { transform-box: fill-box; transform-origin: 50% 100%; } .logo.cae path { animation: letra .7s calc(var(--i) * .055s + .1s) var(--bote) backwards; } @keyframes letra { from { transform: translateY(-90px) scale(.5) rotate(-14deg); opacity: 0; } }
@@ -57,7 +57,7 @@
 
 /* Con sitio a lo ancho, la mesa a un lado y lo demás al otro */
 @media (min-width: 900px) and (min-height: 481px), (min-width: 620px) and (max-height: 480px) {
-  .hogar { flex-direction: row; align-items: center; } .hogar .escena { flex: 1.3; height: 100%; } .vista { font-size: min(1.4vw, 2.2vh); font-size: min(2.25cqw, 2.3cqh); }
+  .hogar { flex-direction: row; align-items: center; } .hogar .escena { flex: 1.3; height: 100%; } .vista { font-size: 2.2vh; font-size: min(1.4vw, 2.2vh); font-size: min(2.25cqw, 2.3cqh); }
   .pared { left: -140em; top: -90em; width: 164em; height: 180em; border-radius: 0 50% 50% 0 / 0 50% 50% 0; background: radial-gradient(circle at calc(100% - 24em) 52%, #fff3bd 0, #ffdf73 13em, #ffc638 26em, #ffb627 46em); box-shadow: .8em 0 0 #1b154059; } .pared i { left: auto; right: -36em; bottom: auto; top: 34em; margin: 0; }
   .penumbra { background: radial-gradient(closest-side, #8a500080 60%, #8a500000); }
   .hogar .abajo { flex: 1; max-width: 460px; margin: 0 5vw 0 2vw; max-height: 100%; overflow-y: auto; scrollbar-width: none; padding: 22px 18px; }

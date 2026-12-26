@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import type React from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, LogOut, MessageCircle, Mic, Pencil, Pin, PinOff, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, UserPlus, UserRound, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, LogOut, Mic, Pencil, Pin, PinOff, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, UserPlus, UserRound, Users, X } from 'lucide-react';
+import { Emo, reactionName } from './Emociones.tsx';
+import { Globo } from './Iconos.tsx';
 import { CHAT_REACTIONS, EDIT_MS, STICKERS, type Card, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
 import { fold, match } from '../../shared/buscar.ts';
 import { parts, typingAt, withNames } from '../../shared/menciones.ts';
@@ -119,7 +121,7 @@ function Bubble({ m, c, me, first, onMenu, onPhoto, onQuote, onReply }: { m: Cha
                   {mine ? null : m.open ? <button className="btn yes" onClick={() => joinFrom(m.body)}>Entrar</button> : <small>Esa sala ya cerró</small>}</div></div>
               ) : <p role={canMenu ? 'button' : undefined} tabIndex={canMenu ? 0 : undefined} onClick={() => { if (canMenu && !String(getSelection())) onMenu(); }} onKeyDown={(e) => { if (canMenu && e.key === 'Enter') onMenu(); }}><Text t={m.body} people={c.members} me={me} /></p>}
         <span className="meta">{m.edited && !m.deleted && 'editado · '}{clock(m.at)}{mine && !m.deleted && (draft ? <Clock aria-label="Enviando" /> : readBy ? <><CheckCheck aria-label="Visto" className="seen" />{c.kind === 'grupo' && readBy}</> : <Check aria-label="Enviado" />)}</span>
-        {m.reactions.length > 0 && <button className="hearts" aria-label="Reacciones" onClick={onMenu}>{m.reactions.map((r) => <span key={r.emoji} className={r.by.includes(me) ? 'on' : ''}>{r.emoji}{r.by.length > 1 && <small>{r.by.length}</small>}</span>)}</button>}
+        {m.reactions.length > 0 && <button className="hearts" aria-label="Reacciones" onClick={onMenu}>{m.reactions.map((r) => <span key={r.emoji} className={r.by.includes(me) ? 'on' : ''}><Emo e={r.emoji} />{r.by.length > 1 && <small>{r.by.length}</small>}</span>)}</button>}
       </div>
       {loose && canMenu && <button className="dots" aria-label="Opciones del mensaje" onClick={onMenu}><Ellipsis /></button>}
       {draft?.failed && <p className="retry">{draft.failed} <button onClick={() => void post(draft)}>Reintentar</button><button onClick={() => discard(draft)}>Quitar</button></p>}
@@ -346,9 +348,9 @@ function Conversation({ id, me }: { id: string; me: string }) {
           <div>
             <div className="pickr">{CHAT_REACTIONS.map((e) => {
               const on = menu.reactions.some((r) => r.emoji === e && r.by.includes(me));
-              return <button key={e} className={on ? 'on' : ''} onClick={() => { void change('chat:reaccion', { id: menu.id, emoji: on ? null : e }); setMenu(null); }}>{e}</button>;
+              return <button key={e} className={on ? 'on' : ''} onClick={() => { void change('chat:reaccion', { id: menu.id, emoji: on ? null : e }); setMenu(null); }} aria-label={reactionName(e)}><Emo e={e} /></button>;
             })}</div>
-            {menu.reactions.length > 0 && <p className="whor">{menu.reactions.map((r) => `${r.emoji} ${r.by.map((x) => (x === me ? 'Tú' : c.members.find((m) => m.id === x)?.name ?? 'Alguien')).join(', ')}`).join('   ')}</p>}
+            {menu.reactions.length > 0 && <p className="whor">{menu.reactions.map((r) => <span key={r.emoji}><i className="dibu"><Emo e={r.emoji} /></i> {r.by.map((x) => (x === me ? 'Tú' : c.members.find((m) => m.id === x)?.name ?? 'Alguien')).join(', ')} </span>)}</p>}
             {menu.poll?.votes.some((v) => v.length > 0) && <p className="whor">{menu.poll.options.map((o, i) => menu.poll!.votes[i].length > 0 && <span key={i}><b>{o}:</b> {menu.poll!.votes[i].map((x) => (x === me ? 'Tú' : c.members.find((m) => m.id === x)?.name ?? 'Alguien')).join(', ')}</span>)}</p>}
             {c.kind === 'grupo' && menu.from === me && (() => { const saw = others.filter((x) => x.read >= menu.id), not = others.filter((x) => x.read < menu.id); return <p className="whor">{saw.length > 0 && <span><b>Visto por:</b> {saw.map((x) => x.name).join(', ')}</span>}{not.length > 0 && <span><b>Falta:</b> {not.map((x) => x.name).join(', ')}</span>}</p>; })()}
             {c.can && <button onClick={() => { setFixing(null); setReply(menu); setMenu(null); }}><Reply /> Responder</button>}
@@ -481,7 +483,7 @@ function Info({ c, me }: { c: ChatRow; me: string }) {
           {c.members.map((m: Member) => <div key={m.id} className="friend"><Face c={m} /><div><b>{m.id === me ? 'Tú' : m.name}</b><small>{m.id === c.owner ? 'Administra el grupo' : m.blocked ? 'No ves lo que escribe' : `@${m.alias}`}</small></div>
             {m.id !== me && <button className="mini" aria-label={`Opciones de ${m.name}`} aria-expanded={who === m.id} onClick={() => setWho(who === m.id ? '' : m.id)}><Ellipsis /></button>}
             {who === m.id && <div className="queHago">
-              {m.rel === 'amigo' && <button className="row" onClick={() => void talkTo(m.id)}><MessageCircle /> Chatear</button>}
+              {m.rel === 'amigo' && <button className="row" onClick={() => void talkTo(m.id)}><Globo /> Chatear</button>}
               {!m.rel && !m.blocked && <button className="row" onClick={() => void friend(m, 'pedir', 'Solicitud enviada')}><UserPlus /> Agregar a mis amistades</button>}
               {m.rel === 'recibida' && <button className="row" onClick={() => void friend(m, 'aceptar', `${m.name} ya está en tus amistades`)}><UserPlus /> Aceptar su solicitud</button>}
               {m.blocked ? <button className="row" onClick={() => void friend(m, 'desbloquear', `Desbloqueaste a ${m.name}`)}><Ban /> Desbloquear</button>
@@ -574,7 +576,7 @@ export function ChatButton({ room, write, className = '' }: { room?: boolean; wr
     // En la partida se abre listo para escribir. iPhone solo saca el teclado si se pide dentro del mismo toque.
     flushSync(() => show({ kind: room ? 'sala' : 'lista' }));
     if (write) document.querySelector<HTMLTextAreaElement>('.chatapp textarea')?.focus();
-  }}><MessageCircle />{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</button>;
+  }}><Globo />{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</button>;
 }
 
 /** Lo último que llegó, por encima de lo que se está haciendo. Se va solo. */

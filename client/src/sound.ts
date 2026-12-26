@@ -22,6 +22,8 @@ export function setSound(v: boolean) {
   return v;
 }
 /** Llegó un mensaje o una invitación. */
+/** El toque de cada reacción en la TV. Sube de tono cuando se arma la ola. */
+export const bop = (n: number) => tone([392 * 2 ** (Math.min(n, 12) / 12), 587 * 2 ** (Math.min(n, 12) / 12)], 0.05, 'sine', 0.07);
 export const pop = () => { const was = on; on = enabled; tone([740, 988], 0.06, 'sine', 0.12); on = was; };
 /** Lo que está pasando es cosa de este móvil. */
 function personal(r: RoomView): boolean {
