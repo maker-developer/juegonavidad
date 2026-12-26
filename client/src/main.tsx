@@ -4,6 +4,7 @@ import '@fontsource/shrikhand/index.css';
 import './style.css';
 import './phone.css';
 import './social.css';
+import { report, watchScreen } from './fallos.ts';
 import { Component, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Ban, Camera, Check, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, UserMinus, VolumeX, X } from 'lucide-react';
@@ -17,6 +18,7 @@ import { bootChat } from './chat.ts';
 import { AccountButton, AfterGame, InstallTip, InviteFriends, Login, PushTip, Social, Toggle } from './Social.tsx';
 import { Backdrop, Fit, Phone } from './Phone.tsx';
 import { shrink } from './photo.ts';
+import { ShareResult } from './Tarjeta.tsx';
 import { play, setSound, soundOn } from './sound.ts';
 import { ifSure, Sure } from './sure.tsx';
 import { Podium, Stage } from './Stage.tsx';
@@ -275,7 +277,7 @@ function Game({ r }: { r: RoomView }) {
     : r.phase === 'tieResult' && r.tie?.winner ? <Burst key="empate" /> : null;
   const stage = <div className={`stage ph-${r.phase}`} key={key}><Stage r={r} /></div>;
 
-  if (r.phase === 'podium') return <main className={`end ${tv ? 'tv' : 'mine'}`}>{!tv && <Backdrop tone="mango" />}<Podium r={r}>{!tv && <AfterGame r={r} />}</Podium>{!tv && <ChatButton room className="float" />}<Menu r={r} />{(tv || !r.tv) && <Reactions r={r} />}{!tv && <ReactionBar />}</main>;
+  if (r.phase === 'podium') return <main className={`end ${tv ? 'tv' : 'mine'}`}>{!tv && <Backdrop tone="mango" />}<Podium r={r}>{!tv && <><ShareResult r={r} /><AfterGame r={r} /></>}</Podium>{!tv && <ChatButton room className="float" />}<Menu r={r} />{(tv || !r.tv) && <Reactions r={r} />}{!tv && <ReactionBar />}</main>;
   if (tv) {
     return (
       <main className="tvgame">
@@ -355,6 +357,7 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   static getDerivedStateFromError() { return { broken: true }; }
   componentDidCatch(err: unknown) {
     console.error(err);
+    report(err, 'pantalla');
     let last = 0;
     try { last = Number(sessionStorage.getItem('rescate')); sessionStorage.setItem('rescate', String(Date.now())); } catch { return; }
     if (Date.now() - last > 15000) setTimeout(() => location.reload(), 600);
@@ -365,6 +368,7 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
 }
 
+watchScreen(() => [params.has('tv') ? 'tv' : 'movil', document.querySelector('.stage')?.className.match(/ph-\w+/)?.[0] ?? document.querySelector('main')?.className ?? '', document.querySelector('.chatapp') ? 'chat' : document.querySelector('.sheet[open]') ? 'hoja' : '', `${innerWidth}x${innerHeight}`].filter(Boolean).join(' '));
 if (!params.has('tv')) { boot(); bootChat(); }
 // Sellada como una app: dejar presionado o tocar muchas veces no selecciona, no copia, no arrastra y no hace zoom.
 const field = (e: Event) => e.target instanceof Element && !!e.target.closest('input, textarea');

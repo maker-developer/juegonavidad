@@ -1,11 +1,12 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { DIFF_NAME, POINTS, type Difficulty, type QuestionView, type RoomView } from '../../shared/types.ts';
+import { Dice, Throw } from './Dice.tsx';
 import { Mini, SurpriseCard } from './Minis.tsx';
 import { act } from './net.ts';
 import { drum } from './sound.ts';
 import ave from './ave.svg';
-import { Check, Dices, Timer, Trophy } from 'lucide-react';
-import { Avatar, AWARD, brief, byId, Clock, Dice, fmt, LandMark, nameOf, ranked, Wheel } from './ui.tsx';
+import { Check, Timer, Trophy } from 'lucide-react';
+import { Avatar, AWARD, brief, byId, Clock, fmt, LandMark, nameOf, ranked, Wheel } from './ui.tsx';
 
 const LETTER = ['A', 'B', 'C', 'D'];
 
@@ -214,15 +215,14 @@ export function Stage({ r }: { r: RoomView }) {
         <>
           {head(mine ? 'Tira los dados' : `Tira ${target}`)}
           <p>{m!.count > 0 ? '¡Dobles! Tira otra vez' : t!.targetRight ? 'Acertó: 2 dados' : 'Falló: 1 dado'}</p>
-          {mine ? <button className="btn roll" onClick={() => act({ type: 'roll' })}><Dices /> ¡Tirar!</button>
-            : <Dice values={t!.targetRight ? [6, 6] : [6]} rolling={false} />}
+          {mine ? <Throw count={t!.targetRight ? 2 : 1} /> : <Dice values={t!.targetRight ? [5, 6] : [6]} />}
           <Clock r={r} />
         </>
       );
     case 'rolling':
       return <Dice values={m!.dice} rolling />;
     case 'moving':
-      return <><Dice values={m!.dice} rolling={false} /><p className="big">{target} avanza {m!.steps}</p></>;
+      return <><Dice values={m!.dice} /><p className="big">{target} avanza {m!.steps}</p></>;
     case 'landed':
       return <><LandMark icon={m?.icon ?? 'pasos'} /><p className="big">{m?.text}</p></>;
     case 'pick':

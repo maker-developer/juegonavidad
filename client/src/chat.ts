@@ -4,9 +4,10 @@ import { STICKERS, type ChatEvent, type ChatMessage, type ChatRow, type RoomMess
 import { ask, clearNotes, goToRoom, openSheet, toast } from './cuenta.ts';
 import { enter, profile, seat, socket } from './net.ts';
 import { pop } from './sound.ts';
+import type { Clip } from './voz.ts';
 
 /** Un mensaje que todavía no confirma el servidor. */
-export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string };
+export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string; audio?: Blob; src?: string };
 export interface Talk { list: ChatMessage[]; mine: Draft[]; more: boolean; ready: boolean }
 /** `sala`: el chat de la partida. Lo demás es el id de una conversación. */
 export type View = null | { kind: 'lista' } | { kind: 'sala' } | { kind: 'grupo'; chat?: string } | { kind: 'chat'; id: string } | { kind: 'info'; id: string };
@@ -32,7 +33,7 @@ export const unreadCount = (s: State) => (s.rows ?? []).filter((r) => r.unread &
 
 export function preview(m: { kind: ChatMessage['kind']; body: string; deleted?: boolean }): string {
   if (m.deleted) return 'Mensaje borrado';
-  return m.kind === 'foto' ? '📷 Foto' : m.kind === 'sticker' ? `🦜 ${STICKERS[m.body as StickerId]?.text ?? 'Sticker'}` : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.body;
+  return m.kind === 'foto' ? '📷 Foto' : m.kind === 'sticker' ? `🦜 ${STICKERS[m.body as StickerId]?.text ?? 'Sticker'}` : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.kind === 'voz' ? '🎤 Nota de voz' : m.kind === 'encuesta' ? `📊 ${m.body}` : m.kind === 'cronica' ? `🦜 ${m.body}` : m.body;
 }
 
 export async function loadRows() {
@@ -93,10 +94,12 @@ export async function talkTo(id: string) {
   if (r.ok) show({ kind: 'chat', id: r.chat }); else toast(r.error!);
 }
 
-type Send = { kind: 'texto' | 'sticker' | 'invitacion' | 'foto'; body: string; photo?: string; w?: number; h?: number; reply?: ChatMessage | null };
+type Send = { kind: 'texto' | 'sticker' | 'invitacion' | 'foto' | 'voz' | 'encuesta'; body: string; photo?: string; w?: number; h?: number; reply?: ChatMessage | null; clip?: Clip; options?: string[] };
 export function send(chat: string, m: Send) {
   const d: Draft = {
     id: 0, chat, from: myId, name: '', kind: m.kind, body: m.body, at: Date.now(), deleted: false, reactions: [], w: m.w, h: m.h, photo: m.photo,
+    ...(m.clip ? { audio: m.clip.audio, src: URL.createObjectURL(m.clip.audio), voice: { ms: m.clip.ms, wave: m.clip.wave } } : {}),
+    ...(m.options ? { poll: { options: m.options, votes: m.options.map(() => []) } } : {}),
     ...(m.kind === 'invitacion' ? { open: true } : {}),
     reply: m.reply ? { id: m.reply.id, from: m.reply.from, name: m.reply.name, kind: m.reply.kind, body: m.reply.body, deleted: m.reply.deleted } : null,
     key: Math.random().toString(36).slice(2) + Date.now().toString(36),
@@ -107,9 +110,14 @@ export function send(chat: string, m: Send) {
 export async function post(d: Draft): Promise<boolean> {
   const mark = (failed?: string) => patch(d.chat, { mine: talkOf(d.chat).mine.map((x) => (x.key === d.key ? { ...x, failed } : x)) });
   mark();
-  const r = await ask('chat:enviar', { chat: d.chat, kind: d.kind, body: d.body, photo: d.photo, w: d.w, h: d.h, reply: d.reply?.id, key: d.key });
+  // La foto y la voz pesan: con mala señal necesitan más tiempo.
+  const r = await ask('chat:enviar', {
+    chat: d.chat, kind: d.kind, body: d.body, photo: d.photo, w: d.w, h: d.h, reply: d.reply?.id, key: d.key,
+    ...(d.audio ? { audio: await d.audio.arrayBuffer(), ...d.voice } : {}), ...(d.poll ? { options: d.poll.options } : {}),
+  }, d.photo || d.audio ? 30_000 : undefined);
   if (!r.ok) { mark(r.error); return false; }
   arrive(r.message);
+  if (d.src) setTimeout(() => URL.revokeObjectURL(d.src!), 90_000);
   return true;
 }
 export const discard = (d: Draft) => patch(d.chat, { mine: talkOf(d.chat).mine.filter((x) => x.key !== d.key) });
@@ -139,7 +147,7 @@ const swap = (m: ChatMessage) => {
   const row = state.rows?.find((r) => r.id === m.chat);
   if (row?.last?.id === m.id) upsert({ ...row, last: m });
 };
-export async function change(event: 'chat:reaccion' | 'chat:borrar', data: object) {
+export async function change(event: 'chat:reaccion' | 'chat:borrar' | 'chat:votar', data: object) {
   const r = await ask(event, data);
   if (r.ok) swap(r.message); else toast(r.error!);
 }

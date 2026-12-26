@@ -65,6 +65,14 @@ Se activan con variables de entorno en el servidor:
 
 Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.
 
+### Tabla, crónica y marcos
+
+`server/tabla.ts` calcula la tabla de un grupo con las partidas en las que jugaron al menos dos de sus miembros, y escribe la crónica que la cotorra deja en el grupo al terminar. Si la sala se armó desde un grupo, sale solo en ese; si no, en los grupos donde jugó más de la mitad. Los marcos de foto (`client/src/marcos.ts`) son las insignias ganadas.
+
+### Fallos
+
+`client/src/fallos.ts` avisa a `POST /api/fallo` y `server/fallos.ts` los agrupa en la tabla `faults`, sin nombres, correos ni direcciones. Al arrancar, el servidor escribe en su registro (🐞) los de la última semana.
+
 ### Mensajes
 
-`server/chat.ts` y `client/src/chat.ts`, `Chat.tsx`. Chats privados entre amistades y grupos de hasta 30 personas, con fotos, stickers, respuestas, reacciones, «visto» y «escribiendo». Se guardan en la base de datos; las fotos se sirven en `/chat-foto/:id` solo a quien está en la conversación. El chat de la sala vive en memoria y desaparece con ella: a quien le toca responder le llega al terminar, para que nadie le sople.
+`server/chat.ts` y `client/src/chat.ts`, `Chat.tsx`. Chats privados entre amistades y grupos de hasta 30 personas, con fotos, stickers, notas de voz, encuestas, respuestas, reacciones, «visto» y «escribiendo». Se guardan en la base de datos; las fotos se sirven en `/chat-foto/:id` solo a quien está en la conversación. El chat de la sala vive en memoria y desaparece con ella: a quien le toca responder le llega al terminar, para que nadie le sople.

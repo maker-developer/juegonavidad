@@ -32,6 +32,8 @@ export interface PlayerView {
   place: number;
   /** Su cuenta, si entró con una. */
   alias: string | null;
+  /** El marco que lleva su foto. */
+  frame: string | null;
   /** En el podio: por qué quedó por delante de alguien con sus mismos puntos. */
   edge: string | null;
 }
@@ -146,11 +148,15 @@ export type TreeFx = (typeof TREE_FX)[number];
 
 // ───────── Cuentas y amigos ─────────
 
-export interface Account { id: string; alias: string; name: string; photo: number; email: string | null; findable: boolean; fresh: boolean }
+export interface Account {
+  id: string; alias: string; name: string; photo: number; email: string | null; findable: boolean; fresh: boolean;
+  /** Insignia que bordea su foto. `autoFrame`: siempre la mejor que tenga. */
+  frame: string | null; autoFrame: boolean;
+}
 export type Relation = 'amigo' | 'enviada' | 'recibida' | null;
 /** Lo que cualquiera puede ver de otra persona. */
 export interface Card {
-  id: string; alias: string; name: string; photo: number; rel: Relation;
+  id: string; alias: string; name: string; photo: number; rel: Relation; frame: string | null;
   status?: 'libre' | 'jugando' | 'fuera';
   /** Partidas en las que quedaste por delante y por detrás. */
   duel?: [number, number];
@@ -158,6 +164,8 @@ export interface Card {
   mutual?: number;
   games?: number;
 }
+/** De la insignia que más cuesta a la que menos: así se escoge el marco automático. */
+export const FRAME_RANK = ['leyenda', 'sabio', 'adivino', 'gato', 'rayo', 'perfecto', 'mano', 'fijo', 'pandilla', 'corona', 'estreno'];
 export interface Trophy { id: string; name: string; how: string; won: boolean }
 export interface Stats {
   games: number; wins: number; podiums: number; asked: number; right: number; steals: number; betsWon: number;
@@ -190,18 +198,44 @@ export const STICKERS = {
 } as const;
 export type StickerId = keyof typeof STICKERS;
 
-export interface Member { id: string; alias: string; name: string; photo: number; status: 'libre' | 'jugando' | 'fuera'; read: number }
+export interface Member { id: string; alias: string; name: string; photo: number; frame: string | null; status: 'libre' | 'jugando' | 'fuera'; read: number }
 export interface ChatMessage {
   id: number; chat: string; from: string; name: string;
-  /** `nota`: lo que pasa en el grupo. `invitacion`: el cuerpo es el código de la sala. */
-  kind: 'texto' | 'foto' | 'sticker' | 'invitacion' | 'nota';
+  /** `nota`: lo que pasa en el grupo. `invitacion`: el cuerpo es el código de la sala. `cronica`: la escribe la cotorra, sin remitente. */
+  kind: 'texto' | 'foto' | 'sticker' | 'invitacion' | 'nota' | 'voz' | 'encuesta' | 'cronica';
   body: string; at: number; deleted: boolean; w?: number; h?: number;
   /** La sala de la invitación sigue abierta. */
   open?: boolean;
+  /** Nota de voz: lo que dura y su dibujo, de 0 a 31. */
+  voice?: Voice;
+  /** Encuesta: la pregunta va en el cuerpo; `votes` dice quién escogió cada opción. */
+  poll?: { options: string[]; votes: string[][] };
+  story?: Story;
   reactions: { emoji: string; by: string[] }[];
   reply: { id: number; from: string; name: string; kind: ChatMessage['kind']; body: string; deleted: boolean } | null;
   key?: string;
 }
+export interface Voice { ms: number; wave: number[] }
+export const VOICE_MAX = 60_000;
+export const POLL_MAX = 6;
+export interface StoryLine { icon: 'corona' | 'robo' | 'ridiculo' | 'rayo'; text: string }
+/** La crónica de una partida. */
+export interface Story { title: string; top: { id: string | null; name: string; place: number; score: number }[]; people: number; lines: StoryLine[] }
+
+export interface TableRow {
+  id: string; games: number; wins: number; podiums: number; asked: number; right: number; steals: number; bets: number;
+  /** Mejor puntuación, y partidas ganadas seguidas hasta hoy. */
+  best: number; streak: number;
+  victim: { name: string; times: number } | null;
+}
+/** Todas las noches de un grupo. En `duels`, `a` es quien va ganando. */
+export interface GroupTable {
+  games: number; rows: TableRow[];
+  duels: { a: string; b: string; won: number; lost: number }[];
+  records: { kind: 'puntos' | 'rapida' | 'reflejos' | 'robos'; id: string; value: number }[];
+  last: { at: number; id: string; place: number; score: number; people: number }[];
+}
+
 export interface ChatRow {
   id: string; kind: 'dm' | 'grupo'; name: string; owner: string | null; members: Member[]; last: ChatMessage | null;
   unread: number; muted: boolean; can: boolean;

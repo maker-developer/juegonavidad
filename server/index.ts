@@ -10,6 +10,7 @@ import { REACTIONS, STICKERS, type Action, type RoomMessage } from '../shared/ty
 import { Trees } from './tree.ts';
 import { Accounts, mailer } from './cuentas.ts';
 import { openDb } from './db.ts';
+import { Faults } from './fallos.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(import.meta.dirname, '../dist');
@@ -21,7 +22,7 @@ const rooms = new Map<string, Room>();
 const app = express();
 app.set('trust proxy', 1);
 const http = createServer(app);
-const io = new Server(http, { maxHttpBufferSize: 600_000, pingInterval: 10_000, pingTimeout: 12_000 });
+const io = new Server(http, { maxHttpBufferSize: 1_200_000, pingInterval: 10_000, pingTimeout: 12_000 });
 
 /** Dirección en el wifi de la casa, para el QR cuando el juego corre en una laptop. */
 function lanUrl(): string | null {
@@ -36,6 +37,8 @@ function lanUrl(): string | null {
 }
 
 app.get('/salud', (_req, res) => { res.send('ok'); });
+const faults = new Faults();
+faults.routes(app);
 app.get('/api/red', (_req, res) => { res.json({ url: lanUrl() }); });
 app.get('/foto/:code/:id', (req, res) => {
   const photo = rooms.get(req.params.code)?.get(req.params.id)?.photo;
@@ -75,6 +78,7 @@ async function openAccounts(wait = 5000): Promise<void> {
     io.emit('cuentas');
     console.log('👤 Cuentas listas');
     void next.count();
+    void faults.open(db);
   } catch (err) {
     console.error('cuentas', (err as Error).message);
     setTimeout(() => void openAccounts(Math.min(wait * 2, 300_000)), wait).unref();
@@ -379,8 +383,8 @@ setInterval(() => {
 
 // Al actualizar o reiniciar, se corta enseguida para que los móviles pasen al servidor nuevo.
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => process.exit(0));
-process.on('unhandledRejection', (err) => console.error('promesa sin atender', err));
-process.on('uncaughtException', (err) => console.error('error inesperado', err));
+process.on('unhandledRejection', (err) => faults.crash(err, 'promesa sin atender'));
+process.on('uncaughtException', (err) => faults.crash(err, 'error inesperado'));
 
 // Se espera a las cuentas, para que nadie llegue antes que ellas. Si la base no responde, el intento termina solo en segundos.
 await openAccounts();

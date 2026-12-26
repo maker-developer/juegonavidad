@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, Ban, Bell, BellRing, Brain, Camera, Cat, ChevronRight, Crown, Download, Gamepad2, House, Lock, LogOut, Medal, MessageCircle, PartyPopper, Search, Share2, Sparkles, Target, Trophy, UserMinus, UserPlus, UserRound, Users, VenetianMask, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { ArrowLeft, Ban, Bell, BellRing, Brain, Camera, Cat, Check, ChevronRight, Crown, Download, Gamepad2, House, Lock, LogOut, Medal, MessageCircle, PartyPopper, Search, Share2, Sparkles, Target, Trophy, UserMinus, UserPlus, UserRound, Users, VenetianMask, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import QRCode from 'qrcode';
-import type { Account, Card, RoomView, Session, Stats } from '../../shared/types.ts';
-import { ask, badge, canInstall, canPush, goToRoom, install, installed, invite, isIOS, openSheet, playWith, pushOn, reconnect, refresh, remember, seen, setMe, setPush, toast, useAccount } from './cuenta.ts';
+import { FRAME_RANK, type Account, type Card, type RoomView, type Session, type Stats } from '../../shared/types.ts';
+import { ask, badge, canInstall, canPush, goToRoom, install, installed, invite, isIOS, openSheet, playWith, praised, pushOn, reconnect, refresh, remember, seen, setMe, setPush, toast, useAccount } from './cuenta.ts';
 import { ChatApp, ChatButton, Peek } from './Chat.tsx';
 import { setMyId, show, talkTo, unreadCount, useChat } from './chat.ts';
 import { profile, seat } from './net.ts';
@@ -11,11 +11,14 @@ import { shrink } from './photo.ts';
 import { People } from './Search.tsx';
 import { setSound, soundOn } from './sound.ts';
 import { ifSure, sure } from './sure.tsx';
+import { FRAMES } from './marcos.ts';
+import { Frame } from './ui.tsx';
+import './piezas.css';
 
 const TINTS = ['#d6293e', '#2f6fde', '#c77700', '#0b8f63', '#d94f8c', '#7a57d1', '#1390a3'];
 const tint = (id: string) => TINTS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
-export const Face = ({ c }: { c: { id: string; name: string; photo: number; status?: Card['status'] } }) => (
-  <span className="face"><span className="avatar" style={{ '--c': tint(c.id) } as CSSProperties}>{c.photo ? <img src={`/cara/${c.id}?v=${c.photo}`} alt="" /> : <b>{[...c.name][0]?.toUpperCase()}</b>}</span>
+export const Face = ({ c }: { c: { id: string; name: string; photo: number; frame?: string | null; status?: Card['status'] } }) => (
+  <span className="face"><span className={`avatar ${c.frame ? 'framed' : ''}`} style={{ '--c': tint(c.id) } as CSSProperties}>{c.photo ? <img src={`/cara/${c.id}?v=${c.photo}`} alt="" /> : <b>{[...c.name][0]?.toUpperCase()}</b>}<Frame id={c.frame} /></span>
     {c.status && c.status !== 'fuera' && <i className={c.status} />}</span>
 );
 const Google = () => (
@@ -73,7 +76,9 @@ const TROPHY: Record<string, ReactNode> = {
   mano: <VenetianMask />, adivino: <Sparkles />, rayo: <Zap />, gato: <Cat />, pandilla: <Users />,
 };
 const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
-function StatsView({ id }: { id?: string }) {
+const best = (st: Stats) => FRAME_RANK.find((id) => st.trophies.some((t) => t.id === id && t.won)) ?? null;
+
+function StatsView({ id, me, frame }: { id?: string; me?: Account; frame?: (id: string) => void }) {
   const [st, setSt] = useState<Stats | null>(null);
   const [error, setError] = useState('');
   useEffect(() => { void ask('cuenta:datos', { id }).then((r) => (r.ok ? setSt(r.stats) : setError(r.error!))); }, [id]);
@@ -95,6 +100,18 @@ function StatsView({ id }: { id?: string }) {
           {st.victim && <li>A quien más roba<b>{st.victim.name}</b></li>}
           <li>Robos<b>{st.steals}</b></li>
         </ul>
+      )}
+      {me && frame && (
+        <>
+          <h3>El marco de tu foto</h3>
+          {won ? (
+            <div className="frames" role="group" aria-label="Elegir marco">
+              <button aria-pressed={me.autoFrame} onClick={() => frame('auto')}><span className="auto"><Face c={{ ...me, frame: best(st) }} /><em><Sparkles /></em></span>La mejor</button>
+              {st.trophies.filter((t) => t.won && FRAMES[t.id]).map((t) => <button key={t.id} aria-pressed={!me.autoFrame && me.frame === t.id} onClick={() => frame(t.id)}><Face c={{ ...me, frame: t.id }} />{t.name}</button>)}
+              <button aria-pressed={!me.autoFrame && !me.frame} onClick={() => frame('')}><Face c={{ ...me, frame: null }} />Sin marco</button>
+            </div>
+          ) : <p className="hint left">Cada trofeo que ganes trae un marco para tu foto. Con tu primera partida ya tienes uno.</p>}
+        </>
       )}
       <h3>Trofeos <small>{won} de {st.trophies.length}</small></h3>
       <ul className="trophies">{st.trophies.map((t) => <li key={t.id} className={t.won ? 'won' : ''}><i>{TROPHY[t.id] ?? <Trophy />}{!t.won && <em><Lock /></em>}</i><b>{t.name}</b><small>{t.how}</small></li>)}</ul>
@@ -194,7 +211,7 @@ function Profile({ me }: { me: Account }) {
         </form>
       )}
       {!edit && error && <p className="error" role="alert">{error}</p>}
-      <StatsView key={me.id} />
+      <StatsView key={me.id} me={me} frame={(id) => void save({ frame: id })} />
       <h3>Ajustes</h3>
       <InstallTip />
       <Toggle on={sound} set={(v) => setSoundOn(setSound(v))}>{sound ? <Volume2 /> : <VolumeX />} Sonido</Toggle>
@@ -399,7 +416,8 @@ export function InviteFriends({ r }: { r: RoomView }) {
 
 /** En el podio: guardar los puntos o agregar a quien jugó. */
 export function AfterGame({ r }: { r: RoomView }) {
-  const { session: s } = useAccount();
+  const { session: s, earned } = useAccount();
+  useEffect(() => praised, []);
   const [rel, setRel] = useState<Record<string, Card>>({});
   const others = r.players.filter((p) => p.alias && p.id !== r.me);
   useEffect(() => {
@@ -414,6 +432,10 @@ export function AfterGame({ r }: { r: RoomView }) {
   const fresh = Object.entries(rel).filter(([, c]) => c.rel !== 'amigo');
   return (
     <>
+      {earned.map((t) => (
+        <div key={t.id} className="earned"><Face c={{ ...s.me!, frame: t.id }} /><div><small>Insignia nueva</small><b>{t.name}</b><small>{t.how}</small></div>
+          {s.me!.frame === t.id ? <span className="worn"><Check /> Puesta</span> : <button className="btn yes small" onClick={() => void ask('cuenta:guardar', { frame: t.id }).then((x) => (x.ok ? setMe(x.me) : toast(x.error!)))}>Ponérmela</button>}</div>
+      ))}
       <div className="after"><div><b>Partida guardada en tu cuenta</b></div><button className="btn small" onClick={() => openSheet('perfil')}>Ver mi perfil</button></div>
       {fresh.length > 0 && <div className="after col"><b>¿Agregas a quien jugó contigo?</b>{fresh.map(([id, c]) => (
         <div key={id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div>

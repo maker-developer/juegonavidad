@@ -1,0 +1,8 @@
+.end.mine .podium .btn.sharecard { background: #2cc67c; color: #1b1540; box-shadow: 0 5px 0 #1b154040; }
+.cardview { width: min(94vw, 440px); max-height: none; padding: 0; background: none; border-radius: 0; overflow: visible; margin: auto; } .cardview::backdrop { background: #1b1540e0; }
+.cardview[open] { display: grid; justify-items: center; gap: 14px; }
+.cardview img, .making { display: block; width: auto; max-width: 100%; max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); border-radius: 22px; box-shadow: 0 12px 40px #0008; animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+.making { width: 100%; height: 300px; display: grid; place-items: center; background: #2b2a8c; color: #fff; font-weight: 800; }
+.cardview .shut { justify-self: end; width: 44px; height: 44px; margin-bottom: -4px; border-radius: 50%; display: grid; place-items: center; background: #ffffff26; color: #fff; font-size: 1.3rem; }
+.acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; width: 100%; } .acts .btn { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; min-height: 52px; border-radius: 16px; color: #1b1540; text-decoration: none; } .end.mine .podium .acts .btn { animation: none; color: #1b1540; box-shadow: 0 4px 0 #0005; } .end.mine .podium .acts .go { background: #2cc67c; } .end.mine .podium .acts .soft { background: #fff; }
+.cardview :focus-visible { outline: 3px solid #ffc42e; outline-offset: 2px; }

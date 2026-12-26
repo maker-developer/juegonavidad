@@ -10,6 +10,8 @@ const wake = () => {
   if (!enabled) return;
   try { ctx ??= new AudioContext(); if (ctx.state !== 'running') void ctx.resume(); } catch { /* sin sonido */ }
 };
+/** Para medir el micrófono hace falta aunque el sonido esté apagado. Se pide dentro del toque. */
+export const audioContext = () => { try { ctx ??= new AudioContext(); if (ctx.state !== 'running') void ctx.resume(); return ctx; } catch { return null; } };
 // El navegador solo deja sonar después de un toque, y con el dedo cuenta el momento de soltar.
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, { passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) wake(); });
@@ -50,6 +52,21 @@ function tone(notes: number[], len = 0.12, type: OscillatorType = 'triangle', ga
     o.stop(t + len * 1.7);
   });
 }
+/** Un dado contra la mesa. */
+export function clack(gain = 0.3) {
+  if (!on || !ctx) return;
+  const n = Math.floor(ctx.sampleRate * 0.05);
+  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const [s, f, g] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createGain()];
+  s.buffer = buf;
+  s.playbackRate.value = 0.8 + Math.random() * 0.4;
+  f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.9;
+  g.gain.value = gain;
+  s.connect(f).connect(g).connect(ctx.destination);
+  s.start();
+}
 export const tick = () => tone([1050], 0.05, 'square', 0.04);
 /** Redoble mientras se decide si acertó. */
 export const drum = () => tone(Array.from({ length: 11 }, () => 130), 0.08, 'square', 0.05);
@@ -67,7 +84,8 @@ export function play(r: RoomView) {
     case 'stealAnswer': return tone([880, 1175], 0.08);
     case 'reveal': return r.turn?.targetRight || r.turn?.thiefAnswer === r.turn?.question?.correct
       ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
-    case 'rolling': return tone(Array.from({ length: 12 }, () => 180 + Math.random() * 200), 0.11, 'square', 0.05);
+    // Los dados suenan al botar.
+    case 'rolling': return clack(0.12);
     case 'card': return tone([392, 494, 587, 784, 988], 0.1);
     case 'miniShow': return r.mini?.duel ? tone([1200, 900, 1500], 0.07, 'square', 0.05) : tone([440], 0.2);
     case 'miniResult': return r.mini?.kind === 'bomba' ? boom() : tone(r.mini?.winners.length ? [659, 784, 1047] : [311, 233], 0.12);

@@ -1,0 +1,133 @@
+import type { GroupTable, Story, StoryLine, TableRow } from '../shared/types.ts';
+import type { Room } from './game.ts';
+
+export interface PlayedRow {
+  game_id: string; user_id: string; place: number; score: number; asked: number; right_: number; steals: number; bets_won: number;
+  fast: number | null; reflex: number | null; victims: Record<string, number>; ended_at: Date | string; pack: string;
+}
+interface Person { id: string; name: string }
+
+/**
+ * La tabla de un grupo, con las partidas en que coincidieron al menos dos de sus personas.
+ * `rows` viene de la más nueva a la más vieja.
+ */
+export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
+  const name = new Map(people.map((p) => [p.id, p.name]));
+  const games = new Map<string, PlayedRow[]>();
+  for (const r of rows) if (name.has(r.user_id)) games.set(r.game_id, [...(games.get(r.game_id) ?? []), r]);
+  for (const [id, list] of games) if (list.length < 2) games.delete(id);
+
+  const table = new Map<string, TableRow>();
+  const duels = new Map<string, { a: string; b: string; won: number; lost: number }>();
+  const victims = new Map<string, Record<string, number>>();
+  /** Quién ha ganado las últimas partidas seguidas; se cierra con la primera que no ganó. */
+  const open = new Set<string>();
+  const records: GroupTable['records'] = [];
+  const record = (kind: GroupTable['records'][number]['kind'], id: string, value: number, better: boolean) => {
+    const old = records.find((x) => x.kind === kind);
+    if (!old) records.push({ kind, id, value }); else if (better ? value > old.value : value < old.value) Object.assign(old, { id, value });
+  };
+  for (const list of games.values()) {
+    for (const r of list) {
+      let t = table.get(r.user_id);
+      if (!t) {
+        table.set(r.user_id, (t = { id: r.user_id, games: 0, wins: 0, podiums: 0, asked: 0, right: 0, steals: 0, bets: 0, best: r.score, streak: 0, victim: null }));
+        open.add(r.user_id);
+      }
+      t.games++;
+      if (r.place === 1) t.wins++;
+      if (r.place <= 3) t.podiums++;
+      if (r.place === 1 && open.has(r.user_id)) t.streak++; else open.delete(r.user_id);
+      t.asked += r.asked; t.right += r.right_; t.steals += r.steals; t.bets += r.bets_won;
+      t.best = Math.max(t.best, r.score);
+      const v = victims.get(r.user_id) ?? {};
+      for (const [who, n] of Object.entries(r.victims ?? {})) v[who] = (v[who] ?? 0) + Number(n);
+      victims.set(r.user_id, v);
+      record('puntos', r.user_id, r.score, true);
+      if (r.steals > 0) record('robos', r.user_id, r.steals, true);
+      if (r.fast !== null) record('rapida', r.user_id, r.fast, false);
+      if (r.reflex !== null) record('reflejos', r.user_id, r.reflex, false);
+    }
+    for (const x of list) for (const y of list) {
+      if (x.user_id >= y.user_id || x.place === y.place) continue;
+      const key = `${x.user_id}|${y.user_id}`;
+      const d = duels.get(key) ?? { a: x.user_id, b: y.user_id, won: 0, lost: 0 };
+      if (x.place < y.place) d.won++; else d.lost++;
+      duels.set(key, d);
+    }
+  }
+  for (const [id, v] of victims) {
+    const [top] = Object.entries(v).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'es'));
+    if (top) table.get(id)!.victim = { name: top[0], times: top[1] };
+  }
+  const rate = (t: TableRow) => (t.asked ? t.right / t.asked : 0);
+  return {
+    games: games.size,
+    rows: [...table.values()].sort((x, y) => y.wins - x.wins || y.podiums - x.podiums || rate(y) - rate(x) || y.best - x.best || name.get(x.id)!.localeCompare(name.get(y.id)!, 'es')),
+    // Delante va siempre quien gana.
+    duels: [...duels.values()].map((d) => (d.lost > d.won ? { a: d.b, b: d.a, won: d.lost, lost: d.won } : d)),
+    records,
+    last: [...games.values()].slice(0, 5).map((list) => {
+      const top = [...list].sort((x, y) => x.place - y.place)[0];
+      return { at: +new Date(top.ended_at), id: top.user_id, place: top.place, score: top.score, people: list.length };
+    }),
+  };
+}
+
+/** Siempre la misma frase para la misma partida, aunque se escriba dos veces. */
+const pick = <T>(list: T[], seed: string) => list[[...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % list.length];
+const times = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
+export const points = (n: number) => `${String(n).replace('-', '−')} puntos`;
+
+/** Lo que la cotorra cuenta en el grupo al terminar una partida. */
+export function tell(room: Room): Story | null {
+  const all = room.standings();
+  const asked = all.reduce((n, x) => n + x.p.stats.asked, 0);
+  if (!room.gameId || all.length < 2 || asked < 3) return null;
+  const seed = room.gameId;
+  const [first, second] = all;
+  const last = all[all.length - 1];
+  const gap = first.p.score - second.p.score;
+  const lines: StoryLine[] = [];
+  lines.push({ icon: 'corona', text: gap === 0
+    ? `${first.p.name} y ${second.p.name} empataron a puntos y hubo que desempatar.`
+    : gap <= 60 ? `Por ${times(gap, 'punto', 'puntos')} no ganó ${second.p.name}. Esa duele.`
+      : gap >= 500 ? `Le sacó ${gap} puntos a ${second.p.name}. Eso fue un abuso.`
+        : `${second.p.name} se quedó a ${gap} puntos.` });
+
+  // El mejor robo: a quién le robó más veces quien más robó.
+  const thief = [...all].sort((x, y) => y.p.stats.steals - x.p.stats.steals)[0].p;
+  const victim = Object.entries(thief.log.victims).sort((x, y) => y[1] - x[1])[0];
+  if (thief.stats.steals > 0) {
+    lines.push({ icon: 'robo', text: victim && victim[1] > 1 ? `${thief.name} le robó ${victim[1]} veces a ${victim[0]}. Ya es algo personal.`
+      : thief.stats.steals > 1 ? `${thief.name} robó ${thief.stats.steals} preguntas. Escondan la cartera.`
+        : victim ? `${thief.name} le robó la pregunta a ${victim[0]} en su cara.` : `${thief.name} se robó una pregunta.` });
+  }
+
+  // Quién hizo el ridículo: siempre una sola cosa, la más graciosa que haya.
+  const blank = all.find(({ p }) => p.stats.asked >= 2 && p.stats.right === 0)?.p;
+  const eaten = [...all].sort((x, y) => y.p.stats.eaten - x.p.stats.eaten)[0].p;
+  const seer = all.find(({ p }) => p.stats.bets >= 4 && p.stats.betsWon * 4 <= p.stats.bets)?.p;
+  const jokes = [
+    ...(blank ? [pick([
+      `${blank.name} no acertó ni una de ${blank.stats.asked}. La silla respondió mejor.`,
+      `A ${blank.name} le tocaron ${blank.stats.asked} y falló las ${blank.stats.asked}. Eso también tiene mérito.`,
+    ], seed)] : []),
+    ...(last.p.score < 0 ? [`${last.p.name} terminó en ${points(last.p.score)}. Todavía le debe al juego.`] : []),
+    ...(eaten.stats.eaten >= 2 ? [`A ${eaten.name} le comieron la ficha ${eaten.stats.eaten} veces. Vive en la salida.`] : []),
+    ...(seer ? [`${seer.name} ganó ${seer.stats.betsWon} de ${seer.stats.bets} apuestas. Mejor no le pidan los números.`] : []),
+  ];
+  lines.push({ icon: 'ridiculo', text: jokes.length ? pick(jokes, seed + 'r') : pick([
+    `${last.p.name} cerró la fila, pero con mucha dignidad.`, `${last.p.name} quedó al final. Dice que estaba calentando.`,
+  ], seed) });
+
+  const quick = room.best.answer && room.get(room.best.answer.id);
+  if (quick) lines.push({ icon: 'rayo', text: `${quick.name} acertó en ${secs(room.best.answer!.ms)}. Ni leyó la pregunta.` });
+
+  return {
+    title: pick(['¡Se acabó lo que se daba!', '¡Esto fue lo que pasó!', '¡Se formó!', '¡Qué clase de partida!'], seed),
+    top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
+    people: all.length, lines,
+  };
+}
