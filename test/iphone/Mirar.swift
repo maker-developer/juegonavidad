@@ -21,7 +21,7 @@ final class Mirar: XCTestCase {
             for n in nombres {
                 let p = NSPredicate(format: "label ==[c] %@ OR identifier ==[c] %@ OR label BEGINSWITH[c] %@", n, n, n)
                 for q in [app.buttons, app.cells, app.menuItems, app.staticTexts, app.otherElements] {
-                    if let e = q.matching(p).allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) { return e }
+                    if let e = q.matching(p).allElementsBoundByIndex.first(where: { $0.exists && !$0.frame.isEmpty && $0.isHittable }) { return e }
                 }
             }
             usleep(300_000)
@@ -59,16 +59,21 @@ final class Mirar: XCTestCase {
         sleep(3)
         foto("\(nombre)-4-poner")
         // "Add" sale en gris hasta que Safari trae el icono y el manifiesto.
-        if let b = busca(safari, ["Add"], 10) {
+        let anadir = safari.buttons["Add"].firstMatch
+        if anadir.waitForExistence(timeout: 15) {
             let fin = Date().addingTimeInterval(60)
-            while Date() < fin, !b.isEnabled { usleep(500_000) }
+            while Date() < fin, !anadir.isEnabled || anadir.frame.isEmpty { usleep(500_000) }
+            sleep(2)
             foto("\(nombre)-4-listo")
-            b.tap()
+            // Por coordenadas: mientras la hoja sube, el botón todavía no se deja pulsar por su nombre.
+            anadir.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         } else { contar("sin add", safari) }
         sleep(3)
         XCUIDevice.shared.press(.home)
         let icono = casa.icons[nombre].firstMatch
         if !icono.waitForExistence(timeout: 15) { contar("casa", casa) }
+        // Si la primera página está llena, el icono cae en la siguiente.
+        for _ in 0..<4 where icono.exists && icono.frame.isEmpty { casa.swipeLeft(); sleep(1) }
         foto("\(nombre)-5-icono")
         XCTAssert(icono.exists, "No está el icono")
         icono.tap()

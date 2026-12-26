@@ -46,7 +46,8 @@
     await press('Yanelis'); await wait(600); await shot('22-conversacion');
     [...document.querySelectorAll('[aria-label=Volver]')].find(seen)?.click(); await wait(900);
     await tab('Jugar'); await until('.btn.jugar');
-    document.querySelector('.btn.jugar').click(); await until('.temas'); await wait(900); await shot('30-tema');
+    document.querySelector('.btn.jugar').click(); await until('.juegos'); await wait(700); await shot('29-juego');
+    await press('Preguntas'); await until('.temas'); await wait(900); await shot('30-tema');
     await press('Mundo'); await until('.ratos'); await wait(700); await shot('31-rato');
     document.querySelector('.ratos button').click(); await until('.sala'); await wait(1500); await shot('32-sala');
     await press('Probar con robots');
