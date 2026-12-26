@@ -49,6 +49,17 @@ const Text = ({ t }: { t: string }) => <>{t.split(/(https?:\/\/[^\s<>"]+)/g).map
   const [url, rest] = cutLink(x);
   return <span key={i}><a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{url}</a>{rest}</span>;
 })}</>;
+// Lo que se abre encima de la conversación, en orden: Escape y «atrás» cierran solo lo último.
+const layers: { close: () => void }[] = [];
+function useLayer(open: boolean, close: () => void) {
+  const last = useRef(close); last.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const it = { close: () => last.current() };
+    layers.push(it);
+    return () => { layers.splice(layers.indexOf(it), 1); };
+  }, [open]);
+}
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Con sitio de sobra, la lista y la conversación van una al lado de la otra. */
 const useWide = () => useSyncExternalStore((f) => { addEventListener('resize', f); return () => removeEventListener('resize', f); }, () => innerWidth >= 900 && innerHeight >= 480);
@@ -106,6 +117,9 @@ function Composer({ id, onText, onSticker, onPhoto, onPoll, onVoice, reply, noRe
   const [text, setText] = useState(drafts[id] ?? '');
   const [tray, setTray] = useState<'' | 'stickers' | 'mas'>('');
   const [taping, setTaping] = useState(false);
+  useLayer(!!reply, () => noReply?.());
+  useLayer(!!tray, () => setTray(''));
+  useLayer(taping, () => setTaping(false));
   const swap = (t: 'stickers' | 'mas') => { setTray(tray === t ? '' : t); if (tray !== t) ref.current?.blur(); };
   const ref = useRef<HTMLTextAreaElement>(null);
   const typed = useRef(0);
@@ -202,6 +216,9 @@ function Conversation({ id, me }: { id: string; me: string }) {
   };
   const [polling, setPolling] = useState(false);
   useEffect(() => hushVoice, []);
+  useLayer(polling, () => setPolling(false));
+  useLayer(!!menu, () => setMenu(null));
+  useLayer(!!photo, () => setPhoto(''));
   const top = (body: ReactNode) => <header className="chathead"><button className="atras" aria-label="Volver a los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button>{body}</header>;
   if (!c || !t.ready) return <>{top(<b className="grow">{c?.name ?? ''}</b>)}<p className="empty mid">Cargando…</p></>;
   const others = c.members.filter((m) => m.id !== me);
@@ -420,9 +437,12 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
   const dock = view.kind === 'sala' && playing(r);
   const two = wide && !dock && !!me;
   const waiting = !!r && r.paused === null && busy(r);
+  /** Un paso atrás: lo que esté abierto encima, luego la conversación y al final el chat. */
+  const back = () => { const top = layers.at(-1); if (top) top.close(); else if (view.kind !== 'lista' && view.kind !== 'sala') show(view.kind === 'info' ? { kind: 'chat', id: view.id } : { kind: 'lista' }); else show(null); };
   const c = 'id' in view ? rows?.find((x) => x.id === view.id) : view.kind === 'grupo' ? rows?.find((x) => x.id === view.chat) : undefined;
   return (
-    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''} ${two ? 'dos' : ''}`} onClick={(e) => { if ((dock || two) && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} onCancel={(e) => { if (e.target === e.currentTarget && view.kind !== 'lista' && view.kind !== 'sala') { e.preventDefault(); show(view.kind === 'info' ? { kind: 'chat', id: view.id } : { kind: 'lista' }); } }}>
+    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''} ${two ? 'dos' : ''}`} onClick={(e) => { if ((dock || two) && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); back(); } }}
+      onKeyDown={(e) => { if (e.key === 'Escape' && !e.nativeEvent.isComposing && (e.target as Element).closest('dialog') === ref.current) { e.preventDefault(); back(); } }}>
       {two && <nav className="lado" aria-label="Chats"><List me={me} r={r} /></nav>}
       <div className="pane">
       {waiting && <button className="backgame" onClick={() => show(null)}>El juego te espera <b>Volver</b></button>}
