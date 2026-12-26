@@ -120,15 +120,25 @@ function unseal(text: unknown): Snapshot | null {
     return null;
   }
 }
+/** Salas recuperadas, con la hora de la copia que las revivió. */
+const revived = new WeakMap<Room, number>();
 /** Busca la sala y, si ya no existe, la reconstruye con la copia que trae el aparato. */
 function findRoom(code: unknown, backup: unknown): Room | undefined {
   const id = cleanCode(code);
   const room = rooms.get(id);
-  if (room) return room;
+  // El primero en volver puede traer una copia vieja: mientras no se haya jugado nada, vale la más nueva que llegue.
+  if (room && !(revived.has(room) && revived.get(room) === room.saved?.at)) return room;
   const s = unseal(backup);
-  if (!s || s.code !== id) return undefined;
+  if (!s || s.code !== id || (room && s.at <= room.saved!.at)) return room;
   console.log(`[${id}] partida recuperada (${s.stage}, turno ${s.turnCount})`);
   const back = Room.restore(s, broadcast);
+  revived.set(back, s.at);
+  if (room) {
+    back.adopt(room);
+    room.destroy();
+    const said = talks.get(room);
+    if (said) talks.set(back, said);
+  }
   rooms.set(id, back);
   return back;
 }

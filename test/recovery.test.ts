@@ -8,9 +8,9 @@ const PORT = 3977;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let server: ChildProcess;
 let log = '';
-async function start() {
+async function start(scale = '0.03') {
   server = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], {
-    env: { ...process.env, PORT: String(PORT), TIME_SCALE: '0.03', BACKUP_KEY: 'prueba' },
+    env: { ...process.env, PORT: String(PORT), TIME_SCALE: scale, BACKUP_KEY: 'prueba' },
   });
   server.stdout!.on('data', (d) => { log += d; });
   server.stderr!.on('data', (d) => { log += d; });
@@ -117,6 +117,43 @@ test('la partida sobrevive a cortes de wifi y a dos caídas del servidor', async
     assert.equal((await other.ask('volver', { code: 'ZZZZ', token: 'x', backup: 'basura' })).gone, true);
   } finally {
     [...phones, tv].forEach((p) => p.s.disconnect());
+    server.kill('SIGKILL');
+  }
+});
+
+test('una caída en el primer turno no devuelve a la sala, y manda la copia más nueva aunque llegue después', async () => {
+  await start('0.35');
+  const phones: Phone[] = [];
+  const until = async (ok: () => boolean, what: string) => { for (let i = 0; i < 200 && !ok(); i++) await wait(25); assert.ok(ok(), what); };
+  try {
+    for (let i = 0; i < 4; i++) {
+      phones.push(new Phone());
+      assert.ok((await phones[i].ask(i ? 'unirse' : 'crear', { name: `K${i}`, code: phones[0].code })).ok);
+    }
+    await wait(100);
+    const old = phones[1].backup;
+    phones[0].act({ type: 'start', minutes: 15 });
+    await until(() => phones.every((p) => p.view!.phase !== 'lobby' && p.backup !== old), 'empieza');
+    // Quien trae la copia de cuando aún era una sala vuelve antes que nadie.
+    phones.forEach((p) => p.s.disconnect());
+    server.kill('SIGKILL');
+    await wait(200);
+    await start('0.35');
+    phones[1].backup = old;
+    phones[1].view = null;
+    phones[1].s.connect();
+    await until(() => phones[1].view?.phase === 'lobby', 'con la copia vieja se ve la sala');
+    for (const i of [0, 2, 3]) phones[i].s.connect();
+    await until(() => phones.every((p) => p.view!.phase === 'landed' && p.view!.players.every((x) => x.connected)), 'la copia nueva recupera la partida para todos');
+    await until(() => phones.every((p) => p.view!.phase === 'spin' && p.view!.turn!.n === 1), 'y sigue por el primer turno');
+    // Con la partida ya en marcha, una copia no la cambia.
+    phones[2].s.disconnect();
+    phones[2].s.connect();
+    await until(() => phones[2].s.connected && phones[0].view!.players.every((x) => x.connected), 'vuelve');
+    assert.notEqual(phones[2].view!.phase, 'lobby');
+    assert.equal(log.match(/partida recuperada/g)!.length >= 2, true);
+  } finally {
+    phones.forEach((p) => p.s.disconnect());
     server.kill('SIGKILL');
   }
 });

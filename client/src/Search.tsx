@@ -49,10 +49,13 @@ const Blank = ({ icon, title, children }: { icon: ReactNode; title: string; chil
   <div className="blank"><i>{icon}</i><b>{title}</b>{children}</div>
 );
 
+export const Ghosts = () => <ul aria-hidden>{[0, 1, 2].map((i) => <li key={i} className="friend ghost"><i /><div><b /><small /></div></li>)}</ul>;
+
 type State = { kind: 'corta' } | { kind: 'buscando' } | { kind: 'error'; text: string } | { kind: 'lista'; q: string; found: Card[] };
 
 /** El buscador de personas. Mientras se busca, ocupa el sitio de la lista de amistades. */
 export function People({ me, first, share, children }: { me: Account; first: Card | null; share: () => void; children: ReactNode }) {
+  const { version } = useAccount();
   const [q, setQ] = useState('');
   const [st, setSt] = useState<State>({ kind: 'corta' });
   const [again, setAgain] = useState(0);
@@ -69,6 +72,13 @@ export function People({ me, first, share, children }: { me: Account; first: Car
     }, 220);
     return () => { live = false; clearTimeout(t); };
   }, [text, again]);
+  // Si alguien acepta mientras se mira la lista, su botón cambia sin que nada parpadee.
+  useEffect(() => {
+    if (st.kind !== 'lista' || st.q !== text) return;
+    let live = true;
+    void ask('amigos:buscar', { q: text }).then((r) => { if (live && r.ok) setSt((s) => (s.kind === 'lista' && s.q === text ? { ...s, found: r.found } : s)); });
+    return () => { live = false; };
+  }, [version]);
   const [seed, setSeed] = useState(first);
   useEffect(() => { if (first) setSeed(first); }, [first]);
   const update = (c: Card, rel: Relation) => {
@@ -94,7 +104,7 @@ export function People({ me, first, share, children }: { me: Account; first: Car
       ) : (
         <div className="found" aria-live="polite" aria-busy={stale}>
           {st.kind === 'corta' && <Blank icon={<Search />} title="Escribe al menos dos letras" />}
-          {st.kind === 'buscando' && <ul aria-hidden>{[0, 1, 2].map((i) => <li key={i} className="friend ghost"><i /><div><b /><small /></div></li>)}</ul>}
+          {st.kind === 'buscando' && <Ghosts />}
           {st.kind === 'error' && <Blank icon={<WifiOff />} title={st.text}><button className="mini" onClick={() => setAgain((n) => n + 1)}>Volver a buscar</button></Blank>}
           {mine.length > 0 && <section><h3>Tus amistades</h3><ul>{mine.map((c) => <Person key={c.id} c={c} q={text} onChange={update} />)}</ul></section>}
           {others.length > 0 && <section>{mine.length > 0 && <h3>Más personas</h3>}<ul>{others.map((c) => <Person key={c.id} c={c} q={text} onChange={update} />)}</ul></section>}

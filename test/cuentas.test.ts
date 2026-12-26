@@ -23,7 +23,7 @@ let identity: Record<string, unknown> = {};
 let gone = false;
 const accounts = new Accounts(db, io, {
   photo: (v) => (typeof v === 'string' && v.startsWith('data:image/jpeg;base64,') ? { type: 'image/jpeg', data: Buffer.from(v.slice(23), 'base64') } : null),
-  room: (c) => rooms.get(c), rooms: () => rooms.values(), mail: { send: async (to, code) => { mails.set(to, code); } },
+  calm: 20, room: (c) => rooms.get(c), rooms: () => rooms.values(), mail: { send: async (to, code) => { mails.set(to, code); } },
   google: { id: 'cliente', secret: 'x', exchange: async () => identity },
   push: (async (sub: any, body: string) => { if (gone) throw Object.assign(new Error('ya no'), { statusCode: 410 }); pushed.push({ endpoint: sub.endpoint, body }); }) as any,
 });
@@ -125,6 +125,44 @@ test('amistades: buscar, pedir, aceptar, bloquear y no aparecer en la búsqueda'
   await papo.ask('cuenta:guardar', { findable: false });
   assert.equal((await yane.ask('amigos:buscar', { q: 'papo' })).found.length, 0);
   assert.equal((await yane.ask('amigos:alias', { alias: papo.me.alias })).card.name, 'Papo', 'con su enlace sí se le encuentra');
+});
+
+test('al instante: la otra persona se entera de los cambios y de quién entra, juega o se va', async () => {
+  const [nora, ivan, otro] = [await login('Nora'), await login('Ivan'), await login('Otro')];
+  const heard = (x: typeof nora) => { const all: string[] = []; x.s.on('amistades', () => all.push('amistades')); x.s.on('presencia', (p) => all.push(`${p.id === ivan.me.id ? 'Ivan' : p.id}:${p.status}`)); return all; };
+  const [n, i, o] = [heard(nora), heard(ivan), heard(otro)];
+  const flush = async (l: string[]) => { await soon(); return l.splice(0); };
+  await nora.ask('amigos:cambiar', { op: 'pedir', id: ivan.me.id });
+  assert.deepEqual([await flush(n), await flush(i)], [[], ['amistades']], 'quien lo hace ya lo sabe por la respuesta');
+  await ivan.ask('amigos:cambiar', { op: 'aceptar', id: nora.me.id });
+  assert.deepEqual(await flush(n), ['amistades']);
+
+  // Empieza a jugar, lo sacan de la sala y se va.
+  const room: any = { code: 'PRES', phase: 'spin', turn: null, players: [{ id: 'p1', bot: false, user: { id: ivan.me.id } }], get: () => undefined };
+  rooms.set('PRES', room);
+  ivan.peer.data = { code: 'PRES', playerId: 'p1' };
+  accounts.turn(room); accounts.turn(room);
+  assert.deepEqual(await flush(n), ['Ivan:jugando'], 'una sola vez, aunque la sala cambie mucho');
+  room.players = []; accounts.turn(room); ivan.peer.data = {};
+  assert.deepEqual(await flush(n), ['Ivan:libre'], 'también si lo sacaron');
+  rooms.delete('PRES');
+  ivan.s.disconnect(); ivan.s.connect();
+  await new Promise<void>((ok) => ivan.s.once('connect', ok));
+  assert.deepEqual(await flush(n), [], 'un corte breve no se cuenta');
+  ivan.s.disconnect();
+  assert.deepEqual(await flush(n), ['Ivan:fuera']);
+  ivan.s.connect();
+  assert.deepEqual(await flush(n), ['Ivan:libre']);
+
+  // Bloquear y quitar se ven igual desde el otro lado.
+  await flush(i);
+  await ivan.ask('amigos:cambiar', { op: 'bloquear', id: nora.me.id });
+  assert.deepEqual(await flush(n), ['amistades']);
+  await nora.ask('amigos:cambiar', { op: 'quitar', id: ivan.me.id });
+  await nora.ask('amigos:cambiar', { op: 'pedir', id: ivan.me.id });
+  assert.deepEqual(await flush(i), [], 'quien bloqueó no recibe nada más');
+  ivan.s.disconnect();
+  assert.deepEqual([await flush(n), await flush(o)], [[], []], 'sin amistad no se cuenta quién está');
 });
 
 test('buscar como busca la gente: acentos, cualquier palabra, una letra mal, orden y gente conocida', async () => {

@@ -3,7 +3,22 @@ import { io } from 'socket.io-client';
 import type { Action, RoomView } from '../../shared/types.ts';
 import { tell } from './sure.tsx';
 
-export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000 });
+export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000, timeout: 8000 });
+/**
+ * Con la señal a medias un intento puede quedarse colgado, y al pasar de wifi a datos la conexión vieja muere sin avisar.
+ * Los primeros intentos se sueltan pronto y los siguientes esperan más, por si la red es lenta de verdad.
+ */
+socket.io.on('reconnect_attempt', (n) => socket.io.timeout(Math.min(2000 + n * 2000, 15_000)));
+let heard = Date.now();
+const hear = () => { heard = Date.now(); };
+socket.io.on('open', () => { hear(); socket.io.engine.on('packet', hear); });
+document.addEventListener('visibilitychange', hear);
+// El servidor habla como mucho cada 10 segundos: si calla más, esa conexión ya no sirve.
+setInterval(() => {
+  if (document.hidden || socket.io.engine?.readyState !== 'open' || Date.now() - heard < (socket.connected ? 13_000 : 5000)) return;
+  hear();
+  socket.disconnect().connect();
+}, 1000);
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => {
@@ -89,7 +104,8 @@ export function useRoom() {
   const [restoring, setRestoring] = useState(!!seat.get());
 
   useEffect(() => {
-    const state = (r: RoomView) => { offset = r.now - Date.now(); moment = momentOf(r); setRoom(r); };
+    let fresh = Date.now();
+    const state = (r: RoomView) => { fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); setRoom(r); };
     let run = 0;
     const connect = async () => {
       setOnline(true);
@@ -116,6 +132,12 @@ export function useRoom() {
         socket.disconnect().connect();
       }
     };
+    // Si lleva un rato sin noticias, pregunta: un mensaje perdido no deja a nadie en una pantalla vieja.
+    const ask = setInterval(() => {
+      if (document.hidden || !joined || !socket.connected || Date.now() - fresh < 10_000) return;
+      fresh = Date.now();
+      socket.timeout(8000).emit('sincronizar', {}, (err: unknown, r: Reply) => { if (!err && !r.ok && joined) void connect(); });
+    }, 2000);
     // Tráfico regular para que el alojamiento gratis no duerma el servidor.
     const awake = setInterval(() => { if (seat.get()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
     const disconnect = () => setOnline(false);
@@ -126,7 +148,7 @@ export function useRoom() {
     window.addEventListener('online', wake);
     if (socket.connected) void connect();
     return () => {
-      clearInterval(awake);
+      clearInterval(awake); clearInterval(ask);
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('pageshow', wake);
       window.removeEventListener('online', wake);

@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react';
-import type { Notice, Session, Trophy } from '../../shared/types.ts';
+import type { Card, Notice, Session, Trophy } from '../../shared/types.ts';
 import { report } from './fallos.ts';
 import { enter, profile, seat, socket } from './net.ts';
 import { pop } from './sound.ts';
 
 /** Lo que muestra la hoja de cuenta: la pestaña o el alias de alguien por agregar. */
 export type Sheet = null | 'amigos' | 'perfil' | 'entrar';
-interface State { session: Session | null; sheet: Sheet; notice: Notice | null; toast: string; version: number; earned: Trophy[] }
-let state: State = { session: null, sheet: null, notice: null, toast: '', version: 0, earned: [] };
+interface State { session: Session | null; sheet: Sheet; notice: Notice | null; toast: string; version: number; earned: Trophy[]; presence: Record<string, Card['status']> }
+let state: State = { session: null, sheet: null, notice: null, toast: '', version: 0, earned: [], presence: {} };
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
 export const useAccount = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => state);
@@ -25,6 +25,14 @@ export async function ask(event: string, data: object = {}, wait = 10_000): Prom
     if (online && socket.connected && !document.hidden && Date.now() - t0 < wait + 2000) report(new Error(`sin respuesta a ${event}`));
     return { ok: false, error: 'No hay conexión. Prueba otra vez.' };
   }
+}
+
+/** Quién está en línea llega solo, sin preguntar. Lo último que dijo el servidor manda sobre la lista. */
+export const statusOf = (presence: State['presence'], c: Card) => presence[c.id] ?? c.status ?? 'fuera';
+export async function loadFriends(): Promise<Answer> {
+  const r = await ask('amigos');
+  if (r.ok) set({ presence: Object.fromEntries(r.friends.filter((c: Card) => c.rel === 'amigo').map((c: Card) => [c.id, c.status])) });
+  return r;
 }
 
 const toData = async (url: string) => {
@@ -149,6 +157,10 @@ export function boot() {
   document.addEventListener('visibilitychange', seenTurn);
   socket.on('cuentas', () => void refresh());
   socket.on('insignias', (won: Trophy[]) => { set({ earned: won }); void refresh(); });
+  socket.on('presencia', (p: { id: string; status: Card['status'] }) => set({ presence: { ...state.presence, [p.id]: p.status } }));
+  socket.on('amistades', () => { set({ version: state.version + 1 }); void refresh(); });
+  // Sin conexión no llegan esos avisos: al volver se piden las listas otra vez.
+  socket.on('disconnect', () => socket.once('connect', () => set({ version: state.version + 1 })));
   socket.on('aviso', (notice: Notice) => {
     set({ notice, version: state.version + 1 });
     if (!document.hidden) pop();
