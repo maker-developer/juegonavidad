@@ -29,7 +29,7 @@ export function Question({ q, pick, onPick, wrong, label, brief }: {
   return (
     <div className="qcard">
       <div className="enunciado">{label !== '' && <Tema>{label ?? q.category}</Tema>}<h2><Rico>{q.text}</Rico></h2></div>
-      <div className={`opciones ${q.options.every((o) => o.length < 17) ? 'cortas' : ''}`}>
+      <div className={`opciones ${q.options.every((o) => o.length < 17) ? 'cortas' : ''} ${/\S{10}/.test(q.options.join(' ')) ? 'largas' : ''}`}>
         {q.options.map((o, i) => {
           const state = q.correct === i ? 'bien' : wrong === i || (q.correct !== null && pick === i) ? 'mal' : pick === i ? 'marcada' : '';
           if (brief && !state) return null;

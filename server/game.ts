@@ -5,7 +5,7 @@ import {
   type LandIcon, type MoveView, type Pack, type Phase, type QuestionView, type Records, type RoomView,
 } from '../shared/types.ts';
 import { BANK, QUESTIONS, type Question } from './questions/index.ts';
-import { CARDS, dilemmas, guesses, prompts, SYMBOLS, type Guess } from './party.ts';
+import { CARDS, dilemmas, guesses, own, prompts, SYMBOLS, type Guess } from './party.ts';
 
 /** Acelera el reloj en las pruebas (0.01 = cien veces más rápido). */
 const SCALE = Number(process.env.TIME_SCALE ?? 1);
@@ -108,6 +108,7 @@ const byEdges = (a: Player, b: Player) => {
 };
 
 const THEME = new Map(QUESTIONS.map((q) => [q.id, q.category]));
+const HOME = new Map(QUESTIONS.map((q) => [q.category, q.pack]));
 
 /** Quien puede empezar sin nadie más para ver el juego por dentro, con jugadores simulados. */
 const TESTER = 'alejandro';
@@ -423,7 +424,9 @@ export class Room {
     const played = [...this.used].map((id) => THEME.get(id));
     const themes = [...new Set(pool.map((q) => q.category))];
     const options = themes.length > 1 ? themes.filter((x) => x !== this.lastTheme) : themes;
-    const weights = options.map((x) => Math.sqrt(count(pool.map((q) => q.category), x))
+    // En Mezcla todos los paquetes pesan igual, tengan los temas que tengan.
+    const mates = (x: string) => options.filter((y) => HOME.get(y) === HOME.get(x)).length;
+    const weights = options.map((x) => Math.sqrt(count(pool.map((q) => q.category), x)) / mates(x)
       / (1 + count(played, x)) / (1 + 3 * count(target?.themes ?? [], x)));
     let roll = this.rnd() * weights.reduce((a, b) => a + b, 0);
     const at = weights.findIndex((w) => (roll -= w) < 0);
@@ -897,9 +900,11 @@ export class Room {
     });
   }
 
-  /** Una que no haya salido en esta partida. */
-  private unused<A>(list: A[], key: (a: A) => string): A {
-    let pool = list.filter((x) => !this.usedPrompts.has(key(x)));
+  /** Una que no haya salido en esta partida. La primera ronda, y luego una sí y otra no, del tema de la partida. */
+  private unused<A>(list: A[], key: (a: A) => string, own: A[] = []): A {
+    const left = (from: A[]) => from.filter((x) => !this.usedPrompts.has(key(x)));
+    let pool = this.pack !== 'mezcla' && this.mini!.round % 2 ? left(own) : [];
+    if (!pool.length) pool = left(list);
     if (!pool.length) {
       for (const x of list) this.usedPrompts.delete(key(x));
       pool = list;
@@ -923,10 +928,10 @@ export class Room {
     switch (g.kind) {
       case 'relampago': g.question = this.draw(g.round <= 3 ? 1 : 2); break;
       case 'duelo': g.question = this.draw(g.round === 1 ? 2 : 1); break;
-      case 'probable': g.prompt = this.unused(prompts(this.pack), (x) => x); break;
-      case 'minoria': g.question = this.plain('¿Qué prefieres?', this.unused(dilemmas(this.pack), (x) => x.join()), -1); break;
+      case 'probable': g.prompt = this.unused(prompts(this.pack), (x) => x, own('prompts', this.pack)); break;
+      case 'minoria': g.question = this.plain('¿Qué prefieres?', this.unused(dilemmas(this.pack), (x) => x.join(), own('dilemmas', this.pack)), -1); break;
       case 'ojimetro':
-        g.guess = this.unused(guesses(this.pack), (x) => x[0]);
+        g.guess = this.unused(guesses(this.pack), (x) => x[0], own('guesses', this.pack));
         g.prompt = g.guess[0];
         break;
       case 'memoria':

@@ -1,0 +1,25 @@
+# Directores y premios
+1|¿Cómo se llama el premio de cine más famoso de Hollywood?|Óscar|Grammy|Emmy|Tony
+1|¿En qué ciudad está Hollywood?|Los Ángeles|San Francisco|Nueva York|Las Vegas
+1|¿Quién fundó el estudio de Mickey Mouse?|Walt Disney|Stan Lee|Steven Spielberg|Jack Warner
+1|¿Qué se grita para que empiece a actuar el reparto?|¡Acción!|¡Corten!|¡Silencio!|¡Aplausos!
+1|¿Quién hace las escenas peligrosas en lugar del actor?|El doble|El guionista|El productor|El camarógrafo
+1|¿Cómo se llama el texto con los diálogos de una película?|El guion|El tráiler|El montaje|La claqueta
+1|¿De qué color es la alfombra por la que desfilan las estrellas?|Roja|Dorada|Azul|Negra
+2|¿Quién dirigió "Pulp Fiction" y "Kill Bill"?|Quentin Tarantino|Martin Scorsese|Guy Ritchie|Robert Rodriguez
+2|¿Qué festival de cine entrega la Palma de Oro?|Cannes|Venecia|Berlín|San Sebastián
+2|¿Quién dirigió "El laberinto del fauno" y "La forma del agua"?|Guillermo del Toro|Alfonso Cuarón|Alejandro G. Iñárritu|Robert Rodriguez
+2|¿Quién dirigió "Todo sobre mi madre" y "Volver"?|Pedro Almodóvar|Alejandro Amenábar|Álex de la Iglesia|Carlos Saura
+2|¿Quién dirigió "El padrino"?|Francis Ford Coppola|Martin Scorsese|Brian De Palma|Sergio Leone
+2|¿Quién dirigió "Interestelar" ("Interstellar") y "Oppenheimer"?|Christopher Nolan|Denis Villeneuve|David Fincher|Ridley Scott
+2|¿Quién dirigió "Barbie", de 2023?|Greta Gerwig|Sofia Coppola|Patty Jenkins|Olivia Wilde
+2|¿Quién dirigió "Taxi Driver" y "El lobo de Wall Street"?|Martin Scorsese|Oliver Stone|Brian De Palma|Sidney Lumet
+2|¿Quién dirigió "Beetlejuice" ("Bitelchús") y "El gran pez" ("Big Fish")?|Tim Burton|Terry Gilliam|Sam Raimi|David Lynch
+3|¿Quién fue la primera mujer en ganar el Óscar a la mejor dirección?|Kathryn Bigelow|Jane Campion|Sofia Coppola|Chloé Zhao
+3|¿Quién dirigió "2001: Una odisea del espacio"?|Stanley Kubrick|Ridley Scott|Andréi Tarkovski|George Lucas
+3|¿Quién dirigió "Los siete samuráis"?|Akira Kurosawa|Yasujiro Ozu|Takeshi Kitano|Kenji Mizoguchi
+3|¿Quién dirigió "La dolce vita"?|Federico Fellini|Vittorio De Sica|Luchino Visconti|Roberto Rossellini
+3|¿Qué película igualó los 11 Óscar de "Ben-Hur" y "Titanic"?|El retorno del rey|Lo que el viento se llevó|Gladiador|El último emperador
+3|¿Qué película argentina ganó el Óscar en 2010?|El secreto de sus ojos|Relatos salvajes|Nueve reinas|El hijo de la novia
+3|¿Qué animal de oro es el gran premio del festival de Berlín?|Un oso|Un león|Un leopardo|Un águila
+3|¿Quién ganó el Óscar de dirección dos años seguidos, en 2015 y 2016?|Alejandro G. Iñárritu|Alfonso Cuarón|Ang Lee|Damien Chazelle

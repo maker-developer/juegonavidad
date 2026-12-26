@@ -20,7 +20,7 @@ export function goTo(p: Place, sub?: string) {
 }
 
 /** Lo que se ve al tocar «Jugar». */
-const CHOICES = ['mundo-g', 'cuba-g', 'mezcla-g', 'rato15-g', 'rato30-g', 'rato45-g', 'rato60-g'];
+const CHOICES = ['mundo-g', 'cine-g', 'series-g', 'deportes-g', 'musica-g', 'cuba-g', 'mezcla-g', 'rato15-g', 'rato30-g', 'rato45-g', 'rato60-g'];
 /** La barra de abajo. Va en las cuatro pantallas principales; dentro de una sala o de una conversación, no. */
 export function Nav({ at }: { at: Place }) {
   const { session: s } = useAccount();

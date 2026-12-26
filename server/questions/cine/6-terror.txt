@@ -1,0 +1,25 @@
+# Terror y futuro
+1|¿En qué vuelan E. T. y el niño por delante de la luna?|En una bicicleta|En una escoba|En un auto|En un globo
+1|¿Qué animales vuelven a la vida en "Parque Jurásico" ("Jurassic Park")?|Dinosaurios|Mamuts|Dragones|Tigres gigantes
+1|¿De qué se disfraza el monstruo de "Eso" ("It")?|De payaso|De muñeca|De bruja|De lobo
+1|¿Qué es Chucky?|Un muñeco|Un perro|Un vampiro|Un fantasma
+1|¿Qué comida espanta a los vampiros en las películas?|El ajo|La cebolla|El queso|El chile
+1|¿De qué color son los habitantes del bosque en "Avatar"?|Azules|Verdes|Rojos|Amarillos
+1|¿De qué país es el monstruo Godzilla?|Japón|China|Corea del Sur|Estados Unidos
+2|¿Quién ataca en los sueños con un guante de cuchillas?|Freddy Krueger|Jason Voorhees|Michael Myers|Pinhead
+2|¿Qué máscara usa Jason en "Viernes 13"?|De hockey|De payaso|De esquí|De calavera
+2|¿Quién escribió las novelas "El resplandor", "Carrie" y "Eso" ("It")?|Stephen King|Dan Brown|Clive Barker|R. L. Stine
+2|¿Cómo se llama la muñeca maldita de "El conjuro" ("Expediente Warren")?|Annabelle|Samara|Carrie|Regan
+2|¿Cuántos días te quedan si ves el video de "El aro" ("The Ring")?|7|3|13|30
+2|¿Qué actor protagoniza "Duna", de 2021?|Timothée Chalamet|Tom Holland|Robert Pattinson|Austin Butler
+2|¿Qué ve el niño de "El sexto sentido"?|Gente muerta|El futuro|Extraterrestres|Sus vidas pasadas
+2|¿Qué frase en inglés hizo famosa Terminator?|I'll be back|Here's Johnny!|Houston, we have a problem|My precious
+2|¿Qué actriz hace de la teniente Ripley en "Alien"?|Sigourney Weaver|Linda Hamilton|Jodie Foster|Jamie Lee Curtis
+3|¿Cómo se llama la computadora que se rebela en "2001"?|HAL 9000|Skynet|VIKI|Deep Blue
+3|¿Cómo se llama el hotel de "El resplandor"?|Overlook|Bates|Continental|Grand Budapest
+3|¿Quién hizo del monstruo de Frankenstein en la película de 1931?|Boris Karloff|Bela Lugosi|Lon Chaney|Peter Lorre
+3|¿Quién dirigió "Los otros", con Nicole Kidman?|Alejandro Amenábar|J. A. Bayona|Guillermo del Toro|Jaume Balagueró
+3|¿Qué actriz hizo de la niña poseída de "El exorcista"?|Linda Blair|Sissy Spacek|Drew Barrymore|Mia Farrow
+3|¿Cómo se llama la nave de "Alien, el octavo pasajero"?|Nostromo|Sulaco|Event Horizon|Discovery
+3|¿En qué año transcurre la "Blade Runner" original?|2019|2049|1997|2029
+3|¿Cuál es el planeta desierto de "Duna"?|Arrakis|Tatooine|Vulcano|Solaris

@@ -6,7 +6,7 @@ Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde
 1. Alguien crea la sala y comparte el código, el enlace o el QR.
 2. Los demás entran con su nombre y su foto. Para la TV: abre la web y toca **Esta pantalla es la TV**, o entra a `/?tv`.
    Con una TV conectada, ella enseña el tablero a pantalla completa y los móviles quedan como mandos.
-3. El anfitrión 👑 elige de qué son las preguntas (Cuba, Mundo o Mezcla) y la duración, y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
+3. El anfitrión 👑 elige de qué son las preguntas (Mundo, Cine, Series, Deportes, Música, Cuba o Mezcla) y la duración, y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
 
 Para ver el juego por dentro sin nadie más, crea la sala con el nombre **Alejandro** y empieza: entran 3 jugadores simulados.
 
@@ -29,12 +29,15 @@ npm start
 La consola muestra la dirección que hay que abrir en los móviles.
 
 ## Añadir preguntas
-Hay dos paquetes, `server/questions/cuba` y `server/questions/mundo`; Mezcla usa los dos. Cada `.txt` es un tema, con una
-pregunta por línea. La primera respuesta es la correcta:
+Cada paquete es una carpeta de `server/questions` (`mundo`, `cine`, `series`, `deportes`, `musica`, `cuba`), y Mezcla los usa todos.
+Cada `.txt` es un tema, con una pregunta por línea. La primera respuesta es la correcta:
 
 ```
 dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
 ```
+
+Un paquete nuevo necesita su carpeta con seis temas o más y unas 40 preguntas por nivel, su nombre en `PACKS` (`shared/types.ts`),
+sus frases para los minijuegos en `OWN` (`server/party.ts`) y su dibujo (`DISENO.md`). Las pruebas avisan de lo que falte.
 
 ## Cómo está hecho
 - `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.

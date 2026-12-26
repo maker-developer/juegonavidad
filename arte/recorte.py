@@ -8,7 +8,7 @@ SMALL, BIG = 160, 400
 WIDE = set('dado ruleta apuesta bote trofeo robo rato15 rato30 rato45 rato60 pausa estrella regalo carbon escudo doble cambio sorpresa cohete carcel pasos vuelta comer probable reflejos bomba memoria minoria lluvia robin terremoto marea taxi cumple invita casa fiesta espadas rayo diana antifaz_claro corona crono podio medalla'.split())
 INK = (27, 21, 64)
 # Los que no miden lo mismo que los demás.
-MEDIUM = {**dict.fromkeys('manzana lucero pez luna llave inflable limon'.split(), 280), **dict.fromkeys(('medalla1', 'medalla2', 'medalla3'), 260), **dict.fromkeys(('mundo', 'cuba', 'mezcla'), 520)}
+MEDIUM = {**dict.fromkeys('manzana lucero pez luna llave inflable limon'.split(), 280), **dict.fromkeys(('medalla1', 'medalla2', 'medalla3'), 260), **dict.fromkeys('mundo cine series deportes musica cuba mezcla'.split(), 520)}
 
 
 def box(im, edge=10):

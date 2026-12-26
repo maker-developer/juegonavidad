@@ -1,0 +1,27 @@
+# Pop
+1|¿A qué cantante llaman "la reina del pop"?|Madonna|Rihanna|Cher|Adele
+1|¿Qué llevaba Michael Jackson en una sola mano?|Un guante|Un reloj|Un bastón|Una venda
+1|¿Quién canta "Shake It Off"?|Taylor Swift|Katy Perry|Selena Gomez|Ariana Grande
+1|¿Quién canta "Poker Face" y "Bad Romance"?|Lady Gaga|Rihanna|Kesha|Katy Perry
+1|¿Quién canta "Baby One More Time"?|Britney Spears|Christina Aguilera|Jennifer Lopez|Kylie Minogue
+1|¿Quién canta "Umbrella" y "Diamonds"?|Rihanna|Beyoncé|Alicia Keys|Nicki Minaj
+1|¿En qué grupo cantaba Victoria Beckham?|Spice Girls|Destiny's Child|Pussycat Dolls|Bananarama
+2|¿Cuál es el disco más vendido de la historia?|Thriller|Back in Black|The Dark Side of the Moon|21, de Adele
+2|¿De qué era el vestido que llevó Lady Gaga a una gala de 2010?|De carne|De papel|De chocolate|De globos
+2|¿Con qué grupo se hizo famosa Beyoncé?|Destiny's Child|TLC|The Supremes|Spice Girls
+2|¿Con qué grupo se hizo famoso Harry Styles?|One Direction|Take That|Westlife|Backstreet Boys
+2|¿Qué grupo canta "I Want It That Way"?|Backstreet Boys|*NSYNC|Boyz II Men|Take That
+2|¿Quién canta "Blinding Lights"?|The Weeknd|Drake|Post Malone|Bruno Mars
+2|¿Quién canta "Bad Guy", de 2019?|Billie Eilish|Dua Lipa|Lorde|Halsey
+2|¿Quién canta "Wrecking Ball" y "Flowers"?|Miley Cyrus|Demi Lovato|Selena Gomez|Kelly Clarkson
+2|¿Qué grupo canta "Stayin' Alive"?|Bee Gees|Earth, Wind & Fire|The Jackson 5|Village People
+2|¿Quién canta "I Wanna Dance with Somebody"?|Whitney Houston|Donna Summer|Tina Turner|Mariah Carey
+2|¿De qué país es Björk?|Islandia|Noruega|Finlandia|Dinamarca
+3|¿Quién compuso "I Will Always Love You"?|Dolly Parton|Whitney Houston|Carole King|Diane Warren
+3|¿De qué país es a-ha, el grupo de "Take On Me"?|Noruega|Suecia|Dinamarca|Alemania
+3|¿Quién formaba el dúo Wham! con George Michael?|Andrew Ridgeley|Boy George|Rick Astley|Tony Hadley
+3|¿Quién tiene más premios Grammy en la historia?|Beyoncé|Taylor Swift|Stevie Wonder|Michael Jackson
+3|¿Qué cantante cambió su nombre por un símbolo imposible de leer?|Prince|Madonna|David Bowie|Sting
+3|¿Quién compró los derechos de las canciones de los Beatles en 1985?|Michael Jackson|Elton John|David Bowie|Bill Gates
+3|¿Cómo se llama en realidad Lady Gaga?|Stefani Germanotta|Katheryn Hudson|Robyn Fenty|Alecia Moore
+3|¿Cómo se llama el club de fans de BTS?|ARMY|BLINK|STAY|ONCE

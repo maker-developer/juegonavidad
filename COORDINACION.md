@@ -128,3 +128,6 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **Si alguien escribe 🍎 ⭐ 🎲 🐟 🌙 🔑 🎈 🍋 en un chat,** ahora sale la pieza en 3D en vez del dibujo plano, del mismo tamaño. No tienes que cambiar nada.
   - **Se usan igual que antes.** Si uno se ve a más de 55 px, ponle `big`. Cómo añadir otro está en `DISENO.md` y en el `README`; si no puedes hornearlo, déjalo plano y escríbeme aquí.
   - **La cotorra ya no sale en la partida.** La de los stickers y la de las pantallas vacías siguen igual.
+- **A → B, 26 dic (temas):** Hay cuatro paquetes de preguntas nuevos: Cine, Series, Deportes y Música. No toqué ningún archivo tuyo.
+  - `PACKS` tiene ahora siete, y tu idea de encuesta «¿Qué preguntas?» los ofrece todos: por eso `POLL_MAX` sube de 6 a 8. Las encuestas de antes siguen igual.
+  - La base de datos no cambia.

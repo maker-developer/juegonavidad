@@ -1,10 +1,10 @@
 process.env.TIME_SCALE = '0.002';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOARD, SAFE, type MiniKind, type Pack } from '../shared/types.ts';
+import { BOARD, PACKS, SAFE, type MiniKind, type Pack } from '../shared/types.ts';
 
 const { Room } = await import('../server/game.ts');
-const { CARDS, dilemmas, guesses, prompts } = await import('../server/party.ts');
+const { CARDS, dilemmas, guesses, own, prompts } = await import('../server/party.ts');
 
 /** Partida con el reloj parado en la fase de tirar; se avanza a mano con fire(). */
 function game(n: number, pack: Pack = 'cuba') {
@@ -316,8 +316,8 @@ test('los minijuegos salen todos antes de repetir, y con dos personas solo los q
   two.room.destroy();
 });
 
-test('contenido: rangos con la respuesta dentro, textos cortos y nada de Cuba en Mundo', () => {
-  for (const pack of ['cuba', 'mundo', 'mezcla'] as Pack[]) {
+test('contenido: rangos con la respuesta dentro, textos cortos y nada de Cuba fuera de su paquete', () => {
+  for (const pack of Object.keys(PACKS) as Pack[]) {
     assert.ok(guesses(pack).length >= 24 && dilemmas(pack).length >= 24 && prompts(pack).length >= 30, pack);
     for (const [text, answer, min, max, step] of guesses(pack)) {
       // Se empieza en el centro: quien no toque nada no puede ganar por eso.
@@ -326,6 +326,27 @@ test('contenido: rangos con la respuesta dentro, textos cortos y nada de Cuba en
     }
     for (const pair of dilemmas(pack)) assert.ok(pair.every((x) => x.length <= 30) && pair[0] !== pair[1]);
   }
-  assert.ok(guesses('mundo').every(([t]) => !/Cuba|Habana|Martí|Turquino|Celia/.test(t)));
-  assert.ok(prompts('mundo').every((t) => !/guagua|chicharrón|bobo|matas/.test(t)));
+  for (const pack of ['mundo', 'cine', 'series', 'deportes', 'musica'] as Pack[]) {
+    assert.ok(guesses(pack).every(([t]) => !/Cuba|Habana|Martí|Turquino|Celia/.test(t)), pack);
+    assert.ok(dilemmas(pack).every((x) => !/Yuca|Congrí|Timba|guayaba/.test(x.join())), pack);
+  }
+  // Los demás no entenderían estas frases: ni siquiera en Mezcla.
+  for (const pack of Object.keys(PACKS) as Pack[]) assert.equal(prompts(pack).some((t) => /guagua|chicharrón|bobo|matas/.test(t)), pack === 'cuba', pack);
+});
+
+test('en una partida de cine, la primera ronda de cada minijuego de texto habla de cine y no se repite', () => {
+  const { room } = game(5, 'cine');
+  const text = (g: any) => (g.kind === 'minoria' ? g.question.options.join() : g.prompt);
+  const mine = { probable: own('prompts', 'cine'), minoria: own('dilemmas', 'cine').map((x) => x.join()), ojimetro: own('guesses', 'cine').map((x) => x[0]) } as Record<string, string[]>;
+  const out: string[] = [];
+  for (let i = 0; i < 21; i++) {
+    room.startMini();
+    const kind = room.mini.kind as string;
+    if (!mine[kind]) continue;
+    while (!room.mini.round) room.fire();
+    assert.ok(mine[kind].includes(text(room.mini)), `${kind}: ${text(room.mini)}`);
+    out.push(text(room.mini));
+  }
+  assert.ok(out.length >= 6 && new Set(out).size === out.length);
+  room.destroy();
 });

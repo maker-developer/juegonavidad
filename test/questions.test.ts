@@ -1,12 +1,13 @@
 process.env.TIME_SCALE = '0.002';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Difficulty, Pack } from '../shared/types.ts';
+import { PACKS as INFO, type Difficulty, type Pack } from '../shared/types.ts';
 
 const { Room } = await import('../server/game.ts');
 const { BANK, QUESTIONS } = await import('../server/questions/index.ts');
 const BY_TEXT = new Map(QUESTIONS.map((q) => [q.text, q]));
-const PACKS = ['cuba', 'mundo', 'mezcla'] as Pack[];
+const PACKS = Object.keys(INFO) as Pack[];
+const SOLO = PACKS.filter((p) => p !== 'mezcla');
 const sala = (n: number, pack: Pack = 'cuba') => {
   const room = new Room('TEST', () => {}) as any;
   room.pack = pack;
@@ -34,10 +35,12 @@ function playAll(room: any, level: () => Difficulty, turns: number) {
 test('cada paquete tiene de sobra en cada nivel, el del mundo no es menor que el de Cuba y ninguna pregunta se repite', () => {
   for (const pack of PACKS) for (const d of [1, 2, 3]) assert.ok(BANK[pack].filter((q) => q.difficulty === d).length >= 35, `${pack}, nivel ${d}`);
   assert.ok(BANK.mundo.length >= BANK.cuba.length);
-  assert.equal(BANK.mezcla.length, BANK.cuba.length + BANK.mundo.length);
-  // Un tema con el mismo nombre en los dos paquetes confundiría el reparto de temas.
-  const temas = (p: Pack) => new Set(BANK[p].map((q) => q.category));
-  for (const t of temas('mundo')) assert.ok(!temas('cuba').has(t), t);
+  assert.equal(BANK.mezcla.length, SOLO.reduce((n, p) => n + BANK[p].length, 0));
+  // Un tema con el mismo nombre en dos paquetes confundiría el reparto de temas.
+  const temas = SOLO.flatMap((p) => [...new Set(BANK[p].map((q) => q.category))]);
+  assert.equal(new Set(temas).size, temas.length);
+  // Con pocos temas saldrían dos parecidas casi seguidas.
+  for (const p of SOLO) assert.ok(new Set(BANK[p].map((q) => q.category)).size >= 6, p);
   assert.equal(new Set(QUESTIONS.map((q) => q.id)).size, QUESTIONS.length);
   for (const q of QUESTIONS) {
     assert.equal(new Set(q.options.map((o) => o.toLowerCase())).size, 4, q.text);
@@ -107,6 +110,20 @@ test('el paquete lo elige quien crea la sala, y sin selector o con uno inventado
   const fresh = new Room('TEST', () => {});
   assert.equal(fresh.pack, 'mundo');
   fresh.destroy();
+});
+
+test('en Mezcla sale parecido de cada paquete, tenga los temas que tenga', () => {
+  const home = new Map(SOLO.flatMap((p) => BANK[p].map((q) => [q.text, p] as const)));
+  const out = new Map<Pack, number>();
+  for (let k = 0; k < 40; k++) {
+    const room = sala(6, 'mezcla');
+    for (let i = 0; i < 40; i++) {
+      const p = home.get(room.draw((1 + Math.floor(Math.random() * 3)) as Difficulty, room.players[i % 6]).text)!;
+      out.set(p, (out.get(p) ?? 0) + 1);
+    }
+    room.destroy();
+  }
+  for (const p of SOLO) assert.ok(out.get(p)! > 1600 * 0.11 && out.get(p)! < 1600 * 0.23, `${p}: ${out.get(p)} de 1600`);
 });
 
 test('los temas varían: nunca dos seguidos iguales y la misma persona rara vez repite', () => {

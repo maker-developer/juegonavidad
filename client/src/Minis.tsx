@@ -157,7 +157,7 @@ export function Mini({ r }: { r: RoomView }) {
         <>
           <p className="tema suelto">{label}</p>
           <h2 className="titular">¿Qué prefieres?</h2>
-          <div className={`dilema ${g.mine !== null && !over ? 'hecha' : ''}`}>
+          <div className={`dilema ${g.mine !== null && !over ? 'hecha' : ''}`} style={{ '--l': Math.max(...g.question!.options.join(' ').split(' ').map((w) => w.length)) } as CSSProperties}>
             {g.question!.options.map((o, i) => {
               const side = votes.filter(([, v]) => v === i).map(([id]) => id);
               const won = over && g.winners.length > 0 && side.includes(g.winners[0]);

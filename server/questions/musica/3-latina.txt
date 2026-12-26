@@ -1,0 +1,27 @@
+# Música latina
+1|¿De qué país es Bad Bunny?|Puerto Rico|República Dominicana|Colombia|Panamá
+1|¿Quién canta "Gasolina"?|Daddy Yankee|Don Omar|Ozuna|Nicky Jam
+1|¿Quién canta "Livin' la vida loca"?|Ricky Martin|Chayanne|Enrique Iglesias|Luis Fonsi
+1|¿Quién canta "La camisa negra"?|Juanes|Carlos Vives|Alejandro Sanz|Maluma
+1|¿Quién canta "Vivir mi vida"?|Marc Anthony|Gilberto Santa Rosa|Víctor Manuelle|Chayanne
+1|¿A qué cantante llaman "el Sol de México"?|Luis Miguel|Cristian Castro|Alejandro Fernández|José José
+1|¿Qué cantaba Carlos Gardel?|Tangos|Boleros|Rancheras|Salsa
+1|¿De qué país son los mariachis?|México|España|Argentina|Perú
+2|¿Qué banda canta "De música ligera"?|Soda Stereo|Los Fabulosos Cadillacs|Enanitos Verdes|Héroes del Silencio
+2|¿Quién canta "Burbujas de amor" y "Ojalá que llueva café"?|Juan Luis Guerra|Wilfrido Vargas|Rubén Blades|Franco de Vita
+2|¿Quién canta "Pedro Navaja"?|Rubén Blades|Héctor Lavoe|Oscar D'León|Cheo Feliciano
+2|¿Quién compuso "Querida" y "Amor eterno"?|Juan Gabriel|José José|Marco Antonio Solís|Joan Sebastian
+2|¿Con qué grupo se hizo famoso Romeo Santos?|Aventura|Monchy y Alexandra|Grupo Manía|Xtreme
+2|¿De qué país es el vallenato?|Colombia|Venezuela|Ecuador|Panamá
+2|¿A qué cantante llamaban "la reina del tex-mex"?|Selena|Gloria Estefan|Thalía|Jenni Rivera
+2|¿Quién canta "Malamente"?|Rosalía|Karol G|Aitana|Nathy Peluso
+2|¿Quién canta "Suavemente"?|Elvis Crespo|Olga Tañón|Manny Manuel|Eddy Herrera
+2|¿Qué banda canta "Rayando el sol" y "Oye, mi amor"?|Maná|Molotov|Café Tacvba|Caifanes
+3|¿Quién compuso "Gracias a la vida"?|Violeta Parra|Mercedes Sosa|Chabuca Granda|Víctor Jara
+3|¿Quién compuso "Bésame mucho"?|Consuelo Velázquez|Agustín Lara|María Grever|Armando Manzanero
+3|¿Quién compuso la música de "La chica de Ipanema"?|Tom Jobim|João Gilberto|Caetano Veloso|Roberto Carlos
+3|¿Quién compuso "El rey" y "Ella"?|José Alfredo Jiménez|Vicente Fernández|Agustín Lara|Cuco Sánchez
+3|¿Quién compuso "Caballo viejo"?|Simón Díaz|Oscar D'León|Carlos Vives|Franco de Vita
+3|¿Qué instrumento tocaba Astor Piazzolla?|El bandoneón|El piano|La guitarra|El violín
+3|¿Quién compuso "El cantante", el gran éxito de Héctor Lavoe?|Rubén Blades|Willie Colón|Tite Curet Alonso|Johnny Pacheco
+3|¿Quién canta "Mediterráneo"?|Joan Manuel Serrat|Joaquín Sabina|Raphael|Víctor Manuel

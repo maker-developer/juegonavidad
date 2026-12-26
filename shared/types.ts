@@ -96,11 +96,16 @@ export interface Best { id: string; ms: number; n: number }
 export interface Records { answer: Best | null; reflex: Best | null }
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
-export type Pack = 'cuba' | 'mundo' | 'mezcla';
+export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
 /** Lo que se elige antes de empezar. */
 export interface Settings { minutes?: number; pack?: Pack }
+/** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
   mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
+  cine: { name: 'Cine', about: 'Clásicos, sagas, animación y estrellas' },
+  series: { name: 'Series', about: 'Comedias, dramas, dibujos y anime' },
+  deportes: { name: 'Deportes', about: 'Del fútbol a los Juegos Olímpicos' },
+  musica: { name: 'Música', about: 'Rock, pop, latina y clásica' },
   cuba: { name: 'Cuba', about: 'Historia, música, comida y deporte' },
   mezcla: { name: 'Mezcla', about: 'Un poco de cada paquete' },
 };
@@ -227,7 +232,7 @@ export interface ChatMessage {
 }
 export interface Voice { ms: number; wave: number[] }
 export const VOICE_MAX = 60_000;
-export const POLL_MAX = 6;
+export const POLL_MAX = 8;
 export interface StoryLine { icon: 'corona' | 'robo' | 'ridiculo' | 'rayo'; text: string }
 /** La crónica de una partida. */
 export interface Story { title: string; top: { id: string | null; name: string; place: number; score: number }[]; people: number; lines: StoryLine[] }

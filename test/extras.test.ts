@@ -2,7 +2,7 @@ process.env.TIME_SCALE = '0.002';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import express from 'express';
-import type { ChatMessage, Story } from '../shared/types.ts';
+import { PACKS, POLL_MAX, type ChatMessage, type Story } from '../shared/types.ts';
 import { deviceOf, Faults, scrub } from '../server/fallos.ts';
 import { groupTable, type PlayedRow } from '../server/tabla.ts';
 import { soon, world, type User } from './ayuda.ts';
@@ -142,7 +142,8 @@ test('encuesta: un voto por persona, se cambia, se quita y no se cuela nadie', a
   const home = (await a.ask('chats')).chats.find((x: any) => x.name === 'La casa').id;
   const poll = { kind: 'encuesta', body: '¿Cuándo?', options: ['Hoy', 'Mañana'] };
   for (const [i, options] of [[], ['Una'], ['Hoy', 'Hoy'], ['Hoy', 5]].entries()) assert.equal((await a.ask('chat:enviar', { chat: home, ...poll, options, key: `mala${i}` })).ok, false, JSON.stringify(options));
-  assert.equal((await a.ask('chat:enviar', { chat: home, ...poll, options: [...'abcdefgh'], key: 'larga' })).message.poll.options.length, 6, 'como mucho seis');
+  assert.equal((await a.ask('chat:enviar', { chat: home, ...poll, options: [...'abcdefghijk'], key: 'larga' })).message.poll.options.length, POLL_MAX, 'las que sobran se quitan');
+  assert.ok(Object.keys(PACKS).length <= POLL_MAX, 'la encuesta de qué preguntas ofrece todos los paquetes');
   const m: ChatMessage = (await a.ask('chat:enviar', { chat: home, ...poll, key: 'e1' })).message;
   assert.deepEqual(m.poll, { options: ['Hoy', 'Mañana'], votes: [[], []] });
   const vote = (u: User, option: unknown) => u.ask('chat:votar', { id: m.id, option });

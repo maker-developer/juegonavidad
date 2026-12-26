@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Difficulty, Pack } from '../../shared/types.ts';
+import { PACKS, type Difficulty, type Pack } from '../../shared/types.ts';
 
 export interface Question {
   id: string; pack: Exclude<Pack, 'mezcla'>; category: string; difficulty: Difficulty; text: string;
@@ -31,7 +31,8 @@ function load(pack: Question['pack']): Question[] {
   });
 }
 
-const cuba = load('cuba');
-const mundo = load('mundo');
-export const QUESTIONS = [...cuba, ...mundo];
-export const BANK: Record<Pack, Question[]> = { cuba, mundo, mezcla: QUESTIONS };
+const SOLO = Object.keys(PACKS).filter((p): p is Question['pack'] => p !== 'mezcla');
+const solo = Object.fromEntries(SOLO.map((p) => [p, load(p)])) as Record<Question['pack'], Question[]>;
+export const QUESTIONS = SOLO.flatMap((p) => solo[p]);
+/** Mezcla las lleva todas. */
+export const BANK: Record<Pack, Question[]> = { ...solo, mezcla: QUESTIONS };
