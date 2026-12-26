@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { RoomView } from '../../shared/types.ts';
 
-const TONES = { anil: '#2b2a8c', mango: '#ffc42e', guayaba: '#ff6675', palma: '#2cc67c', cielo: '#2f6bff', uva: '#7a4df0' };
+export const TONES = { anil: '#2b2a8c', mango: '#ffc42e', guayaba: '#d42f4b', palma: '#0e8450', cielo: '#2f6bff', uva: '#7a4df0' };
 export type Tone = keyof typeof TONES;
+/** Solo el mango pide letra oscura: es el color de «te toca a ti». */
+export const isDark = (t: Tone) => t !== 'mango';
 
 /** El color de cada momento llena la pantalla desde el centro. */
 export function Backdrop({ tone, rays, bar = TONES[tone] }: { tone: Tone; rays?: boolean; /** Color de la barra del teléfono, si arriba no se ve el del fondo. */ bar?: string }) {

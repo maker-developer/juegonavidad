@@ -1,0 +1,119 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Award, Card, RoomView } from '../../shared/types.ts';
+import { ChatButton } from './Chat.tsx';
+import { ask, praised, setMe, toast, useAccount } from './cuenta.ts';
+import { Backdrop } from './Fondo.tsx';
+import { Confetti, ReactionBar, Reactions } from './fx.tsx';
+import { Avion, Corona, Fichas, Listo, Mas, Trofeo } from './Iconos.tsx';
+import { AWARD, Crono, Medalla } from './IconosJuego.tsx';
+import { act } from './net.ts';
+import { Face } from './Social.tsx';
+import { tap } from './sound.ts';
+import { Tarjeta } from './Tarjeta.tsx';
+import { calm } from './transicion.ts';
+import { Avatar, brief, byId, fmt, nameOf, ranked, secs } from './ui.tsx';
+import './podio.css';
+
+/** Los tres escalones. Se descubren del tercero al primero. */
+function Steps({ r }: { r: RoomView }) {
+  const list = ranked(r);
+  return (
+    <div className="escalones">
+      {[list[1], list[0], list[2]].map((p, i) => (p ? (
+        <div key={p.id} className={`escalon e${[2, 1, 3][i]}`}>
+          <span className="retrato"><Avatar r={r} p={p} />{i === 1 && <Corona />}</span>
+          <b>{brief(r, p)}</b>
+          <div><em>{p.place}</em><strong>{fmt(p.score)}</strong>{p.edge && <small>{p.edge}</small>}</div>
+        </div>
+      ) : <i key={i} />))}
+    </div>
+  );
+}
+
+/** Del cuarto en adelante. */
+const Rest = ({ r }: { r: RoomView }) => {
+  const list = ranked(r).slice(3);
+  return list.length ? <ol className="cola" style={{ '--n': Math.min(list.length, 9) } as CSSProperties}>{list.map((p) => <li key={p.id}><span className="retrato"><Avatar r={r} p={p} /><em>{p.place}</em></span><b>{brief(r, p)}</b><strong>{fmt(p.score)}</strong></li>)}</ol> : null;
+};
+
+type Row = { key: string; icon: ReactNode; color: string; title: string; text: string; face: ReactNode; wear?: () => void; worn?: boolean };
+/** Un premio por renglón: qué es, a quién le tocó y su foto. */
+const Rows = ({ list }: { list: Row[] }) => (
+  <ol className="premios" style={{ '--f': list.length } as CSSProperties}>
+    {list.map((x) => {
+      const body = <><i style={{ '--t': x.color } as CSSProperties}>{x.icon}</i><span><b>{x.title}</b><small>{x.text}</small></span><span className="retrato">{x.face}{x.worn && <i className="ok"><Listo /></i>}</span></>;
+      return <li key={x.key} className={x.wear ? 'nueva' : ''}>{x.wear ? <button disabled={x.worn} onClick={x.wear}>{body}</button> : body}</li>;
+    })}
+  </ol>
+);
+function awards(r: RoomView): Row[] {
+  const list: Row[] = (r.awards ?? []).map((x: Award) => ({ key: x.title, icon: AWARD[x.icon][0], color: AWARD[x.icon][1], title: x.title, text: `${nameOf(r, x.id)}, ${x.detail}`, face: <Avatar r={r} p={byId(r, x.id)} /> }));
+  const { answer: a, reflex: b } = r.best;
+  if (a && byId(r, a.id)) list.push({ key: 'rapida', icon: <Crono />, color: '#4a47c0', title: 'La más rápida', text: `${nameOf(r, a.id)}, ${secs(a.ms)}`, face: <Avatar r={r} p={byId(r, a.id)} /> });
+  if (b && byId(r, b.id)) list.push({ key: 'reflejos', icon: <Crono />, color: '#139257', title: 'Mejores reflejos', text: `${nameOf(r, b.id)}, ${secs(b.ms)}`, face: <Avatar r={r} p={byId(r, b.id)} /> });
+  return list;
+}
+
+export function PodioTv({ r, menu }: { r: RoomView; menu: ReactNode }) {
+  return (
+    <main className="fin-tv piel clara">
+      <Backdrop tone="mango" rays />
+      <Confetti />
+      <div className="botones">{menu}</div>
+      <h1>¡Ganó {ranked(r)[0]?.name}!</h1>
+      <Steps r={r} />
+      <section><Rest r={r} /><Rows list={awards(r)} /></section>
+      <Reactions r={r} />
+    </main>
+  );
+}
+
+type Part = 'podio' | 'premios' | 'tarjeta' | 'gente';
+
+/** El final en el móvil: una cosa por pantalla, y la barra de siempre para pasar de una a otra. */
+export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
+  const { session: s, earned } = useAccount();
+  const [part, setPart] = useState<Part>('podio');
+  const [rel, setRel] = useState<Record<string, Card & { fresh?: boolean }>>({});
+  // Hasta que sale quien ganó no hay nada más que mirar.
+  const [done, setDone] = useState(calm());
+  useEffect(() => { const t = setTimeout(() => setDone(true), 4200); return () => clearTimeout(t); }, []);
+  useEffect(() => praised, []);
+  const others = r.players.filter((p) => p.alias && p.id !== r.me);
+  useEffect(() => {
+    if (s?.me && !r.robots) for (const p of others) void ask('amigos:alias', { alias: p.alias }).then((x) => { if (x.ok) setRel((o) => ({ ...o, [p.id]: x.card })); });
+  }, [s?.me?.id, others.map((p) => p.alias).join()]);
+  const people = Object.entries(rel).filter(([, c]) => c.rel !== 'amigo' || c.fresh);
+  const add = (id: string, c: Card) => { tap(); void ask('amigos:cambiar', { op: c.rel === 'recibida' ? 'aceptar' : 'pedir', id: c.id }).then((x) => (x.ok ? setRel((o) => ({ ...o, [id]: { ...c, rel: x.rel!, fresh: true } })) : toast(x.error!))); };
+  const parts: [Part, string, ReactNode][] = [['podio', 'Podio', <Trofeo />], ['premios', 'Premios', <Medalla />], ['tarjeta', 'Compartir', <Avion />]];
+  if (people.length) parts.push(['gente', 'Agregar', <Fichas />]);
+  const at = Math.max(0, parts.findIndex(([k]) => k === part));
+  const host = r.me === r.hostId;
+  const wear = (id: string) => { tap(); void ask('cuenta:guardar', { frame: id }).then((x) => (x.ok ? setMe(x.me) : toast(x.error!))); };
+  const news = earned.filter((t) => s?.me && s.me.frame !== t.id).length;
+  // Las insignias recién ganadas van primero: se tocan para ponérselas.
+  const prizes: Row[] = s?.me ? earned.slice(0, 3).map((t) => ({ key: t.id, icon: <Medalla />, color: '#fb4b61', title: t.name, text: s.me!.frame === t.id ? 'La llevas puesta' : 'Insignia nueva. Toca y póntela', face: <Face c={{ ...s.me!, frame: t.id }} />, worn: s.me!.frame === t.id, wear: () => wear(t.id) })) : [];
+  return (
+    <main className={`fin piel clara en-${part} ${done ? 'listo' : ''}`}>
+      <Backdrop tone="mango" rays={part === 'podio'} />
+      {part === 'podio' && <Confetti />}
+      <header>{menu}<h1 key={part}>{part === 'podio' ? <>¡Ganó {brief(r, ranked(r)[0])}!</> : part === 'premios' ? 'Los premios' : part === 'tarjeta' ? 'Tu tarjeta' : '¿Los agregas?'}</h1><ChatButton room /></header>
+      <section key={part}>
+        {part === 'podio' && <><Steps r={r} /><Rest r={r} /></>}
+        {part === 'premios' && <Rows list={[...prizes, ...awards(r)]} />}
+        {part === 'tarjeta' && <Tarjeta r={r} />}
+        {part === 'gente' && (
+          <div className="conocidos">
+            {people.map(([id, c]) => <button key={id} disabled={c.rel === 'enviada' || c.rel === 'amigo'} onClick={() => add(id, c)} aria-label={`Agregar a ${c.name}`}><span className="retrato"><Avatar r={r} p={byId(r, id)} /><i>{c.rel === 'enviada' || c.rel === 'amigo' ? <Listo /> : <Mas />}</i></span><b>{c.name}</b></button>)}
+          </div>
+        )}
+      </section>
+      {part === 'podio' && <ReactionBar />}
+      {part === 'podio' && (host ? <button className="btn grande brilla" onClick={() => { tap(); act({ type: 'again' }); }}>Otra partida</button> : <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} puede empezar otra</p>)}
+      <nav className="nav" aria-label="Final" style={{ '--i': at, '--c': parts.length } as CSSProperties}>
+        <div><span className="luz" />{parts.map(([k, name, icon]) => <button key={k} aria-current={k === parts[at][0] ? 'page' : undefined} onClick={() => { if (k !== part) tap(); setPart(k); }}><i>{icon}{k === 'premios' && news > 0 && <em>{news}</em>}</i>{name}</button>)}</div>
+      </nav>
+      {!r.tv && <Reactions r={r} />}
+    </main>
+  );
+}

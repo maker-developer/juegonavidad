@@ -1170,10 +1170,10 @@ export class Room {
     return [
       ...best('acierto', 'Cerebrito', (p) => p.stats.right, (p) => `${p.stats.right} de ${p.stats.asked} preguntas`),
       ...best('robo', 'Mano ligera', (p) => p.stats.steals, (p) => `${p.stats.steals} ${p.stats.steals === 1 ? 'robo' : 'robos'}`),
-      ...best('adivino', 'Adivino', (p) => p.stats.betsWon, (p) => `${p.stats.betsWon} de ${p.stats.bets} apuestas`),
-      ...best('comer', 'Tragón', (p) => p.stats.eats, (p) => `se comió a ${p.stats.eats}`),
+      ...best('adivino', 'Bola de cristal', (p) => p.stats.betsWon, (p) => `${p.stats.betsWon} de ${p.stats.bets} apuestas`),
+      ...best('comer', 'Gran apetito', (p) => p.stats.eats, (p) => `se comió a ${p.stats.eats}`),
       ...best('fiesta', 'Alma de la fiesta', (p) => p.stats.party, (p) => `${p.stats.party} puntos en minijuegos`),
-      ...best('comido', 'Con la sal encima', (p) => p.stats.eaten, (p) => `le comieron la ficha ${p.stats.eaten} ${p.stats.eaten === 1 ? 'vez' : 'veces'}`),
+      ...best('comido', 'Mala suerte', (p) => p.stats.eaten, (p) => `le comieron la ficha ${p.stats.eaten} ${p.stats.eaten === 1 ? 'vez' : 'veces'}`),
     ];
   }
 

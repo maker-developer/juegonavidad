@@ -4,10 +4,10 @@ import { ChatButton } from './Chat.tsx';
 import { Cotorra } from './Cotorra.tsx';
 import { invite, loadFriends, statusOf, useAccount } from './cuenta.ts';
 import { Backdrop } from './Fondo.tsx';
-import { Snow } from './fx.tsx';
 import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele, Volver } from './Iconos.tsx';
-import { leave, Menu } from './Juego.tsx';
+import { leave, Menu } from './Menu.tsx';
 import { Dial, PackArt } from './Laminas.tsx';
+import { Logo } from './Logo.tsx';
 import { act } from './net.ts';
 import { PickPack, PickTime, Step, useSteps } from './Pasos.tsx';
 import { Help } from './Reglas.tsx';
@@ -15,7 +15,8 @@ import { Face } from './Social.tsx';
 import { pop, tap } from './sound.ts';
 import { ifSure } from './sure.tsx';
 import ave from './ave.svg';
-import { Avatar, Board, nameOf } from './ui.tsx';
+import { Board } from './Tablero.tsx';
+import { Avatar, Clave, nameOf } from './ui.tsx';
 import './sala.css';
 
 /** El enlace de la sala, el de la TV y el QR. */
@@ -36,25 +37,33 @@ function useLink(code: string) {
   return { link, tv: `${base}/?tv&sala=${code}`, qr, host: base.replace(/^https?:\/\//, '') };
 }
 
-/** En la TV el tablero ya se ve mientras llega la gente. */
+/** En la TV el tablero ya se ve mientras llega la gente: a la izquierda cómo entrar, a la derecha quién llegó. */
 function TvLobby({ r }: { r: RoomView }) {
   const { qr, host } = useLink(r.code);
+  const n = r.players.length;
+  const seats = n <= 6 ? 6 : n <= 9 ? 9 : 12;
   return (
-    <main className="tvgame">
+    <main className="tvgame piel">
+      <Backdrop tone="anil" bar="#17113a" />
       <Board r={r} wide>
-        <div className={`waiting ${r.players.length > 8 ? 'lleno' : ''}`}>
-          <div className="invite"><div><strong className="bigcode">{r.code}</strong><span className="link">{host}</span></div>{qr && <img src={qr} alt="Código QR para entrar a la sala" />}</div>
-          <div><p className="marca"><img className="ave" src={ave} alt="" /><span className="brand">Sabichoso</span></p><section><h2>{r.players.length === 1 ? 'Falta gente' : `Ya son ${r.players.length}`}</h2>
-            <div className="crowd">{r.players.map((p) => <div key={p.id} className="guest"><Avatar r={r} p={p} /><span>{p.name}</span></div>)}</div></section></div>
-          <Menu r={r} />
-        </div>
+        <section className="entrada">
+          <div className="qr">{qr && <><img src={qr} alt="Código QR para entrar a la sala" /><i><img src={ave} alt="" /></i></>}</div>
+          <Clave code={r.code} />
+          <p>{host}</p>
+        </section>
+        <section className="llegada">
+          <Logo />
+          <div className="puestos" style={{ '--n': seats === 12 ? 4 : 3, '--f': seats === 6 ? 2 : 3 } as CSSProperties}>
+            {r.players.map((p) => <div key={p.id} className={`jugador ${p.connected ? '' : 'lejos'}`} style={{ '--c': p.color } as CSSProperties}><div><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}</div><b>{p.name}</b></div>)}
+            {Array.from({ length: seats - n }, (_, i) => <span key={`libre${n + i}`} className="libre"><Mas /></span>)}
+          </div>
+        </section>
+        <div className="botones"><Menu r={r} /></div>
       </Board>
-      <Snow />
     </main>
   );
 }
 
-const Clave = ({ code }: { code: string }) => <strong className="clavesala" aria-label={`Código de la sala: ${[...code].join(' ')}`}>{[...code].map((c, i) => <b key={i}>{c}</b>)}</strong>;
 
 /** Manda un enlace por donde quiera la persona. Sin menú de compartir, lo copia. */
 function Send({ link, text, children }: { link: string; text: string; children: string }) {

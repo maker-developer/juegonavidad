@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import './hoja.css';
 
 /** Las preguntas de «¿seguro?» con la cara del juego, en vez de las del navegador. */
 interface Ask { text: string; yes: string; no: string | null; bad: boolean; done(v: boolean): void }
@@ -18,12 +19,12 @@ export function Sure() {
   if (!a) return null;
   const answer = (v: boolean) => { a.done(v); put(null); };
   return (
-    <dialog ref={ref} className="sure" onCancel={(e) => { e.preventDefault(); answer(false); }} onClick={(e) => e.target === ref.current && answer(false)}>
+    <dialog ref={ref} className="cajon sure piel" onCancel={(e) => { e.preventDefault(); answer(false); }} onClick={(e) => e.target === ref.current && answer(false)}>
       <div>
-        <h3>{a.text}</h3>
-        <div className={a.no ? 'pair' : ''}>
-          {a.no && <button className="btn no" onClick={() => answer(false)}>{a.no}</button>}
-          <button className={`btn ${a.bad ? 'bad' : 'go'}`} onClick={() => answer(true)}>{a.yes}</button>
+        <h2>{a.text}</h2>
+        <div className={a.no ? 'par' : ''}>
+          {a.no && <button className="btn blanco" onClick={() => answer(false)}>{a.no}</button>}
+          <button className={`btn ${a.bad ? '' : 'verde'}`} onClick={() => answer(true)}>{a.yes}</button>
         </div>
       </div>
     </dialog>
