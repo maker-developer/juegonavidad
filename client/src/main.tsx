@@ -6,7 +6,7 @@ import './phone.css';
 import './social.css';
 import { Component, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Ban, Camera, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react';
+import { Ban, Camera, Check, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, UserMinus, VolumeX, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import { PACKS, type Pack, type RoomView } from '../../shared/types.ts';
 import { Burst, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
@@ -14,10 +14,11 @@ import { act, enter, profile, quit, useRoom } from './net.ts';
 import { ask, boot, mustLogin, refresh, setMe as setAccount, useAccount } from './cuenta.ts';
 import { ChatButton } from './Chat.tsx';
 import { bootChat } from './chat.ts';
-import { AccountButton, AfterGame, InstallTip, InviteFriends, Login, Social } from './Social.tsx';
+import { AccountButton, AfterGame, InstallTip, InviteFriends, Login, PushTip, Social, Toggle } from './Social.tsx';
 import { Backdrop, Fit, Phone } from './Phone.tsx';
 import { shrink } from './photo.ts';
-import { nextSound, play, soundMode } from './sound.ts';
+import { play, setSound, soundOn } from './sound.ts';
+import { ifSure, Sure } from './sure.tsx';
 import { Podium, Stage } from './Stage.tsx';
 import ave from './ave.svg';
 import { ART } from './tiles.tsx';
@@ -113,7 +114,7 @@ function Home() {
       </header>
       {signup ? (
         <div className="card">
-          {session ? <Login s={session} title="Entra para jugar" why={mode === 'unirse' && code.length === 4 ? `Te esperan en la sala ${code}.` : ''} /> : <p className="hint">Conectando…</p>}
+          {session ? <Login s={session} title="Entra para jugar" why={mode === 'unirse' && code.length === 4 ? `Te esperan en la sala ${code}.` : ''} /> : <p className="wake"><i />Despertando el juego. Puede tardar un minuto.</p>}
           <button className="textbtn astv" onClick={() => setMode('tv')}>Esta pantalla es la TV</button>
         </div>
       ) : welcome ? (
@@ -137,10 +138,12 @@ function Home() {
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : mode === 'crear' ? 'Crear la sala' : mode === 'tv' ? 'Mostrar en la TV' : 'Entrar a jugar'}</button>
         {mode === 'tv' && !open && <button type="button" className="textbtn astv" onClick={() => { if (params.has('tv')) location.href = '/'; else { setMode(linkCode ? 'unirse' : 'crear'); setError(''); } }}>Volver al inicio</button>}
       </form>}
-      {signup || welcome || (mode === 'tv' && !open) ? <p className="credit">Creado por Alejandro<small>© 2026 Alejandro. Todos los derechos reservados.</small></p> : <><InstallTip /><Rules /></>}
+      {signup || welcome || (mode === 'tv' && !open) ? <p className="credit">Creado por Alejandro<small>© 2026 Alejandro. Todos los derechos reservados.</small></p> : <><PushTip /><InstallTip /><Rules /></>}
     </main>
   );
 }
+
+const leave = () => ifSure('¿Salir de la sala?', 'Salir', true, () => quit());
 
 function Invite({ r }: { r: RoomView }) {
   const [base, setBase] = useState(location.origin);
@@ -184,7 +187,7 @@ function Lobby({ r }: { r: RoomView }) {
           {r.players.map((p) => (
             <div key={p.id} className="guest">
               <Avatar r={r} p={p} /><span>{p.name}{p.id === r.hostId && <Crown aria-label="anfitrión" />}</span>
-              {host && p.id !== r.me && <button className="x" aria-label={`Sacar a ${p.name}`} onClick={() => confirm(`¿Sacar a ${p.name}?`) && act({ type: 'kick', id: p.id })}><X /></button>}
+              {host && p.id !== r.me && <button className="x" aria-label={`Sacar a ${p.name}`} onClick={() => ifSure(`¿Sacar a ${p.name} de la sala?`, 'Sacar', true, () => act({ type: 'kick', id: p.id }))}><X /></button>}
             </div>
           ))}
         </div>
@@ -217,14 +220,14 @@ function Lobby({ r }: { r: RoomView }) {
         </section>
       ) : <p className="wait">{nameOf(r, r.hostId)} empieza la partida cuando estén todos.</p>}
       <Rules />
-      <button className="quit" onClick={() => confirm('¿Salir de la sala?') && quit()}>Salir de la sala</button>
+      <button className="quit" onClick={leave}>Salir de la sala</button>
     </main>
   );
 }
 
 function Menu({ r }: { r: RoomView }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [sound, set] = useState(soundMode());
+  const [sound, set] = useState(soundOn());
   const host = r.me === r.hostId;
   const go = (fn: () => void) => () => { fn(); ref.current?.close(); };
   const annul = ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
@@ -235,21 +238,21 @@ function Menu({ r }: { r: RoomView }) {
       <dialog ref={ref} onClick={(e) => e.target === ref.current && ref.current?.close()}>
         <div className="menu">
           <h3>Sala {r.code}</h3>
-          <button onClick={() => set(nextSound(!r.me))}>{sound === 'todo' ? <><Volume2 /> Sonido: todo</> : sound === 'mio' && r.me ? <><Volume1 /> Sonido: solo lo tuyo</> : <><VolumeX /> {r.me ? 'Sonido: apagado' : 'Activar sonido'}</>}</button>
+          <Toggle on={sound} set={(v) => set(setSound(v))}>{sound ? <Volume2 /> : <VolumeX />} Sonido</Toggle>
           {!r.me && <button onClick={go(() => void document.documentElement.requestFullscreen?.())}><Maximize /> Pantalla completa</button>}
           {host && (
             <>
               <button onClick={go(() => act({ type: 'pause' }))}>{r.paused !== null ? <><Play /> Seguir</> : <><Pause /> Pausar</>}</button>
               <button disabled={!annul || r.paused !== null} onClick={go(() => act({ type: 'annul' }))}><Ban /> Anular pregunta y sacar otra</button>
               <button disabled={r.paused !== null} onClick={go(() => act({ type: 'skip' }))}><SkipForward /> Saltar esta espera</button>
-              <button disabled={!!r.final} onClick={go(() => confirm('¿Ir ya a la gran final?') && act({ type: 'finish' }))}><Flag /> Ir a la final</button>
-              <details><summary>Sacar a alguien</summary>
-                {r.players.filter((p) => p.id !== r.me).map((p) => <button key={p.id} onClick={go(() => confirm(`¿Sacar a ${p.name}?`) && act({ type: 'kick', id: p.id }))}>{p.name}</button>)}
+              <button disabled={!!r.final} onClick={go(() => ifSure('¿Ir ya a la gran final?', 'Ir a la final', false, () => act({ type: 'finish' })))}><Flag /> Ir a la final</button>
+              <details><summary><UserMinus /> Sacar a alguien</summary>
+                {r.players.filter((p) => p.id !== r.me).map((p) => <button key={p.id} onClick={go(() => ifSure(`¿Sacar a ${p.name} de la partida?`, 'Sacar', true, () => act({ type: 'kick', id: p.id })))}>{p.name}</button>)}
               </details>
             </>
           )}
           <Rules />
-          <button onClick={() => (!r.me || confirm('¿Salir de la sala?')) && quit()}><LogOut /> Salir de la sala</button>
+          <button onClick={() => (r.me ? leave() : quit())}><LogOut /> Salir de la sala</button>
           <button className="btn small" onClick={() => ref.current?.close()}>Cerrar</button>
         </div>
       </dialog>
@@ -266,7 +269,7 @@ function Game({ r }: { r: RoomView }) {
   }, [key]);
   useEffect(() => { scrollTo(0, 0); }, []);
   const left = Math.max(0, Math.ceil(r.gameLeft / 60000));
-  const status = r.tie ? 'Desempate' : r.final ? 'Gran final' : left > 0 ? `Quedan ${left} min` : 'Últimos turnos';
+  const status = r.tie ? 'Desempate' : r.final ? 'Gran final' : left > 0 ? <><i className="extra">Quedan </i>{left} min</> : <>Últimos<i className="extra"> turnos</i></>;
   const t = r.turn;
   const cheer = r.phase === 'reveal' && t && (t.targetRight || (t.thiefId && t.thiefAnswer === t.question?.correct)) ? <Burst key={t.n} />
     : r.phase === 'tieResult' && r.tie?.winner ? <Burst key="empate" /> : null;
@@ -293,8 +296,39 @@ function Game({ r }: { r: RoomView }) {
   return <Phone r={r} stage={stage} status={status} menu={<Menu r={r} />} cheer={cheer} />;
 }
 
+/** Pantalla de arranque: la misma que pinta el navegador antes de cargar nada. */
+function Boot({ text, exit }: { text?: string; exit?: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 3500); return () => clearTimeout(t); }, []);
+  return (
+    <main className="boot">
+      <Backdrop tone="mango" />
+      <img src={ave} alt="" />
+      {text && <p>{text}</p>}
+      {exit && slow && <button className="btn small" onClick={quit}>{exit}</button>}
+    </main>
+  );
+}
+
+/** Un corte de un segundo no se anuncia: solo asusta. */
+function Signal({ online }: { online: boolean }) {
+  const [state, set] = useState<'' | 'lost' | 'back'>('');
+  useEffect(() => {
+    if (!online) { const t = setTimeout(() => set('lost'), 900); return () => clearTimeout(t); }
+    set((s) => (s === 'lost' ? 'back' : ''));
+    const t = setTimeout(() => set(''), 1600);
+    return () => clearTimeout(t);
+  }, [online]);
+  if (!state) return null;
+  return <div className={`signal ${state}`} role="status">{state === 'lost' ? <><i />Sin señal. Volviendo a conectar…</> : <><Check /> ¡De vuelta!</>}</div>;
+}
+
 function App() {
   const { room, online, restoring } = useRoom();
+  const { session } = useAccount();
+  // La entrada espera un momento a saber si ya hay una cuenta abierta: así no parpadea.
+  const [patient, setPatient] = useState(!params.has('tv'));
+  useEffect(() => { const t = setTimeout(() => setPatient(false), 4000); return () => clearTimeout(t); }, []);
   // La pantalla no se apaga mientras se juega.
   useEffect(() => {
     if (!room) return;
@@ -306,10 +340,11 @@ function App() {
   }, [!!room]);
   return (
     <>
-      {!online && !restoring && <div className="offline" role="status">Conectando…</div>}
-      {room?.paused != null && <div className="paused" role="status">Partida en pausa</div>}
-      {restoring && !room ? <div className="loading"><p>Entrando…</p><button className="btn small" onClick={quit}>Salir de esa sala</button></div> : !room ? <Home /> : room.phase === 'lobby' ? <Lobby key={room.code} r={room} /> : <Game r={room} />}
+      <Signal online={online || (!room && (restoring || patient))} />
+      {room?.paused != null && <div className="paused" role="status"><Pause /> Partida en pausa{room.me === room.hostId && <button onClick={() => act({ type: 'pause' })}>Seguir</button>}</div>}
+      {restoring && !room ? <Boot text="Volviendo a la sala…" exit="Salir de esa sala" /> : !room && !session && patient ? <Boot /> : !room ? <Home /> : room.phase === 'lobby' ? <Lobby key={room.code} r={room} /> : <Game r={room} />}
       {!params.has('tv') && <Social r={room} />}
+      <Sure />
     </>
   );
 }
@@ -326,9 +361,26 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
   render() {
     if (!this.state.broken) return this.props.children;
-    return <div className="loading"><p>Un momento, volviendo a la partida…</p><button className="btn small" onClick={() => location.reload()}>Volver ahora</button></div>;
+    return <main className="boot"><img src={ave} alt="" /><p>Un momento, volviendo a la partida…</p><button className="btn small" onClick={() => location.reload()}>Volver ahora</button></main>;
   }
 }
 
 if (!params.has('tv')) { boot(); bootChat(); }
-createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>);
+// Sellada como una app: dejar presionado o tocar muchas veces no selecciona, no copia, no arrastra y no hace zoom.
+const field = (e: Event) => e.target instanceof Element && !!e.target.closest('input, textarea');
+for (const type of ['contextmenu', 'selectstart', 'copy', 'cut', 'dragstart', 'dblclick']) document.addEventListener(type, (e) => { if (!field(e)) e.preventDefault(); });
+for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+// Safari solo enseña el botón hundido si alguien escucha el toque.
+document.addEventListener('touchstart', () => {}, { passive: true });
+// iPhone de antes de 2022: sin ventanas nativas, se abren como una capa normal.
+const box = window.HTMLDialogElement?.prototype ?? HTMLElement.prototype;
+if (!('showModal' in box)) {
+  Object.assign(box, {
+    showModal(this: HTMLElement) { this.setAttribute('open', ''); },
+    close(this: HTMLElement) { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); },
+  });
+}
+// Se espera a las letras (un segundo como mucho) para que el nombre no cambie de forma a la vista.
+const letters = ['400 1em Shrikhand', '600 1em "Fredoka Variable"', '700 1em "Nunito Variable"'].map((f) => document.fonts?.load(f));
+void Promise.race([Promise.all(letters).catch(() => {}), new Promise((ok) => setTimeout(ok, 1000))])
+  .then(() => createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>));

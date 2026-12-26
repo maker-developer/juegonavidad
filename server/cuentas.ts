@@ -3,6 +3,7 @@ import express, { type Express, type Request, type Response } from 'express';
 import type { Server, Socket } from 'socket.io';
 import webpush from 'web-push';
 import type { Account, Card, Notice, Relation, Session, Stats, Trophy } from '../shared/types.ts';
+import { fold, match } from '../shared/buscar.ts';
 import { Chat } from './chat.ts';
 import type { Db } from './db.ts';
 import type { Player, Room } from './game.ts';
@@ -313,14 +314,41 @@ export class Accounts {
   private async between(me: string, other: string) {
     return (await this.db.query('select state, by_id from friends where a = $1 and b = $2', Accounts.pair(me, other)))[0] as { state: string; by_id: string } | undefined;
   }
-  private async search(me: string, q: string): Promise<Card[]> {
-    const like = q.toLowerCase().replace(/^@/, '').replace(/[\\%_]/g, '\\$&') + '%';
-    if (like.length < 3) return [];
-    const rows = await this.db.query(
-      `select u.id, u.alias, u.name, u.photo_v, f.state, f.by_id from users u left join friends f on f.a = least(u.id, $1) and f.b = greatest(u.id, $1)
-       where u.id <> $1 and (lower(u.alias) like $2 or lower(u.name) like $2) and (u.findable or f.state = 'amigos') and coalesce(f.state, '') <> 'bloqueo'
-       order by lower(u.alias) = $3 desc, lower(u.alias) limit 12`, [me, like, q.toLowerCase().replace(/^@/, '')]);
-    return rows.map((u) => Accounts.card(u, Accounts.rel(me, u)));
+  /** Personas con lo que las une a quien busca. `where` puede usar $1, que es quien busca. */
+  private people(me: string, where: string, params: unknown[] = []) {
+    return this.db.query(
+      `with mias as (select case when a = $1 then b else a end id from friends where (a = $1 or b = $1) and state = 'amigos'),
+       juntos as (select b.user_id id, count(*)::int n from results a join results b on b.game_id = a.game_id and b.user_id <> a.user_id where a.user_id = $1 group by b.user_id),
+       comun as (select case when f.a = m.id then f.b else f.a end id, count(*)::int n from friends f join mias m on m.id in (f.a, f.b) where f.state = 'amigos' group by 1)
+       select u.id, u.alias, u.name, u.photo_v, f.state, f.by_id, coalesce(j.n, 0) games, coalesce(c.n, 0) mutual
+       from users u left join friends f on f.a = least(u.id, $1) and f.b = greatest(u.id, $1) left join juntos j on j.id = u.id left join comun c on c.id = u.id
+       where u.id <> $1 and (u.findable or f.state = 'amigos') and coalesce(f.state, '') <> 'bloqueo' and ${where}`, [me, ...params]);
+  }
+  private static met(u: any, rel: Relation): Card {
+    return { ...Accounts.card(u, rel), ...(u.mutual ? { mutual: u.mutual } : {}), ...(u.games ? { games: u.games } : {}) };
+  }
+  private async search(me: string, raw: string): Promise<Card[]> {
+    const q = fold(raw);
+    if (q.replace(/[^\p{L}\p{N}]/gu, '').length < 2) return [];
+    // La base descarta lo que no se parece en nada; el orden fino se decide aquí.
+    const like = (s: string) => s.replace(/[\\%_]/g, '\\$&');
+    const parts = q.split(' ').slice(0, 4);
+    const plain = `translate(lower(u.name), 'áàäâãéèëêíìïîóòöôõúùüûñç', 'aaaaaeeeeiiiiooooouuuunc')`;
+    let rows = await this.people(me, `(u.alias like $2 or ${parts.map((_, i) => `${plain} like $${i + 3}`).join(' and ')}) order by u.seen_at desc limit 300`,
+      [`%${like(q)}%`, ...parts.map((p) => `%${like(p)}%`)]);
+    const score = () => rows.map((u) => ({ u, rank: match(q, u) })).filter((x) => x.rank >= 0);
+    let hits = score();
+    if (!hits.length && q.length >= 4) {
+      rows = await this.people(me, 'true order by u.seen_at desc limit 3000');
+      hits = score();
+    }
+    return hits.sort((a, b) => a.rank - b.rank || b.u.games - a.u.games || b.u.mutual - a.u.mutual || a.u.name.localeCompare(b.u.name, 'es')).slice(0, 20)
+      .map(({ u }) => Accounts.met(u, Accounts.rel(me, u)));
+  }
+  /** Gente con la que ya jugó o que conoce a sus amistades. */
+  private async known(me: string): Promise<Card[]> {
+    const rows = await this.people(me, 'f.state is null and (j.n > 0 or c.n > 0) order by coalesce(j.n, 0) desc, coalesce(c.n, 0) desc, u.seen_at desc limit 6');
+    return rows.map((u) => Accounts.met(u, null));
   }
   /** Por el QR, el enlace o la sala: alias exacto, aunque no salga en la búsqueda. */
   private async byAlias(me: string, alias: string): Promise<Card | null> {
@@ -343,13 +371,13 @@ export class Accounts {
       if (f.state === 'bloqueo') return { ok: true, rel: 'enviada' };
       const rel = Accounts.rel(me.id, f);
       if (f.fresh) void this.notify(id, { kind: 'solicitud', from: Accounts.card(me, 'recibida') });
-      else if (rel === 'amigo') this.emit(id, { kind: 'aceptada', from: Accounts.card(me, 'amigo') });
+      else if (rel === 'amigo') void this.notify(id, { kind: 'aceptada', from: Accounts.card(me, 'amigo') });
       return { ok: true, rel };
     }
     if (op === 'aceptar') {
       const [f] = await this.db.query(`update friends set state = 'amigos' where a = $1 and b = $2 and state = 'pedida' and by_id <> $3 returning state`, [a, b, me.id]);
       if (!f) return { ok: false, error: 'Esa solicitud ya no está' };
-      this.emit(id, { kind: 'aceptada', from: Accounts.card(me, 'amigo') });
+      void this.notify(id, { kind: 'aceptada', from: Accounts.card(me, 'amigo') });
       return { ok: true, rel: 'amigo' };
     }
     if (op === 'quitar') {
@@ -378,16 +406,51 @@ export class Accounts {
   /** Con el juego abierto sale ahí; si no, como aviso del teléfono. */
   private async notify(id: string, n: Notice): Promise<'dentro' | 'aviso' | 'fuera'> {
     const inside = this.emit(id, n);
+    if (this.looking(id)) return 'dentro';
+    const icon = n.from.photo ? `/cara/${n.from.id}?v=${n.from.photo}` : undefined;
     const sent = await this.push(id, n.kind === 'invitacion'
-      ? { title: `${n.from.name} te invita a jugar`, body: `Sala ${n.code}. Toca para entrar.`, url: `/?sala=${n.code}`, tag: 'invitacion' }
-      : { title: `${n.from.name} quiere ser tu amigo o amiga`, body: `@${n.from.alias}`, url: '/?amigos', tag: `amistad-${n.from.id}` }, n.kind === 'invitacion' ? 900 : 86400);
+      ? { title: `${n.from.name} te invita a jugar`, body: `Sala ${n.code}. Toca para entrar.`, url: `/?sala=${n.code}&ya`, tag: 'invitacion', go: 'Entrar', icon }
+      : n.kind === 'solicitud' ? { title: `${n.from.name} quiere agregarte`, body: `@${n.from.alias} te mandó una solicitud`, url: '/?amigos', tag: `amistad-${n.from.id}`, go: 'Ver', icon }
+        : { title: `${n.from.name} aceptó tu solicitud`, body: 'Ya pueden chatear y jugar', url: '/?amigos', tag: `amistad-${n.from.id}`, icon }, n.kind === 'invitacion' ? 900 : 86400);
     return inside ? 'dentro' : sent ? 'aviso' : 'fuera';
   }
+  /** Tiene el juego abierto y a la vista: el teléfono no hace falta que suene. */
+  private looking(id: string) { return [...this.live.get(id) ?? []].some((s) => !this.chat.away(s)); }
+
+  private told = new WeakMap<Room, string>();
+  /** A quien se fue a otra cosa se le avisa de que empezó la partida o de que le toca. */
+  turn(room: Room) {
+    const t = room.phase === 'difficulty' ? room.turn : null;
+    const key = room.phase === 'lobby' ? 'sala' : t ? `turno${t.n}` : '';
+    const before = this.told.get(room);
+    if (room.phase === 'lobby') { this.told.set(room, key); return; }
+    const url = `/?sala=${room.code}&ya`;
+    const tell = (p: Player, note: object) => {
+      if (!p.user || p.bot || this.looking(p.user.id) || !this.limit.ok(`turno:${p.user.id}`, 1, 20_000)) return;
+      this.push(p.user.id, { ...note, tag: 'turno', url }, 60).catch((err) => console.error('aviso de turno', err.message));
+    };
+    if (before === 'sala') {
+      this.told.set(room, 'empezo');
+      for (const p of room.players) tell(p, { title: '¡Empezó la partida!', body: `Te esperan en la sala ${room.code}`, go: 'Volver' });
+    } else if (t && before !== key) {
+      this.told.set(room, key);
+      const p = room.get(t.targetId);
+      if (p) tell(p, { title: '¡Te toca!', body: 'La pregunta es para ti. Vuelve antes de que se acabe el tiempo.', go: 'Jugar' });
+    }
+  }
   /** Manda un aviso a los teléfonos de esa persona y dice a cuántos llegó. */
+  /** Lo que tiene por atender: solicitudes y conversaciones sin leer. Es también el número del icono. */
+  private async waiting(id: string) {
+    const [f] = await this.db.query(`select count(*)::int n from friends where (a = $1 or b = $1) and state = 'pedida' and by_id <> $1`, [id]);
+    return { pending: f.n as number, unread: await this.chat.unread(id) };
+  }
+
   private async push(id: string, note: object, ttl: number): Promise<number> {
     const subs = await this.db.query('select endpoint, keys from pushes where user_id = $1', [id]);
+    if (!subs.length) return 0;
     let sent = 0;
-    const body = JSON.stringify(note);
+    const w = await this.waiting(id);
+    const body = JSON.stringify({ ...note, n: w.pending + w.unread });
     await Promise.all(subs.map(async (x) => {
       try {
         await (this.opt.push ?? webpush.sendNotification)({ endpoint: x.endpoint, keys: x.keys }, body, {
@@ -473,8 +536,7 @@ export class Accounts {
         const [me] = u ? await this.db.query<Row>('select id, alias, name, photo_v, email, findable, created_at from users where id = $1', [u.id]) : [];
         if (me) {
           out.me = this.view(me);
-          out.pending = (await this.db.query(`select count(*)::int n from friends where (a = $1 or b = $1) and state = 'pedida' and by_id <> $1`, [me.id]))[0].n;
-          out.unread = await this.chat.unread(me.id);
+          Object.assign(out, await this.waiting(me.id));
         }
       } catch (err) { console.error('cuenta', (err as Error).message); }
       reply(out);
@@ -509,6 +571,7 @@ export class Accounts {
     });
     on('amigos', async (me) => ({ friends: await this.friends(me.id) }));
     on('amigos:buscar', async (me, d) => (this.limit.ok(`buscar:${me.id}`, 60, 60_000) ? { found: await this.search(me.id, text(d.q, 20)) } : { ok: false, error: 'Espera un momento' }));
+    on('amigos:conocidos', async (me) => ({ known: await this.known(me.id) }));
     on('amigos:alias', async (me, d) => {
       if (!this.limit.ok(`buscar:${me.id}`, 60, 60_000)) return { ok: false, error: 'Espera un momento' };
       const card = await this.byAlias(me.id, text(d.alias, 20));
@@ -539,6 +602,9 @@ export class Accounts {
         return { ok: false, error: 'Este navegador no admite avisos' };
       }
       await this.db.query('insert into pushes values ($1, $2, $3) on conflict (endpoint) do update set user_id = excluded.user_id, keys = excluded.keys', [e, me.id, JSON.stringify({ p256dh, auth: key })]);
+      // Al activarlos llega uno de muestra: así se ve que funcionan en este teléfono.
+      if (d.hello && !this.limit.ok(`muestra:${me.id}`, 3, 60_000)) return {};
+      if (d.hello) void this.push(me.id, { title: 'Avisos activados', body: 'Así te enterarás de invitaciones, mensajes y cuando te toque.', tag: 'muestra', url: '/' }, 60);
       return {};
     });
   }

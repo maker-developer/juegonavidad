@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, Bell, Camera, Check, ChevronRight, Download, LogOut, Lock, MessageCircle, Search, Share2, Swords, Trophy, UserMinus, UserPlus, UserRound, Users, X } from 'lucide-react';
+import { ArrowLeft, Ban, Bell, BellRing, Brain, Camera, Cat, ChevronRight, Crown, Download, Gamepad2, House, Lock, LogOut, Medal, MessageCircle, PartyPopper, Search, Share2, Sparkles, Target, Trophy, UserMinus, UserPlus, UserRound, Users, VenetianMask, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import QRCode from 'qrcode';
 import type { Account, Card, RoomView, Session, Stats } from '../../shared/types.ts';
-import { ask, canInstall, canPush, goToRoom, install, installed, invite, isIOS, openSheet, playWith, pushOn, reconnect, refresh, remember, seen, setMe, setPush, toast, useAccount } from './cuenta.ts';
+import { ask, badge, canInstall, canPush, goToRoom, install, installed, invite, isIOS, openSheet, playWith, pushOn, reconnect, refresh, remember, seen, setMe, setPush, toast, useAccount } from './cuenta.ts';
 import { ChatApp, ChatButton, Peek } from './Chat.tsx';
-import { setMyId, show, talkTo, useChat } from './chat.ts';
+import { setMyId, show, talkTo, unreadCount, useChat } from './chat.ts';
 import { profile, seat } from './net.ts';
 import { busy as mustPlay } from './Phone.tsx';
 import { shrink } from './photo.ts';
+import { People } from './Search.tsx';
+import { setSound, soundOn } from './sound.ts';
+import { ifSure, sure } from './sure.tsx';
 
 const TINTS = ['#d6293e', '#2f6fde', '#c77700', '#0b8f63', '#d94f8c', '#7a57d1', '#1390a3'];
 const tint = (id: string) => TINTS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
@@ -33,7 +36,7 @@ export function Login({ s, why, title = 'Tu cuenta' }: { s: Session; why?: strin
       const body = await r.json();
       if (!r.ok) setError(body.error);
       else if (!sent) setSent(true);
-      else { reconnect(); toast('Ya entraste con tu cuenta'); }
+      else reconnect();
     } catch { setError('No hay conexión. Prueba otra vez.'); }
     setBusy(false);
   };
@@ -64,6 +67,11 @@ export function Login({ s, why, title = 'Tu cuenta' }: { s: Session; why?: strin
   );
 }
 
+/** Cada trofeo tiene su dibujo; el candado dice que falta por ganar. */
+const TROPHY: Record<string, ReactNode> = {
+  estreno: <PartyPopper />, corona: <Crown />, fijo: <House />, leyenda: <Medal />, perfecto: <Target />, sabio: <Brain />,
+  mano: <VenetianMask />, adivino: <Sparkles />, rayo: <Zap />, gato: <Cat />, pandilla: <Users />,
+};
 const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
 function StatsView({ id }: { id?: string }) {
   const [st, setSt] = useState<Stats | null>(null);
@@ -89,12 +97,12 @@ function StatsView({ id }: { id?: string }) {
         </ul>
       )}
       <h3>Trofeos <small>{won} de {st.trophies.length}</small></h3>
-      <ul className="trophies">{st.trophies.map((t) => <li key={t.id} className={t.won ? 'won' : ''}><i>{t.won ? <Trophy /> : <Lock />}</i><div><b>{t.name}</b><small>{t.how}</small></div></li>)}</ul>
+      <ul className="trophies">{st.trophies.map((t) => <li key={t.id} className={t.won ? 'won' : ''}><i>{TROPHY[t.id] ?? <Trophy />}{!t.won && <em><Lock /></em>}</i><b>{t.name}</b><small>{t.how}</small></li>)}</ul>
     </>
   );
 }
 
-function Toggle({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: ReactNode }) {
+export function Toggle({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: ReactNode }) {
   return <button className="toggle" role="switch" aria-checked={on} onClick={() => set(!on)}><span>{children}</span><i /></button>;
 }
 
@@ -110,12 +118,36 @@ export function InstallTip() {
   );
 }
 
+/** Se ofrece una vez, y si dice que no, no se insiste en dos semanas. */
+export function PushTip() {
+  const { session: s } = useAccount();
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!s?.me || !canPush() || Notification.permission === 'denied') return;
+    let when = 0;
+    try { when = Number(localStorage.getItem('avisosluego') ?? 0); } catch { /* modo privado */ }
+    if (Date.now() > when) void pushOn().then((on) => setShow(!on), () => {});
+  }, [s?.me?.id]);
+  if (!show) return null;
+  const later = () => { try { localStorage.setItem('avisosluego', String(Date.now() + 14 * 86_400_000)); } catch { /* modo privado */ } setShow(false); };
+  const yes = async () => { setBusy(true); const ok = await setPush(true); setBusy(false); if (ok) setShow(false); else if (Notification.permission === 'denied') later(); };
+  return (
+    <section className="pushtip">
+      <i><BellRing /></i><div><b>Entérate cuando te inviten</b><small>También de los mensajes y de cuando te toca</small></div>
+      <button className="mini go" disabled={busy} onClick={() => void yes()}>Activar</button>
+      <button className="shut" aria-label="Ahora no" onClick={later}><X /></button>
+    </section>
+  );
+}
+
 function Profile({ me }: { me: Account }) {
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(me.name);
   const [alias, setAlias] = useState(me.alias);
   const [error, setError] = useState('');
   const [push, setPushOn] = useState(false);
+  const [sound, setSoundOn] = useState(soundOn());
   const [blocked, setBlocked] = useState<Card[] | null>(null);
   useEffect(() => { void pushOn().then(setPushOn); }, []);
   const save = async (d: object) => {
@@ -142,7 +174,7 @@ function Profile({ me }: { me: Account }) {
     remember(null); openSheet(null); reconnect();
   };
   const erase = async () => {
-    if (!confirm('¿Borrar tu cuenta? Se eliminan tu foto, tus amistades y todos tus resultados. No se puede deshacer.')) return;
+    if (!(await sure('¿Borrar tu cuenta? Se eliminan tu foto, tus amistades y todos tus resultados. No se puede deshacer.', 'Borrar', true))) return;
     const r = await ask('cuenta:borrar');
     if (!r.ok) return toast(r.error!);
     await leave(); toast('Tu cuenta se borró');
@@ -165,10 +197,15 @@ function Profile({ me }: { me: Account }) {
       <StatsView key={me.id} />
       <h3>Ajustes</h3>
       <InstallTip />
-      {canPush() ? <Toggle on={push} set={(v) => void setPush(v).then(setPushOn)}><Bell /> Avisarme cuando me inviten</Toggle>
-        : isIOS && !installed() && <p className="hint left">Para recibir avisos en iPhone, primero instala Sabichoso en tu pantalla de inicio.</p>}
+      <Toggle on={sound} set={(v) => setSoundOn(setSound(v))}>{sound ? <Volume2 /> : <VolumeX />} Sonido</Toggle>
+      {canPush() ? (
+        <>
+          <Toggle on={push} set={(v) => { setPushOn(v); void setPush(v).then(setPushOn); }}><Bell /><span>Avisos en este teléfono<small>Invitaciones, mensajes y cuando te toca</small></span></Toggle>
+          {Notification.permission === 'denied' && <p className="hint left">Los avisos están bloqueados. Actívalos en los ajustes del teléfono o del navegador, en los permisos de Sabichoso.</p>}
+        </>
+      ) : isIOS && !installed() && <p className="hint left">Para recibir avisos en iPhone, primero instala Sabichoso en tu pantalla de inicio.</p>}
       <Toggle on={me.findable} set={(v) => void save({ findable: v })}><Search /> Que me encuentren al buscar</Toggle>
-      <button className="row" onClick={() => (blocked ? setBlocked(null) : void ask('amigos:bloqueados').then((r) => setBlocked(r.blocked ?? [])))}><Lock /> Personas bloqueadas</button>
+      <button className="row" onClick={() => (blocked ? setBlocked(null) : void ask('amigos:bloqueados').then((r) => setBlocked(r.blocked ?? [])))}><Ban /> Personas bloqueadas</button>
       {blocked && (blocked.length ? blocked.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" onClick={() => void ask('amigos:cambiar', { op: 'desbloquear', id: c.id }).then(() => setBlocked(blocked.filter((x) => x.id !== c.id)))}>Desbloquear</button></div>) : <p className="empty">No has bloqueado a nadie</p>)}
       <button className="row" onClick={() => void leave()}><LogOut /> Cerrar sesión</button>
       <p className="fine"><a href="/privacidad.html">Privacidad</a><button className="textbtn" onClick={() => void erase()}>Borrar mi cuenta</button></p>
@@ -183,24 +220,25 @@ const rivalry = (c: Card) => {
 };
 const STATUS = { libre: 'En línea', jugando: 'Jugando ahora', fuera: '' };
 
+const linkOf = (me: Account) => `${location.origin}/?amigo=${me.alias}`;
+async function shareMe(me: Account) {
+  try {
+    if (navigator.share) return await navigator.share({ title: 'Sabichoso', text: 'Agrégame en Sabichoso', url: linkOf(me) });
+    await navigator.clipboard.writeText(linkOf(me)); toast('Enlace copiado');
+  } catch { /* canceló */ }
+}
+
 function MyCode({ me }: { me: Account }) {
   const [qr, setQr] = useState('');
-  const link = `${location.origin}/?amigo=${me.alias}`;
+  const link = linkOf(me);
   useEffect(() => { QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: '#1b1540', light: '#ffffff' } }).then(setQr).catch(() => {}); }, [link]);
-  const share = async () => {
-    try {
-      if (navigator.share) return await navigator.share({ title: 'Sabichoso', text: 'Agrégame en Sabichoso', url: link });
-      await navigator.clipboard.writeText(link); toast('Enlace copiado');
-    } catch { /* canceló */ }
-  };
-  return <div className="mycode">{qr && <img src={qr} alt={`Código QR para agregar a ${me.name}`} />}<div><b>@{me.alias}</b><p>Que apunten con la cámara, o mándales tu enlace.</p><button className="btn small" onClick={() => void share()}>Enviar mi enlace</button></div></div>;
+  return <div className="mycode">{qr && <img src={qr} alt={`Código QR para agregar a ${me.name}`} />}<div><b>@{me.alias}</b><p>Que apunten con la cámara, o mándales tu enlace.</p><button className="btn small" onClick={() => void shareMe(me)}><Share2 /> Enviar mi enlace</button></div></div>;
 }
 
 function Friends({ me }: { me: Account }) {
   const { version, notice } = useAccount();
   const [list, setList] = useState<Card[] | null>(null);
-  const [q, setQ] = useState('');
-  const [found, setFound] = useState<Card[] | null>(null);
+  const [first, setFirst] = useState<Card | null>(null);
   const [open, setOpen] = useState<Card | null>(null);
   const [error, setError] = useState('');
   const load = () => void ask('amigos').then((r) => { if (r.ok) { setList(r.friends); setError(''); } else setError(r.error!); });
@@ -209,21 +247,13 @@ function Friends({ me }: { me: Account }) {
     // Llegó por el enlace o el QR de alguien.
     let alias: string | null = null;
     try { alias = sessionStorage.getItem('amigo'); sessionStorage.removeItem('amigo'); } catch { /* modo privado */ }
-    if (alias && alias.toLowerCase() !== me.alias) void ask('amigos:alias', { alias }).then((r) => (r.ok ? setFound([r.card]) : toast(r.error!)));
+    if (alias && alias.toLowerCase() !== me.alias) void ask('amigos:alias', { alias }).then((r) => (r.ok ? setFirst(r.card) : toast(r.error!)));
   }, []);
-  useEffect(() => {
-    if (!q.trim()) return;
-    let live = true;
-    if (q.trim().replace(/^@/, '').length < 2) return setFound(null);
-    const t = setTimeout(() => void ask('amigos:buscar', { q }).then((r) => { if (live) { if (r.ok) setFound(r.found); else toast(r.error!); } }), 300);
-    return () => { live = false; clearTimeout(t); };
-  }, [q]);
   const change = async (c: Card, op: string, done?: string) => {
     const r = await ask('amigos:cambiar', { op, id: c.id });
     if (!r.ok) return toast(r.error!);
     if (done) toast(done);
     if (notice?.from.id === c.id) seen();
-    setFound((f) => f && f.map((x) => (x.id === c.id ? { ...x, rel: r.rel } : x)));
     load(); void refresh();
   };
   if (open) {
@@ -231,11 +261,11 @@ function Friends({ me }: { me: Account }) {
       <>
         <button className="row back" onClick={() => setOpen(null)}><ArrowLeft /> Mis amistades</button>
         <div className="who"><Face c={open} /><div><h2>{open.name}</h2><p>@{open.alias}</p><p>{rivalry(open)}</p></div></div>
-        <button className="btn" onClick={() => void playWith(open.id, open.name)}><Swords /> Invitar a jugar</button>
+        <button className="btn" onClick={() => void playWith(open.id, open.name)}><Gamepad2 /> Invitar a jugar</button>
         <button className="btn plain" onClick={() => void talkTo(open.id)}><MessageCircle /> Chatear</button>
         <StatsView id={open.id} />
-        <button className="row" onClick={() => { if (confirm(`¿Quitar a ${open.name} de tus amistades?`)) { void change(open, 'quitar'); setOpen(null); } }}><UserMinus /> Quitar de mis amistades</button>
-        <button className="row" onClick={() => { if (confirm(`¿Bloquear a ${open.name}? No podrá encontrarte ni invitarte.`)) { void change(open, 'bloquear', `${open.name} quedó bloqueado`); setOpen(null); } }}><Lock /> Bloquear</button>
+        <button className="row" onClick={() => ifSure(`¿Quitar a ${open.name} de tus amistades?`, 'Quitar', true, () => { void change(open, 'quitar'); setOpen(null); })}><UserMinus /> Quitar de mis amistades</button>
+        <button className="row" onClick={() => ifSure(`¿Bloquear a ${open.name}? No podrá encontrarte ni invitarte.`, 'Bloquear', true, () => { void change(open, 'bloquear', `Bloqueaste a ${open.name}`); setOpen(null); })}><Ban /> Bloquear</button>
       </>
     );
   }
@@ -245,18 +275,7 @@ function Friends({ me }: { me: Account }) {
   const friends = (list?.filter((c) => c.rel === 'amigo') ?? []).sort((a, b) => order[a.status!] - order[b.status!]);
   return (
     <>
-      <label className="search"><Search /><input value={q} placeholder="Busca por nombre o alias" autoCapitalize="none" spellCheck={false} aria-label="Buscar personas" onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) setFound(null); }} />{(q || found) && <button aria-label="Borrar la búsqueda" onClick={() => { setQ(''); setFound(null); }}><X /></button>}</label>
-      {found && (
-        <section className="results">
-          {found.length === 0 && <p className="empty">No aparece nadie con ese nombre o alias</p>}
-          {found.map((c) => (
-            <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div>
-              {c.rel === 'amigo' ? <span className="tag"><Check /> Ya es tu amistad</span> : c.rel === 'enviada' ? <span className="tag">Solicitud enviada</span>
-                : <button className="mini go" onClick={() => void change(c, c.rel === 'recibida' ? 'aceptar' : 'pedir')}><UserPlus /> {c.rel === 'recibida' ? 'Aceptar' : 'Agregar'}</button>}
-            </div>
-          ))}
-        </section>
-      )}
+      <People me={me} first={first} share={() => void shareMe(me)}>
       {asks.length > 0 && (
         <section><h3>Quieren agregarte</h3>
           {asks.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" aria-label={`Rechazar a ${c.name}`} onClick={() => void change(c, 'quitar')}><X /></button><button className="mini go" onClick={() => void change(c, 'aceptar', `${c.name} ya está en tus amistades`)}>Aceptar</button></div>)}
@@ -265,7 +284,7 @@ function Friends({ me }: { me: Account }) {
       <section>
         <h3>Mis amistades {friends.length > 0 && <small>{friends.length}</small>}</h3>
         {error && <p className="empty">{error}</p>}
-        {list && !friends.length && <p className="empty">Aún no tienes a nadie. Busca arriba, o comparte tu código.</p>}
+        {list && !friends.length && <p className="empty">Aún no tienes a nadie. Busca arriba o manda tu enlace.</p>}
         {friends.map((c) => (
           <div key={c.id} className="friend"><button className="open" onClick={() => setOpen(c)}><Face c={c} /><div><b>{c.name}</b><small>{STATUS[c.status!] || rivalry(c)}</small></div></button>
             <button className="mini" aria-label={`Chatear con ${c.name}`} onClick={() => void talkTo(c.id)}><MessageCircle /></button><button className="mini go" onClick={() => void playWith(c.id, c.name)}>Jugar</button></div>
@@ -273,6 +292,7 @@ function Friends({ me }: { me: Account }) {
       </section>
       {sent.length > 0 && <section><h3>Esperando respuesta</h3>{sent.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" onClick={() => void change(c, 'quitar')}>Cancelar</button></div>)}</section>}
       <MyCode me={me} />
+      </People>
     </>
   );
 }
@@ -302,9 +322,12 @@ export function Social({ r }: { r: RoomView | null }) {
   const { session: s, sheet, notice, toast: text } = useAccount();
   // En plena partida, una invitación o una solicitud esperan: no se tapa el juego.
   const busy = !!r && r.phase !== 'lobby' && r.phase !== 'podium';
-  useEffect(() => { if (notice && !busy) { const t = setTimeout(seen, 20_000); return () => clearTimeout(t); } }, [notice, busy]);
-  const { view } = useChat();
+  useEffect(() => { if (notice && !busy) { const t = setTimeout(seen, notice.kind === 'aceptada' ? 4000 : 20_000); return () => clearTimeout(t); } }, [notice, busy]);
+  const chat = useChat();
+  const { view } = chat;
   const myId = s?.me?.id ?? '';
+  const waiting = myId ? unreadCount(chat) + (s?.pending ?? 0) : 0;
+  useEffect(() => badge(waiting), [waiting]);
   useEffect(() => { if (s) setMyId(myId); }, [!!s, myId]);
   // Cuando le toca, el chat se quita solo: lo que estaba escribiendo se queda guardado.
   const mine = !!r?.me && ['difficulty', 'answer', 'roll', 'pick'].includes(r.phase) && r.turn?.targetId === r.me;
@@ -318,7 +341,7 @@ export function Social({ r }: { r: RoomView | null }) {
       {n && !(sheet && n.kind === 'solicitud') && (
         <div className="notice" role="alert"><Face c={n.from} />
           <p>{n.kind === 'invitacion' ? <><b>{n.from.name}</b> te invita a jugar</> : n.kind === 'solicitud' ? <><b>{n.from.name}</b> quiere agregarte</> : <><b>{n.from.name}</b> ya está en tus amistades</>}</p>
-          {n.kind === 'invitacion' ? <button className="mini go" onClick={() => { if (!r || confirm('¿Salir de esta sala para entrar en la otra?')) goToRoom(n.code); }}>Entrar</button>
+          {n.kind === 'invitacion' ? <button className="mini go" onClick={() => void (r ? sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala') : Promise.resolve(true)).then((ok) => ok && goToRoom(n.code))}>Entrar</button>
             : n.kind === 'solicitud' && <button className="mini go" onClick={() => { seen(); show(null); openSheet('amigos'); }}>Ver</button>}
           <button className="mini" aria-label="Cerrar" onClick={seen}><X /></button>
         </div>

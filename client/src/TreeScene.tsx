@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Gift, Maximize, Trophy, Volume2, VolumeX } from 'lucide-react';
 import type { TreeFx, TreePerson, TreeView } from '../../shared/types.ts';
 import { socket } from './net.ts';
-import { boom, chime, fanfare, jingle, nextSound, soundMode } from './sound.ts';
+import { boom, chime, fanfare, jingle, setSound, soundOn } from './sound.ts';
 import { Rain } from './rain.ts';
 import { Sparks } from './sparks.ts';
 import { Cover, Face, Intro, type PhotoOf } from './TreeIntro.tsx';
@@ -47,7 +47,7 @@ export function Spectacle({ t, url, box: hole, tv }: { t: TreeView; url: PhotoOf
   const night = useRef<Sky | null>(null);
   const sparks = useRef<Sparks | null>(null);
   const [lite, setLite] = useState(false);
-  const [sound, set] = useState(soundMode() === 'todo');
+  const [sound, set] = useState(soundOn());
   const people = t.people.filter((p) => p.name || p.v);
   const [phase, setPhase] = useState<TreeView['scene']>(t.scene);
   // Si el árbol llega después de la presentación, crece en vez de aparecer de golpe.
@@ -94,7 +94,7 @@ export function Spectacle({ t, url, box: hole, tv }: { t: TreeView; url: PhotoOf
       <canvas className="sparks" ref={sky} aria-hidden />
       {tv && (
         <div className="tools">
-          <button onClick={() => set(nextSound(true) === 'todo')}>{sound ? <Volume2 /> : <VolumeX />}{sound ? 'Sonido activado' : 'Activar sonido'}</button>
+          <button onClick={() => set(setSound(!sound))}>{sound ? <Volume2 /> : <VolumeX />}{sound ? 'Sonido activado' : 'Activar sonido'}</button>
           <button onClick={() => void document.documentElement.requestFullscreen?.()}><Maximize />Pantalla completa</button>
         </div>
       )}

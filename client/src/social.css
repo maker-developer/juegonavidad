@@ -55,3 +55,35 @@
 .welcome h2 { font: 400 2rem 'Shrikhand', var(--display); } .welcome .id { grid-template-columns: 1fr; justify-items: center; gap: 18px; } .welcome .photo { font-size: 1.35em; } .welcome .field { width: 100%; }
 .credit small { display: block; font: 600 .85rem 'Nunito Variable', sans-serif; margin-top: 2px; }
 .home .card > h2 { font: 400 1.75rem 'Shrikhand', var(--display); }
+
+/* ───────── Repaso: simetría e iconos ───────── */
+.lucide { flex: none; stroke-width: 2.25; }
+.acct > button { height: 46px; } .acct .chatbtn, .acct .facebtn { width: 46px; min-width: 46px; padding: 0; justify-content: center; display: grid; place-items: center; }
+.acct .chatbtn svg { width: 22px; height: 22px; } .acct .facebtn .avatar { width: 46px; height: 46px; }
+.close svg, .mini svg, .toggle svg, .row svg, .installtip svg { width: 21px; height: 21px; }
+
+.toggle > span > span { display: block; } .toggle small { display: block; color: #5a5675; font-weight: 650; font-size: .86rem; line-height: 1.25; } .toggle > span { min-width: 0; padding: 8px 0; }
+.menu > .toggle { padding: 0 14px; min-height: 48px; } .menu > .toggle > span { padding: 0; }
+
+/* Trofeos: tres por fila, y la última centrada */
+.trophies { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 8px; } .trophies li { width: calc((100% - 16px) / 3); display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.trophies i { position: relative; width: 58px; height: 58px; border-radius: 50%; margin-bottom: 5px; color: #8d8aa8; } .trophies i > svg { width: 27px; height: 27px; } .trophies .won i { color: #1b1540; box-shadow: inset 0 0 0 4px #ffffff80, 0 3px 0 #1b154033; }
+.trophies em { position: absolute; right: -3px; bottom: -3px; width: 23px; height: 23px; border-radius: 50%; background: #fff; color: #5a5675; display: grid; place-items: center; box-shadow: 0 0 0 1.5px #dcdcec; } .trophies em svg { width: 12px; height: 12px; stroke-width: 3; } .trophies small { line-height: 1.25; font-size: .82rem; }
+
+/* Buscador de personas */
+.search input::-webkit-search-cancel-button, .search input::-webkit-search-decoration { -webkit-appearance: none; display: none; } .search input { -webkit-appearance: none; appearance: none; min-height: 52px; } .search > .lucide { top: 15px; width: 22px; height: 22px; } .search button { top: 5px; }
+.spin { animation: turn .8s linear infinite; }
+.sheet section > ul, .found > ul { display: grid; gap: 4px; } .sheetbody, .sheet section, .sheet section > ul, .found, .found > ul { grid-template-columns: minmax(0, 1fr); }
+.found { display: grid; gap: 12px; align-content: start; min-height: 46vh; transition: opacity .15s; } .found[aria-busy=true] { opacity: .75; }
+mark { background: #ffe19a; color: inherit; border-radius: 4px; box-shadow: 0 0 0 1.5px #ffe19a; } .mini.sent { background: none; color: #0b7a4a; padding: 0 8px; }
+.ghost i, .ghost b, .ghost small { background: #ecebf7; border-radius: 99px; animation: ghost 1s infinite alternate ease-in-out; } .ghost i { width: 46px; height: 46px; flex: none; } .friend.ghost b { height: 14px; width: 46%; margin-bottom: 8px; } .friend.ghost small { height: 11px; width: 30%; }
+@keyframes ghost { to { opacity: .45; } }
+.blank { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 34px 18px; } .blank i { width: 68px; height: 68px; border-radius: 50%; background: #efeffb; color: #2b2a8c; display: grid; place-items: center; margin-bottom: 4px; } .blank i svg { width: 32px; height: 32px; } .blank b { font: 600 1.15rem var(--display); overflow-wrap: anywhere; } .blank p { color: #5a5675; max-width: 28ch; } .sheet .blank .btn { width: auto; margin-top: 6px; }
+.btn.small svg { width: 19px; height: 19px; vertical-align: -4px; margin-right: 4px; }
+
+/* Ofrecer los avisos */
+.pushtip { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; background: #2b2a8c; color: #fff; border-radius: 22px; padding: 14px 16px; box-shadow: 0 5px 0 #1b154033; } .pushtip > i { width: 44px; height: 44px; border-radius: 50%; background: #ffc42e; color: #1b1540; display: grid; place-items: center; } .pushtip b, .pushtip small { display: block; line-height: 1.25; } .pushtip small { opacity: .88; margin-top: 2px; }
+.pushtip .shut { position: absolute; top: -10px; right: -8px; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #1b1540; display: grid; place-items: center; box-shadow: 0 2px 0 #1b154033; } .pushtip .shut svg { width: 17px; height: 17px; } .pushtip .shut::before { content: ''; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; }
+
+/* Sin esto, al desbordar la hoja las filas se encogen hasta su mínimo y el texto se sale. */
+.sheetbody, .sheet section, .menu { grid-auto-rows: max-content; }

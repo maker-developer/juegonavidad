@@ -22,7 +22,13 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data.json(); } catch { /* sin datos */ }
-  e.waitUntil(self.registration.showNotification(d.title || 'Sabichoso', { body: d.body || '', tag: d.tag, icon: '/icono-192.png', data: { url: d.url || '/' } }));
+  const badge = d.n && self.navigator.setAppBadge ? self.navigator.setAppBadge(d.n).catch(() => {}) : null;
+  // Sin mirar la lista de avisos aquí: Chrome borra los que aún se están mostrando.
+  e.waitUntil(Promise.all([badge,
+    self.registration.showNotification(d.title || 'Sabichoso', {
+      body: d.body || '', tag: d.tag, renotify: !!d.tag, icon: d.icon || '/icono-192.png', badge: '/insignia-96.png', lang: 'es', timestamp: Date.now(),
+      vibrate: d.tag === 'turno' ? [120, 60, 120, 60, 200] : [90, 50, 90], data: { url: d.url || '/' }, actions: d.go ? [{ action: 'ir', title: d.go }] : [],
+    })]));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

@@ -141,7 +141,7 @@ export class Room {
   private autoPaused = false;
   private gameEndsAt = 0;
 
-  private turn: Turn | null = null;
+  turn: Turn | null = null;
   private turnCount = 0;
   private lastTarget = '';
   /** Cambia en cada partida: la revancha es otra. */

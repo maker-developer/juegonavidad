@@ -173,7 +173,7 @@ test('avisos del teléfono: solo si no está mirando, sin los silenciados, y la 
   assert.equal(pushed.length, 0, 'está mirando');
   rex.s.emit('visible', false); await soon();
   await say(ona, chat, 'dos'); await soon();
-  assert.deepEqual(JSON.parse(pushed[0].body), { title: 'Ona', body: 'dos', tag: `chat-${chat}`, url: `/?chat=${encodeURIComponent(chat)}` });
+  assert.deepEqual(JSON.parse(pushed[0].body), { title: 'Ona', body: 'dos', tag: `chat-${chat}`, url: `/?chat=${encodeURIComponent(chat)}`, go: 'Responder', n: 1 });
   await rex.ask('chat:silenciar', { chat, on: true });
   await say(ona, chat, 'tres'); await soon();
   assert.equal(pushed.length, 1);

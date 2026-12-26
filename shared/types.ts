@@ -154,6 +154,9 @@ export interface Card {
   status?: 'libre' | 'jugando' | 'fuera';
   /** Partidas en las que quedaste por delante y por detrás. */
   duel?: [number, number];
+  /** Amistades en común y partidas juntos: ayudan a saber si es esa persona. */
+  mutual?: number;
+  games?: number;
 }
 export interface Trophy { id: string; name: string; how: string; won: boolean }
 export interface Stats {

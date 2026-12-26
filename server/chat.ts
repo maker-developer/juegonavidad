@@ -7,7 +7,7 @@ import type { Room } from './game.ts';
 const PAGE = 40;
 const TEXT_MAX = 1000;
 
-interface Me { id: string; name: string }
+interface Me { id: string; name: string; photo_v: number }
 type Answer = { ok?: boolean; error?: string } & Record<string, unknown>;
 type On = (event: string, fn: (me: Me, d: any) => Promise<object>) => void;
 interface Deps {
@@ -37,6 +37,7 @@ export class Chat {
   private deps: Deps;
   /** Conexiones con la pantalla apagada o la página escondida: esas sí necesitan el aviso del teléfono. */
   private hidden = new WeakSet<Socket>();
+  away(s: Socket) { return this.hidden.has(s); }
 
   constructor(db: Db, deps: Deps) {
     this.db = db;
@@ -161,7 +162,8 @@ export class Chat {
     const message = await this.message(m.id);
     this.tell(people.map((p) => p.user_id), { kind: 'mensaje', message }, s);
     const say = kind === 'texto' ? text.slice(0, 160) : kind === 'foto' ? '📷 Foto' : kind === 'sticker' ? `🦜 ${STICKERS[text as keyof typeof STICKERS].text}` : `Te invita a jugar en la sala ${text}`;
-    const note = { title: c.kind === 'grupo' ? `${me.name} en ${c.name}` : me.name, body: say, tag: `chat-${c.id}`, url: kind === 'invitacion' ? `/?sala=${text}&ya` : `/?chat=${encodeURIComponent(c.id)}` };
+    const note = { title: c.kind === 'grupo' ? `${me.name} en ${c.name}` : me.name, body: say, tag: `chat-${c.id}`, url: kind === 'invitacion' ? `/?sala=${text}&ya` : `/?chat=${encodeURIComponent(c.id)}`,
+      go: kind === 'invitacion' ? 'Entrar' : 'Responder', ...(me.photo_v ? { icon: `/cara/${me.id}?v=${me.photo_v}` } : {}) };
     for (const p of people) {
       if (p.user_id === me.id || (p.muted && kind !== 'invitacion')) continue;
       if ([...this.deps.sockets(p.user_id)].some((x) => !this.hidden.has(x))) continue;

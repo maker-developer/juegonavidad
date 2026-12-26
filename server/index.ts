@@ -134,6 +134,7 @@ const lastUsed = new WeakMap<Room, number>();
 
 function broadcast(room: Room) {
   accounts?.record(room);
+  accounts?.turn(room);
   const ids = io.sockets.adapter.rooms.get(room.code);
   if (!ids) return;
   giveHeld(room, ids);
@@ -305,11 +306,13 @@ io.on('connection', (s) => {
     reply({ ok: true, code: room.code });
   });
 
-  on('accion', (a) => {
+  on('accion', (a, reply) => {
     const room = rooms.get(s.data.code);
     const p = room?.get(s.data.playerId);
     if (!room || !p) return;
     room.act(p, a as Action);
+    // Quien toca con mala señal sabe así que llegó, y no lo repite.
+    reply({ ok: true, code: room.code });
   });
 
   // Un móvil que se desbloquea pregunta si sigue dentro y recibe el estado al día.

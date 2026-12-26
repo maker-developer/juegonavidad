@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Bandage, Brain, Check, Lock, PartyPopper, Shield, Sparkles, Utensils, VenetianMask } from 'lucide-react';
+import { Bandage, BookOpen, Brain, Check, Lock, PartyPopper, Shield, Sparkles, Utensils, VenetianMask } from 'lucide-react';
 import { BOARD, type Award, type LandIcon, type MiniKind, type PlayerView, type RoomView } from '../../shared/types.ts';
 import { serverNow } from './net.ts';
 import { ART, LABEL, MEANING } from './tiles.tsx';
@@ -8,6 +8,13 @@ export const byId = (r: RoomView, id: string | null | undefined) => r.players.fi
 export const nameOf = (r: RoomView, id: string | null | undefined) => byId(r, id)?.name ?? 'Alguien';
 /** «Ana, Leo y Papo». */
 export const names = (r: RoomView, ids: string[]) => ids.map((id) => nameOf(r, id)).join(', ').replace(/, ([^,]*)$/, ' y $1');
+/** En la tira del móvil solo cabe el primer nombre, si con él basta para saber quién es. */
+export function brief(r: RoomView, p: PlayerView | undefined): string {
+  if (!p) return 'Alguien';
+  const first = p.name.split(' ')[0];
+  if (p.name.length <= 9 || first.length < 4) return p.name;
+  return r.players.some((q) => q !== p && q.name.split(' ')[0] === first) ? p.name : first;
+}
 export const ranked = (r: RoomView) => [...r.players].sort((a, b) => a.place - b.place);
 /** De quién es el momento: el turno o, en la bomba, quien la tiene. */
 const onTurn = (r: RoomView) => (r.mini ? r.mini.holder : r.turn?.targetId);
@@ -99,7 +106,7 @@ export function Ranking({ r, tv }: { r: RoomView; tv?: boolean }) {
             className={`${p.id === r.me ? 'me' : ''} ${p.id === onTurn(r) && r.phase !== 'spin' ? 'turn' : ''} ${p.connected ? '' : 'gone'}`}>
             <em>{p.place}</em>
             <Avatar r={r} p={p} />
-            <span className="who">{p.name}{p.shield && <Shield aria-label="escudo" />}{p.jail && <Lock aria-label="en la cárcel" />}{p.double && <small>×2</small>}</span>
+            <span className="who">{tv ? p.name : brief(r, p)}{p.shield && <Shield aria-label="escudo" />}{p.jail && <Lock aria-label="en la cárcel" />}{p.double && <small>×2</small>}</span>
             <strong className={p.score < 0 ? 'neg' : ''}><Num value={p.score} /></strong>
             {gain !== 0 && <span key={`${r.phase}${r.turn?.n}${gain}`} className={`gain ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}
             {p.done && <span className="done" aria-label="listo"><Check /></span>}
@@ -158,7 +165,7 @@ export function Board({ r, children, wide }: { r: RoomView; children: ReactNode;
       {BOARD.map((sq, i) => {
         const [c, row] = ring(i, cols, rows);
         return (
-          <div key={i} className={`cell ${sq} ${hit === i ? 'hit' : ''} ${walk?.pos === i ? 'step' : ''}`} style={{ gridColumn: c + 1, gridRow: row + 1 }}>
+          <div key={i} className={`cell ${sq} ${hit === i ? 'hit' : ''} ${walk?.pos === i ? 'pisada' : ''}`} style={{ gridColumn: c + 1, gridRow: row + 1 }}>
             {ART[sq]}{wide && LABEL[sq] && <small>{LABEL[sq]}</small>}
           </div>
         );
@@ -194,7 +201,7 @@ export const Pot = ({ r }: { r: RoomView }) => (r.pot && !r.final ? <span classN
 export function Rules() {
   return (
     <details className="rules">
-      <summary>Reglas y casillas</summary>
+      <summary><BookOpen /> Reglas y casillas</summary>
       <ol>
         <li>La ruleta elige a alguien, que escoge la dificultad: 100, 200 o 300 puntos.</li>
         <li>Los demás ven la pregunta y apuestan si la sabe o no (+20 si aciertan). ¡Sin decirla en voz alta!</li>

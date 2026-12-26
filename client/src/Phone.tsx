@@ -50,24 +50,36 @@ export function Backdrop({ tone, rays }: { tone: Tone; rays?: boolean }) {
   return <div className="backdrop" style={{ background: TONES[under] }} aria-hidden><i key={over} style={{ background: TONES[over] }} />{rays && <u />}<s /></div>;
 }
 
-/** Nada se desplaza: si algo no cabe, se achica la letra hasta que quepa. */
-export function Fit({ children, className = 'show' }: { children: ReactNode; className?: string }) {
+/**
+ * Nada se desplaza. Si algo no cabe, se va cediendo por orden de importancia: primero el aire,
+ * luego la cotorra, luego las respuestas en dos columnas, y solo al final la letra.
+ */
+export function Fit({ children, className = 'show', steps }: { children: ReactNode; className?: string; steps?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const fit = () => {
     const room = box.current;
     const stage = room?.firstElementChild as HTMLElement | null;
     if (!room || !stage) return;
-    stage.style.fontSize = '';
+    const page = room.parentElement!;
     const pad = getComputedStyle(room);
-    const free = room.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
+    const over = () => stage.offsetHeight > room.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
+    stage.style.fontSize = '';
+    if (steps) {
+      delete stage.dataset.fit;
+      delete page.dataset.quiet;
+      if (over()) stage.dataset.fit = 'tight';
+      if (over()) page.dataset.quiet = '';
+      if (over()) stage.dataset.fit = 'tight cols';
+    }
     let size = parseFloat(getComputedStyle(stage).fontSize);
-    for (let i = 0; i < 12 && stage.offsetHeight > free; i++) stage.style.fontSize = `${(size *= 0.94)}px`;
+    for (let i = 0; i < 12 && over() && (!steps || size > 11.5); i++) stage.style.fontSize = `${(size *= 0.95)}px`;
   };
   useLayoutEffect(fit);
   useEffect(() => {
     addEventListener('resize', fit);
     return () => removeEventListener('resize', fit);
   }, []);
+  useEffect(() => () => { delete box.current?.parentElement?.dataset.quiet; }, []);
   return <div className={className} ref={box}>{children}</div>;
 }
 
@@ -189,21 +201,21 @@ export function busy(r: RoomView): boolean {
 const ON_BOARD = ['roll', 'rolling', 'moving', 'landed', 'pick', 'card'];
 
 /** La partida en el móvil, en una sola pantalla. Con TV, el tablero y el ranking quedan allá. */
-export function Phone({ r, stage, status, menu, cheer }: { r: RoomView; stage: ReactNode; status: string; menu: ReactNode; cheer: ReactNode }) {
+export function Phone({ r, stage, status, menu, cheer }: { r: RoomView; stage: ReactNode; status: ReactNode; menu: ReactNode; cheer: ReactNode }) {
   const tone = toneOf(r);
   const mine = r.turn?.targetId === r.me;
   const taps = busy(r);
   // El tablero sale cuando alguien se mueve; para escoger a alguien hace falta sitio.
   const board = !r.tv && ON_BOARD.includes(r.phase) && !(r.phase === 'pick' && mine);
   return (
-    <main className={`phone ${isDark(tone) ? 'dark' : 'light'} ${r.tv ? 'remote' : 'solo'} ${taps ? 'taps' : ''}`}>
+    <main className={`phone ${isDark(tone) ? 'dark' : 'light'} ${r.tv ? 'remote' : 'solo'} ${taps ? 'taps' : ''} ${r.paused !== null ? 'still' : ''}`}>
       <Backdrop tone={tone} rays={tone === 'mango' && mine && r.phase === 'difficulty'} />
       <header className="top">
         <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} /><span className="tools"><ChatButton room write />{menu}</span></div>
         {r.tv ? <MyBar r={r} /> : <Ranking r={r} />}
         <Passed r={r} />
       </header>
-      {board ? <div className="scene"><Board r={r}>{stage}</Board></div> : <Fit className="scene">{stage}</Fit>}
+      {board ? <div className="scene"><Board r={r}>{stage}</Board></div> : <Fit className="scene" steps>{stage}</Fit>}
       {!taps && <footer>{!r.tv && !(r.phase === 'bet' && !mine) && <Parrot r={r} />}<ReactionBar /></footer>}
       {cheer}
       {!r.tv && <><Splash r={r} /><Reactions r={r} /></>}

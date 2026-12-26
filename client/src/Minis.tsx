@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CardId, MiniKind, MiniView, RoomView } from '../../shared/types.ts';
 import { act } from './net.ts';
 import { tick } from './sound.ts';
-import { People, Question, Seats } from './Stage.tsx';
+import { People, Question, Seats, track } from './Stage.tsx';
 import { ART } from './tiles.tsx';
-import { Avatar, byId, Clock, LandMark, nameOf, names } from './ui.tsx';
+import { Avatar, brief, byId, Clock, LandMark, nameOf, names } from './ui.tsx';
 
 export const MINI_NAME: Record<MiniKind, string> = {
   relampago: 'Relámpago', probable: '¿Quién es más probable que…?', reflejos: '¡Reflejos!', ojimetro: 'A ojo',
@@ -72,7 +72,7 @@ function Guess({ g }: { g: MiniView }) {
         <output>{num(v)}<small>{unit}</small></output>
         <button aria-label="Más" onClick={() => move(step)}><Plus /></button>
       </div>
-      <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => setV(Number(e.target.value))} aria-label="Tu respuesta" />
+      <input type="range" min={min} max={max} step={step} value={v} style={track(v, min, max)} onChange={(e) => setV(Number(e.target.value))} aria-label="Tu respuesta" />
       <button className="btn" onClick={() => act({ type: 'mini', value: v })}>Digo {num(v)}</button>
     </div>
   );
@@ -97,7 +97,7 @@ function Bomb({ r, g }: { r: RoomView; g: MiniView }) {
 
 const Score = ({ r, rows }: { r: RoomView; rows: { id: string; text: string; win?: boolean }[] }) => (
   <div className="people static">
-    {rows.map((x) => <div key={x.id} className={x.win ? 'win' : ''}><Avatar r={r} p={byId(r, x.id)} /><span>{nameOf(r, x.id)}</span><b>{x.text}</b></div>)}
+    {rows.map((x) => <div key={x.id} className={x.win ? 'win' : ''}><Avatar r={r} p={byId(r, x.id)} /><span>{r.me ? brief(r, byId(r, x.id)) : nameOf(r, x.id)}</span><b>{x.text}</b></div>)}
   </div>
 );
 

@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
+import { sure } from './sure.tsx';
 import { STICKERS, type ChatEvent, type ChatMessage, type ChatRow, type RoomMessage, type StickerId } from '../../shared/types.ts';
-import { ask, goToRoom, openSheet, toast } from './cuenta.ts';
+import { ask, clearNotes, goToRoom, openSheet, toast } from './cuenta.ts';
 import { enter, profile, seat, socket } from './net.ts';
+import { pop } from './sound.ts';
 
 /** Un mensaje que todavía no confirma el servidor. */
 export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string };
@@ -69,6 +71,7 @@ function upsert(row: ChatRow) {
 const watching = (id: string) => !document.hidden && state.view?.kind === 'chat' && state.view.id === id;
 const sentRead: Record<string, number> = {};
 function read(id: string) {
+  if (watching(id)) clearNotes(`chat-${id}`);
   const last = talkOf(id).list.at(-1);
   if (!last || !watching(id)) return;
   const row = state.rows?.find((r) => r.id === id);
@@ -122,7 +125,9 @@ function arrive(m: ChatMessage) {
   if (row && (row.last?.id ?? 0) < m.id) upsert({ ...row, last: m, unread: foreign && !watching(m.chat) ? row.unread + 1 : row.unread });
   const peek = () => {
     const c = state.rows?.find((r) => r.id === m.chat);
-    if (c && foreign && !watching(m.chat) && !c.muted) set({ peek: { key: `c${m.id}`, id: m.chat, from: m.from, name: c.kind === 'grupo' ? `${m.name} en ${c.name}` : m.name, text: preview(m) } });
+    if (!c || !foreign || watching(m.chat) || c.muted) return;
+    pop();
+    set({ peek: { key: `c${m.id}`, id: m.chat, from: m.from, name: c.kind === 'grupo' ? `${m.name} en ${c.name}` : m.name, text: preview(m) } });
   };
   // La primera vez que alguien escribe, esa conversación todavía no está en la lista.
   if (row) peek(); else void loadRows().then(peek);
@@ -156,10 +161,10 @@ export async function playHere(chat: string) {
 }
 
 /** Entra a la sala de una invitación. */
-export function joinFrom(code: string) {
+export async function joinFrom(code: string) {
   if (seat.get()?.token) {
     if (seat.get()!.code === code) return show(null);
-    if (!confirm('¿Salir de esta sala para entrar en la otra?')) return;
+    if (!(await sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala'))) return;
   }
   goToRoom(code);
 }

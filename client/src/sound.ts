@@ -1,24 +1,26 @@
 import type { RoomView } from '../../shared/types.ts';
 
 let ctx: AudioContext | null = null;
-type Mode = 'nada' | 'mio' | 'todo';
-/** En el móvil empieza en «mio»: suena solo cuando te toca, para no tener nueve teléfonos pitando a la vez. */
-let mode: Mode = 'mio';
-try { mode = (localStorage.getItem('sonido') as Mode | null) ?? 'mio'; } catch { /* modo privado */ }
-let on = false;
-export const soundMode = () => mode;
+/** Viene activado. En los ajustes se apaga, y este aparato lo recuerda. */
+let enabled = true;
+try { enabled = localStorage.getItem('sonido') !== 'nada'; } catch { /* modo privado */ }
+let on = enabled;
+export const soundOn = () => enabled;
 const wake = () => {
+  if (!enabled) return;
   try { ctx ??= new AudioContext(); if (ctx.state !== 'running') void ctx.resume(); } catch { /* sin sonido */ }
 };
-// El navegador solo deja sonar después de un toque.
-addEventListener('pointerdown', () => { if (mode !== 'nada') wake(); });
-export function nextSound(tv: boolean): Mode {
-  mode = tv ? (mode === 'todo' ? 'nada' : 'todo') : mode === 'mio' ? 'todo' : mode === 'todo' ? 'nada' : 'mio';
-  try { localStorage.setItem('sonido', mode); } catch { /* modo privado */ }
-  if (mode !== 'nada') { wake(); on = true; tone([523, 784], 0.09); }
-  on = mode === 'todo';
-  return mode;
+// El navegador solo deja sonar después de un toque, y con el dedo cuenta el momento de soltar.
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) wake(); });
+export function setSound(v: boolean) {
+  enabled = on = v;
+  try { localStorage.setItem('sonido', v ? 'si' : 'nada'); } catch { /* modo privado */ }
+  if (v) { wake(); tone([523, 784], 0.09); }
+  return v;
 }
+/** Llegó un mensaje o una invitación. */
+export const pop = () => { const was = on; on = enabled; tone([740, 988], 0.06, 'sine', 0.12); on = was; };
 /** Lo que está pasando es cosa de este móvil. */
 function personal(r: RoomView): boolean {
   const t = r.turn;
@@ -52,7 +54,8 @@ export const tick = () => tone([1050], 0.05, 'square', 0.04);
 /** Redoble mientras se decide si acertó. */
 export const drum = () => tone(Array.from({ length: 11 }, () => 130), 0.08, 'square', 0.05);
 export function play(r: RoomView) {
-  on = mode === 'todo' || (mode === 'mio' && !!r.me && personal(r));
+  // Con la TV puesta, el espectáculo suena allá y cada móvil solo cuando le toca.
+  on = enabled && (!r.me || !r.tv || personal(r));
   switch (r.phase) {
     case 'spin': return tone(Array.from({ length: 22 }, (_, i) => 420 + (i % 2) * 90), 0.18, 'square', 0.03);
     case 'difficulty': return r.me && r.turn?.targetId === r.me ? tone([523, 659, 784, 1047, 784, 1047], 0.1, 'triangle', 0.24) : undefined;

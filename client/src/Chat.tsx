@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowDown, ArrowLeft, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Image as ImageIcon, LogOut, MessageCircle, Pencil, Plus, Reply, Search, SendHorizontal, Smile, Swords, Trash2, UserMinus, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, Image as ImageIcon, LogOut, MessageCircle, Pencil, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, Users, X } from 'lucide-react';
 import { CHAT_REACTIONS, STICKERS, type Card, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
+import { fold, match } from '../../shared/buscar.ts';
 import { ask, toast, useAccount } from './cuenta.ts';
 import { change, discard, drafts, hidePeek, joinFrom, loadOlder, loadRows, playHere, post, preview, sayInRoom, send, setMuted, show, talkOf, talkTo, unreadCount, useChat, type Draft } from './chat.ts';
 import { socket } from './net.ts';
 import { shrinkTo } from './photo.ts';
 import { Face } from './Social.tsx';
+import { ifSure } from './sure.tsx';
 import { busy } from './Phone.tsx';
 import { Avatar } from './ui.tsx';
 import './chat.css';
@@ -158,7 +160,7 @@ function Conversation({ id, me }: { id: string; me: string }) {
     <>
       {top(<>
         <button className="who2" onClick={() => show({ kind: 'info', id })}><ChatFace c={c} me={me} /><span><b>{c.name}</b><small className={writing.length ? 'typing' : ''}>{status}</small></span></button>
-        {c.can && <button className="playbtn" onClick={() => void playHere(id)}><Swords /> Jugar</button>}
+        {c.can && <button className="playbtn" onClick={() => void playHere(id)}><Gamepad2 /> Jugar</button>}
       </>)}
       <Scroller last={last ? last.id || (last as Draft).key : 0} own={last?.from === me} onTop={() => void loadOlder(id)}>
         {t.more && <p className="nota">Cargando lo anterior…</p>}
@@ -190,7 +192,7 @@ function Conversation({ id, me }: { id: string; me: string }) {
             {menu.reactions.length > 0 && <p className="whor">{menu.reactions.map((r) => `${r.emoji} ${r.by.map((x) => (x === me ? 'Tú' : c.members.find((m) => m.id === x)?.name ?? 'Alguien')).join(', ')}`).join('   ')}</p>}
             {c.can && <button onClick={() => { setReply(menu); setMenu(null); }}><Reply /> Responder</button>}
             {menu.kind === 'texto' && <button onClick={() => { void navigator.clipboard?.writeText(menu.body).then(() => toast('Copiado'), () => {}); setMenu(null); }}><Copy /> Copiar</button>}
-            {menu.from === me && <button className="bad" onClick={() => { if (confirm('¿Borrar este mensaje para todos?')) void change('chat:borrar', { id: menu.id }); setMenu(null); }}><Trash2 /> Borrar para todos</button>}
+            {menu.from === me && <button className="bad" onClick={() => { const { id } = menu; ifSure('¿Borrar este mensaje para todos?', 'Borrar', true, () => change('chat:borrar', { id })); setMenu(null); }}><Trash2 /> Borrar para todos</button>}
             <button onClick={() => setMenu(null)}><X /> Cerrar</button>
           </div>
         </div>
@@ -205,10 +207,10 @@ function List({ me, r }: { me: string; r: RoomView | null }) {
   const [friends, setFriends] = useState<Card[]>([]);
   const [q, setQ] = useState('');
   useEffect(() => { void ask('amigos').then((x) => x.ok && setFriends(x.friends.filter((f: Card) => f.rel === 'amigo'))); }, []);
-  const like = q.trim().toLowerCase();
-  const shown = (rows ?? []).filter((c) => (c.last || c.kind === 'grupo') && (!like || c.name.toLowerCase().includes(like)));
+  const like = fold(q);
+  const shown = (rows ?? []).filter((c) => (c.last || c.kind === 'grupo') && (!like || fold(c.name).includes(like)));
   const known = new Set((rows ?? []).filter((c) => c.kind === 'dm' && c.last).flatMap((c) => c.members.map((m) => m.id)));
-  const rest = friends.filter((f) => !known.has(f.id) && (!like || f.name.toLowerCase().includes(like) || f.alias.includes(like)));
+  const rest = friends.filter((f) => !known.has(f.id) && (!like || match(like, f) >= 0));
   return (
     <>
       <header className="chathead huge"><h2>Chats</h2><button className="mini go" onClick={() => show({ kind: 'grupo' })}><Plus /> Grupo</button><button aria-label="Cerrar" onClick={() => show(null)}><X /></button></header>
@@ -280,8 +282,8 @@ function Info({ c, me }: { c: ChatRow; me: string }) {
         {group && <>
           <button className="row" onClick={() => show({ kind: 'grupo', chat: c.id })}><Plus /> Agregar gente</button>
           <h3>{c.members.length} {c.members.length === 1 ? 'persona' : 'personas'}</h3>
-          {c.members.map((m: Member) => <div key={m.id} className="friend"><Face c={m} /><div><b>{m.id === me ? 'Tú' : m.name}</b><small>{m.id === c.owner ? 'Administra el grupo' : `@${m.alias}`}</small></div>{c.owner === me && m.id !== me && <button className="mini" aria-label={`Sacar a ${m.name}`} onClick={() => confirm(`¿Sacar a ${m.name} del grupo?`) && void run('chat:editar', { remove: m.id })}><UserMinus /></button>}</div>)}
-          <button className="row" onClick={() => confirm(`¿Salir de ${c.name}?`) && void run('chat:salir', {}, () => show({ kind: 'lista' }))}><LogOut /> Salir del grupo</button>
+          {c.members.map((m: Member) => <div key={m.id} className="friend"><Face c={m} /><div><b>{m.id === me ? 'Tú' : m.name}</b><small>{m.id === c.owner ? 'Administra el grupo' : `@${m.alias}`}</small></div>{c.owner === me && m.id !== me && <button className="mini" aria-label={`Sacar a ${m.name}`} onClick={() => ifSure(`¿Sacar a ${m.name} del grupo?`, 'Sacar', true, () => run('chat:editar', { remove: m.id }))}><UserMinus /></button>}</div>)}
+          <button className="row" onClick={() => ifSure(`¿Salir de ${c.name}?`, 'Salir', true, () => run('chat:salir', {}, () => show({ kind: 'lista' })))}><LogOut /> Salir del grupo</button>
         </>}
       </div>
     </>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import type { Action, RoomView } from '../../shared/types.ts';
+import { tell } from './sure.tsx';
 
 export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000 });
 
@@ -35,12 +36,40 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
     if (r.tree) return { ok: false, error: 'No existe esa sala. Revisa el código.' };
     if (r.ok && event === 'tv') seat.set({ code: r.code! });
+    if (r.ok) { joined = true; again(); }
     return r;
   } catch {
     return { ok: false, error: 'No hay conexión con el juego. Prueba otra vez.' };
   }
 }
-export const act = (a: Action) => socket.emit('accion', a);
+
+/**
+ * Un toque no se pierde por mala señal: si el servidor no confirma, se repite al volver la conexión,
+ * mientras siga siendo el mismo momento de la partida. El servidor ignora los repetidos.
+ */
+let joined = false;
+let moment = '';
+let held: { a: Action; at: string; left: number } | null = null;
+const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round].join();
+const once = new Set(['start', 'pause', 'skip', 'annul', 'finish', 'kick', 'again']);
+function push() {
+  const h = held;
+  if (!h || !h.left--) return;
+  socket.timeout(2500).emit('accion', h.a, (err: unknown) => {
+    if (held !== h) return;
+    if (err) again(); else held = null;
+  });
+}
+function again() {
+  if (!held || !joined || !socket.connected) return;
+  if (held.at === moment) push(); else held = null;
+}
+export const act = (a: Action) => {
+  if (once.has(a.type)) return void socket.emit('accion', a);
+  held = { a, at: moment, left: 6 };
+  if (joined && socket.connected) push();
+};
+socket.on('disconnect', () => { joined = false; });
 export const react = (emoji: string) => socket.emit('reaccion', { emoji });
 let leaving = false;
 export const quit = () => {
@@ -60,7 +89,7 @@ export function useRoom() {
   const [restoring, setRestoring] = useState(!!seat.get());
 
   useEffect(() => {
-    const state = (r: RoomView) => { offset = r.now - Date.now(); setRoom(r); };
+    const state = (r: RoomView) => { offset = r.now - Date.now(); moment = momentOf(r); setRoom(r); };
     let run = 0;
     const connect = async () => {
       setOnline(true);
@@ -90,7 +119,7 @@ export function useRoom() {
     // Tráfico regular para que el alojamiento gratis no duerma el servidor.
     const awake = setInterval(() => { if (seat.get()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
     const disconnect = () => setOnline(false);
-    const kicked = () => { seat.set(null); setRoom(null); alert('El anfitrión te sacó de la sala.'); };
+    const kicked = () => { seat.set(null); setRoom(null); void tell('Te sacaron de la sala'); };
     socket.on('estado', state).on('connect', connect).on('disconnect', disconnect).on('expulsado', kicked);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);

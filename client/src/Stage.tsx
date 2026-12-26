@@ -1,24 +1,26 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { DIFF_NAME, POINTS, type Difficulty, type QuestionView, type RoomView } from '../../shared/types.ts';
 import { Mini, SurpriseCard } from './Minis.tsx';
 import { act } from './net.ts';
 import { drum } from './sound.ts';
 import ave from './ave.svg';
 import { Check, Dices, Timer, Trophy } from 'lucide-react';
-import { Avatar, AWARD, byId, Clock, Dice, fmt, LandMark, nameOf, ranked, Wheel } from './ui.tsx';
+import { Avatar, AWARD, brief, byId, Clock, Dice, fmt, LandMark, nameOf, ranked, Wheel } from './ui.tsx';
 
 const LETTER = ['A', 'B', 'C', 'D'];
 
-export function Question({ q, pick, onPick, wrong, label }: {
-  q: QuestionView; pick?: number | null; onPick?: (i: number) => void; wrong?: number | null; label?: string;
+/** `brief`: ya se sabe la respuesta y hace falta sitio; quedan la correcta y las que alguien marcó. */
+export function Question({ q, pick, onPick, wrong, label, brief }: {
+  q: QuestionView; pick?: number | null; onPick?: (i: number) => void; wrong?: number | null; label?: string; brief?: boolean;
 }) {
   return (
     <div className="qcard">
       {label !== '' && <p className="cat">{label ?? q.category}</p>}
       <h2 className="question">{q.text}</h2>
-      <div className="options">
+      <div className={`options ${q.options.every((o) => o.length < 17) ? 'short' : ''}`}>
         {q.options.map((o, i) => {
           const state = q.correct === i ? 'right' : wrong === i || (q.correct !== null && pick === i) ? 'wrong' : pick === i ? 'picked' : '';
+          if (brief && !state) return null;
           return (
             <button key={i} className={`option ${state}`} disabled={!onPick || wrong === i} onClick={() => onPick?.(i)}>
               <b>{LETTER[i]}</b><span>{o}</span>
@@ -60,15 +62,18 @@ function Bets({ r }: { r: RoomView }) {
   );
 }
 
+/** Hasta dónde va pintada la barra. */
+export const track = (v: number, min: number, max: number) => ({ '--v': `${((v - min) / (max - min || 1)) * 100}%` } as CSSProperties);
+
 function FinalBet({ r }: { r: RoomView }) {
   const f = r.final!;
-  const [v, setV] = useState(f.myBet ?? 100);
+  const [v, setV] = useState(Math.min(f.maxBet, f.myBet ?? 100));
   if (!r.me) return <p>Cada quien decide cuánto arriesga en su móvil.</p>;
   if (f.myBet !== null) return <p className="big">Apostaste {f.myBet}. Faltan {r.players.filter((p) => p.connected && !p.done).length}…</p>;
   return (
     <div className="slider">
       <output>{v}</output>
-      <input type="range" min={0} max={f.maxBet} step={10} value={v} onChange={(e) => setV(Number(e.target.value))} aria-label="Tu apuesta" />
+      <input type="range" min={0} max={f.maxBet} step={10} value={v} style={track(v, 0, f.maxBet)} onChange={(e) => setV(Number(e.target.value))} aria-label="Tu apuesta" />
       <button className="btn" onClick={() => act({ type: 'finalBet', value: v })}>Apostar {v}</button>
     </div>
   );
@@ -252,12 +257,12 @@ export function Stage({ r }: { r: RoomView }) {
       const f = r.final!;
       return (
         <>
-          <Question q={f.question!} label={`Gran final · ${f.category}`} pick={f.mine}
+          <Question q={f.question!} label={`Gran final · ${f.category}`} pick={f.mine} brief={!!r.me && !!f.results}
             onPick={r.phase === 'finalAsk' && r.me && f.mine === null ? (i) => act({ type: 'finalAnswer', value: i }) : undefined} />
           {f.results ? (
             <div className="people static">
               {f.results.map((x) => (
-                <div key={x.id} className={x.right ? 'win' : ''}><Avatar r={r} p={byId(r, x.id)} /><span>{nameOf(r, x.id)}</span><b>{x.right ? '+' : '−'}{x.bet + x.bonus}</b></div>
+                <div key={x.id} className={x.right ? 'win' : ''}><Avatar r={r} p={byId(r, x.id)} /><span>{r.me ? brief(r, byId(r, x.id)) : nameOf(r, x.id)}</span><b>{x.right ? '+' : '−'}{x.bet + x.bonus}</b></div>
               ))}
             </div>
           ) : <Clock r={r} />}

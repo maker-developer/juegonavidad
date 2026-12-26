@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Notice, Session } from '../../shared/types.ts';
 import { enter, profile, seat, socket } from './net.ts';
+import { pop } from './sound.ts';
 
 /** Lo que muestra la hoja de cuenta: la pestaña o el alias de alguien por agregar. */
 export type Sheet = null | 'amigos' | 'perfil' | 'entrar';
@@ -12,7 +13,7 @@ export const useAccount = () => useSyncExternalStore((f) => { subs.add(f); retur
 export const openSheet = (sheet: Sheet) => set({ sheet });
 
 let clear: ReturnType<typeof setTimeout>;
-export const toast = (text: string) => { set({ toast: text }); clearTimeout(clear); clear = setTimeout(() => set({ toast: '' }), 3800); };
+export const toast = (text: string) => { set({ toast: text }); clearTimeout(clear); clear = setTimeout(() => set({ toast: '' }), 2800); };
 
 type Answer = { ok: boolean; error?: string } & Record<string, any>;
 export async function ask(event: string, data: object = {}): Promise<Answer> {
@@ -50,7 +51,7 @@ export const refresh = async () => {
   try {
     const session: Session = await socket.timeout(10_000).emitWithAck('cuenta', {});
     set({ session });
-    if (session.on) await sync(session);
+    if (session.on) { await sync(session); void keepPush(); }
   } catch { if (socket.connected) setTimeout(() => void refresh(), 3000); }
 };
 /** Para jugar hace falta entrar con una cuenta, y esta persona todavía no entró. */
@@ -90,29 +91,58 @@ export const canPush = () => 'serviceWorker' in navigator && 'PushManager' in wi
 
 const subscription = async () => (canPush() ? (await navigator.serviceWorker.ready).pushManager.getSubscription() : null);
 export const pushOn = async () => canPush() && Notification.permission === 'granted' && !!(await subscription());
+const wanted = (v?: boolean) => { try { if (v !== undefined) localStorage.setItem('avisos', v ? 'si' : 'no'); return localStorage.getItem('avisos') === 'si'; } catch { return false; } };
+
+/** Apunta este teléfono con la clave del servidor. Si la clave cambió, el apunte viejo no sirve. */
+async function enlist(hello: boolean): Promise<Answer> {
+  const raw = atob(state.session!.vapid!.replace(/-/g, '+').replace(/_/g, '/'));
+  const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  const { pushManager } = await navigator.serviceWorker.ready;
+  let sub = await pushManager.getSubscription();
+  const had = sub?.options?.applicationServerKey;
+  if (sub && had && String(new Uint8Array(had)) !== String(key)) { await sub.unsubscribe(); sub = null; }
+  sub ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  return ask('avisos', { ...sub.toJSON(), hello });
+}
 export async function setPush(on: boolean): Promise<boolean> {
-  const old = await subscription();
   if (!on) {
+    wanted(false);
+    const old = await subscription();
     if (old) { await ask('avisos', { off: true, endpoint: old.endpoint }); await old.unsubscribe(); }
     return false;
   }
-  if ((await Notification.requestPermission()) !== 'granted') { toast('El navegador tiene los avisos bloqueados para esta página'); return false; }
-  const raw = atob(state.session!.vapid!.replace(/-/g, '+').replace(/_/g, '/'));
-  const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  if ((await Notification.requestPermission()) !== 'granted') { toast('Los avisos están bloqueados para esta página'); return false; }
   try {
-    const sub = old ?? await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-    const r = await ask('avisos', sub.toJSON());
-    if (!r.ok) toast(r.error!);
+    const r = await enlist(true);
+    if (!r.ok) toast(r.error!); else wanted(true);
     return r.ok;
   } catch { toast('No se pudieron activar los avisos en este navegador'); return false; }
 }
+/** Los navegadores tiran los apuntes viejos sin avisar: al abrir, se comprueba que siga en pie. */
+let checked = '';
+async function keepPush() {
+  const id = state.session?.me?.id;
+  if (!id || checked === id || !canPush() || Notification.permission !== 'granted' || !(wanted() || (await subscription()))) return;
+  checked = id;
+  await enlist(false).catch(() => { checked = ''; });
+}
+/** Lo que ya se vio aquí dentro no tiene que seguir en la barra del teléfono. */
+export const clearNotes = (tag: string) => {
+  if (canPush() && Notification.permission === 'granted') void navigator.serviceWorker.ready.then((w) => w.getNotifications({ tag })).then((all) => all.forEach((n) => n.close()), () => {});
+};
+/** El número rojo en el icono, cuando el juego está instalado. */
+export const badge = (n: number) => { const nav = navigator as any; void (n ? nav.setAppBadge?.(n) : nav.clearAppBadge?.())?.catch?.(() => {}); };
 
 export function boot() {
   socket.on('connect', () => void refresh());
   if (socket.connected) void refresh();
+  const seenTurn = () => { if (!document.hidden) { clearNotes('turno'); clearNotes('invitacion'); } };
+  seenTurn();
+  document.addEventListener('visibilitychange', seenTurn);
   socket.on('cuentas', () => void refresh());
   socket.on('aviso', (notice: Notice) => {
     set({ notice, version: state.version + 1 });
+    if (!document.hidden) pop();
     if (notice.kind === 'solicitud') void refresh();
   });
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; set({}); });
@@ -122,7 +152,7 @@ export function boot() {
   }
   const q = new URLSearchParams(location.search);
   if (q.has('amigos')) openSheet('amigos');
-  if (q.has('cuenta')) toast(q.get('cuenta') === 'si' ? 'Ya entraste con tu cuenta' : 'No se pudo entrar con Google. Prueba otra vez.');
+  if (q.has('cuenta') && q.get('cuenta') !== 'si') toast('No se pudo entrar con Google. Prueba otra vez.');
   // El alias espera a que la persona entre, si todavía no tiene cuenta.
   const alias = q.get('amigo');
   try { if (alias) sessionStorage.setItem('amigo', alias.slice(0, 20)); if (sessionStorage.getItem('amigo') && !seat.get()) openSheet('amigos'); } catch { /* modo privado */ }

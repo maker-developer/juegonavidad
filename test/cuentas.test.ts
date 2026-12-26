@@ -127,6 +127,55 @@ test('amistades: buscar, pedir, aceptar, bloquear y no aparecer en la búsqueda'
   assert.equal((await yane.ask('amigos:alias', { alias: papo.me.alias })).card.name, 'Papo', 'con su enlace sí se le encuentra');
 });
 
+test('buscar como busca la gente: acentos, cualquier palabra, una letra mal, orden y gente conocida', async () => {
+  const me = await login('Zoe');
+  const put = (id: string, alias: string, name: string, findable = true) => db.query('insert into users (id, alias, name, findable) values ($1, $2, $3, $4)', [id, alias, name, findable]);
+  await put('u1', 'yusimi_h', 'Yusimí Peña'); await put('u2', 'pena22', 'Raúl'); await put('u3', 'maximo', 'Máximo Gómez'); await put('u4', 'gomita', 'Lázara'); await put('u5', 'oculto9', 'Máximo Oculto', false);
+  const names = async (q: string) => ((await me.ask('amigos:buscar', { q })).found as Card[]).map((c) => c.name);
+  assert.deepEqual(await names('yusimi'), ['Yusimí Peña']);
+  assert.deepEqual(await names('YUSIMÍ'), ['Yusimí Peña']);
+  assert.deepEqual(await names('pena'), ['Raúl', 'Yusimí Peña'], 'primero el alias que empieza así, luego el apellido');
+  assert.deepEqual(await names('peña yus'), ['Yusimí Peña'], 'las palabras en cualquier orden');
+  assert.deepEqual(await names('@maximo'), ['Máximo Gómez'], 'quien no quiere salir no sale');
+  assert.deepEqual(await names('gom'), ['Lázara', 'Máximo Gómez']);
+  assert.deepEqual(await names('yuzimi'), ['Yusimí Peña'], 'una letra mal');
+  assert.deepEqual(await names('maxmio'), ['Máximo Gómez'], 'dos letras cruzadas');
+  assert.deepEqual(await names('xqwzk'), []);
+  assert.deepEqual(await names("' or 1=1 --"), []);
+  assert.deepEqual(await names('100%'), []);
+  // Conoce a la amistad de su amistad y a quien jugó con ella.
+  assert.deepEqual((await me.ask('amigos:conocidos')).known, []);
+  const link = (x: string, y: string, state: string) => db.query('insert into friends (a, b, state, by_id) values (least($1::text, $2::text), greatest($1::text, $2::text), $3, $1)', [x, y, state]);
+  await link(me.me.id, 'u1', 'amigos'); await link('u1', 'u3', 'amigos'); await link('u1', 'u5', 'amigos');
+  await db.query(`insert into games (id, pack, minutes, players) values ('g1', 'cuba', 15, 2)`);
+  for (const [id, place] of [[me.me.id, 1], ['u4', 2]]) await db.query(`insert into results (game_id, user_id, place, score, asked, right_, steals, bets_won, topics, victims) values ('g1', $1, $2, 0, 0, 0, 0, 0, '{}', '{}')`, [id, place]);
+  const known = (await me.ask('amigos:conocidos')).known as Card[];
+  assert.deepEqual(known.map((c) => [c.name, c.games ?? 0, c.mutual ?? 0]), [['Lázara', 1, 0], ['Máximo Gómez', 0, 1]]);
+  assert.equal(((await me.ask('amigos:buscar', { q: 'yusimi' })).found as Card[])[0].rel, 'amigo');
+  await db.query(`delete from users where id like 'u_'`);
+  await db.query(`delete from games where id = 'g1'`);
+});
+
+test('avisos: uno de muestra al activarlos, y al empezar la partida o al tocarte si estás en otra cosa', async () => {
+  const ana = await login('Anita');
+  pushed.length = 0;
+  const keys = { p256dh: 'x', auth: 'y' };
+  assert.equal((await ana.ask('avisos', { endpoint: 'https://fcm.googleapis.com/ana', keys, hello: true })).ok, true);
+  await soon();
+  assert.match(pushed[0].body, /Avisos activados/);
+  const player = { id: 'p1', bot: false, user: { id: ana.me.id } };
+  const room: any = { code: 'TURN', phase: 'lobby', turn: null, players: [player], get: () => player };
+  accounts.turn(room);
+  room.phase = 'spin'; accounts.turn(room); await soon();
+  assert.equal(pushed.length, 1, 'tiene el juego delante');
+  ana.s.emit('visible', false); await soon();
+  room.phase = 'difficulty'; room.turn = { n: 1, targetId: 'p1' };
+  accounts.turn(room); accounts.turn(room); await soon();
+  assert.equal(pushed.length, 2, 'una vez por turno');
+  assert.deepEqual([JSON.parse(pushed[1].body).title, JSON.parse(pushed[1].body).url], ['¡Te toca!', '/?sala=TURN&ya']);
+  await db.query('delete from pushes');
+});
+
 test('perfil: alias único y con reglas, foto propia', async () => {
   const [a, b] = [await login('Dayana'), await login('Maikel')];
   assert.equal((await a.ask('cuenta:guardar', { alias: 'La_Dura' })).me.alias, 'la_dura');

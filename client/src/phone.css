@@ -34,13 +34,13 @@
 
 /* Lo que pasa va directo sobre el color; las preguntas, en una tarjeta */
 .phone .stage { gap: .75em; padding: 2px 0 6px; }
-.phone .cat { color: inherit; opacity: .92; }
+.phone .cat { color: inherit; opacity: .92; font-size: max(.92em, 11.5px); }
 .phone .turnhead, .phone .verdict, .phone .star h2, .phone .ph-miniIntro > .question, .phone .ph-finalBet > .question, .phone .ph-tieIntro > .question { font-family: 'Shrikhand', var(--display); font-weight: 400; }
 .phone .turnhead { font-size: 1.5em; text-wrap: balance; } .phone .turnhead .avatar { border-color: #fff; }
 .phone .ph-miniIntro > .question, .phone .ph-tieIntro > .question { font-size: 2.1em; line-height: 1.1; }
 .phone .qcard, .phone .prompt, .phone .slider { width: 100%; background: #fff; color: var(--ink); border-radius: 26px; padding: 1em .9em; box-shadow: 0 6px 0 var(--deep); }
 .phone .qcard { display: grid; gap: .7em; justify-items: center; } .phone .prompt { padding: 1.1em .8em; font-size: 1.35em; }
-.phone .qcard .cat { color: #2b2a8c; opacity: 1; font-size: .86em; }
+.phone .qcard .cat { color: #2b2a8c; opacity: 1; font-size: max(.86em, 11.5px); }
 .phone .option { background: #efeffb; box-shadow: none; border-radius: 16px; }
 .phone .option:not(:disabled) { box-shadow: 0 4px 0 #cfcff0; transition: transform .08s, box-shadow .08s; }
 .phone .option:not(:disabled):active { transform: translateY(4px); box-shadow: 0 0 0 #cfcff0; background: #e2e2f8; }
@@ -127,7 +127,7 @@
 .end.mine .podium h1 { font-family: 'Shrikhand', var(--display); font-weight: 400; } .end.mine .step .avatar { border-color: #fff; } .end.mine .s1 { --c: #ff6675; } .end.mine .s2 { --c: #fff; } .end.mine .s3 { --c: #ff9f0a; }
 .end.mine .rest li, .end.mine .awards > div { box-shadow: 0 4px 0 #1b154026; } .end.mine .btn { --b: #1b1540; color: #fff; } .end.mine .chips { animation: rise .5s 4.4s both; }
 
-@keyframes burstin { from { clip-path: circle(0 at 50% 45%); } to { clip-path: circle(85vh at 50% 45%); } }
+@keyframes burstin { from { clip-path: circle(0 at 50% 45%); } to { clip-path: circle(85vmax at 50% 45%); } }
 @keyframes heart { to { transform: scale(1.04); } }
 @keyframes drop { from { transform: translate(-50%, -140%); opacity: 0; } }
 @keyframes board { from { transform: scale(.82); opacity: 0; } }
@@ -137,3 +137,59 @@
 @media (prefers-reduced-motion: reduce) { .backdrop u { display: none; } }
 .solo-ave { height: 7em; }
 .end.mine { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+/* ───────── Repaso de detalles ───────── */
+.phone { touch-action: pan-x pan-y; }
+.phone .ranking li { grid-template-columns: minmax(0, 1fr); } .phone .ranking .who { padding: 0 3px; }
+.phone.still > .scene { pointer-events: none; opacity: .45; } .phone.still .clock i { transition: none; }
+
+/* Pantallas chicas: se cede el aire, la cotorra y las columnas antes que la letra */
+.phone[data-quiet] .parrot { display: none; }
+.phone .stage[data-fit] { gap: .5em; } .phone .stage[data-fit] .qcard { gap: .45em; padding: .7em .7em .8em; border-radius: 22px; }
+.phone .stage[data-fit] .options { gap: .38em; } .phone .stage[data-fit] .option { min-height: 2.6em; padding-block: .3em; }
+.phone .stage[data-fit] .turnhead { font-size: 1.28em; } .phone .stage[data-fit] .verdict { font-size: 1.65em; } .phone .stage[data-fit] .question { font-size: 1.28em; }
+.phone .stage[data-fit~=cols] .options.short { grid-template-columns: 1fr 1fr; }
+.phone .stage[data-fit] .people > * { grid-template-columns: auto minmax(0, 1fr); column-gap: .45em; justify-items: start; text-align: left; padding: .4em .5em; align-items: center; row-gap: 0; }
+.phone .stage[data-fit] .people.static .avatar { grid-row: 1 / 3; } .phone .stage[data-fit] .people > * > span:not(.avatar) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* Barra para escoger un número */
+.phone .slider input { -webkit-appearance: none; appearance: none; background: none; height: 46px; margin: 0; cursor: pointer; touch-action: none; }
+.phone .slider input::-webkit-slider-runnable-track { height: 14px; border-radius: 99px; background: linear-gradient(#ff6675, #ff6675) 0 / var(--v) 100% no-repeat #e2e1f4; }
+.phone .slider input::-moz-range-track { height: 14px; border-radius: 99px; background: linear-gradient(#ff6675, #ff6675) 0 / var(--v) 100% no-repeat #e2e1f4; }
+.phone .slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; margin-top: -11px; border-radius: 50%; background: #fff; border: 6px solid #ff6675; box-shadow: 0 3px 0 #1b154040; }
+.phone .slider input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 6px solid #ff6675; box-shadow: 0 3px 0 #1b154040; }
+.phone .slider input:active::-webkit-slider-thumb { transform: scale(1.12); }
+
+/* Móvil acostado: el ranking a un lado y el juego al otro */
+@media (orientation: landscape) and (max-height: 520px) {
+  .phone { max-width: 980px; display: grid; grid-template-columns: minmax(236px, 34%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .phone .top { grid-column: 1; grid-row: 1; min-width: 0; } .phone > .scene { grid-column: 2; grid-row: 1 / 3; padding: 8px 16px 10px 8px; min-width: 0; } .phone footer { grid-column: 1; grid-row: 2; align-self: end; min-width: 0; }
+  .phone .ranking li { width: 56px; } .phone .bar { font-size: .84rem; }
+  .phone .board { --u: calc((100vh - 24px) / 9); } @supports (height: 100dvh) { .phone .board { --u: calc((100dvh - 24px) / 9); } }
+  .phone .wheel { width: min(76vh, 300px); height: min(76vh, 300px); } .phone .reflex { height: 74vh; }
+  .phone .reactions button { height: 40px; font-size: 1.35rem; } .phone .options.short { grid-template-columns: 1fr 1fr; }
+  .phone .star { grid-template-columns: auto auto; align-items: center; } .phone .star.me .avatar { font-size: 2.2em; } .phone .star.me h2 { font-size: 2.4em; }
+  .phone .passed { max-width: none; font-size: .9rem; }
+  .dock .pane, .dock.kb .pane { height: 88%; }
+}
+
+/* Podio: el título deja sitio a los botones de arriba */
+.end.mine { padding-top: calc(62px + env(safe-area-inset-top)); } .end.mine .podium h1 { padding: 0; overflow-wrap: anywhere; } .end.mine .menubtn { top: calc(8px + env(safe-area-inset-top)); } .end .chatbtn.float { top: calc(6px + env(safe-area-inset-top)); }
+.lobby .guest .x { width: 34px; height: 34px; } .lobby .guest .x::before { content: ''; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; }
+.lobby .guest { align-content: start; } .lobby .guest > span:not(.avatar) { line-height: 1.2; }
+.cell.pisada { filter: brightness(1.18); } .parrot { pointer-events: none; }
+
+.phone .ranking .who { font-size: .72rem; padding: 0 1px; }
+.phone .stage[data-fit] .people.static > * { font-size: .84em; column-gap: .35em; padding: .4em .4em; } .phone .stage[data-fit] .people.static .avatar { font-size: .84em; }
+.phone .bar { gap: 10px; } .phone .bar > span { white-space: nowrap; }
+.menu .btn.small { --b: #e9e8f6; }
+/* El bote cabe sin empujar los botones */
+@media (orientation: landscape) and (max-height: 520px) { .phone .bar { gap: 6px; font-size: .8rem; } .phone .bar .pot { padding: .1em .6em; } .phone .bar .tools { flex: none; gap: 0; margin-left: auto; } .phone .bar .tools > button { width: 40px; } .phone .bar:has(.pot) > :first-child { display: none; } }
+/* El menú cuelga de la barra, que no parte líneas: que no lo herede */
+dialog { white-space: normal; }
+.phone .stage .btn:not(.buzz) small { font-size: max(.72em, 11.5px); }
+/* El texto pequeño del botón de robar, también en móviles tumbados */
+.phone .btn.buzz small { font-size: max(.5em, 12px); }
+i.extra { font-style: normal; }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 800px) { .phone .bar:has(.pot) .extra { display: none; } }
+@media (orientation: landscape) and (max-width: 600px) { .phone .bar .extra { display: none; } }
