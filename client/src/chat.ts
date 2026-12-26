@@ -5,23 +5,23 @@ import { ask, clearNotes, goToRoom, openSheet, sheetNow, toast } from './cuenta.
 import { enter, profile, seat, socket } from './net.ts';
 import { pop } from './sound.ts';
 import { withNames } from '../../shared/menciones.ts';
+import { travel, type Trip } from './viaje.ts';
 import type { Clip } from './voz.ts';
 
 /** Un mensaje que todavía no confirma el servidor. */
 export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string; audio?: Blob; src?: string; /** De 0 a 1, mientras sube la foto o la voz. */ sent?: number };
 export interface Talk { list: ChatMessage[]; mine: Draft[]; more: boolean; ready: boolean }
 /** `sala`: el chat de la partida. Lo demás es el id de una conversación. */
-export type View = null | { kind: 'lista' } | { kind: 'sala' } | { kind: 'grupo'; chat?: string } | { kind: 'chat'; id: string; /** Mensaje al que hay que llegar. */ at?: number } | { kind: 'info' | 'buscar'; id: string };
+export type View = null | { kind: 'lista' } | { kind: 'sala' } | { kind: 'grupo'; chat?: string } | { kind: 'chat'; id: string; /** Mensaje al que hay que llegar. */ at?: number } | { kind: 'info'; id: string } | { kind: 'buscar' | 'tabla' | 'duelos' | 'records'; id: string; /** Se abrió desde la conversación, y ahí vuelve. */ by?: 'chat' };
 interface State {
   view: View; rows: ChatRow[] | null; talks: Record<string, Talk>; typing: Record<string, Record<string, number>>;
-  room: RoomMessage[]; roomNew: number; peek: { key: string; id: string; name: string; text: string; from?: string } | null;
+  room: RoomMessage[]; roomNew: number; peek: { key: string; id: string; name: string; text: string; kind: ChatMessage['kind']; from?: string } | null;
 }
 let state: State = { view: null, rows: null, talks: {}, typing: {}, room: [], roomNew: 0, peek: null };
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
 export const useChat = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => state);
-export const chatState = () => state;
-const OFFLINE = 'No hay conexión. Prueba otra vez.';
+export const OFFLINE = 'No hay conexión. Prueba otra vez.';
 
 // Lo escrito a medias y lo que no salió se guardan en este aparato: recargar o cerrar no los pierde.
 export const drafts: Record<string, string> = {};
@@ -70,14 +70,15 @@ export function forgetTalks() {
 let myId = '';
 /** La conversación que pidió un aviso, hasta saber quién entró. */
 let wanted = '';
-export const openLater = (id: string) => { if (myId) show({ kind: 'chat', id }); else wanted = id; };
+const openLater = (id: string) => { if (myId) show({ kind: 'chat', id }); else wanted = id; };
 export const unreadCount = (s: State) => (s.rows ?? []).filter((r) => r.unread && (!r.muted || r.mention)).length;
 /** Lo fijado arriba; después, lo más reciente. */
 const order = (a: ChatRow, b: ChatRow) => +b.pinned - +a.pinned || (b.last?.id ?? 0) - (a.last?.id ?? 0);
 
+/** Lo que dice un mensaje, en una línea. Su dibujo lo pone `Gist`. */
 export function preview(m: { kind: ChatMessage['kind']; body: string; deleted?: boolean }): string {
   if (m.deleted) return 'Mensaje borrado';
-  return m.kind === 'foto' ? `📷 ${m.body || 'Foto'}` : m.kind === 'sticker' ? `🦜 ${STICKERS[m.body as StickerId]?.text ?? 'Sticker'}` : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.kind === 'voz' ? '🎤 Nota de voz' : m.kind === 'encuesta' ? `📊 ${m.body}` : m.kind === 'cronica' ? `🦜 ${m.body}` : m.body;
+  return m.kind === 'foto' ? m.body || 'Foto' : m.kind === 'sticker' ? STICKERS[m.body as StickerId]?.text ?? 'Sticker' : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.kind === 'voz' ? 'Nota de voz' : m.body;
 }
 
 export async function loadRows() {
@@ -89,7 +90,7 @@ export async function loadRows() {
   set({ rows: [...r.chats, ...blank] });
 }
 /** Trae lo último y lo une a lo que ya había, por si se perdió algo sin conexión. */
-export async function loadTalk(id: string) {
+async function loadTalk(id: string) {
   const r = await ask('chat:abrir', { chat: id });
   if (!r.ok) { if (state.view && 'id' in state.view && state.view.id === id && !talkOf(id).ready) { toast(r.error!); show({ kind: 'lista' }); } return; }
   const now: ChatMessage[] = r.messages;
@@ -175,15 +176,17 @@ export function show(view: View) {
   if (view?.kind === 'lista') void loadRows();
   if (view?.kind === 'chat') void loadTalk(view.id);
 }
+/** Lo mismo, pasando de una pantalla a la otra. */
+export const walk = (view: View, way: 'va' | 'vuelve' = 'va', trip?: Trip) => travel(way, () => show(view), trip);
 export const viewNow = () => state.view;
 /** Sale de una conversación: si se abrió desde una ficha, vuelve a ella; si no, a la lista. */
-export const leaveTalk = () => show(sheetNow() ? null : { kind: 'lista' });
+export const leaveTalk = (trip?: Trip) => walk(sheetNow() ? null : { kind: 'lista' }, 'vuelve', trip);
 /** Cierra todo y vuelve a lo que había antes del chat. */
 export const quit = () => { openSheet(null); show(null); };
 /** Abre la conversación con una amistad. */
 export async function talkTo(id: string) {
   const r = await ask('chat:con', { id });
-  if (r.ok) show({ kind: 'chat', id: r.chat }); else toast(r.error!);
+  if (r.ok) walk({ kind: 'chat', id: r.chat }); else toast(r.error!);
 }
 
 type Send = { kind: 'texto' | 'sticker' | 'invitacion' | 'foto' | 'voz' | 'encuesta'; body: string; photo?: string; w?: number; h?: number; reply?: ChatMessage | null; clip?: Clip; options?: string[] };
@@ -243,7 +246,7 @@ function arrive(m: ChatMessage) {
     const call = !!m.to?.includes(myId);
     if (!c || !foreign || watching(m.chat) || (c.muted && !call)) return;
     pop();
-    set({ peek: { key: `c${m.id}`, id: m.chat, from: m.from, name: call ? `${m.name} te mencionó en ${c.name}` : c.kind === 'grupo' ? `${m.name} en ${c.name}` : m.name, text: withNames(preview(m), c.members) } });
+    set({ peek: { key: `c${m.id}`, id: m.chat, from: m.from, name: call ? `${m.name} te mencionó en ${c.name}` : c.kind === 'grupo' ? `${m.name} en ${c.name}` : m.name, text: withNames(preview(m), c.members), kind: m.kind } });
   };
   // La primera vez que alguien escribe, esa conversación todavía no está en la lista.
   if (row) peek(); else void loadRows().then(peek);
@@ -335,7 +338,7 @@ export function bootChat() {
   socket.on('sala:chats', (list: RoomMessage[]) => set({ room: list, roomNew: 0 }));
   socket.on('sala:chat', (m: RoomMessage) => {
     const open = state.view?.kind === 'sala';
-    set({ room: [...state.room.filter((x) => x.id !== m.id), m].slice(-80), roomNew: open ? 0 : state.roomNew + 1, ...(open ? {} : { peek: { key: `s${m.id}`, id: 'sala', from: m.from, name: m.name, text: preview(m) } }) });
+    set({ room: [...state.room.filter((x) => x.id !== m.id), m].slice(-80), roomNew: open ? 0 : state.roomNew + 1, ...(open ? {} : { peek: { key: `s${m.id}`, id: 'sala', from: m.from, name: m.name, text: preview(m), kind: m.kind } }) });
   });
   const seen = () => { if (socket.connected) socket.emit('visible', !document.hidden); };
   socket.on('connect', () => {

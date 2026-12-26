@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Award, Card, RoomView } from '../../shared/types.ts';
 import { ChatButton } from './Chat.tsx';
-import { ask, praised, setMe, toast, useAccount } from './cuenta.ts';
+import { openSheet, ask, praised, setMe, toast, useAccount } from './cuenta.ts';
+import { TROPHY } from './Logros.tsx';
 import { Backdrop } from './Fondo.tsx';
 import { Confetti, Grada, ReactionBar } from './fx.tsx';
 import { Avion, Corona, Fichas, Listo, Mas, Trofeo } from './Iconos.tsx';
@@ -84,8 +85,8 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const host = r.me === r.hostId;
   const wear = (id: string) => { tap(); void ask('cuenta:guardar', { frame: id }).then((x) => (x.ok ? setMe(x.me) : toast(x.error!))); };
   const news = earned.filter((t) => s?.me && s.me.frame !== t.id).length;
-  // Las insignias recién ganadas van primero: se tocan para ponérselas.
-  const prizes: Row[] = s?.me ? earned.slice(0, 3).map((t) => ({ key: t.id, icon: <Medalla />, color: '#fb4b61', title: t.name, text: s.me!.frame === t.id ? 'La llevas puesta' : 'Insignia nueva. Toca y póntela', face: <Face c={{ ...s.me!, frame: t.id }} />, worn: s.me!.frame === t.id, wear: () => wear(t.id) })) : [];
+  // Los trofeos recién ganados van primero: se tocan para ponérselos.
+  const prizes: Row[] = s?.me ? earned.slice(0, 3).map((t) => ({ key: t.id, icon: TROPHY[t.id] ?? <Medalla />, color: '#fb4b61', title: t.name, text: s.me!.frame === t.id ? 'Lo llevas puesto' : 'Trofeo nuevo. Toca y póntelo', face: <Face c={{ ...s.me!, frame: t.id }} />, worn: s.me!.frame === t.id, wear: () => wear(t.id) })) : [];
   const list = ranked(r), mine = byId(r, r.me)!, rows = [...prizes, ...awards(r)];
   const parts: [Part, string, ReactNode][] = [['podio', 'Podio', <Trofeo />], ['tarjeta', 'Compartir', <Avion />]];
   if (people.length) parts.push(['gente', 'Agregar', <Fichas />]);
@@ -110,6 +111,7 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
         )}
       </section>
       {part === 'podio' && <ReactionBar r={r} />}
+      {part === 'podio' && s?.on && !s.me && (s.google || s.mail) && <button className="btn noche" onClick={() => openSheet('entrar')}>Guardar mi resultado</button>}
       {part === 'podio' && (host ? <button className="btn grande brilla" onClick={() => { tap(); act({ type: 'again' }); }}>Otra partida</button> : <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} puede empezar otra</p>)}
       <nav className="nav" aria-label="Final" style={{ '--i': at, '--c': parts.length } as CSSProperties}>
         <div><span className="luz" />{parts.map(([k, name, icon]) => <button key={k} aria-current={k === parts[at][0] ? 'page' : undefined} onClick={() => { if (k !== part) tap(); setPart(k); }}><i>{icon}{k === 'premios' && news > 0 && <em>{news}</em>}</i>{name}</button>)}</div>

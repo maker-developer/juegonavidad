@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { BellRing, Check, UserPlus, X } from 'lucide-react';
-import type { Card, RoomView, Session } from '../../shared/types.ts';
-import { ask, badge, canPush, goToRoom, openSheet, praised, pushOn, reconnect, seen, setMe, setPush, sheetNow, toast, useAccount } from './cuenta.ts';
+import type { RoomView, Session } from '../../shared/types.ts';
+import { badge, canPush, goToRoom, openSheet, pushOn, reconnect, seen, setPush, sheetNow, useAccount } from './cuenta.ts';
 import { ChatApp, Peek } from './Chat.tsx';
 import { setMyId, show, unreadCount, useChat, viewNow } from './chat.ts';
 import { Face } from './Cara.tsx';
+import { Cotorra } from './Cotorra.tsx';
+import { Campana, Cerrar } from './Figuras.tsx';
 import { Friends } from './Friends.tsx';
 import { profile } from './net.ts';
 import { Profile, Toggle } from './Perfil.tsx';
@@ -80,17 +81,16 @@ export function PushTip() {
   const yes = async () => { setBusy(true); const ok = await setPush(true); setBusy(false); if (ok) setShow(false); else if (Notification.permission === 'denied') later(); };
   return (
     <section className="pushtip">
-      <i><BellRing /></i><div><b>¿Te avisamos cuando te inviten?</b></div>
+      <i className="suena"><Campana /></i><div><b>¿Te avisamos cuando te inviten?</b></div>
       <button className="mini go" disabled={busy} onClick={() => void yes()}>Activar</button>
-      <button className="shut" aria-label="Ahora no" onClick={later}><X /></button>
+      <button className="shut" aria-label="Ahora no" onClick={later}><Cerrar /></button>
     </section>
   );
 }
 
-const MANGO = ['#ffc42e', '#1b1540'] as const;
 const Enter = ({ s, over }: { s: Session; over: ReactNode }) => {
   const close = () => openSheet(null);
-  return <Screen label="Entrar" name="entrada" tone={MANGO} back={close} over={over}><div className="pane"><nav className="flotan"><span /><button aria-label="Cerrar" onClick={close}><X /></button></nav><div className="adentro"><Login s={s} title="Tu cuenta" /></div></div></Screen>;
+  return <Screen label="Entrar" name="acceso" back={close} over={over}><div className="pane"><nav className="flotan"><span /><button className="redondo" aria-label="Cerrar" onClick={close}><Cerrar /></button></nav><div className="adentro"><Cotorra mood="feliz" look={[0, 1]} /><Login s={s} title="Tu cuenta" /></div></div></Screen>;
 };
 
 /** Lo que vive por encima de todas las pantallas del móvil. */
@@ -120,10 +120,10 @@ export function Social({ r }: { r: RoomView | null }) {
     <>
       {n && !(sheet === 'amigos' && !sub && n.kind === 'solicitud') && (
         <div className="notice" role="alert"><Face c={n.from} />
-          <p>{n.kind === 'invitacion' ? <><b>{n.from.name}</b> te invita a jugar</> : n.kind === 'solicitud' ? <><b>{n.from.name}</b> quiere agregarte</> : <><b>{n.from.name}</b> ya está en tus amistades</>}</p>
+          <p>{n.kind === 'invitacion' ? <><b>{n.from.name}</b> te invita</> : n.kind === 'solicitud' ? <><b>{n.from.name}</b> quiere agregarte</> : <><b>{n.from.name}</b> ya está en tus amistades</>}</p>
           {n.kind === 'invitacion' ? <button className="mini go" onClick={() => void (r ? sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala') : Promise.resolve(true)).then((ok) => ok && goToRoom(n.code))}>Entrar</button>
             : n.kind === 'solicitud' && <button className="mini go" onClick={() => { seen(); show(null); openSheet('amigos'); }}>Ver</button>}
-          <button className="mini" aria-label="Cerrar" onClick={seen}><X /></button>
+          <button className="mini" aria-label="Cerrar" onClick={seen}><Cerrar /></button>
         </div>
       )}
       {!n && !view && <Peek r={r} quiet={!!r && mustPlay(r)} />}
@@ -135,36 +135,4 @@ export function Social({ r }: { r: RoomView | null }) {
   if (!sheet || !s?.on) return over;
   if (!s.me) return <Enter s={s} over={over} />;
   return sheet === 'amigos' ? <Friends key={s.me.id} me={s.me} over={over} room={!!r} /> : <Profile key={s.me.id} me={s.me} over={over} room={!!r} />;
-}
-
-
-/** En el podio: guardar los puntos o agregar a quien jugó. */
-export function AfterGame({ r }: { r: RoomView }) {
-  const { session: s, earned } = useAccount();
-  useEffect(() => praised, []);
-  const [rel, setRel] = useState<Record<string, Card>>({});
-  const others = r.players.filter((p) => p.alias && p.id !== r.me);
-  useEffect(() => {
-    if (s?.me) for (const p of others) void ask('amigos:alias', { alias: p.alias }).then((x) => x.ok && setRel((o) => ({ ...o, [p.id]: x.card })));
-  }, [s?.me?.id, others.map((p) => p.alias).join()]);
-  if (!s?.on || r.robots) return null;
-  const mine = r.players.find((p) => p.id === r.me);
-  if (!s.me) {
-    if (!s.google && !s.mail) return null;
-    return <div className="after"><div><b>Puesto {mine?.place}. ¿Lo guardas?</b></div><button className="btn small" onClick={() => openSheet('entrar')}>Guardar</button></div>;
-  }
-  const fresh = Object.entries(rel).filter(([, c]) => c.rel !== 'amigo');
-  return (
-    <>
-      {earned.map((t) => (
-        <div key={t.id} className="earned"><Face c={{ ...s.me!, frame: t.id }} /><div><small>Insignia nueva</small><b>{t.name}</b><small>{t.how}</small></div>
-          {s.me!.frame === t.id ? <span className="worn"><Check /> Puesta</span> : <button className="btn yes small" onClick={() => void ask('cuenta:guardar', { frame: t.id }).then((x) => (x.ok ? setMe(x.me) : toast(x.error!)))}>Ponérmela</button>}</div>
-      ))}
-      <div className="after"><div><b>Guardada en tu perfil</b></div><button className="btn small" onClick={() => openSheet('perfil')}>Ver</button></div>
-      {fresh.length > 0 && <div className="after col"><b>¿Agregas a quien jugó contigo?</b>{fresh.map(([id, c]) => (
-        <div key={id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div>
-          {c.rel === 'enviada' ? <span className="tag">Solicitud enviada</span> : <button className="mini go" onClick={() => void ask('amigos:cambiar', { op: c.rel === 'recibida' ? 'aceptar' : 'pedir', id: c.id }).then((x) => (x.ok ? setRel((o) => ({ ...o, [id]: { ...c, rel: x.rel! } })) : toast(x.error!)))}><UserPlus /> {c.rel === 'recibida' ? 'Aceptar' : 'Agregar'}</button>}</div>
-      ))}</div>}
-    </>
-  );
 }
