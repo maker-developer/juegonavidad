@@ -34,7 +34,9 @@ jobs:
           (xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null) &
           curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xg.zip && unzip -qo /tmp/xg.zip -d /tmp/xg
           (cd test/iphone && /tmp/xg/xcodegen/bin/xcodegen generate)
-          npm ci --no-audit --no-fund --loglevel=error && npm run build
+          # A estos Mac se les corta la red a veces: se reintenta, y si no hay manera, se para aquí.
+          for i in 1 2 3; do npm ci --no-audit --no-fund --loglevel=error && break; [ "$i" -lt 3 ] || exit 1; sleep 10; done
+          npm run build
           wait
       - name: Compilar la prueba
         run: |
@@ -45,6 +47,7 @@ jobs:
         run: |
           npx tsx test/iphone/servidor.mts > /tmp/mirar/servidor.txt 2>&1 &
           for _ in $(seq 60); do [ -f /tmp/mirar/listo ] && break; sleep 1; done
+          [ -f /tmp/mirar/listo ] || { cat /tmp/mirar/servidor.txt; echo "El juego no arrancó"; exit 1; }
           set -o pipefail
           xcodebuild test-without-building -project test/iphone/Mirar.xcodeproj -scheme Mirar -destination "id=$UDID" -derivedDataPath dd -resultBundlePath mirar.xcresult 2>&1 | tee /tmp/mirar/consola.txt | grep -E "error:|Test Case|\*\* "
       - name: Dejar las capturas en un borrador de release
