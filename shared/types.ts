@@ -190,7 +190,7 @@ export const STICKERS = {
 } as const;
 export type StickerId = keyof typeof STICKERS;
 
-export interface Member { id: string; alias: string; name: string; photo: number; status: 'libre' | 'jugando' | 'fuera'; read: number }
+export interface Member { id: string; alias: string; name: string; photo: number; status: 'libre' | 'jugando' | 'fuera'; read: number; rel?: Relation; blocked?: boolean }
 export interface ChatMessage {
   id: number; chat: string; from: string; name: string;
   /** `nota`: lo que pasa en el grupo. `invitacion`: el cuerpo es el código de la sala. */

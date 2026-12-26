@@ -159,6 +159,13 @@ export class Accounts {
       res.send(p.data);
     }));
 
+    app.post('/api/chat-foto', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '400kb' }), safe(async (req, res) => {
+      const me = await this.fromCookie(req);
+      if (!me) return res.status(401).json({ ok: false, error: 'Entra con tu cuenta' });
+      if (!Buffer.isBuffer(req.body)) return res.status(400).json({ ok: false, error: 'No se pudo enviar esa foto' });
+      res.json({ ok: true, ...(await this.chat.upload(me, req.query, `data:${req.get('content-type')};base64,${req.body.toString('base64')}`)) });
+    }));
+
     const g = this.opt.google;
     const uri = (req: Request) => `${this.base(req)}/entrar/google/vuelta`;
     app.get('/entrar/google', (req, res) => {
@@ -329,10 +336,10 @@ export class Accounts {
     if (all.size) setImmediate(() => { for (const id of all) if (this.live.has(id)) this.presence(id); });
   }
   /** La amistad entre dos personas cambió: sus listas y su conversación se ponen al día sin esperar. */
-  private changed(ids: string[], except?: Socket) {
+  private changed(ids: string[], except?: Socket, talks = true) {
     for (const id of ids) for (const s of this.live.get(id) ?? []) {
       if (s !== except) s.emit('amistades');
-      s.emit('chat', { kind: 'lista' });
+      if (talks) s.emit('chat', { kind: 'lista' });
     }
   }
 
@@ -408,7 +415,7 @@ export class Accounts {
          returning state, by_id, (xmax = 0) as fresh`, [a, b, me.id]);
       if (f.state === 'bloqueo') return { ok: true, rel: 'enviada' };
       const rel = Accounts.rel(me.id, f);
-      if (f.fresh || rel === 'amigo') this.changed([me.id, id], s);
+      if (f.fresh || rel === 'amigo') this.changed([me.id, id], s, rel === 'amigo');
       if (f.fresh) void this.notify(id, { kind: 'solicitud', from: Accounts.card(me, 'recibida') });
       else if (rel === 'amigo') void this.notify(id, { kind: 'aceptada', from: Accounts.card(me, 'amigo') });
       return { ok: true, rel };

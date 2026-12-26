@@ -4,7 +4,7 @@ import { ArrowLeft, Ban, Gamepad2, MessageCircle, Share2, UserMinus, WifiOff, X 
 import QRCode from 'qrcode';
 import type { Account, Card } from '../../shared/types.ts';
 import { ask, loadFriends, playWith, refresh, seen, statusOf, toast, useAccount } from './cuenta.ts';
-import { talkTo } from './chat.ts';
+import { forgetTalks, talkTo } from './chat.ts';
 import { Ghosts, People } from './Search.tsx';
 import { Face, StatsView } from './Social.tsx';
 import { ifSure } from './sure.tsx';
@@ -107,6 +107,7 @@ export function Friends({ me }: { me: Account }) {
     const r = await ask('amigos:cambiar', { op, id: c.id });
     if (!r.ok) { setList(before); toast(r.error!); } else {
       if (done) toast(done);
+      if (op === 'bloquear') forgetTalks();
       if (notice?.from.id === c.id) seen();
       void refresh();
     }

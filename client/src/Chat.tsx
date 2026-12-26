@@ -1,14 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowDown, ArrowLeft, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, Image as ImageIcon, LogOut, MessageCircle, Pencil, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, Image as ImageIcon, LogOut, MessageCircle, Pencil, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import { CHAT_REACTIONS, STICKERS, type Card, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
 import { fold, match } from '../../shared/buscar.ts';
 import { ask, toast, useAccount } from './cuenta.ts';
-import { change, discard, drafts, hidePeek, joinFrom, loadOlder, loadRows, playHere, post, preview, sayInRoom, send, setMuted, show, talkOf, talkTo, unreadCount, useChat, type Draft } from './chat.ts';
+import { change, discard, drafts, forgetTalks, hidePeek, joinFrom, loadOlder, loadRows, playHere, post, preview, sayInRoom, send, setDraft, setMuted, show, talkOf, talkTo, unreadCount, useChat, type Draft } from './chat.ts';
 import { socket } from './net.ts';
 import { shrinkTo } from './photo.ts';
 import { Face } from './Social.tsx';
 import { ifSure } from './sure.tsx';
+import { cutLink } from './links.ts';
+import { tint } from './tint.ts';
 import { busy } from './Phone.tsx';
 import { Avatar } from './ui.tsx';
 import './chat.css';
@@ -40,10 +42,17 @@ function ChatFace({ c, me }: { c: ChatRow; me: string }) {
 }
 
 /** Texto con enlaces que se pueden tocar. */
-const Text = ({ t }: { t: string }) => <>{t.split(/(https?:\/\/[^\s<>"]+)/g).map((x, i) => (i % 2 ? <a key={i} href={x} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{x}</a> : x))}</>;
+const Text = ({ t }: { t: string }) => <>{t.split(/(https?:\/\/[^\s<>"]+)/g).map((x, i) => {
+  if (i % 2 === 0) return x;
+  const [url, rest] = cutLink(x);
+  return <span key={i}><a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{url}</a>{rest}</span>;
+})}</>;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Con sitio de sobra, la lista y la conversación van una al lado de la otra. */
+const useWide = () => useSyncExternalStore((f) => { addEventListener('resize', f); return () => removeEventListener('resize', f); }, () => innerWidth >= 900 && innerHeight >= 480);
 const onlyEmoji = (t: string) => t.length <= 14 && /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s)+$/u.test(t) && /\p{Extended_Pictographic}/u.test(t);
 
-function Bubble({ m, c, me, first, onMenu, onPhoto }: { m: ChatMessage | Draft; c: ChatRow; me: string; first: boolean; onMenu: () => void; onPhoto: (src: string) => void }) {
+function Bubble({ m, c, me, first, onMenu, onPhoto, onQuote }: { m: ChatMessage | Draft; c: ChatRow; me: string; first: boolean; onMenu: () => void; onPhoto: (src: string) => void; onQuote: (id: number) => void }) {
   const mine = m.from === me;
   const draft = m.id === 0 ? (m as Draft) : null;
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -61,10 +70,10 @@ function Bubble({ m, c, me, first, onMenu, onPhoto }: { m: ChatMessage | Draft; 
     <div className={`msg ${mine ? 'mine' : ''} ${first ? 'first' : ''} k-${kind} ${draft ? 'draft' : ''} ${draft?.failed ? 'failed' : ''}`} {...press}>
       {c.kind === 'grupo' && !mine && <span className="side">{first && <Face c={{ id: m.from, name: m.name, photo: c.members.find((x) => x.id === m.from)?.photo ?? 0 }} />}</span>}
       <div className="bubble">
-        {c.kind === 'grupo' && !mine && first && <b className="by">{m.name}</b>}
-        {m.reply && !m.deleted && <span className="quote"><b>{m.reply.from === me ? 'Tú' : m.reply.name}</b>{preview(m.reply)}</span>}
+        {c.kind === 'grupo' && !mine && first && <b className="by" style={{ color: m.kind === 'invitacion' ? undefined : tint(m.from)[2] }}>{m.name}</b>}
+        {m.reply && !m.deleted && <button className="quote" aria-label={`Ir al mensaje de ${m.reply.from === me ? 'ti' : m.reply.name}`} onClick={() => onQuote(m.reply!.id)}><b>{m.reply.from === me ? 'Tú' : m.reply.name}</b>{preview(m.reply)}</button>}
         {m.deleted ? <em>Mensaje borrado</em>
-          : m.kind === 'foto' ? <button className="shot" aria-label="Ver la foto" onClick={() => onPhoto(src)}><img src={src} alt={`Foto de ${mine ? 'ti' : m.name}`} loading="lazy" style={{ aspectRatio: `${m.w ?? 4} / ${m.h ?? 3}` }} /></button>
+          : m.kind === 'foto' ? <button className="shot" aria-label="Ver la foto" onClick={() => onPhoto(src)}><img src={src} alt={`Foto de ${mine ? 'ti' : m.name}`} loading="lazy" style={{ aspectRatio: `${m.w ?? 4} / ${m.h ?? 3}` }} />{draft && !draft.failed && <span className="subida" role="progressbar" aria-label="Enviando la foto" aria-valuenow={Math.round((draft.sent ?? 0) * 100)}><i style={{ transform: `scaleX(${Math.max(.04, draft.sent ?? 0)})` }} /></span>}</button>
             : m.kind === 'sticker' ? <button aria-label="Opciones del mensaje" onClick={onMenu} disabled={!canMenu}><Sticker id={m.body} /></button>
               : m.kind === 'invitacion' ? (
                 <div className="invcard"><img src={feliz} alt="" /><div><b>{mine ? 'Invitaste a jugar' : `${m.name} invita a jugar`}</b><span>Sala {m.body}</span>
@@ -96,11 +105,13 @@ function Composer({ id, onText, onSticker, onPhoto, reply, noReply, onType, disa
   useLayoutEffect(grow, [text]);
   useEffect(() => { const f = requestAnimationFrame(grow); return () => cancelAnimationFrame(f); }, []);
   useEffect(() => { if (reply) ref.current?.focus(); }, [reply]);
+  // Con teclado de verdad se abre listo para escribir; en el móvil taparía media conversación.
+  useEffect(() => { if (matchMedia('(hover: hover) and (pointer: fine)').matches) ref.current?.focus(); }, []);
   const go = (e?: FormEvent) => {
     e?.preventDefault();
     if (!text.trim()) return;
     onText(text.trim());
-    setText(''); drafts[id] = ''; typed.current = 0;
+    setText(''); setDraft(id, ''); typed.current = 0;
     ref.current?.focus();
   };
   if (disabled) return <p className="closed">{disabled}</p>;
@@ -111,7 +122,7 @@ function Composer({ id, onText, onSticker, onPhoto, reply, noReply, onType, disa
         {onPhoto && <label className="tool"><ImageIcon /><input type="file" accept="image/*" aria-label="Mandar una foto" onChange={(e) => { const f = e.target.files?.[0]; if (f) onPhoto(f); e.target.value = ''; }} /></label>}
         <button type="button" className="tool" aria-label="Stickers" aria-expanded={tray} onClick={() => { setTray(!tray); if (!tray) ref.current?.blur(); }}>{tray ? <X /> : <Smile />}</button>
         <textarea ref={ref} rows={1} value={text} maxLength={max} placeholder="Mensaje" aria-label="Mensaje" enterKeyHint="send" onFocus={() => setTray(false)}
-          onChange={(e) => { setText(e.target.value); drafts[id] = e.target.value; if (onType && e.target.value && Date.now() - typed.current > 3000) { typed.current = Date.now(); onType(); } }}
+          onChange={(e) => { setText(e.target.value); setDraft(id, e.target.value); if (onType && e.target.value && Date.now() - typed.current > 3000) { typed.current = Date.now(); onType(); } }}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) go(e); }} />
         <button className="sendbtn" aria-label="Enviar" disabled={!text.trim()} onPointerDown={(e) => e.preventDefault()}><SendHorizontal /></button>
       </form>
@@ -145,7 +156,40 @@ function Conversation({ id, me }: { id: string; me: string }) {
   const [menu, setMenu] = useState<ChatMessage | null>(null);
   const [reply, setReply] = useState<ChatMessage | null>(null);
   const [photo, setPhoto] = useState('');
-  const top = (body: ReactNode) => <header className="chathead"><button aria-label="Volver a los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button>{body}</header>;
+  const box = useRef<HTMLDivElement>(null);
+  const [hit, setHit] = useState(0);
+  // Lo que estaba sin leer al abrir: ahí va la línea de «mensajes nuevos». Lo que llega mientras se mira no cuenta.
+  const [gap, setGap] = useState<{ from: number; to: number } | null>(null);
+  if (!gap && c && t.ready) setGap({ from: c.members.find((m) => m.id === me)?.read ?? 0, to: t.list.at(-1)?.id ?? 0 });
+  // Mientras falte por cargar lo primero sin leer, todavía no se sabe dónde va.
+  const whole = !t.more || (t.list[0]?.id ?? 0) <= (gap?.from ?? 0);
+  const fresh1 = !gap || !whole || t.list.some((m) => m.id > gap.from && m.from === me) ? undefined
+    : t.list.find((m) => m.id > gap.from && m.id <= gap.to && m.from !== me && m.kind !== 'nota')?.id;
+  const at = (mid: number) => box.current?.querySelector<HTMLElement>(`[data-m="${mid}"]`);
+  useEffect(() => {
+    if (!gap) return;
+    let live = true;
+    void (async () => { for (let i = 0; live && i < 8 && talkOf(id).more && talkOf(id).list[0]?.id > gap.from; i++) await loadOlder(id); })();
+    return () => { live = false; };
+  }, [gap]);
+  // Si lo nuevo no cabe en la pantalla, se empieza por lo primero sin leer. Va después de que la lista baje al final.
+  useEffect(() => {
+    const el = fresh1 && at(fresh1), flow = box.current?.querySelector('.scroller');
+    if (el && flow && el.getBoundingClientRect().top < flow.getBoundingClientRect().top) el.scrollIntoView({ block: 'start' });
+  }, [fresh1]);
+  useEffect(() => { if (hit) { const x = setTimeout(() => setHit(0), 1700); return () => clearTimeout(x); } }, [hit]);
+  const jump = async (mid: number) => {
+    for (let i = 0; i < 10 && talkOf(id).more && !talkOf(id).list.some((m) => m.id === mid); i++) await loadOlder(id);
+    requestAnimationFrame(() => {
+      const el = at(mid);
+      if (!el) return toast('Ese mensaje queda muy atrás');
+      // De lejos se llega de un salto: un recorrido largo marea y tarda.
+      const far = Math.abs(el.getBoundingClientRect().top) > innerHeight * 2;
+      el.scrollIntoView({ block: 'center', behavior: far || calm() ? 'auto' : 'smooth' });
+      setHit(mid);
+    });
+  };
+  const top = (body: ReactNode) => <header className="chathead"><button className="atras" aria-label="Volver a los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button>{body}</header>;
   if (!c || !t.ready) return <>{top(<b className="grow">{c?.name ?? ''}</b>)}<p className="empty mid">Cargando…</p></>;
   const others = c.members.filter((m) => m.id !== me);
   const writing = others.filter((m) => (st.typing[id]?.[m.id] ?? 0) > Date.now());
@@ -162,22 +206,23 @@ function Conversation({ id, me }: { id: string; me: string }) {
         <button className="who2" onClick={() => show({ kind: 'info', id })}><ChatFace c={c} me={me} /><span><b>{c.name}</b><small className={writing.length ? 'typing' : ''}>{status}</small></span></button>
         {c.can && <button className="playbtn" onClick={() => void playHere(id)}><Gamepad2 /> Jugar</button>}
       </>)}
-      <Scroller last={last ? last.id || (last as Draft).key : 0} own={last?.from === me} onTop={() => void loadOlder(id)}>
+      <div className="caja" ref={box}><Scroller last={last ? last.id || (last as Draft).key : 0} own={last?.from === me} onTop={() => void loadOlder(id)}>
         {t.more && <p className="nota">Cargando lo anterior…</p>}
         {!all.length && <div className="hello"><img src={feliz} alt="" /><p>{c.kind === 'dm' ? `Salúdale a ${c.name}.` : 'Escriban lo primero.'}</p><button onClick={() => void send(id, { kind: 'sticker', body: 'bola' })}><Sticker id="bola" /></button></div>}
         {all.map((m, i) => {
           const prev = all[i - 1];
           const fresh = !prev || dayOf(prev.at) !== dayOf(m.at);
-          const first = fresh || prev.from !== m.from || prev.kind === 'nota' || m.at - prev.at > 5 * 60_000;
+          const first = fresh || prev.from !== m.from || prev.kind === 'nota' || m.id === fresh1 || m.at - prev.at > 5 * 60_000;
           return (
-            <div key={m.key ?? m.id} className={`turno ${m.reactions.length ? 'liked' : ''}`}>
+            <div key={m.key ?? m.id} data-m={m.id} className={`turno ${m.reactions.length ? 'liked' : ''} ${m.id && m.id === hit ? 'aqui' : ''}`}>
               {fresh && <p className="day"><span>{day(m.at)}</span></p>}
-              {m.kind === 'nota' ? <p className="nota">{m.body}</p> : <Bubble m={m} c={c} me={me} first={first} onMenu={() => m.id && setMenu(m as ChatMessage)} onPhoto={setPhoto} />}
+              {!!m.id && m.id === fresh1 && <p className="nuevos" role="separator"><span>Mensajes nuevos</span></p>}
+              {m.kind === 'nota' ? <p className="nota">{m.body}</p> : <Bubble m={m} c={c} me={me} first={first} onMenu={() => m.id && setMenu(m as ChatMessage)} onPhoto={setPhoto} onQuote={(x) => void jump(x)} />}
             </div>
           );
         })}
         {writing.length > 0 && <div className="msg first"><div className="bubble dotsy" aria-hidden><i /><i /><i /></div></div>}
-      </Scroller>
+      </Scroller></div>
       <Composer key={id} id={id} max={1000} reply={reply} noReply={() => setReply(null)} disabled={c.can ? undefined : 'Para escribirle tienen que estar en sus amistades'}
         onType={() => socket.emit('chat:escribe', { chat: id }, () => {})}
         onText={(body) => { void send(id, { kind: 'texto', body, reply }); setReply(null); }}
@@ -203,7 +248,8 @@ function Conversation({ id, me }: { id: string; me: string }) {
 }
 
 function List({ me, r }: { me: string; r: RoomView | null }) {
-  const { rows, typing, roomNew, room } = useChat();
+  const { rows, typing, roomNew, room, view } = useChat();
+  const now = view && 'id' in view ? view.id : '';
   const [friends, setFriends] = useState<Card[]>([]);
   const [q, setQ] = useState('');
   useEffect(() => { void ask('amigos').then((x) => x.ok && setFriends(x.friends.filter((f: Card) => f.rel === 'amigo'))); }, []);
@@ -221,7 +267,7 @@ function List({ me, r }: { me: string; r: RoomView | null }) {
         {shown.map((c) => {
           const w = c.members.filter((m) => m.id !== me && (typing[c.id]?.[m.id] ?? 0) > Date.now());
           return (
-            <button key={c.id} className={`chatrow ${c.unread ? 'new' : ''}`} onClick={() => show({ kind: 'chat', id: c.id })}>
+            <button key={c.id} className={`chatrow ${c.unread ? 'new' : ''} ${c.id === now ? 'now' : ''}`} aria-current={c.id === now || undefined} onClick={() => show({ kind: 'chat', id: c.id })}>
               <ChatFace c={c} me={me} />
               <span><b>{c.name}{c.muted && <BellOff aria-label="Silenciado" />}</b><small className={w.length ? 'typing' : ''}>{w.length ? 'escribiendo…' : c.last ? `${c.last.kind === 'nota' ? '' : c.last.from === me ? 'Tú: ' : c.kind === 'grupo' ? `${c.last.name}: ` : ''}${preview(c.last)}` : 'Sin mensajes'}</small></span>
               <i>{c.last && <time>{when(c.last.at)}</time>}{c.unread > 0 && <em className={c.muted ? 'quiet' : ''}>{c.unread > 99 ? '99+' : c.unread}</em>}</i>
@@ -269,6 +315,14 @@ function Info({ c, me }: { c: ChatRow; me: string }) {
   const [name, setName] = useState(c.name);
   const [edit, setEdit] = useState(false);
   const group = c.kind === 'grupo';
+  const [who, setWho] = useState('');
+  const friend = async (m: Member, op: string, done: string) => {
+    const r = await ask('amigos:cambiar', { op, id: m.id });
+    if (!r.ok) return toast(r.error!);
+    toast(done); setWho('');
+    if (op === 'bloquear' || op === 'desbloquear') forgetTalks();
+    await loadRows();
+  };
   const run = async (event: string, data: object, done?: () => void) => { const r = await ask(event, { chat: c.id, ...data }); if (!r.ok) return toast(r.error!); await loadRows(); done?.(); };
   return (
     <>
@@ -282,7 +336,16 @@ function Info({ c, me }: { c: ChatRow; me: string }) {
         {group && <>
           <button className="row" onClick={() => show({ kind: 'grupo', chat: c.id })}><Plus /> Agregar gente</button>
           <h3>{c.members.length} {c.members.length === 1 ? 'persona' : 'personas'}</h3>
-          {c.members.map((m: Member) => <div key={m.id} className="friend"><Face c={m} /><div><b>{m.id === me ? 'Tú' : m.name}</b><small>{m.id === c.owner ? 'Administra el grupo' : `@${m.alias}`}</small></div>{c.owner === me && m.id !== me && <button className="mini" aria-label={`Sacar a ${m.name}`} onClick={() => ifSure(`¿Sacar a ${m.name} del grupo?`, 'Sacar', true, () => run('chat:editar', { remove: m.id }))}><UserMinus /></button>}</div>)}
+          {c.members.map((m: Member) => <div key={m.id} className="friend"><Face c={m} /><div><b>{m.id === me ? 'Tú' : m.name}</b><small>{m.id === c.owner ? 'Administra el grupo' : m.blocked ? 'No ves lo que escribe' : `@${m.alias}`}</small></div>
+            {m.id !== me && <button className="mini" aria-label={`Opciones de ${m.name}`} aria-expanded={who === m.id} onClick={() => setWho(who === m.id ? '' : m.id)}><Ellipsis /></button>}
+            {who === m.id && <div className="queHago">
+              {m.rel === 'amigo' && <button className="row" onClick={() => void talkTo(m.id)}><MessageCircle /> Chatear</button>}
+              {!m.rel && !m.blocked && <button className="row" onClick={() => void friend(m, 'pedir', 'Solicitud enviada')}><UserPlus /> Agregar a mis amistades</button>}
+              {m.rel === 'recibida' && <button className="row" onClick={() => void friend(m, 'aceptar', `${m.name} ya está en tus amistades`)}><UserPlus /> Aceptar su solicitud</button>}
+              {m.blocked ? <button className="row" onClick={() => void friend(m, 'desbloquear', `Desbloqueaste a ${m.name}`)}><Ban /> Desbloquear</button>
+                : <button className="row" onClick={() => ifSure(`¿Bloquear a ${m.name}? No verás lo que escriba aquí ni podrá invitarte.`, 'Bloquear', true, () => friend(m, 'bloquear', `Bloqueaste a ${m.name}`))}><Ban /> Bloquear</button>}
+              {c.owner === me && <button className="row" onClick={() => ifSure(`¿Sacar a ${m.name} del grupo?`, 'Sacar', true, () => run('chat:editar', { remove: m.id }))}><UserMinus /> Sacar del grupo</button>}
+            </div>}</div>)}
           <button className="row" onClick={() => ifSure(`¿Salir de ${c.name}?`, 'Salir', true, () => run('chat:salir', {}, () => show({ kind: 'lista' })))}><LogOut /> Salir del grupo</button>
         </>}
       </div>
@@ -292,10 +355,10 @@ function Info({ c, me }: { c: ChatRow; me: string }) {
 
 function RoomChat({ r, account, dock }: { r: RoomView; account: boolean; dock: boolean }) {
   const { room } = useChat();
-  const say = async (kind: 'texto' | 'sticker', body: string) => { const e = await sayInRoom(kind, body); if (e) { toast(e); if (kind === 'texto') drafts.sala = body; } };
+  const say = async (kind: 'texto' | 'sticker', body: string) => { const e = await sayInRoom(kind, body); if (e) { toast(e); if (kind === 'texto') setDraft('sala', body); } };
   return (
     <>
-      <header className="chathead">{account ? <button aria-label="Todos los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button> : <span />}<span className="who2"><span><b>Sala {r.code}</b>{!dock && <small>{r.players.length} jugando. Se borra al cerrar la sala.</small>}</span></span><button aria-label="Cerrar" onClick={() => show(null)}><X /></button></header>
+      <header className="chathead">{account ? <button className="atras" aria-label="Todos los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button> : <span />}<span className="who2"><span><b>Sala {r.code}</b>{!dock && <small>{r.players.length} jugando. Se borra al cerrar la sala.</small>}</span></span><button className="cierra" aria-label="Cerrar" onClick={() => show(null)}><X /></button></header>
       <Scroller last={room.at(-1)?.id ?? 0} own={room.at(-1)?.from === r.me}>
         {!room.length && <div className="hello"><img src={feliz} alt="" /><p>Aquí hablan todos los de la sala.</p></div>}
         {room.map((m, i) => {
@@ -319,6 +382,7 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
   const { session } = useAccount();
   const { view, rows } = useChat();
   const ref = useRef<HTMLDialogElement>(null);
+  const wide = useWide();
   const me = session?.me?.id ?? '';
   useEffect(() => {
     const d = ref.current!;
@@ -332,19 +396,21 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
     return () => { document.documentElement.classList.remove('locked'); v?.removeEventListener('resize', fit); v?.removeEventListener('scroll', fit); };
   }, []);
   // Las amistades entran y salen: su estado se pone al día mientras el chat está abierto.
-  useEffect(() => { if (me) { const t = setInterval(() => { if (!document.hidden) void loadRows(); }, 25_000); return () => clearInterval(t); } }, [me]);
+  useEffect(() => { if (me) { const t = setInterval(() => { if (!document.hidden) void loadRows(); }, 60_000); return () => clearInterval(t); } }, [me]);
   if (!view) return null;
   // Jugando, el chat ocupa solo la parte de abajo y la partida se sigue viendo.
   const dock = view.kind === 'sala' && playing(r);
+  const two = wide && !dock && !!me;
   const waiting = !!r && r.paused === null && busy(r);
   const c = 'id' in view ? rows?.find((x) => x.id === view.id) : view.kind === 'grupo' ? rows?.find((x) => x.id === view.chat) : undefined;
   return (
-    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''}`} onClick={(e) => { if (dock && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} onCancel={(e) => { if (e.target === e.currentTarget && view.kind !== 'lista' && view.kind !== 'sala') { e.preventDefault(); show(view.kind === 'info' ? { kind: 'chat', id: view.id } : { kind: 'lista' }); } }}>
+    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''} ${two ? 'dos' : ''}`} onClick={(e) => { if ((dock || two) && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} onCancel={(e) => { if (e.target === e.currentTarget && view.kind !== 'lista' && view.kind !== 'sala') { e.preventDefault(); show(view.kind === 'info' ? { kind: 'chat', id: view.id } : { kind: 'lista' }); } }}>
+      {two && <nav className="lado" aria-label="Chats"><List me={me} r={r} /></nav>}
       <div className="pane">
       {waiting && <button className="backgame" onClick={() => show(null)}>El juego te espera <b>Volver</b></button>}
       {view.kind === 'sala' ? r && <RoomChat r={r} account={!!me} dock={dock} />
         : !me ? null
-          : view.kind === 'lista' ? <List me={me} r={r} />
+          : view.kind === 'lista' ? (two ? <div className="elige"><img src={feliz} alt="" /><b>Escoge un chat</b><p>O empieza uno con cualquiera de tus amistades.</p></div> : <List me={me} r={r} />)
             : view.kind === 'grupo' ? <GroupForm key={view.chat ?? 'nuevo'} c={c} />
               : view.kind === 'info' ? (c ? <Info c={c} me={me} /> : null)
                 : <Conversation key={view.id} id={view.id} me={me} />}

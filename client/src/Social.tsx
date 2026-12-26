@@ -3,20 +3,22 @@ import { Ban, Bell, BellRing, Brain, Camera, Cat, ChevronRight, Crown, Download,
 import type { Account, Card, RoomView, Session, Stats } from '../../shared/types.ts';
 import { ask, badge, canInstall, canPush, goToRoom, install, installed, invite, isIOS, loadFriends, openSheet, pushOn, reconnect, refresh, remember, seen, setMe, setPush, statusOf, toast, useAccount } from './cuenta.ts';
 import { ChatApp, ChatButton, Peek } from './Chat.tsx';
-import { setMyId, show, unreadCount, useChat } from './chat.ts';
+import { forgetDrafts, forgetTalks, setMyId, show, unreadCount, useChat } from './chat.ts';
 import { Friends } from './Friends.tsx';
 import { profile, seat } from './net.ts';
 import { busy as mustPlay } from './Phone.tsx';
 import { shrink } from './photo.ts';
 import { setSound, soundOn } from './sound.ts';
+import { tint } from './tint.ts';
 import { ifSure, sure } from './sure.tsx';
 
-const TINTS = ['#d6293e', '#2f6fde', '#c77700', '#0b8f63', '#d94f8c', '#7a57d1', '#1390a3'];
-const tint = (id: string) => TINTS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
-export const Face = ({ c }: { c: { id: string; name: string; photo: number; status?: Card['status'] } }) => (
-  <span className="face"><span className="avatar" style={{ '--c': tint(c.id) } as CSSProperties}>{c.photo ? <img src={`/cara/${c.id}?v=${c.photo}`} alt="" /> : <b>{[...c.name][0]?.toUpperCase()}</b>}</span>
+export const Face = ({ c }: { c: { id: string; name: string; photo: number; status?: Card['status'] } }) => {
+  const [back, letter] = tint(c.id);
+  return (
+  <span className="face"><span className="avatar" style={{ '--c': back, color: letter } as CSSProperties}>{c.photo ? <img src={`/cara/${c.id}?v=${c.photo}`} alt="" /> : <b>{[...c.name][0]?.toUpperCase()}</b>}</span>
     {c.status && c.status !== 'fuera' && <i className={c.status} />}</span>
-);
+  );
+};
 const Google = () => (
   <svg viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg>
 );
@@ -170,7 +172,7 @@ function Profile({ me }: { me: Account }) {
   const leave = async () => {
     if (await pushOn().catch(() => false)) await setPush(false).catch(() => {});
     await fetch('/api/salir', { method: 'POST' }).catch(() => {});
-    remember(null); openSheet(null); reconnect();
+    forgetDrafts(); remember(null); openSheet(null); reconnect();
   };
   const erase = async () => {
     if (!(await sure('¿Borrar tu cuenta? Se eliminan tu foto, tus amistades y todos tus resultados. No se puede deshacer.', 'Borrar', true))) return;
@@ -205,7 +207,7 @@ function Profile({ me }: { me: Account }) {
       ) : isIOS && !installed() && <p className="hint left">Para recibir avisos en iPhone, primero instala Sabichoso en tu pantalla de inicio.</p>}
       <Toggle on={me.findable} set={(v) => void save({ findable: v })}><Search /> Que me encuentren al buscar</Toggle>
       <button className="row" onClick={() => (blocked ? setBlocked(null) : void ask('amigos:bloqueados').then((r) => setBlocked(r.blocked ?? [])))}><Ban /> Personas bloqueadas</button>
-      {blocked && (blocked.length ? blocked.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" onClick={() => void ask('amigos:cambiar', { op: 'desbloquear', id: c.id }).then(() => setBlocked(blocked.filter((x) => x.id !== c.id)))}>Desbloquear</button></div>) : <p className="empty">No has bloqueado a nadie</p>)}
+      {blocked && (blocked.length ? blocked.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" onClick={() => void ask('amigos:cambiar', { op: 'desbloquear', id: c.id }).then(() => { setBlocked(blocked.filter((x) => x.id !== c.id)); forgetTalks(); })}>Desbloquear</button></div>) : <p className="empty">No has bloqueado a nadie</p>)}
       <button className="row" onClick={() => void leave()}><LogOut /> Cerrar sesión</button>
       <p className="fine"><a href="/privacidad.html">Privacidad</a><button className="textbtn" onClick={() => void erase()}>Borrar mi cuenta</button></p>
     </>
