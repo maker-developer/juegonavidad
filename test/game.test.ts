@@ -1,6 +1,7 @@
 process.env.TIME_SCALE = '0.002';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { calm, speedPoints } from '../shared/puntos.ts';
 import type { Action, RoomView } from '../shared/types.ts';
 
 const { Room } = await import('../server/game.ts');
@@ -51,6 +52,7 @@ test('acierto: puntos para quien responde y +20 para quien apostó bien; se resp
   assert.equal(room.phase, 'answer');
   room.act(a, { type: 'answer', value: correct(room) });
   assert.equal(room.phase, 'answer', 'solo responde quien tiene el turno');
+  (room as any).endsAt = Date.now() + 20_000 * 0.002;
   room.act(target, { type: 'answer', value: correct(room) });
   // Un instante de suspenso: se ve lo que marcó, pero no si acertó, y ya no puede cambiarlo.
   assert.deepEqual([room.phase, room.view(a.id).turn!.answer, room.view(a.id).turn!.question!.correct, target.score], ['answer', correct(room), null, 300]);
@@ -59,6 +61,29 @@ test('acierto: puntos para quien responde y +20 para quien apostó bien; se resp
   assert.equal(room.phase, 'reveal');
   assert.equal(room.view(a.id).best.answer?.id, target.id);
   assert.deepEqual([target.score, a.score, b.score], [600, 320, 300]);
+  room.destroy();
+});
+
+test('cuanto más tarda, menos gana: nada se pierde al leer, y nunca baja de la mitad', () => {
+  const short = calm('¿Capital de Perú?', ['Lima', 'Quito', 'Bogotá', 'La Paz'], 1);
+  const long = calm('¿'.repeat(110), ['x'.repeat(18), 'x'.repeat(18), 'x'.repeat(18), 'x'.repeat(18)], 3);
+  assert.ok(short >= 1500 && short < long && long <= 8000);
+  assert.equal(speedPoints(300, long, long), 300);
+  for (const free of [short, long]) {
+    let last = 300;
+    for (let ms = 0; ms <= 20_000; ms += 250) { const n = speedPoints(300, ms, free); assert.ok(n <= last && n >= 150 && n % 10 === 0); last = n; }
+    assert.equal(last, 150);
+  }
+  const room = sala(3);
+  room.act(room.players[0], { type: 'start', minutes: 30 });
+  until(room, 'difficulty');
+  const target = by(room, room.view(null).turn!.targetId);
+  room.act(target, { type: 'difficulty', value: 3 });
+  until(room, 'answer');
+  (room as any).endsAt = Date.now() + 2;
+  room.act(target, { type: 'answer', value: correct(room) });
+  settle(room);
+  assert.deepEqual([target.score, room.view(null).turn!.worth], [450, 150]);
   room.destroy();
 });
 

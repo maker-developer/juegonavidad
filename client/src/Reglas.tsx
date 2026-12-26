@@ -12,7 +12,7 @@ import './reglas.css';
 /** Cada dibujo se mueve cuando llega su lámina. */
 type Page = [(go: number) => ReactNode, string, string, string];
 const PREGUNTAS: Page[] = [
-  [(go) => <Ruleta big go={go} />, '#7a4df0', 'La ruleta', 'Elige a quién le toca. Esa persona escoge: 100, 200 o 300.'],
+  [(go) => <Ruleta big go={go} />, '#7a4df0', 'La ruleta', 'Elige a quién le toca. Esa persona escoge: 100, 200 o 300. Cuanto antes acierte, más gana.'],
   [() => <Apuesta big />, '#2f6bff', 'La apuesta', '¿La sabe o no la sabe? Si aciertas, ganas 20.'],
   [() => <Pieza k="robo" big plan={<span className="cell robo"><Figura k="robo" big /></span>} />, '#fb4b61', 'El robo', '¿Falló? El primero en pulsar responde: gana la mitad o pierde 50.'],
   [(go) => <Dado big go={go} />, '#139257', 'Los dados', 'Dos si acertó, uno si falló. Con dobles se repite. Si caes sobre alguien, lo mandas a la salida.'],

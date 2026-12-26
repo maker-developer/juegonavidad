@@ -1,3 +1,4 @@
+import { ANSWER_MS, calm, speedPoints } from '../shared/puntos.ts';
 import { randomUUID } from 'node:crypto';
 import {
   BOARD, BOOST, GAMES, LETTERS, POINTS, SAFE,
@@ -23,7 +24,7 @@ const FINAL_BONUS = [15, 10, 5];
 const TIE_ROUNDS = 3;
 
 const T = {
-  spin: 5600, difficulty: 12000, bet: 20000, answer: 20000, suspense: 900, steal: 8000, stealAnswer: 12000,
+  spin: 5600, difficulty: 12000, bet: 20000, answer: ANSWER_MS, suspense: 900, steal: 5000, stealAnswer: 5000,
   reveal: 6500, roll: 10000, rolling: 1700, landed: 2800, pick: 15000,
   card: 5200, miniIntro: 4800, miniResult: 4500, voteResult: 6500, look: 5500, back: 10000,
   finalBet: 25000, finalAsk: 25000, finalResult: 9000,
@@ -600,6 +601,8 @@ export class Room implements Table {
     }
     if (t.right) {
       target.stats.right++;
+      const q = t.question!;
+      t.worth = speedPoints(t.worth, (t.ms ?? 0) / SCALE, calm(q.text, q.options, t.difficulty!));
       this.add(target, t.worth, 'respuesta');
       this.beat('answer', target, t.ms, t.n);
       return this.reveal();
@@ -1235,7 +1238,7 @@ export class Room implements Table {
         if (this.next !== step || !this.get(p.id)) return;
         const a = this.botMove(p);
         if (a) this.act(p, a);
-      }, (this.mini?.kind === 'reflejos' ? 250 + this.rnd() * 700 : 1500 + this.rnd() * 4500) * SCALE).unref();
+      }, (this.mini?.kind === 'reflejos' ? 250 + this.rnd() * 700 : this.phase === 'steal' || this.phase === 'stealAnswer' ? 900 + this.rnd() * 2800 : 1500 + this.rnd() * 4500) * SCALE).unref();
     }
   }
   later(ms: number, fn: () => void) {

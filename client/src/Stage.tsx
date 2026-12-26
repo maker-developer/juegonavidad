@@ -1,11 +1,12 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { BOARD, DIFF_NAME, POINTS, type Difficulty, type QuestionView, type RoomView } from '../../shared/types.ts';
 import { Dice, Throw } from './Dice.tsx';
+import { ANSWER_MS, calm, speedPoints } from '../../shared/puntos.ts';
 import { Apuesta, Cerrar, Listo, Ruleta, Trofeo } from './Iconos.tsx';
 import { Crono } from './IconosJuego.tsx';
 import { Mini, SurpriseCard } from './Minis.tsx';
 import { Rico } from './Emociones.tsx';
-import { act } from './net.ts';
+import { act, serverNow } from './net.ts';
 import { pickUp, Wheel } from './Rueda.tsx';
 import { drum, tap, ding } from './sound.ts';
 import { LandMark } from './Tablero.tsx';
@@ -118,6 +119,15 @@ function Ahead({ r, dice }: { r: RoomView; dice: number }) {
   return <div className="camino" aria-hidden>{steps.map((n) => { const sq = BOARD[(from + n) % BOARD.length]; return <span key={n}><i className={`cell ${sq}`}><Figura k={sq} /></i><b>{n}</b></span>; })}</div>;
 }
 
+/** Lo que vale acertar ahora mismo: baja con el reloj y se queda quieto al responder. */
+function Vale({ r }: { r: RoomView }) {
+  const t = r.turn!, q = t.question!;
+  const now = () => speedPoints(t.worth, t.ms ?? ANSWER_MS * (1 - (r.paused ?? r.endsAt - serverNow()) / r.total), calm(q.text, q.options, t.difficulty!));
+  const [n, setN] = useState(now);
+  useEffect(() => { setN(now()); const id = setInterval(() => setN(now()), 150); return () => clearInterval(id); }, [r.endsAt, r.paused, t.ms, t.n]);
+  return <b>{n}</b>;
+}
+
 /** El sorteo del turno. El título da el nombre en cuanto se para. */
 function Sorteo({ r, mine }: { r: RoomView; mine: boolean }) {
   const [won, setWon] = useState(false);
@@ -187,7 +197,7 @@ export function Stage({ r }: { r: RoomView }) {
       return (
         <>
           <Head r={r} id={t!.targetId}>{waiting ? '¿Será…?' : mine ? '¡Responde!' : `Responde ${target}`}</Head>
-          <Question q={t!.question!} pick={t!.answer ?? (sent ? Number(sent) : null)} onPick={mine && !sent && !waiting ? answer : undefined} />
+          <Question q={t!.question!} label={<>{t!.category}<Vale r={r} /></>} pick={t!.answer ?? (sent ? Number(sent) : null)} onPick={mine && !sent && !waiting ? answer : undefined} />
         </>
       );
 

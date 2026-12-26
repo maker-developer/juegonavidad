@@ -28,6 +28,9 @@ npm start
 
 La consola muestra la dirección que hay que abrir en los móviles.
 
+- **Puntos por rapidez** (`shared/puntos.ts`): hay unos segundos de calma para leer y pensar, más largos si la pregunta es larga o difícil. Después
+  los puntos bajan parejo hasta la mitad, en el segundo 15. El robo vale siempre la mitad: 5 segundos para pulsar y 5 para responder.
+
 ## Añadir preguntas
 Cada paquete es una carpeta de `server/questions` (`mundo`, `cine`, `series`, `deportes`, `musica`, `cuba`), y Mezcla los usa todos.
 Cada `.txt` es un tema, con una pregunta por línea. La primera respuesta es la correcta:
