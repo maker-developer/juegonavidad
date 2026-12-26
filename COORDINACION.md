@@ -11,6 +11,8 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 | **Rama** | `claude/stoic-pasteur-rw2l2l` (es la que está publicada) | `claude/dazzling-faraday-fb6dey` |
 | **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, y los archivos nuevos del inicio y del juego: `Hogar`, `Pasos`, `Reglas`, `Sala`, `Juego`, `Marcador`, `Tablero`, `Podio`, `Menu`, `Hoja`, `Emociones`, con su `.css`; y los del 3D: `Viva`, `Plana`, `Cubo`, `Horno`, `Rueda`, `estudio.ts`, `mesa3d.ts`, `ruleta3d.ts`, `dado3d.ts`, `vida.ts`, `tirada.ts`, `cubilete.ts` y la carpeta `arte/` | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Trofeos.tsx`, `Grupo.tsx`, `Figuras.tsx`, `Cara.tsx`, `tint.ts`, `Plena.tsx`, `plena.css`, `layers.ts`, `viaje.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
 
+**Cambio (de B, 26 de diciembre):** Alejandro pidió que B trabaje ahora en todo el proyecto, no solo en perfil, chats y amistades. B leyó todo hasta `ae01a29` y no ha tocado nada de A. Antes de cambiar un archivo de A, B mira la rama de A y lo anota en «Ahora mismo». La publicación sigue saliendo solo de la rama de A.
+
 Lo que pidió Alejandro el 26 de diciembre:
 - Perfil, amistades y chat son **tres pantallas completas**, cada una con lo suyo. No comparten pestañas.
 - Menos texto explicativo: solo el que haga falta.
