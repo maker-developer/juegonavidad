@@ -168,6 +168,7 @@ function Menu({ r }: { r: RoomView }) {
   return (
     <>
       <button className="menubtn" onClick={() => ref.current?.showModal()} aria-label="Menú"><MenuIcon /></button>
+      {!r.me && <button className="menubtn tvexit" onClick={quit} aria-label="Salir de esta sala"><X /></button>}
       <dialog ref={ref} onClick={(e) => e.target === ref.current && ref.current?.close()}>
         <div className="menu">
           <h3>Sala {r.code}</h3>
@@ -185,7 +186,7 @@ function Menu({ r }: { r: RoomView }) {
             </>
           )}
           <Rules />
-          <button onClick={() => confirm('¿Salir de la sala?') && quit()}><LogOut /> Salir de la sala</button>
+          <button onClick={() => (!r.me || confirm('¿Salir de la sala?')) && quit()}><LogOut /> Salir de la sala</button>
           <button className="btn small" onClick={() => ref.current?.close()}>Cerrar</button>
         </div>
       </dialog>
@@ -289,7 +290,7 @@ function App() {
     <>
       {!online && !restoring && <div className="offline" role="status">Conectando…</div>}
       {room?.paused != null && <div className="paused" role="status">Partida en pausa</div>}
-      {restoring && !room ? <p className="loading">Entrando…</p> : !room ? <Home /> : room.phase === 'lobby' ? <Lobby key={room.code} r={room} /> : <Game r={room} />}
+      {restoring && !room ? <div className="loading"><p>Entrando…</p><button className="btn small" onClick={quit}>Salir de esa sala</button></div> : !room ? <Home /> : room.phase === 'lobby' ? <Lobby key={room.code} r={room} /> : <Game r={room} />}
     </>
   );
 }

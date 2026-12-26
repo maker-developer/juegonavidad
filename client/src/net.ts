@@ -31,6 +31,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
       ...data, ...(event === 'crear' ? {} : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
     });
+    if (leaving) return r;
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
     if (r.tree) return { ok: false, error: 'No existe esa sala. Revisa el código.' };
     if (r.ok && event === 'tv') seat.set({ code: r.code! });
@@ -41,7 +42,13 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
 }
 export const act = (a: Action) => socket.emit('accion', a);
 export const react = (emoji: string) => socket.emit('reaccion', { emoji });
-export const quit = () => { socket.emit('salir'); seat.set(null); write('respaldo', null); location.href = '/'; };
+let leaving = false;
+export const quit = () => {
+  const tv = !!seat.get() && !seat.get()!.token;
+  leaving = true;
+  socket.emit('salir'); seat.set(null); write('respaldo', null);
+  location.href = tv ? '/?tv' : '/';
+};
 
 /** Diferencia entre el reloj del servidor y el de este aparato. */
 let offset = 0;
