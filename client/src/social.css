@@ -53,3 +53,4 @@
 
 .credit { text-align: center; font: 600 1.05rem var(--display); color: #1b1540; padding: 4px 0 12px; } .astv { justify-self: center; text-align: center; width: 100%; min-height: 44px; }
 .welcome h2 { font: 400 2rem 'Shrikhand', var(--display); } .welcome .id { grid-template-columns: 1fr; justify-items: center; gap: 18px; } .welcome .photo { font-size: 1.35em; } .welcome .field { width: 100%; }
+.credit small { display: block; font: 600 .85rem 'Nunito Variable', sans-serif; margin-top: 2px; }

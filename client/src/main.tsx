@@ -132,7 +132,7 @@ function Home() {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : mode === 'crear' ? 'Crear la sala' : mode === 'tv' ? 'Mostrar en la TV' : 'Entrar a jugar'}</button>
       </form>}
-      {signup || welcome ? <p className="credit">Creado por Alejandro</p> : <><InstallTip /><Rules /></>}
+      {signup || welcome ? <p className="credit">Creado por Alejandro<small>© 2026 Alejandro. Todos los derechos reservados.</small></p> : <><InstallTip /><Rules /></>}
     </main>
   );
 }
