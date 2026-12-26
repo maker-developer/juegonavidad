@@ -145,6 +145,11 @@ dye();
 const field = (e: Event) => e.target instanceof Element && !!e.target.closest('input, textarea');
 for (const type of ['contextmenu', 'selectstart', 'copy', 'cut', 'dragstart', 'dblclick']) document.addEventListener(type, (e) => { if (!field(e)) e.preventDefault(); });
 for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+// Con el dedo no se dibuja el recuadro del foco; con teclado o con el mando de la TV, sí.
+const root = document.documentElement.classList;
+root.toggle('dedo', matchMedia('(pointer: coarse)').matches);
+addEventListener('pointerdown', () => root.add('dedo'), true);
+addEventListener('keydown', (e) => { if (/^(Tab|Arrow)/.test(e.key)) root.remove('dedo'); }, true);
 // Safari solo enseña el botón hundido si alguien escucha el toque.
 document.addEventListener('touchstart', () => {}, { passive: true });
 // iPhone de antes de 2022: sin ventanas nativas, se abren como una capa normal.

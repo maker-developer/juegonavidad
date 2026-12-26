@@ -22,7 +22,10 @@ export type Phase =
   | 'roll' | 'rolling' | 'moving' | 'landed' | 'pick' | 'card'
   | 'miniIntro' | 'miniShow' | 'miniAsk' | 'miniResult'
   | 'finalBet' | 'finalAsk' | 'finalResult'
-  | 'tieIntro' | 'tieAsk' | 'tieResult' | 'podium';
+  | 'tieIntro' | 'tieAsk' | 'tieResult'
+  // ¡Basta!: se tira la letra, sale, se escribe, alguien grita, se repasa cada casilla y se cuenta. Al final, si hay empate, muerte súbita.
+  | 'toss' | 'letter' | 'write' | 'stop' | 'check' | 'marks' | 'round' | 'suddenIntro' | 'sudden' | 'suddenEnd'
+  | 'podium';
 
 export interface PlayerView {
   id: string; name: string; photo: number; color: string;
@@ -89,16 +92,70 @@ export interface TieView {
   ids: string[]; round: number; total: number; question: QuestionView | null;
   mine: number | null; winner: string | null;
 }
-export interface Award { icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta'; title: string; id: string; detail: string }
+export interface Award {
+  icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena';
+  title: string; id: string; detail: string;
+}
 
 /** Lo más rápido de la noche; `n` es el turno en que se logró. */
 export interface Best { id: string; ms: number; n: number }
 export interface Records { answer: Best | null; reflex: Best | null }
 
+// ───────── ¡Basta! ─────────
+
+/** `name` cabe en la casilla; `ask` es lo que se pide, completo. `both`: el artículo es parte del nombre, y «La Paz» vale por la L y por la P. */
+export interface BastaCat { id: string; icon: 'nombre' | 'animal' | 'lugar' | 'comida' | 'cosa' | 'sorpresa'; name: string; ask: string; both: boolean }
+export interface BastaWord {
+  text: string; ids: string[];
+  /** Está en la lista del juego: vale sin discusión. */
+  known: boolean;
+  /** No empieza por la letra. */
+  wrong: boolean;
+  /** Quienes dicen que no vale. */
+  against: string[];
+  /** Mientras se vota no se sabe. */
+  ok: boolean | null;
+  points: number;
+}
+export interface BastaView {
+  /** Cambia con cada letra: lo escrito para otra no vale. */
+  key: number;
+  round: number; total: number;
+  /** Quien tira el dado de las letras. */
+  thrower: string;
+  /** No se sabe hasta que cae el dado. */
+  letter: string | null; used: string[];
+  /** La última letra vale el doble. */
+  double: boolean;
+  cats: BastaCat[];
+  /** Cuántas casillas lleva cada quien. Entre un estado y otro llega por `avance`. */
+  filled: Record<string, number>;
+  mine: string[] | null;
+  /** Quien gritó. Sin nadie, se acabó el tiempo. */
+  caller: string | null;
+  /** Repaso: la casilla que toca, sus palabras y quienes se quedaron en blanco. */
+  at: number; words: BastaWord[] | null; blank: string[];
+  /** Si nadie supo, una que valía. */
+  example: string | null;
+  /** Lo que ganó cada quien con esta letra, y lo que le tocó por gritar. */
+  gains: Record<string, { words: number; shout: number }> | null;
+  /** En el podio: las palabras que el grupo tumbó. */
+  fallen: { id: string; text: string; cat: string }[];
+  sudden: { ids: string[]; round: number; total: number; winner: string | null; word: string | null; tries: number } | null;
+}
+export const BASTA_CELLS = 6;
+export const WORD_MAX = 30;
+/** Cuántas letras se pueden jugar, y los minutos que dura más o menos. */
+export const LETTERS: Record<number, number> = { 3: 8, 5: 13, 8: 20, 12: 30 };
+
+/** A qué se juega en la sala. */
+export type Game = 'preguntas' | 'basta';
+export const GAMES: Record<Game, { name: string }> = { preguntas: { name: 'Preguntas' }, basta: { name: '¡Basta!' } };
+
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
 /** Lo que se elige antes de empezar. */
-export interface Settings { minutes?: number; pack?: Pack }
+export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number }
 /** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
   mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
@@ -114,20 +171,21 @@ export interface RoomView {
   code: string; now: number; phase: Phase; endsAt: number; total: number; paused: number | null;
   /** Hay una TV mostrando la sala: los móviles enseñan solo lo suyo. */
   tv: boolean;
-  hostId: string; canStart: boolean; me: string | null; minutes: number; pack: Pack; gameLeft: number;
+  hostId: string; canStart: boolean; me: string | null; game: Game; minutes: number; pack: Pack; letters: number; gameLeft: number;
   /** Lo que se pierde en el tablero; se lo lleva quien complete la vuelta. */
   pot: number;
   players: PlayerView[]; deltas: Delta[]; best: Records;
   /** Partida de prueba: no cuenta para las cuentas. */
   robots: boolean;
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
+  basta: BastaView | null;
   awards: Award[] | null;
 }
 
 export const REACTIONS = ['😂', '👏', '🔥', '😱', '🤡', '❤️'];
 
 export type Action =
-  | { type: 'start'; minutes: number; pack?: Pack } | ({ type: 'setup' } & Settings)
+  | ({ type: 'start' } & Settings) | ({ type: 'setup' } & Settings)
   | { type: 'difficulty'; value: Difficulty }
   | { type: 'bet'; value: boolean }
   | { type: 'answer'; value: number }
@@ -138,6 +196,8 @@ export type Action =
   | { type: 'finalBet'; value: number }
   | { type: 'finalAnswer'; value: number }
   | { type: 'tieAnswer'; value: number }
+  // ¡Basta!: tirar la letra, gritar con todo escrito, decir que una palabra no vale, dar el resto por bueno y probar suerte en el desempate.
+  | { type: 'toss' } | { type: 'basta'; words: string[] } | { type: 'object'; value: number; on: boolean } | { type: 'agree' } | { type: 'word'; value: string }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
   | { type: 'kick'; id: string } | { type: 'again' };
 

@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import express, { type Express, type Request, type Response } from 'express';
 import type { Server, Socket } from 'socket.io';
 import webpush from 'web-push';
-import { FRAME_RANK, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Stats, type Trophy } from '../shared/types.ts';
+import { FRAME_RANK, LETTERS, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Stats, type Trophy } from '../shared/types.ts';
 import { fold, match } from '../shared/buscar.ts';
 import { Chat } from './chat.ts';
 import type { Db } from './db.ts';
@@ -292,7 +292,7 @@ export class Accounts {
     ]);
     if (!rows.length) return;
     for (const r of rows) done.add(`${gameId}:${r[1]}`);
-    const game = [gameId, room.pack, room.minutes, room.players.length];
+    const game = [gameId, room.label, room.engine ? LETTERS[room.letters] : room.minutes, room.players.length];
     const story = tell(room);
     const [code, users] = [room.code, room.players.flatMap((p) => (p.user ? [p.user.id] : []))];
     let had: Map<string, Trophy[]> | null = null;

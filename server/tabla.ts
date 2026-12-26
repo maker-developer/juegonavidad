@@ -1,4 +1,5 @@
 import type { GroupTable, Story, StoryLine, TableRow } from '../shared/types.ts';
+import type { Basta } from './basta/index.ts';
 import type { Room } from './game.ts';
 
 export interface PlayedRow {
@@ -17,6 +18,10 @@ export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
   for (const r of rows) if (name.has(r.user_id)) games.set(r.game_id, [...(games.get(r.game_id) ?? []), r]);
   for (const [id, list] of games) if (list.length < 2) games.delete(id);
 
+  // Cada juego puntúa a su manera: el récord de puntos es de las preguntas, salvo que el grupo nunca las haya jugado.
+  const trivia = [...games.values()].some(([r]) => r.pack !== 'basta');
+  const counts = (r: PlayedRow) => !trivia || r.pack !== 'basta';
+
   const table = new Map<string, TableRow>();
   const duels = new Map<string, { a: string; b: string; won: number; lost: number }>();
   const victims = new Map<string, Record<string, number>>();
@@ -31,7 +36,7 @@ export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
     for (const r of list) {
       let t = table.get(r.user_id);
       if (!t) {
-        table.set(r.user_id, (t = { id: r.user_id, games: 0, wins: 0, podiums: 0, asked: 0, right: 0, steals: 0, bets: 0, best: r.score, streak: 0, victim: null }));
+        table.set(r.user_id, (t = { id: r.user_id, games: 0, wins: 0, podiums: 0, asked: 0, right: 0, steals: 0, bets: 0, best: 0, streak: 0, victim: null }));
         open.add(r.user_id);
       }
       t.games++;
@@ -39,11 +44,11 @@ export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
       if (r.place <= 3) t.podiums++;
       if (r.place === 1 && open.has(r.user_id)) t.streak++; else open.delete(r.user_id);
       t.asked += r.asked; t.right += r.right_; t.steals += r.steals; t.bets += r.bets_won;
-      t.best = Math.max(t.best, r.score);
+      if (counts(r)) t.best = Math.max(t.best, r.score);
       const v = victims.get(r.user_id) ?? {};
       for (const [who, n] of Object.entries(r.victims ?? {})) v[who] = (v[who] ?? 0) + Number(n);
       victims.set(r.user_id, v);
-      record('puntos', r.user_id, r.score, true);
+      if (counts(r)) record('puntos', r.user_id, r.score, true);
       if (r.steals > 0) record('robos', r.user_id, r.steals, true);
       if (r.fast !== null) record('rapida', r.user_id, r.fast, false);
       if (r.reflex !== null) record('reflejos', r.user_id, r.reflex, false);
@@ -82,6 +87,7 @@ export const points = (n: number) => `${String(n).replace('-', '−')} puntos`;
 
 /** Lo que la cotorra cuenta en el grupo al terminar una partida. */
 export function tell(room: Room): Story | null {
+  if (room.basta) return tellBasta(room, room.basta);
   const all = room.standings();
   const asked = all.reduce((n, x) => n + x.p.stats.asked, 0);
   if (!room.gameId || all.length < 2 || asked < 3) return null;
@@ -127,6 +133,50 @@ export function tell(room: Room): Story | null {
 
   return {
     title: pick(['¡Se acabó lo que se daba!', '¡Esto fue lo que pasó!', '¡Se formó!', '¡Qué clase de partida!'], seed),
+    top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
+    people: all.length, lines,
+  };
+}
+
+/** Con lo que escribieron de verdad: nada da más risa que eso. */
+function tellBasta(room: Room, basta: Basta): Story | null {
+  const all = room.standings();
+  if (!room.gameId || all.length < 2 || all.reduce((n, x) => n + x.p.stats.valid, 0) < 3) return null;
+  const seed = room.gameId;
+  const [first, second] = all;
+  const most = (value: (x: (typeof all)[number]['p']) => number) => [...all].sort((x, y) => value(y.p) - value(x.p))[0].p;
+  const lines: StoryLine[] = [];
+  const gap = first.p.score - second.p.score;
+  lines.push({ icon: 'corona', text: gap === 0
+    ? `${first.p.name} y ${second.p.name} empataron a puntos y hubo que desempatar.`
+    : gap <= 100 ? `Por ${times(gap, 'punto', 'puntos')} no ganó ${second.p.name}. Una palabra y era otra historia.`
+      : gap >= 1000 ? `Le sacó ${gap} puntos a ${second.p.name}. Eso fue un abuso.`
+        : `${second.p.name} se quedó a ${gap} puntos.` });
+
+  const loud = most((p) => p.stats.calls);
+  if (loud.stats.calls > 0) lines.push({ icon: 'rayo', text: loud.stats.calls === 1
+    ? `${loud.name} gritó ¡Basta! y dejó a la gente a media palabra.`
+    : `${loud.name} gritó ¡Basta! ${loud.stats.calls} veces. Nadie terminaba de escribir.` });
+
+  // Lo más gracioso: una palabra que el grupo no se creyó.
+  const fallen = basta.fallen.filter((x) => room.get(x.id) && x.text.length > 3);
+  if (fallen.length) {
+    const x = pick(fallen, seed + 'f');
+    lines.push({ icon: 'ridiculo', text: pick([
+      `${room.get(x.id)!.name} puso «${x.text}» en ${x.cat}. El grupo no se lo creyó.`,
+      `En ${x.cat}, ${room.get(x.id)!.name} escribió «${x.text}» con toda confianza. No coló.`,
+    ], seed + 'r') });
+  } else {
+    const twin = most((p) => p.stats.shared);
+    lines.push({ icon: 'ridiculo', text: twin.stats.shared > 2
+      ? `${twin.name} repitió ${twin.stats.shared} palabras. Siempre piensa lo mismo que los demás.`
+      : `${all[all.length - 1].p.name} cerró la fila, pero con mucha dignidad.` });
+  }
+  const rare = most((p) => p.stats.alone);
+  if (rare.stats.alone > 1) lines.push({ icon: 'robo', text: `${times(rare.stats.alone, 'vez', 'veces')} fue ${rare.name} la única persona con algo escrito.` });
+
+  return {
+    title: pick(['¡Basta para todos!', '¡Se acabaron las letras!', '¡Esto fue lo que pasó!'], seed),
     top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
     people: all.length, lines,
   };

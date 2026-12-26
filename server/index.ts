@@ -141,7 +141,7 @@ function findRoom(code: unknown, backup: unknown): Room | undefined {
   const s = unseal(backup);
   if (!s || s.code !== id || (room && s.at <= room.saved!.at)) return room;
   console.log(`[${id}] partida recuperada (${s.stage}, turno ${s.turnCount})`);
-  const back = Room.restore(s, broadcast);
+  const back = Room.restore(s, broadcast, whisper);
   revived.set(back, s.at);
   if (room) {
     back.adopt(room);
@@ -155,6 +155,9 @@ function findRoom(code: unknown, backup: unknown): Room | undefined {
 
 const lastSaved = new WeakMap<Room, Snapshot>();
 const lastUsed = new WeakMap<Room, number>();
+
+/** Un recado corto para todos los aparatos de la sala. */
+const whisper = (room: Room, event: string, data: unknown) => { io.to(room.code).emit(event, data); };
 
 function broadcast(room: Room) {
   accounts?.record(room);
@@ -272,9 +275,9 @@ io.on('connection', (s) => {
     if ((await whoPlays(reply)) === undefined) return;
     const name = cleanName(d.name);
     if (!name) return reply({ ok: false, error: 'Escribe tu nombre' });
-    const room = new Room(newCode(), broadcast);
+    const room = new Room(newCode(), broadcast, undefined, whisper);
     if (Array.isArray(d.used)) room.sawBefore(d.used.slice(0, 2000));
-    room.setup(d.minutes, d.pack);
+    room.setup(d);
     rooms.set(room.code, room);
     const p = room.join(name, parsePhoto(d.photo));
     enter(s, room, p);
@@ -340,6 +343,13 @@ io.on('connection', (s) => {
     reply({ ok: true, code: room.code });
   });
 
+  // En ¡Basta!, lo que va escribiendo: si se cae la señal o alguien grita, no se pierde.
+  on('borrador', (d) => {
+    const room = rooms.get(s.data.code);
+    const p = room?.get(s.data.playerId);
+    if (room && p) room.draft(p, d);
+  });
+
   // Un móvil que se desbloquea pregunta si sigue dentro y recibe el estado al día.
   on('sincronizar', (_d, reply) => {
     const { code, playerId } = s.data;
@@ -363,7 +373,7 @@ io.on('connection', (s) => {
     const room = rooms.get(code);
     const p = room?.get(playerId);
     if (!room || !p) return reply({ ok: false, error: 'Ya no estás en la sala' });
-    if (deaf(room, p.id)) return reply({ ok: false, error: 'Es tu turno. El chat vuelve cuando respondas.' });
+    if (deaf(room, p.id)) return reply({ ok: false, error: room.engine ? 'Ahora a escribir. El chat vuelve al terminar.' : 'Es tu turno. El chat vuelve cuando respondas.' });
     if (room.phase === 'finalAsk' || room.phase === 'tieAsk') return reply({ ok: false, error: 'Ahora no, que se copian. Vuelve al terminar la pregunta.' });
     const sticker = d.kind === 'sticker';
     const body = sticker ? String(d.body) : typeof d.body === 'string' ? d.body.replace(/\s+/g, ' ').trim().slice(0, 200) : '';

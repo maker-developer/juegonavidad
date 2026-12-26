@@ -99,7 +99,10 @@ const Curita = pieza('curita', (
       <g fill="#d9843f"><circle cx="21" cy="20" r="1.500" /><circle cx="27" cy="20" r="1.500" /><circle cx="24" cy="23" r="1.500" /><circle cx="21" cy="26" r="1.500" /><circle cx="27" cy="26" r="1.500" /></g></g>
   </I>
 ));
+/** Sin foto, un punto del color del premio basta. */
+const premio = (k: string, c: string) => <Pieza k={k} plan={<I><circle cx="24" cy="24" r="17" fill={c} /><path d="M24 13.500l3.200 6.800 7.400.900-5.500 5.100 1.500 7.300-6.600-3.700-6.600 3.700 1.500-7.300-5.500-5.100 7.400-.900z" fill="#fff" /></I>} />;
 export const AWARD: Record<Award['icon'], [icon: ReactNode, color: string]> = {
+  unicas: [premio('libro', '#2f6bff'), '#2f6bff'], dedo: [premio('basta', CORAL), '#dc2a41'], sola: [premio('lucero', MANGO), '#6a43cf'], letra: [premio('letra', CORAL), '#139257'], inventor: [premio('bombilla', MANGO), '#d0328a'], colmena: [premio('abeja', MANGO), '#2f6bff'],
   acierto: [<Cerebro />, '#2f6bff'], robo: [<Figura k="robo" />, '#6a43cf'], adivino: [<Bola />, '#d0328a'], comer: [<Figura k="comer" />, '#dc2a41'], comido: [<Curita />, '#139257'], fiesta: [<Figura k="fiesta" />, '#d9780a'],
 };
 
