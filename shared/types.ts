@@ -163,5 +163,50 @@ export interface Stats {
   victim: { name: string; times: number } | null;
   trophies: Trophy[];
 }
-export interface Session { on: boolean; google: boolean; mail: boolean; me: Account | null; pending: number; vapid: string | null }
+export interface Session { on: boolean; google: boolean; mail: boolean; me: Account | null; pending: number; unread: number; vapid: string | null }
 export type Notice = { kind: 'invitacion'; from: Card; code: string } | { kind: 'solicitud' | 'aceptada'; from: Card };
+
+// ───────── Mensajes ─────────
+
+export const GROUP_MAX = 30;
+export const CHAT_REACTIONS = ['❤️', '😂', '👏', '🔥', '😱', '😢'];
+/** La cotorra en tres poses, cada una con su frase. */
+export const STICKERS = {
+  bola: { pose: 'normal', text: '¿Qué bolá?', color: '#2cc67c' },
+  gane: { pose: 'feliz', text: '¡Te gané!', color: '#ffc42e' },
+  juega: { pose: 'feliz', text: '¡Dale, juega!', color: '#ff6675' },
+  voy: { pose: 'normal', text: 'Voy a ti', color: '#7fb2ff' },
+  robo: { pose: 'mal', text: '¡Me robaste!', color: '#c9b3ff' },
+  madre: { pose: 'mal', text: '¡Ay, mi madre!', color: '#ffc42e' },
+  apurate: { pose: 'mal', text: '¡Apúrate!', color: '#ff9f5a' },
+  sabia: { pose: 'normal', text: 'Yo me la sabía', color: '#ffc42e' },
+  suerte: { pose: 'feliz', text: '¡Qué suerte!', color: '#7fb2ff' },
+  felicidades: { pose: 'feliz', text: '¡Felicidades!', color: '#c9b3ff' },
+  llego: { pose: 'normal', text: 'Ya voy llegando', color: '#ff9f5a' },
+  revancha: { pose: 'mal', text: '¡Quiero revancha!', color: '#ff6675' },
+} as const;
+export type StickerId = keyof typeof STICKERS;
+
+export interface Member { id: string; alias: string; name: string; photo: number; status: 'libre' | 'jugando' | 'fuera'; read: number }
+export interface ChatMessage {
+  id: number; chat: string; from: string; name: string;
+  /** `nota`: lo que pasa en el grupo. `invitacion`: el cuerpo es el código de la sala. */
+  kind: 'texto' | 'foto' | 'sticker' | 'invitacion' | 'nota';
+  body: string; at: number; deleted: boolean; w?: number; h?: number;
+  /** La sala de la invitación sigue abierta. */
+  open?: boolean;
+  reactions: { emoji: string; by: string[] }[];
+  reply: { id: number; from: string; name: string; kind: ChatMessage['kind']; body: string; deleted: boolean } | null;
+  key?: string;
+}
+export interface ChatRow {
+  id: string; kind: 'dm' | 'grupo'; name: string; owner: string | null; members: Member[]; last: ChatMessage | null;
+  unread: number; muted: boolean; can: boolean;
+}
+export type ChatEvent =
+  | { kind: 'mensaje' | 'cambio'; message: ChatMessage }
+  | { kind: 'leido'; chat: string; user: string; id: number }
+  | { kind: 'escribe'; chat: string; user: string }
+  | { kind: 'lista' };
+/** Chat de la sala: vive mientras dura la sala y no se guarda. */
+export interface RoomMessage { id: number; from: string; name: string; kind: 'texto' | 'sticker'; body: string; at: number }

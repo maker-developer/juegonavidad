@@ -34,6 +34,30 @@ create table if not exists pushes (
   endpoint text primary key, user_id text not null references users on delete cascade, keys jsonb not null
 );
 create index if not exists pushes_user on pushes (user_id);
+create table if not exists chats (
+  id text primary key, kind text not null check (kind in ('dm', 'grupo')), name text not null default '',
+  owner text references users on delete set null, created_at timestamptz not null default now()
+);
+-- from_id: quien entra a un grupo no ve lo anterior. read_id: hasta dónde leyó.
+create table if not exists chat_members (
+  chat_id text not null references chats on delete cascade, user_id text not null references users on delete cascade,
+  joined_at timestamptz not null default now(), from_id int not null default 0, read_id int not null default 0, muted boolean not null default false,
+  primary key (chat_id, user_id)
+);
+create index if not exists chat_members_user on chat_members (user_id);
+create table if not exists messages (
+  id serial primary key, chat_id text not null references chats on delete cascade, user_id text not null references users on delete cascade,
+  kind text not null, body text not null default '', reply_to int references messages on delete set null, key text, w int, h int,
+  deleted boolean not null default false, created_at timestamptz not null default now(), unique (user_id, key)
+);
+create index if not exists messages_chat on messages (chat_id, id);
+create index if not exists messages_reply on messages (reply_to) where reply_to is not null;
+create table if not exists message_photos (message_id int primary key references messages on delete cascade, type text not null, data bytea not null);
+create table if not exists chat_reactions (
+  message_id int not null references messages on delete cascade, user_id text not null references users on delete cascade, emoji text not null,
+  at timestamptz not null default now(), primary key (message_id, user_id)
+);
+create index if not exists chat_reactions_user on chat_reactions (user_id);
 `;
 
 export async function openDb(url: string | undefined): Promise<Db | null> {

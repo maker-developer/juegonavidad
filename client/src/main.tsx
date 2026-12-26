@@ -12,6 +12,8 @@ import { PACKS, type Pack, type RoomView } from '../../shared/types.ts';
 import { Burst, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
 import { act, enter, profile, quit, useRoom } from './net.ts';
 import { ask, boot, mustLogin, refresh, setMe as setAccount, useAccount } from './cuenta.ts';
+import { ChatButton } from './Chat.tsx';
+import { bootChat } from './chat.ts';
 import { AccountButton, AfterGame, InstallTip, InviteFriends, Login, Social } from './Social.tsx';
 import { Backdrop, Fit, Phone } from './Phone.tsx';
 import { shrink } from './photo.ts';
@@ -200,6 +202,7 @@ function Lobby({ r }: { r: RoomView }) {
   return (
     <main className="lobby">
       <Backdrop tone="anil" />
+      <ChatButton room className="float" />
       <Invite r={r} />
       {crowd}
       <InviteFriends r={r} />
@@ -269,7 +272,7 @@ function Game({ r }: { r: RoomView }) {
     : r.phase === 'tieResult' && r.tie?.winner ? <Burst key="empate" /> : null;
   const stage = <div className={`stage ph-${r.phase}`} key={key}><Stage r={r} /></div>;
 
-  if (r.phase === 'podium') return <main className={`end ${tv ? 'tv' : 'mine'}`}>{!tv && <Backdrop tone="mango" />}<Podium r={r}>{!tv && <AfterGame r={r} />}</Podium><Menu r={r} />{(tv || !r.tv) && <Reactions r={r} />}{!tv && <ReactionBar />}</main>;
+  if (r.phase === 'podium') return <main className={`end ${tv ? 'tv' : 'mine'}`}>{!tv && <Backdrop tone="mango" />}<Podium r={r}>{!tv && <AfterGame r={r} />}</Podium>{!tv && <ChatButton room className="float" />}<Menu r={r} />{(tv || !r.tv) && <Reactions r={r} />}{!tv && <ReactionBar />}</main>;
   if (tv) {
     return (
       <main className="tvgame">
@@ -327,5 +330,5 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
 }
 
-if (!params.has('tv')) boot();
+if (!params.has('tv')) { boot(); bootChat(); }
 createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>);

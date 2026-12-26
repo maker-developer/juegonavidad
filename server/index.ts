@@ -6,7 +6,7 @@ import { deflateSync, inflateSync } from 'node:zlib';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { MAX_PLAYERS, Room, type Player, type Snapshot } from './game.ts';
-import { REACTIONS, type Action } from '../shared/types.ts';
+import { REACTIONS, STICKERS, type Action, type RoomMessage } from '../shared/types.ts';
 import { Trees } from './tree.ts';
 import { Accounts, mailer } from './cuentas.ts';
 import { openDb } from './db.ts';
@@ -136,6 +136,7 @@ function broadcast(room: Room) {
   accounts?.record(room);
   const ids = io.sockets.adapter.rooms.get(room.code);
   if (!ids) return;
+  giveHeld(room, ids);
   if (room.saved && lastSaved.get(room) !== room.saved) {
     lastSaved.set(room, room.saved);
     io.to(room.code).emit('respaldo', seal(room.saved));
@@ -154,6 +155,22 @@ function broadcast(room: Room) {
       continue;
     }
     s.emit('estado', room.view(pid));
+  }
+}
+
+// ───────── Chat de la sala ─────────
+
+const talks = new WeakMap<Room, RoomMessage[]>();
+const held = new WeakMap<Socket, RoomMessage[]>();
+/** A quien le toca no le llega el chat mientras los demás ya ven su pregunta: podrían soplarle. */
+const deaf = (room: Room, id: string | null | undefined) => !!id && room.onTheSpot(id);
+function giveHeld(room: Room, ids: Iterable<string>) {
+  for (const id of ids) {
+    const s = io.sockets.sockets.get(id);
+    const list = s && held.get(s);
+    if (!s || !list || deaf(room, s.data.playerId)) continue;
+    held.delete(s);
+    for (const m of list) s.emit('sala:chat', m);
   }
 }
 
@@ -183,7 +200,9 @@ function enter(s: Socket, room: Room, player: Player | null) {
   if (player) room.setConnected(player, true);
   else room.setTv(true);
   if (room.saved) s.emit('respaldo', seal(room.saved));
+  held.delete(s);
   s.emit('estado', room.view(player?.id ?? null));
+  if (player) s.emit('sala:chats', deaf(room, player.id) ? [] : talks.get(room) ?? []);
 }
 
 function leave(s: Socket) {
@@ -308,6 +327,32 @@ io.on('connection', (s) => {
     if (!playerId || !REACTIONS.includes(d.emoji) || Date.now() - lastReaction < 350) return;
     lastReaction = Date.now();
     io.to(code).emit('reaccion', { id: playerId, emoji: d.emoji });
+  });
+
+  let talk: number[] = [];
+  on('sala:chat', (d, reply) => {
+    const { code, playerId } = s.data;
+    const room = rooms.get(code);
+    const p = room?.get(playerId);
+    if (!room || !p) return reply({ ok: false, error: 'Ya no estás en la sala' });
+    if (deaf(room, p.id)) return reply({ ok: false, error: 'Es tu turno. El chat vuelve cuando respondas.' });
+    if (room.phase === 'finalAsk' || room.phase === 'tieAsk') return reply({ ok: false, error: 'Ahora no, que se copian. Vuelve al terminar la pregunta.' });
+    const sticker = d.kind === 'sticker';
+    const body = sticker ? String(d.body) : typeof d.body === 'string' ? d.body.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    if (!body || (sticker && !Object.hasOwn(STICKERS, body))) return reply({ ok: false, error: 'Escribe algo' });
+    talk = talk.filter((t) => Date.now() - t < 10_000);
+    if (talk.length >= 8) return reply({ ok: false, error: 'Vas muy rápido. Espera unos segundos.' });
+    talk.push(Date.now());
+    const list = talks.get(room) ?? [];
+    const m: RoomMessage = { id: (list[list.length - 1]?.id ?? 0) + 1, from: p.id, name: p.name, kind: sticker ? 'sticker' : 'texto', body, at: Date.now() };
+    talks.set(room, [...list.slice(-79), m]);
+    for (const id of io.sockets.adapter.rooms.get(code) ?? []) {
+      const x = io.sockets.sockets.get(id);
+      if (!x?.data.playerId) continue;
+      if (deaf(room, x.data.playerId)) held.set(x, [...(held.get(x) ?? []), m]);
+      else x.emit('sala:chat', m);
+    }
+    reply({ ok: true, code });
   });
 
   on('salir', () => leave(s));

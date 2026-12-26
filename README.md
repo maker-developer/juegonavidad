@@ -64,3 +64,7 @@ Se activan con variables de entorno en el servidor:
 | `PUBLIC_URL` | La dirección pública, si no es la que da Render. |
 
 Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.
+
+### Mensajes
+
+`server/chat.ts` y `client/src/chat.ts`, `Chat.tsx`. Chats privados entre amistades y grupos de hasta 30 personas, con fotos, stickers, respuestas, reacciones, «visto» y «escribiendo». Se guardan en la base de datos; las fotos se sirven en `/chat-foto/:id` solo a quien está en la conversación. El chat de la sala vive en memoria y desaparece con ella: a quien le toca responder le llega al terminar, para que nadie le sople.

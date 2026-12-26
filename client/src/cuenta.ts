@@ -118,7 +118,7 @@ export function boot() {
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; set({}); });
   if ('serviceWorker' in navigator && location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)) {
     navigator.serviceWorker?.register('/sw.js').catch(() => {});
-    navigator.serviceWorker?.addEventListener('message', (e) => { if (!seat.get() && e.data?.url) location.href = e.data.url; });
+    navigator.serviceWorker?.addEventListener('message', (e) => { if (!seat.get() && e.data?.url && !String(e.data.url).includes('?chat=')) location.href = e.data.url; });
   }
   const q = new URLSearchParams(location.search);
   if (q.has('amigos')) openSheet('amigos');

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, Bell, Camera, Check, ChevronRight, Download, LogOut, Lock, Search, Share2, Swords, Trophy, UserMinus, UserPlus, UserRound, Users, X } from 'lucide-react';
+import { ArrowLeft, Bell, Camera, Check, ChevronRight, Download, LogOut, Lock, MessageCircle, Search, Share2, Swords, Trophy, UserMinus, UserPlus, UserRound, Users, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import type { Account, Card, RoomView, Session, Stats } from '../../shared/types.ts';
 import { ask, canInstall, canPush, goToRoom, install, installed, invite, isIOS, openSheet, playWith, pushOn, reconnect, refresh, remember, seen, setMe, setPush, toast, useAccount } from './cuenta.ts';
+import { ChatApp, ChatButton, Peek } from './Chat.tsx';
+import { setMyId, show, talkTo, useChat } from './chat.ts';
 import { profile, seat } from './net.ts';
+import { busy as mustPlay } from './Phone.tsx';
 import { shrink } from './photo.ts';
 
 const TINTS = ['#d6293e', '#2f6fde', '#c77700', '#0b8f63', '#d94f8c', '#7a57d1', '#1390a3'];
@@ -229,6 +232,7 @@ function Friends({ me }: { me: Account }) {
         <button className="row back" onClick={() => setOpen(null)}><ArrowLeft /> Mis amistades</button>
         <div className="who"><Face c={open} /><div><h2>{open.name}</h2><p>@{open.alias}</p><p>{rivalry(open)}</p></div></div>
         <button className="btn" onClick={() => void playWith(open.id, open.name)}><Swords /> Invitar a jugar</button>
+        <button className="btn plain" onClick={() => void talkTo(open.id)}><MessageCircle /> Chatear</button>
         <StatsView id={open.id} />
         <button className="row" onClick={() => { if (confirm(`¿Quitar a ${open.name} de tus amistades?`)) { void change(open, 'quitar'); setOpen(null); } }}><UserMinus /> Quitar de mis amistades</button>
         <button className="row" onClick={() => { if (confirm(`¿Bloquear a ${open.name}? No podrá encontrarte ni invitarte.`)) { void change(open, 'bloquear', `${open.name} quedó bloqueado`); setOpen(null); } }}><Lock /> Bloquear</button>
@@ -264,7 +268,7 @@ function Friends({ me }: { me: Account }) {
         {list && !friends.length && <p className="empty">Aún no tienes a nadie. Busca arriba, o comparte tu código.</p>}
         {friends.map((c) => (
           <div key={c.id} className="friend"><button className="open" onClick={() => setOpen(c)}><Face c={c} /><div><b>{c.name}</b><small>{STATUS[c.status!] || rivalry(c)}</small></div></button>
-            <button className="mini go" onClick={() => void playWith(c.id, c.name)}>Jugar</button></div>
+            <button className="mini" aria-label={`Chatear con ${c.name}`} onClick={() => void talkTo(c.id)}><MessageCircle /></button><button className="mini go" onClick={() => void playWith(c.id, c.name)}>Jugar</button></div>
         ))}
       </section>
       {sent.length > 0 && <section><h3>Esperando respuesta</h3>{sent.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" onClick={() => void change(c, 'quitar')}>Cancelar</button></div>)}</section>}
@@ -299,6 +303,14 @@ export function Social({ r }: { r: RoomView | null }) {
   // En plena partida, una invitación o una solicitud esperan: no se tapa el juego.
   const busy = !!r && r.phase !== 'lobby' && r.phase !== 'podium';
   useEffect(() => { if (notice && !busy) { const t = setTimeout(seen, 20_000); return () => clearTimeout(t); } }, [notice, busy]);
+  const { view } = useChat();
+  const myId = s?.me?.id ?? '';
+  useEffect(() => { if (s) setMyId(myId); }, [!!s, myId]);
+  // Cuando le toca, el chat se quita solo: lo que estaba escribiendo se queda guardado.
+  const mine = !!r?.me && ['difficulty', 'answer', 'roll', 'pick'].includes(r.phase) && r.turn?.targetId === r.me;
+  const urgent = !!r?.me && mustPlay(r) && (mine || ['stealAnswer', 'miniShow', 'miniAsk', 'finalAsk', 'tieAsk'].includes(r.phase));
+  useEffect(() => { if (urgent) show(null); }, [urgent, r?.phase]);
+  useEffect(() => { if (view?.kind === 'sala' && !r) show(null); }, [view, r]);
   if (r && !r.me) return null;
   const n = notice && !busy && !(notice.kind === 'invitacion' && notice.code === r?.code) ? notice : null;
   const over = (
@@ -307,14 +319,16 @@ export function Social({ r }: { r: RoomView | null }) {
         <div className="notice" role="alert"><Face c={n.from} />
           <p>{n.kind === 'invitacion' ? <><b>{n.from.name}</b> te invita a jugar</> : n.kind === 'solicitud' ? <><b>{n.from.name}</b> quiere agregarte</> : <><b>{n.from.name}</b> ya está en tus amistades</>}</p>
           {n.kind === 'invitacion' ? <button className="mini go" onClick={() => { if (!r || confirm('¿Salir de esta sala para entrar en la otra?')) goToRoom(n.code); }}>Entrar</button>
-            : n.kind === 'solicitud' && <button className="mini go" onClick={() => { seen(); openSheet('amigos'); }}>Ver</button>}
+            : n.kind === 'solicitud' && <button className="mini go" onClick={() => { seen(); show(null); openSheet('amigos'); }}>Ver</button>}
           <button className="mini" aria-label="Cerrar" onClick={seen}><X /></button>
         </div>
       )}
+      {!n && !view && <Peek r={r} quiet={!!r && mustPlay(r)} />}
       {text && <div className="toast" role="status">{text}</div>}
     </>
   );
   // La hoja va por encima de todo: lo urgente tiene que salir dentro de ella.
+  if (view) return <ChatApp r={r}>{over}</ChatApp>;
   return sheet && s?.on ? <Panel key={s.me?.id ?? 'fuera'}>{over}</Panel> : over;
 }
 
@@ -323,6 +337,7 @@ export function AccountButton() {
   if (!s?.me) return null;
   return (
     <div className="acct">
+      <ChatButton />
       <button onClick={() => openSheet('amigos')}><Users /> Amistades{s.pending > 0 && <em>{s.pending}</em>}</button>
       <button className="facebtn" aria-label="Tu perfil" onClick={() => openSheet('perfil')}><Face c={s.me} /></button>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ChatButton } from './Chat.tsx';
 import type { RoomView } from '../../shared/types.ts';
 import normal from './ave.svg';
 import happy from './ave-feliz.svg';
@@ -166,7 +167,7 @@ function Passed({ r }: { r: RoomView }) {
 }
 
 /** ¿Tiene algo que tocar? Entonces la cotorra y los emojis dejan todo el sitio a los botones. */
-function busy(r: RoomView): boolean {
+export function busy(r: RoomView): boolean {
   const t = r.turn;
   const g = r.mini;
   const mine = t?.targetId === r.me;
@@ -198,7 +199,7 @@ export function Phone({ r, stage, status, menu, cheer }: { r: RoomView; stage: R
     <main className={`phone ${isDark(tone) ? 'dark' : 'light'} ${r.tv ? 'remote' : 'solo'} ${taps ? 'taps' : ''}`}>
       <Backdrop tone={tone} rays={tone === 'mango' && mine && r.phase === 'difficulty'} />
       <header className="top">
-        <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} />{menu}</div>
+        <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} /><span className="tools"><ChatButton room />{menu}</span></div>
         {r.tv ? <MyBar r={r} /> : <Ranking r={r} />}
         <Passed r={r} />
       </header>

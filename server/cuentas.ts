@@ -3,6 +3,7 @@ import express, { type Express, type Request, type Response } from 'express';
 import type { Server, Socket } from 'socket.io';
 import webpush from 'web-push';
 import type { Account, Card, Notice, Relation, Session, Stats, Trophy } from '../shared/types.ts';
+import { Chat } from './chat.ts';
 import type { Db } from './db.ts';
 import type { Player, Room } from './game.ts';
 
@@ -60,11 +61,16 @@ export class Accounts {
   private who = new WeakMap<Socket, Promise<Row | null>>();
   private live = new Map<string, Set<Socket>>();
   private recorded = new WeakMap<Room, Set<string>>();
+  private chat: Chat;
 
   constructor(db: Db, io: Server, opt: Options) {
     this.db = db;
     this.io = io;
     this.opt = opt;
+    this.chat = new Chat(db, {
+      limit: this.limit, photo: opt.photo, room: opt.room, sockets: (id) => this.live.get(id) ?? [], status: (id) => this.status(id),
+      push: (id, body, ttl) => this.push(id, body, ttl),
+    });
   }
 
   async start() {
@@ -140,6 +146,14 @@ export class Accounts {
       if (!u?.photo) return res.status(404).end();
       res.set({ 'Content-Type': u.photo_type, 'Cache-Control': 'private, max-age=604800', 'X-Content-Type-Options': 'nosniff' });
       res.send(Buffer.from(u.photo));
+    }));
+
+    app.get('/chat-foto/:id', safe(async (req, res) => {
+      const me = await this.fromCookie(req);
+      const p = me && await this.chat.picture(me.id, Number(req.params.id));
+      if (!p) return res.status(404).end();
+      res.set({ 'Content-Type': p.type, 'Cache-Control': 'private, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff' });
+      res.send(p.data);
     }));
 
     const g = this.opt.google;
@@ -269,7 +283,7 @@ export class Accounts {
 
   // ───────── Amigos ─────────
 
-  private status(id: string): Card['status'] {
+  private status(id: string): NonNullable<Card['status']> {
     const list = this.live.get(id);
     if (!list?.size) return 'fuera';
     for (const s of list) {
@@ -364,15 +378,20 @@ export class Accounts {
   /** Con el juego abierto sale ahí; si no, como aviso del teléfono. */
   private async notify(id: string, n: Notice): Promise<'dentro' | 'aviso' | 'fuera'> {
     const inside = this.emit(id, n);
+    const sent = await this.push(id, n.kind === 'invitacion'
+      ? { title: `${n.from.name} te invita a jugar`, body: `Sala ${n.code}. Toca para entrar.`, url: `/?sala=${n.code}`, tag: 'invitacion' }
+      : { title: `${n.from.name} quiere ser tu amigo o amiga`, body: `@${n.from.alias}`, url: '/?amigos', tag: `amistad-${n.from.id}` }, n.kind === 'invitacion' ? 900 : 86400);
+    return inside ? 'dentro' : sent ? 'aviso' : 'fuera';
+  }
+  /** Manda un aviso a los teléfonos de esa persona y dice a cuántos llegó. */
+  private async push(id: string, note: object, ttl: number): Promise<number> {
     const subs = await this.db.query('select endpoint, keys from pushes where user_id = $1', [id]);
     let sent = 0;
-    const body = JSON.stringify(n.kind === 'invitacion'
-      ? { title: `${n.from.name} te invita a jugar`, body: `Sala ${n.code}. Toca para entrar.`, url: `/?sala=${n.code}`, tag: 'invitacion' }
-      : { title: `${n.from.name} quiere ser tu amigo o amiga`, body: `@${n.from.alias}`, url: '/?amigos', tag: `amistad-${n.from.id}` });
+    const body = JSON.stringify(note);
     await Promise.all(subs.map(async (x) => {
       try {
         await (this.opt.push ?? webpush.sendNotification)({ endpoint: x.endpoint, keys: x.keys }, body, {
-          TTL: n.kind === 'invitacion' ? 900 : 86400, urgency: 'high', timeout: 8000,
+          TTL: ttl, urgency: 'high', timeout: 8000,
           vapidDetails: { subject: this.opt.base?.startsWith('https') ? this.opt.base : 'https://example.com', ...this.vapid! },
         });
         sent++;
@@ -382,7 +401,7 @@ export class Accounts {
         else console.error('aviso', code ?? (err as Error).message);
       }
     }));
-    return inside ? 'dentro' : sent ? 'aviso' : 'fuera';
+    return sent;
   }
 
   // ───────── Perfil ─────────
@@ -448,13 +467,14 @@ export class Accounts {
 
     s.on('cuenta', async (_d: unknown, reply: unknown) => {
       if (typeof reply !== 'function') return;
-      const out: Session = { on: true, google: !!this.opt.google, mail: !!this.opt.mail, me: null, pending: 0, vapid: this.vapid?.publicKey ?? null };
+      const out: Session = { on: true, google: !!this.opt.google, mail: !!this.opt.mail, me: null, pending: 0, unread: 0, vapid: this.vapid?.publicKey ?? null };
       try {
         const u = await auth;
         const [me] = u ? await this.db.query<Row>('select id, alias, name, photo_v, email, findable, created_at from users where id = $1', [u.id]) : [];
         if (me) {
           out.me = this.view(me);
           out.pending = (await this.db.query(`select count(*)::int n from friends where (a = $1 or b = $1) and state = 'pedida' and by_id <> $1`, [me.id]))[0].n;
+          out.unread = await this.chat.unread(me.id);
         }
       } catch (err) { console.error('cuenta', (err as Error).message); }
       reply(out);
@@ -482,6 +502,7 @@ export class Accounts {
       return { stats: await this.stats(id) };
     });
     on('cuenta:borrar', async (me) => {
+      await this.chat.forget(me.id);
       await this.db.query('delete from users where id = $1', [me.id]);
       for (const room of this.opt.rooms()) room.unlink(me.id);
       return {};
@@ -507,6 +528,7 @@ export class Accounts {
       if (!this.limit.ok(`invitar:${me.id}:${id}`, 1, 15_000)) return { ok: false, error: 'Ya le avisaste. Dale unos segundos.' };
       return { how: await this.notify(id, { kind: 'invitacion', from: Accounts.card(me, 'amigo'), code: room.code }) };
     });
+    this.chat.attach(s, on);
     on('avisos', async (me, d) => {
       const e = typeof d.endpoint === 'string' ? d.endpoint : '';
       if (d.off) { await this.db.query('delete from pushes where endpoint = $1 and user_id = $2', [e, me.id]); return {}; }

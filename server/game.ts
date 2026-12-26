@@ -235,6 +235,9 @@ export class Room {
   }
 
   /** Une el puesto a una cuenta. Una cuenta ocupa un solo puesto. */
+  /** Le toca responder y los demás ya ven su pregunta. */
+  onTheSpot(id: string) { return (this.phase === 'bet' || this.phase === 'answer') && this.turn?.targetId === id; }
+
   link(p: Player, user: { id: string; alias: string }) {
     if (p.user?.id === user.id && p.user.alias === user.alias) return;
     if ((p.user && p.user.id !== user.id) || this.players.some((x) => x !== p && x.user?.id === user.id)) return;
