@@ -1,5 +1,5 @@
 /* Mensajes: a pantalla completa en el móvil, y el alto real que deja el teclado (--h). */
-.chatapp { --ink: #1b1540; position: fixed; top: var(--y, 0); left: 0; right: 0; bottom: auto; margin: 0 auto; width: 100vw; max-width: 560px; height: 100vh; height: 100dvh; height: var(--h, 100dvh); max-height: none; border-radius: 0; background: #edecfa; color: var(--ink); overflow: hidden; }
+.chatapp { --ink: #1b1540; position: fixed; top: var(--y, 0); left: 0; right: 0; bottom: auto; margin: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; height: var(--h, 100dvh); max-height: none; border-radius: 0; background: #edecfa; color: var(--ink); overflow: hidden; }
 .chatapp[open], .pane { display: flex; flex-direction: column; } .pane { flex: 1; min-height: 0; position: relative; }
 /* Con el teclado abierto no hace falta el margen de abajo, y lo blanco sigue por detrás de las barras del navegador. */
 .chatapp { box-shadow: 0 60vh 0 #fff; } .chatapp.kb .composer { padding-bottom: 8px; }
@@ -94,13 +94,12 @@
 
 /* Botón y asomo */
 .chatbtn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; font-size: 1.25rem; color: inherit; } .chatbtn em { position: absolute; top: -2px; right: -4px; font-style: normal; box-shadow: 0 0 0 2px #fff; }
-.acct .chatbtn { padding: 0; } .phone .tools { display: flex; align-items: center; } .phone .tools .chatbtn em { top: 0; right: -1px; }
+.phone .tools { display: flex; align-items: center; } .phone .tools .chatbtn em { top: 0; right: -1px; }
 .chatbtn.float { position: absolute; z-index: 5; top: calc(12px + env(safe-area-inset-top)); right: max(14px, calc(50vw - 260px)); width: 50px; height: 50px; border-radius: 50%; background: #ffc42e; color: #1b1540; box-shadow: 0 4px 0 #1b154040; } .end .chatbtn.float { right: 60px; top: 6px; width: 46px; height: 46px; background: #fff; }
 .peek { position: fixed; z-index: 55; left: 12px; right: 12px; max-width: 496px; margin: auto; top: calc(10px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 11px; text-align: left; background: #1b1540; color: #fff; padding: 9px 16px 9px 10px; border-radius: 22px; box-shadow: 0 0 0 3px #fff, 0 6px 16px #1b154066; animation: drop2 .3s cubic-bezier(.2, 1.4, .4, 1); }
 .peek > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .peek b { display: block; font-size: .9rem; color: #ffc42e; overflow: hidden; text-overflow: ellipsis; } .peek .avatar { font-size: 1.1rem; }
 /* Jugando asoma abajo, donde comenta la cotorra, para no tapar el ranking. */
 .peek.low { top: auto; bottom: calc(68px + env(safe-area-inset-bottom)); }
-.lobby { padding-top: calc(72px + env(safe-area-inset-top)); }
 @keyframes bub { from { transform: scale(.85); opacity: 0; } }
 @keyframes dotsy { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-5px); } }
 
@@ -113,9 +112,29 @@ button.quote { width: calc(100% + 8px); text-align: left; } .chatapp .bubble but
 .listbody .friend { flex-wrap: wrap; } .queHago { flex: 1 0 100% !important; display: grid; gap: 6px; padding: 2px 0 10px; }
 
 /* Con pantalla ancha: la lista a un lado y la conversación al otro. */
-.chatapp.dos { top: 0; bottom: 0; margin: auto; width: 94vw; max-width: 1120px; height: 92vh; max-height: 860px; border-radius: 28px; box-shadow: 0 24px 60px #0e0a2666; } .chatapp.dos::backdrop { background: #1b1540b3; }
-.chatapp.dos[open] { flex-direction: row; } .lado { flex: none; width: 360px; display: flex; flex-direction: column; min-height: 0; border-right: 2px solid #e6e5f2; }
-.dos .pane .atras, .dos .pane .cierra { display: none !important; } .dos .pane .chathead { padding-left: 18px; } .dos .chathead { min-height: 66px; box-sizing: border-box; }
-.lado .chathead { margin-right: -2px; } .dos .chatrow { cursor: pointer; } .dos .chatrow:hover { background: #f6f5fd; } .dos .chatrow.now { background: #e4e2f8; } .dos .bubble { max-width: min(68%, 460px); } .dos .composer { padding: 10px 14px; }
-.elige { margin: auto; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 24px; } .elige img { width: 132px; } .elige b { font: 600 1.4rem var(--display); } .elige p { color: #4d4968; font-weight: 650; }
+.chatapp.dos .pane .atras, .chatapp.dos .pane .cierra { display: none !important; }
+.dos .chatrow { cursor: pointer; } .dos .chatrow:hover { background: #f6f5fd; } .dos .chatrow.now { background: #e4e2f8; } .dos .bubble { max-width: min(68%, 460px); } .dos .composer { padding: 10px 14px; }
+.elige { margin: auto; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 24px; } .elige img { width: 132px; } .elige b { font: 600 1.4rem var(--display); }
 .vozbox { position: relative; display: block; } .vozbox .subida { left: 4px; right: 4px; bottom: -3px; height: 5px; }
+
+/* ───────── Buscar, corregir, mencionar, fijar y deslizar ───────── */
+.msg { touch-action: pan-y; } .msg.jala { position: relative; } .msg.jala > * { transform: translateX(var(--x, 0)); } .msg:not(.jala) > .bubble, .msg:not(.jala) > .side { transition: transform .18s; }
+.msg.jala::before { content: ''; position: absolute; left: 6px; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 50%; opacity: .55; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1540' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17 4 12l5-5M4 12h11a5 5 0 0 1 5 5v1'/%3E%3C/svg%3E") center / 20px no-repeat; }
+.msg.jala.lista::before { opacity: 1; background-color: #ffc42e; transform: scale(1.12); transition: transform .15s; }
+.arroba { font-weight: 850; color: #2b2a8c; } .mine .arroba { color: #ffd76e; } .arroba.yo { background: #ffc42e; color: #1b1540; border-radius: 7px; padding: 0 5px; }
+.k-foto .bubble p { padding: 7px 8px 0; max-width: min(64vw, 300px); }
+.composer { position: relative; } .nombres { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: calc(100% + 6px); background: #fff; border-radius: 20px; padding: 6px; box-shadow: 0 0 0 2px #dcdaf0, 0 10px 26px #1b154040; display: grid; animation: sheet .14s; }
+.nombres button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 10px; border-radius: 14px; text-align: left; } .nombres [aria-selected=true] { background: #e4e2f8; } .nombres .avatar { font-size: .96rem; } .nombres b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nombres small { color: #5a5675; font-weight: 700; white-space: nowrap; }
+.fixing { background: #ffe9ad; } .fixing b .lucide { font-size: .9em; vertical-align: -.1em; }
+.marcas { display: flex; align-items: center; gap: 5px; min-height: 22px; } .marcas .lucide { color: #5a5675; font-size: .95rem; transform: rotate(35deg); }
+.chatrow { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } .hallado { min-height: 60px; } .hallado mark { background: #ffe08a; color: inherit; border-radius: 4px; padding: 0 1px; } .hallados { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.listbody .search button { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+.lado { position: relative; } .msgmenu h3 { font: 600 1.2rem var(--display); padding: 4px 12px 6px; overflow-wrap: anywhere; }
+.chathead > .lupa { display: none !important; } .dos .chathead > .lupa { display: grid !important; }
+.suelta { position: absolute; z-index: 4; top: 12px; left: 12px; right: 12px; bottom: 12px; border-radius: 22px; border: 3px dashed #2b2a8c; background: #edecfae6; display: grid; place-items: center; font: 600 1.4rem var(--display); pointer-events: none; } .flujo { position: relative; }
+
+.fotohoja { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 6; background: #0e0a26; color: #fff; display: flex; flex-direction: column; animation: sheet .2s; } .fotohoja header { flex: none; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; } .fotohoja header button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 1.35rem; } .fotohoja header b { font: 600 1.15rem var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fotohoja > div { flex: 1; min-height: 0; display: grid; place-items: center; padding: 6px 12px; } .fotohoja > div img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 16px; }
+.fotohoja form { flex: none; display: flex; gap: 6px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); } .fotohoja input { flex: 1; min-width: 0; min-height: 48px; border: 0; border-radius: 24px; padding: 0 18px; background: #fff; color: #1b1540; font: 600 1.06rem 'Nunito Variable', sans-serif; } .fotohoja .sendbtn { height: 48px; color: #1b1540; } .chatapp .fotohoja :focus-visible { outline-color: #ffc42e; }
+.galeria > div:not(.viewer) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px 0; } .galeria > div:not(.viewer) button { position: relative; padding-top: 100%; border-radius: 14px; overflow: hidden; background: #dcdaf0; } .galeria > div:not(.viewer) img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.viewer.hoja { grid-template-rows: minmax(0, 1fr) auto; } .viewer.hoja img { min-height: 0; } .viewer.hoja > button:not(.btn) { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 8px; width: 48px; height: 48px; border-radius: 50%; background: #0e0a2699; } .viewer.hoja > button:not(.btn) .lucide { position: static; } .viewer.hoja .btn { width: auto; justify-self: center; margin: 12px 0 calc(16px + env(safe-area-inset-bottom)); padding: 0 22px; } .viewer.hoja .btn .lucide { position: static; color: inherit; font-size: 1.1em; }

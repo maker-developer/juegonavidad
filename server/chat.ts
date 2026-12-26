@@ -1,12 +1,17 @@
 import { randomBytes } from 'node:crypto';
 import type { Socket } from 'socket.io';
-import { CHAT_REACTIONS, GROUP_MAX, POLL_MAX, STICKERS, VOICE_MAX, type ChatEvent, type ChatMessage, type ChatRow, type Member, type Story, type Voice } from '../shared/types.ts';
+import { CHAT_REACTIONS, EDIT_MS, GROUP_MAX, PIN_MAX, POLL_MAX, STICKERS, VOICE_MAX, type ChatEvent, type ChatMessage, type ChatRow, type Member, type Story, type Voice } from '../shared/types.ts';
+import { fold } from '../shared/buscar.ts';
+import { mentioned, withNames } from '../shared/menciones.ts';
 import type { Db } from './db.ts';
 import type { Room } from './game.ts';
 import { groupTable, points, type PlayedRow } from './tabla.ts';
 
 const PAGE = 40;
 const TEXT_MAX = 1000;
+const CAPTION_MAX = 300;
+/** Lo más que se trae de una vez para llegar a un mensaje viejo. */
+const FAR = 1500;
 
 interface Me { id: string; name: string; photo_v: number }
 type Answer = { ok?: boolean; error?: string } & Record<string, unknown>;
@@ -53,6 +58,8 @@ const isGroup = (chat: string) => chat.startsWith('g:');
 /** En un grupo, lo que escribe alguien a quien `me` bloqueó no existe para `me`. Las notas del grupo sí se ven. */
 const HIDDEN = (m: string, me: string) => `(${m}.kind <> 'nota' and ${m}.chat_id like 'g:%' and exists (select 1 from friends b where b.state = 'bloqueo' and b.by_id = ${me}
   and b.a = least(${m}.user_id, ${me}) and b.b = greatest(${m}.user_id, ${me})))`;
+/** El texto como se busca: sin acentos ni mayúsculas, igual que `fold`. */
+const PLAIN = (x: string) => `translate(lower(${x}), 'áàäâãåéèëêíìïîóòöôõúùüûñçÁÀÄÂÃÅÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇ', 'aaaaaaeeeeiiiiooooouuuuncaaaaaaeeeeiiiiooooouuuunc')`;
 /** El mensaje como lo ve esa persona: sin citas ni reacciones de quien bloqueó. */
 function clean(m: ChatMessage, me: string, blocks: Set<string>): ChatMessage {
   if (!blocks.size) return m;
@@ -83,6 +90,7 @@ export class Chat {
       id: m.id, chat: m.chat_id, from: m.user_id ?? '', name: m.user_id ? m.name : 'La cotorra', kind: m.kind, body: m.deleted ? '' : m.body, at: +new Date(m.created_at),
       deleted: m.deleted, reactions, key: m.key ?? undefined,
       ...(m.kind === 'foto' ? { w: m.w, h: m.h } : {}),
+      ...(m.data?.edited ? { edited: true } : {}), ...(m.data?.to?.length ? { to: m.data.to } : {}),
       ...(m.kind === 'invitacion' ? { open: !!this.deps.room(m.body) } : {}),
       ...(m.kind === 'voz' && m.data ? { voice: m.data } : {}),
       ...(m.kind === 'cronica' && m.data ? { story: m.data.story } : {}),
@@ -99,8 +107,8 @@ export class Chat {
     return c as { id: string; kind: 'dm' | 'grupo'; name: string; owner: string | null; from_id: number; read_id: number; muted: boolean } | undefined ?? null;
   }
   /** Con `me`, dice también qué tiene cada quien con esa persona. */
-  private async people(chat: string, me = ''): Promise<{ user_id: string; muted: boolean; state: string | null }[]> {
-    return this.db.query(`select m.user_id, m.muted, f.state from chat_members m left join friends f on f.a = least(m.user_id, $2) and f.b = greatest(m.user_id, $2) where m.chat_id = $1`, [chat, me]);
+  private async people(chat: string, me = ''): Promise<{ user_id: string; id: string; alias: string; name: string; muted: boolean; state: string | null }[]> {
+    return this.db.query(`select m.user_id, u.id, u.alias, u.name, m.muted, f.state from chat_members m join users u on u.id = m.user_id left join friends f on f.a = least(m.user_id, $2) and f.b = greatest(m.user_id, $2) where m.chat_id = $1`, [chat, me]);
   }
   /** Quién bloqueó a quién entre esas personas, como «quien bloqueó>a quién». */
   private async blocks(chat: string, ids: string[]): Promise<Set<string>> {
@@ -124,12 +132,13 @@ export class Chat {
 
   private async rows(me: string, only?: string): Promise<ChatRow[]> {
     const chats = await this.db.query(
-      `select c.id, c.kind, c.name, c.owner, m.muted, l.id last,
-         (select count(*)::int from messages x where x.chat_id = c.id and x.id > greatest(m.read_id, m.from_id) and x.user_id is distinct from $1 and x.kind <> 'nota' and not x.deleted and not ${HIDDEN('x', '$1')}) unread
+      `select c.id, c.kind, c.name, c.owner, m.muted, m.pinned_at is not null pinned, l.id last,
+         (select count(*)::int from messages x where x.chat_id = c.id and x.id > greatest(m.read_id, m.from_id) and x.user_id is distinct from $1 and x.kind <> 'nota' and not x.deleted and not ${HIDDEN('x', '$1')}) unread,
+         exists (select 1 from messages x where x.chat_id = c.id and x.id > greatest(m.read_id, m.from_id) and x.data->'to' @> to_jsonb($1::text) and not x.deleted and not ${HIDDEN('x', '$1')}) mention
        from chat_members m join chats c on c.id = m.chat_id
        left join lateral (select x.id from messages x where x.chat_id = c.id and x.id > m.from_id and not ${HIDDEN('x', '$1')} order by x.id desc limit 1) l on true
        where m.user_id = $1 and ($2::text is null or c.id = $2) and (l.id is not null or c.kind = 'grupo' or $2::text is not null)
-       order by l.id desc nulls last limit 100`, [me, only ?? null]);
+       order by pinned desc, l.id desc nulls last limit 100`, [me, only ?? null]);
     if (!chats.length) return [];
     const ids = chats.map((c) => c.id);
     const members = await this.db.query(
@@ -140,28 +149,32 @@ export class Chat {
       const inside = members.filter((m) => m.chat_id === c.id);
       const other = inside.find((m) => m.id !== me);
       return {
-        id: c.id, kind: c.kind, name: c.kind === 'dm' ? other?.name ?? 'Alguien' : c.name, owner: c.owner, muted: c.muted, unread: c.unread, last: lasts.get(c.last) ?? null,
+        id: c.id, kind: c.kind, name: c.kind === 'dm' ? other?.name ?? 'Alguien' : c.name, owner: c.owner, muted: c.muted, pinned: c.pinned, mention: c.mention, unread: c.unread, last: lasts.get(c.last) ?? null,
         can: c.kind === 'grupo' || other?.state === 'amigos',
         members: inside.map((m) => ({ id: m.id, alias: m.alias, name: m.name, photo: m.photo_v, frame: m.frame, read: m.read_id, status: m.state === 'amigos' ? this.deps.status(m.id) : 'fuera',
           rel: m.state === 'amigos' ? 'amigo' as const : m.state === 'pedida' ? (m.by_id === me ? 'enviada' as const : 'recibida' as const) : null, ...(m.state === 'bloqueo' && m.by_id === me ? { blocked: true } : {}) })),
       };
     });
   }
-  /** Conversaciones con algo sin leer, sin contar las silenciadas. */
+  /** Conversaciones con algo sin leer. De las silenciadas, solo si le nombran. */
   async unread(me: string): Promise<number> {
     const [n] = await this.db.query(
-      `select count(*)::int n from chat_members m where m.user_id = $1 and not m.muted and exists (
-         select 1 from messages x where x.chat_id = m.chat_id and x.id > greatest(m.read_id, m.from_id) and x.user_id is distinct from $1 and x.kind <> 'nota' and not x.deleted and not ${HIDDEN('x', '$1')})`, [me]);
+      `select count(*)::int n from chat_members m where m.user_id = $1 and exists (
+         select 1 from messages x where x.chat_id = m.chat_id and x.id > greatest(m.read_id, m.from_id) and x.user_id is distinct from $1 and x.kind <> 'nota' and not x.deleted and not ${HIDDEN('x', '$1')}
+           and (not m.muted or x.data->'to' @> to_jsonb($1::text)))`, [me]);
     return n.n;
   }
 
-  private async page(me: string, chat: string, from: number, before: number) {
+  /** Una página hacia atrás desde `before`. Con `to`, todo hasta ese mensaje, para llegar a él sin dejar huecos. */
+  private async page(me: string, chat: string, from: number, before: number, to = 0) {
+    const size = to ? FAR : PAGE;
     const [list, mine] = await Promise.all([
-      this.db.query(`${MESSAGE} where m.chat_id = $1 and m.id > $2 and ($3 = 0 or m.id < $3) and not ${HIDDEN('m', '$4::text')} order by m.id desc limit ${PAGE + 1}`, [chat, from, before, me]),
+      this.db.query(`${MESSAGE} where m.chat_id = $1 and m.id > $2 and ($3 = 0 or m.id < $3) and m.id >= $5 and not ${HIDDEN('m', '$4::text')} order by m.id desc limit ${size + 1}`, [chat, from, before, me, to]),
       isGroup(chat) ? this.db.query(`select case when a = $1 then b else a end id from friends where (a = $1 or b = $1) and state = 'bloqueo' and by_id = $1`, [me]) : [],
     ]);
     const blocks = new Set(mine.map((x) => `${me}>${x.id}`));
-    return { messages: list.slice(0, PAGE).reverse().map((m) => clean(this.view(m), me, blocks)), more: list.length > PAGE };
+    const older = to && list.length <= size ? (await this.db.query('select 1 from messages where chat_id = $1 and id > $2 and id < $3 limit 1', [chat, from, to])).length > 0 : list.length > size;
+    return { messages: list.slice(0, size).reverse().map((m) => clean(this.view(m), me, blocks)), more: older };
   }
   private async note(chat: string, me: Me, text: string) {
     const [m] = await this.db.query(`insert into messages (chat_id, user_id, kind, body) values ($1, $2, 'nota', $3) returning id`, [chat, me.id, text]);
@@ -169,10 +182,10 @@ export class Chat {
   }
 
   /** Una foto o una nota de voz que llega por HTTP: con mala señal tarda, y por la conexión de la partida la cortaría. */
-  upload(me: Me, q: Record<string, unknown>, type: string, data: Buffer) {
+  upload(me: Me, q: Record<string, unknown>, type: string, data: Buffer, text = '') {
     const d = { chat: q.chat, key: q.key, reply: Number(q.reply) };
     return this.send(me, type.startsWith('audio/') ? { ...d, kind: 'voz', audio: data, ms: q.ms, wave: String(q.wave ?? '').split('.') }
-      : { ...d, kind: 'foto', w: q.w, h: q.h, photo: `data:${type};base64,${data.toString('base64')}` });
+      : { ...d, kind: 'foto', body: text, w: q.w, h: q.h, photo: `data:${type};base64,${data.toString('base64')}` });
   }
   private async send(me: Me, d: any, s?: Socket): Promise<Answer> {
     const [c, people] = await Promise.all([this.seat(me.id, d.chat), this.people(line(d.chat, 60), me.id)]);
@@ -184,6 +197,7 @@ export class Chat {
     else if (d.kind === 'sticker') { kind = 'sticker'; text = String(d.body); if (!Object.hasOwn(STICKERS, text)) return no('Ese sticker no existe'); }
     else if (d.kind === 'foto') {
       kind = 'foto';
+      text = body(d.body).slice(0, CAPTION_MAX);
       photo = this.deps.photo(d.photo);
       if (!photo) return no('No se pudo enviar esa foto');
       if (!this.deps.limit.ok(`fotos:${me.id}`, 60, 86_400_000)) return no('Ya mandaste 60 fotos hoy. Mañana puedes seguir.');
@@ -208,6 +222,8 @@ export class Chat {
       extra = { options };
     } else return no('No se pudo enviar');
 
+    const named = c.kind === 'grupo' && (kind === 'texto' || kind === 'foto') ? mentioned(text, people).filter((id) => id !== me.id) : [];
+    if (named.length) extra = { to: named };
     const key = line(d.key, 40) || randomBytes(9).toString('base64url');
     const reply = num(d.reply) && (await this.db.query('select id from messages where id = $1 and chat_id = $2 and id > $3', [d.reply, c.id, c.from_id]))[0]?.id;
     // Con mala señal el mismo mensaje puede llegar dos veces: la clave hace que cuente una.
@@ -225,13 +241,14 @@ export class Chat {
     const ids = people.map((p) => p.user_id);
     const [message, blocks] = await Promise.all([this.message(m.id), this.blocks(c.id, ids)]);
     this.spread('mensaje', message, ids, blocks, s);
-    const say = kind === 'texto' ? text.slice(0, 160) : kind === 'foto' ? '📷 Foto' : kind === 'voz' ? `🎤 Nota de voz (${lapse((extra as Voice).ms)})` : kind === 'encuesta' ? `📊 ${text}` : kind === 'sticker' ? `🦜 ${STICKERS[text as keyof typeof STICKERS].text}` : `Te invita a jugar en la sala ${text}`;
+    const say = kind === 'texto' ? withNames(text, people).slice(0, 160) : kind === 'foto' ? `📷 ${withNames(text, people).slice(0, 160) || 'Foto'}` : kind === 'voz' ? `🎤 Nota de voz (${lapse((extra as Voice).ms)})` : kind === 'encuesta' ? `📊 ${text}` : kind === 'sticker' ? `🦜 ${STICKERS[text as keyof typeof STICKERS].text}` : `Te invita a jugar en la sala ${text}`;
     const note = { title: c.kind === 'grupo' ? `${me.name} en ${c.name}` : me.name, body: say, tag: `chat-${c.id}`, url: kind === 'invitacion' ? `/?sala=${text}&ya` : `/?chat=${encodeURIComponent(c.id)}`,
       go: kind === 'invitacion' ? 'Entrar' : kind === 'encuesta' ? 'Votar' : kind === 'voz' ? 'Escuchar' : 'Responder', ...(me.photo_v ? { icon: `/cara/${me.id}?v=${me.photo_v}` } : {}) };
     for (const p of people) {
-      if (p.user_id === me.id || (p.muted && kind !== 'invitacion') || blocks.has(`${p.user_id}>${me.id}`)) continue;
+      const call = named.includes(p.user_id);
+      if (p.user_id === me.id || (p.muted && kind !== 'invitacion' && !call) || blocks.has(`${p.user_id}>${me.id}`)) continue;
       if ([...this.deps.sockets(p.user_id)].some((x) => !this.hidden.has(x))) continue;
-      void this.deps.push(p.user_id, note, kind === 'invitacion' ? 900 : 86_400).catch((err) => console.error('aviso de chat', err.message));
+      void this.deps.push(p.user_id, call ? { ...note, title: `${me.name} te mencionó en ${c.name}` } : note, kind === 'invitacion' ? 900 : 86_400).catch((err) => console.error('aviso de chat', err.message));
     }
     return { message: clean(message, me.id, blocks) };
   }
@@ -307,7 +324,7 @@ export class Chat {
     on('chat:abrir', async (me, d) => {
       const c = await this.seat(me.id, d.chat);
       if (!c) return no('Esa conversación ya no existe');
-      const [[row], page] = await Promise.all([this.rows(me.id, c.id), this.page(me.id, c.id, c.from_id, num(d.before))]);
+      const [[row], page] = await Promise.all([this.rows(me.id, c.id), this.page(me.id, c.id, c.from_id, num(d.before), num(d.to))]);
       return { chat: row, ...page };
     });
     on('chat:enviar', (me, d) => this.send(me, d, s));
@@ -331,8 +348,8 @@ export class Chat {
     /** Un mensaje que esta persona puede ver. */
     const seen = async (me: Me, id: unknown) => {
       const [m] = await this.db.query(
-        `select m.id, m.chat_id, m.user_id, m.kind, m.deleted, m.data from messages m join chat_members c on c.chat_id = m.chat_id and c.user_id = $2 where m.id = $1 and m.id > c.from_id`, [num(id), me.id]);
-      return m as { id: number; chat_id: string; user_id: string | null; kind: string; deleted: boolean; data: any } | undefined;
+        `select m.id, m.chat_id, m.user_id, m.kind, m.body, m.deleted, m.data, m.created_at from messages m join chat_members c on c.chat_id = m.chat_id and c.user_id = $2 where m.id = $1 and m.id > c.from_id`, [num(id), me.id]);
+      return m as { id: number; chat_id: string; user_id: string | null; kind: string; body: string; deleted: boolean; data: any; created_at: Date | string } | undefined;
     };
     const changed = async (me: Me, m: { id: number; chat_id: string }) => {
       const [message, people] = await Promise.all([this.message(m.id), this.people(m.chat_id)]);
@@ -367,6 +384,50 @@ export class Chat {
          select r.game_id, r.user_id, r.place, r.score, r.asked, r.right_, r.steals, r.bets_won, r.fast, r.reflex, r.victims, g.ended_at, g.pack
          from results r join juntos using (game_id) join games g on g.id = r.game_id where r.user_id = any($1) order by g.ended_at desc, r.game_id, r.place limit 6000`, [people.map((p) => p.id)]);
       return { table: groupTable(people, rows) };
+    });
+    on('chat:corregir', async (me, d) => {
+      const m = await seen(me, d.id);
+      if (!m || m.deleted || m.user_id !== me.id || (m.kind !== 'texto' && m.kind !== 'foto')) return no('Ese mensaje no se puede corregir');
+      if (Date.now() - +new Date(m.created_at) > EDIT_MS) return no('Ya pasó más de una hora: ese mensaje se queda así');
+      const text = m.kind === 'foto' ? body(d.body).slice(0, CAPTION_MAX) : body(d.body);
+      if (!text && m.kind === 'texto') return no('Escribe algo');
+      const people = await this.people(m.chat_id, me.id);
+      if (!isGroup(m.chat_id) && !people.some((p) => p.state === 'amigos')) return no('Para escribirle tienen que estar en sus amistades');
+      if (!this.deps.limit.ok(`chat:${me.id}`, 20, 10_000)) return no('Vas muy rápido. Espera unos segundos.');
+      if (text !== m.body) {
+        const to = isGroup(m.chat_id) ? mentioned(text, people).filter((id) => id !== me.id) : [];
+        await this.db.query('update messages set body = $2, data = $3::jsonb where id = $1 and not deleted', [m.id, text, JSON.stringify({ edited: true, ...(to.length ? { to } : {}) })]);
+      }
+      return changed(me, m);
+    });
+    /** Lo dicho en sus conversaciones, o en una sola. Cada palabra tiene que estar. */
+    on('chat:buscar', async (me, d) => {
+      const q = fold(line(d.q, 60));
+      if (q.length < 2) return { found: [] };
+      if (!this.deps.limit.ok(`busca:${me.id}`, 60, 60_000)) return no('Vas muy rápido. Espera unos segundos.');
+      const words = q.split(' ').map((w) => `%${w.replace(/[\\%_]/g, '\\$&')}%`);
+      const rows = await this.db.query(
+        `${MESSAGE} where m.id in (select x.id from messages x join chat_members c on c.chat_id = x.chat_id and c.user_id = $1
+           where ($2::text is null or x.chat_id = $2) and x.id > c.from_id and x.kind in ('texto', 'foto', 'encuesta') and not x.deleted and ${PLAIN('x.body')} like all($3::text[]) and not ${HIDDEN('x', '$1')}
+           order by x.id desc limit 40) order by m.id desc`, [me.id, typeof d.chat === 'string' ? line(d.chat, 60) : null, words]);
+      return { found: rows.map((m) => ({ ...this.view(m), reply: null, reactions: [] })) };
+    });
+    on('chat:fotos', async (me, d) => {
+      const c = await this.seat(me.id, d.chat);
+      if (!c) return no('Ya no estás en esa conversación');
+      const rows = await this.db.query(`select m.id, m.w, m.h from messages m where m.chat_id = $1 and m.id > $2 and ($3 = 0 or m.id < $3) and m.kind = 'foto' and not m.deleted and not ${HIDDEN('m', '$4::text')} order by m.id desc limit 31`, [c.id, c.from_id, num(d.before), me.id]);
+      return { photos: rows.slice(0, 30), more: rows.length > 30 };
+    });
+    on('chat:fijar', async (me, d) => {
+      const c = await this.seat(me.id, d.chat);
+      if (!c) return no('Ya no estás en esa conversación');
+      if (d.on === true) {
+        const [n] = await this.db.query('select count(*)::int n from chat_members where user_id = $1 and pinned_at is not null and chat_id <> $2', [me.id, c.id]);
+        if (n.n >= PIN_MAX) return no(`Puedes fijar hasta ${PIN_MAX} chats. Quita uno primero.`);
+      }
+      await this.db.query('update chat_members set pinned_at = case when $3 then now() end where chat_id = $1 and user_id = $2', [c.id, me.id, d.on === true]);
+      this.tell([me.id], { kind: 'lista' }, s);
+      return {};
     });
     on('chat:borrar', async (me, d) => {
       const m = await seen(me, d.id);
@@ -429,6 +490,7 @@ export class Chat {
     });
     on('chat:silenciar', async (me, d) => {
       await this.db.query('update chat_members set muted = $3 where chat_id = $1 and user_id = $2', [line(d.chat, 60), me.id, d.on === true]);
+      this.tell([me.id], { kind: 'lista' }, s);
       return {};
     });
   }

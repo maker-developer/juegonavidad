@@ -1,6 +1,29 @@
 /** Busca como busca la gente: sin acentos, por cualquier palabra y perdonando una letra mal puesta. */
 export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^@/, '').replace(/\s+/g, ' ').trim();
 
+/** Un trozo de `text` alrededor de lo buscado, partido para marcarlo: los trozos impares son lo que coincide. */
+export function snippet(text: string, q: string, before = 22): string[] {
+  const flat = text.replace(/\s+/g, ' ');
+  // Letra a letra, para que un acento no corra las posiciones.
+  const plain = [...flat].map((c) => (c.length === 1 ? fold(c) || ' ' : '  ')).join('');
+  const whole = fold(q);
+  const words = plain.includes(whole) ? [whole] : whole.split(' ');
+  const hits = words.filter(Boolean).map((w) => [plain.indexOf(w), w.length]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0]);
+  const first = hits[0]?.[0] ?? 0;
+  // Se corta entre palabras.
+  const gap = first > before ? flat.indexOf(' ', first - before) : -1;
+  let from = first <= before ? 0 : gap >= 0 && gap < first ? gap + 1 : first;
+  const out = [from ? '…' : ''];
+  for (const [at, size] of hits) {
+    if (at < from) continue;
+    out[out.length - 1] += flat.slice(from, at);
+    out.push(flat.slice(at, at + size), '');
+    from = at + size;
+  }
+  out[out.length - 1] += flat.slice(from);
+  return out;
+}
+
 /** Letras que hay que cambiar para ir de una palabra a otra. Dos letras cruzadas cuentan como un solo cambio. */
 export function distance(a: string, b: string): number {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);

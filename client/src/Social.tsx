@@ -1,27 +1,20 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { Ban, Bell, BellRing, Brain, Camera, Cat, Check, ChevronRight, Crown, Download, House, Lock, LogOut, Medal, PartyPopper, Search, Share2, Sparkles, Target, Trophy, UserPlus, UserRound, Users, VenetianMask, Volume2, VolumeX, X, Zap } from 'lucide-react';
-import { FRAME_RANK, type Account, type Card, type RoomView, type Session, type Stats } from '../../shared/types.ts';
-import { ask, badge, canInstall, canPush, goToRoom, install, installed, invite, isIOS, loadFriends, openSheet, praised, pushOn, reconnect, refresh, remember, seen, setMe, setPush, statusOf, toast, useAccount } from './cuenta.ts';
-import { ChatApp, ChatButton, Peek } from './Chat.tsx';
-import { forgetDrafts, forgetTalks, setMyId, show, unreadCount, useChat } from './chat.ts';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { BellRing, Check, UserPlus, Users, X } from 'lucide-react';
+import type { Card, RoomView, Session } from '../../shared/types.ts';
+import { ask, badge, canPush, goToRoom, invite, loadFriends, openSheet, praised, pushOn, reconnect, seen, setMe, setPush, sheetNow, statusOf, toast, useAccount } from './cuenta.ts';
+import { ChatApp, Peek } from './Chat.tsx';
+import { setMyId, show, unreadCount, useChat, viewNow } from './chat.ts';
+import { Face } from './Cara.tsx';
 import { Friends } from './Friends.tsx';
-import { profile, seat } from './net.ts';
+import { profile } from './net.ts';
+import { Profile, Toggle } from './Perfil.tsx';
 import { busy as mustPlay } from './Fondo.tsx';
-import { shrink } from './photo.ts';
-import { setSound, soundOn } from './sound.ts';
-import { tint } from './tint.ts';
-import { ifSure, sure } from './sure.tsx';
-import { FRAMES } from './marcos.ts';
-import { Frame } from './ui.tsx';
+import { Screen, useBrowserBack } from './Plena.tsx';
+import { sure } from './sure.tsx';
 import './piezas.css';
 
-export const Face = ({ c }: { c: { id: string; name: string; photo: number; frame?: string | null; status?: Card['status'] } }) => {
-  const [back, letter] = tint(c.id);
-  return (
-  <span className="face"><span className={`avatar ${c.frame ? 'framed' : ''}`} style={{ '--c': back, color: letter } as CSSProperties}>{c.photo ? <img src={`/cara/${c.id}?v=${c.photo}`} alt="" /> : <b>{[...c.name][0]?.toUpperCase()}</b>}<Frame id={c.frame} /></span>
-    {c.status && c.status !== 'fuera' && <i className={c.status} />}</span>
-  );
-};
+export { Face };
+export { Toggle };
 const Google = () => (
   <svg viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg>
 );
@@ -71,71 +64,6 @@ export function Login({ s, why, title = 'Tu cuenta' }: { s: Session; why?: strin
   );
 }
 
-/** Cada trofeo tiene su dibujo; el candado dice que falta por ganar. */
-const TROPHY: Record<string, ReactNode> = {
-  estreno: <PartyPopper />, corona: <Crown />, fijo: <House />, leyenda: <Medal />, perfecto: <Target />, sabio: <Brain />,
-  mano: <VenetianMask />, adivino: <Sparkles />, rayo: <Zap />, gato: <Cat />, pandilla: <Users />,
-};
-const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
-const best = (st: Stats) => FRAME_RANK.find((id) => st.trophies.some((t) => t.id === id && t.won)) ?? null;
-
-export function StatsView({ id, me, frame }: { id?: string; me?: Account; frame?: (id: string) => void }) {
-  const [st, setSt] = useState<Stats | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => { void ask('cuenta:datos', { id }).then((r) => (r.ok ? setSt(r.stats) : setError(r.error!))); }, [id]);
-  if (error) return <p className="empty">{error}</p>;
-  if (!st) return <p className="empty">Cargando…</p>;
-  const won = st.trophies.filter((t) => t.won).length;
-  return (
-    <>
-      <div className="tiles">
-        <div><b>{st.wins}</b><span>{st.wins === 1 ? 'victoria' : 'victorias'}</span></div>
-        <div><b>{st.games}</b><span>{st.games === 1 ? 'partida' : 'partidas'}</span></div>
-        <div><b>{st.asked ? `${Math.round((st.right / st.asked) * 100)} %` : '–'}</b><span>aciertos</span></div>
-      </div>
-      {st.games > 0 && (
-        <ul className="facts">
-          {st.fast !== null && <li>Respuesta más rápida<b>{secs(st.fast)}</b></li>}
-          {st.reflex !== null && <li>Mejores reflejos<b>{secs(st.reflex)}</b></li>}
-          {st.topic && <li>Mejor tema<b>{st.topic.name}</b></li>}
-          {st.victim && <li>A quien más roba<b>{st.victim.name}</b></li>}
-          <li>Robos<b>{st.steals}</b></li>
-        </ul>
-      )}
-      {me && frame && (
-        <>
-          <h3>El marco de tu foto</h3>
-          {won ? (
-            <div className="frames" role="group" aria-label="Elegir marco">
-              <button aria-pressed={me.autoFrame} onClick={() => frame('auto')}><span className="auto"><Face c={{ ...me, frame: best(st) }} /><em><Sparkles /></em></span>La mejor</button>
-              {st.trophies.filter((t) => t.won && FRAMES[t.id]).map((t) => <button key={t.id} aria-pressed={!me.autoFrame && me.frame === t.id} onClick={() => frame(t.id)}><Face c={{ ...me, frame: t.id }} />{t.name}</button>)}
-              <button aria-pressed={!me.autoFrame && !me.frame} onClick={() => frame('')}><Face c={{ ...me, frame: null }} />Sin marco</button>
-            </div>
-          ) : <p className="hint left">Cada trofeo que ganes trae un marco para tu foto. Con tu primera partida ya tienes uno.</p>}
-        </>
-      )}
-      <h3>Trofeos <small>{won} de {st.trophies.length}</small></h3>
-      <ul className="trophies">{st.trophies.map((t) => <li key={t.id} className={t.won ? 'won' : ''}><i>{TROPHY[t.id] ?? <Trophy />}{!t.won && <em><Lock /></em>}</i><b>{t.name}</b><small>{t.how}</small></li>)}</ul>
-    </>
-  );
-}
-
-export function Toggle({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: ReactNode }) {
-  return <button className="toggle" role="switch" aria-checked={on} onClick={() => set(!on)}><span>{children}</span><i /></button>;
-}
-
-export function InstallTip() {
-  useAccount();
-  const [help, setHelp] = useState(false);
-  if (installed() || (!canInstall() && !isIOS)) return null;
-  return (
-    <div className="installtip">
-      <button onClick={() => (canInstall() ? void install() : setHelp(!help))}><Download /><span>Instalar Sabichoso en tu teléfono</span><ChevronRight /></button>
-      {help && <p>Toca <b>Compartir</b> <Share2 /> en Safari y luego <b>Añadir a pantalla de inicio</b>.</p>}
-    </div>
-  );
-}
-
 /** Se ofrece una vez, y si dice que no, no se insiste en dos semanas. */
 export function PushTip() {
   const { session: s } = useAccount();
@@ -152,108 +80,22 @@ export function PushTip() {
   const yes = async () => { setBusy(true); const ok = await setPush(true); setBusy(false); if (ok) setShow(false); else if (Notification.permission === 'denied') later(); };
   return (
     <section className="pushtip">
-      <i><BellRing /></i><div><b>Entérate cuando te inviten</b><small>También de los mensajes y de cuando te toca</small></div>
+      <i><BellRing /></i><div><b>¿Te avisamos cuando te inviten?</b></div>
       <button className="mini go" disabled={busy} onClick={() => void yes()}>Activar</button>
       <button className="shut" aria-label="Ahora no" onClick={later}><X /></button>
     </section>
   );
 }
 
-function Profile({ me }: { me: Account }) {
-  const [edit, setEdit] = useState(false);
-  const [name, setName] = useState(me.name);
-  const [alias, setAlias] = useState(me.alias);
-  const [error, setError] = useState('');
-  const [push, setPushOn] = useState(false);
-  const [sound, setSoundOn] = useState(soundOn());
-  const [blocked, setBlocked] = useState<Card[] | null>(null);
-  useEffect(() => { void pushOn().then(setPushOn); }, []);
-  const save = async (d: object) => {
-    const r = await ask('cuenta:guardar', d);
-    if (!r.ok) { setError(r.error!); return false; }
-    setError(''); setMe(r.me);
-    return r.me as Account;
-  };
-  const photo = async (f?: File) => {
-    if (!f) return;
-    try {
-      const data = await shrink(f);
-      if (await save({ photo: data })) { profile.set({ ...profile.get(), photo: data }); toast('Foto cambiada'); }
-    } catch { setError('No se pudo abrir esa foto. Prueba con otra.'); }
-  };
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const ok = await save({ name, alias });
-    if (ok) { profile.set({ ...profile.get(), name: ok.name }); setAlias(ok.alias); setEdit(false); }
-  };
-  const leave = async () => {
-    if (await pushOn().catch(() => false)) await setPush(false).catch(() => {});
-    await fetch('/api/salir', { method: 'POST' }).catch(() => {});
-    forgetDrafts(); remember(null); openSheet(null); reconnect();
-  };
-  const erase = async () => {
-    if (!(await sure('¿Borrar tu cuenta? Se eliminan tu foto, tus amistades y todos tus resultados. No se puede deshacer.', 'Borrar', true))) return;
-    const r = await ask('cuenta:borrar');
-    if (!r.ok) return toast(r.error!);
-    await leave(); toast('Tu cuenta se borró');
-  };
-  return (
-    <>
-      <div className="who">
-        <label className="pic"><Face c={me} /><span><Camera /></span><input type="file" accept="image/*" aria-label="Cambiar foto" onChange={(e) => photo(e.target.files?.[0])} /></label>
-        <div><h2>{me.name}</h2><p>@{me.alias}</p>{!edit && <button className="textbtn" onClick={() => setEdit(true)}>Cambiar nombre o alias</button>}</div>
-      </div>
-      {edit && (
-        <form className="edit" onSubmit={submit}>
-          <label className="field">Nombre en el juego<input value={name} maxLength={14} onChange={(e) => setName(e.target.value)} /></label>
-          <label className="field">Alias, para que te encuentren<input value={alias} maxLength={16} autoCapitalize="none" spellCheck={false} onChange={(e) => setAlias(e.target.value.toLowerCase())} /></label>
-          {error && <p className="error" role="alert">{error}</p>}
-          <div className="duo"><button type="button" className="btn plain" onClick={() => { setEdit(false); setName(me.name); setAlias(me.alias); setError(''); }}>Cancelar</button><button className="btn yes">Guardar</button></div>
-        </form>
-      )}
-      {!edit && error && <p className="error" role="alert">{error}</p>}
-      <StatsView key={me.id} me={me} frame={(id) => void save({ frame: id })} />
-      <h3>Ajustes</h3>
-      <InstallTip />
-      <Toggle on={sound} set={(v) => setSoundOn(setSound(v))}>{sound ? <Volume2 /> : <VolumeX />} Sonido</Toggle>
-      {canPush() ? (
-        <>
-          <Toggle on={push} set={(v) => { setPushOn(v); void setPush(v).then(setPushOn); }}><Bell /><span>Avisos en este teléfono<small>Invitaciones, mensajes y cuando te toca</small></span></Toggle>
-          {Notification.permission === 'denied' && <p className="hint left">Los avisos están bloqueados. Actívalos en los ajustes del teléfono o del navegador, en los permisos de Sabichoso.</p>}
-        </>
-      ) : isIOS && !installed() && <p className="hint left">Para recibir avisos en iPhone, primero instala Sabichoso en tu pantalla de inicio.</p>}
-      <Toggle on={me.findable} set={(v) => void save({ findable: v })}><Search /> Que me encuentren al buscar</Toggle>
-      <button className="row" onClick={() => (blocked ? setBlocked(null) : void ask('amigos:bloqueados').then((r) => setBlocked(r.blocked ?? [])))}><Ban /> Personas bloqueadas</button>
-      {blocked && (blocked.length ? blocked.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" onClick={() => void ask('amigos:cambiar', { op: 'desbloquear', id: c.id }).then(() => { setBlocked(blocked.filter((x) => x.id !== c.id)); forgetTalks(); })}>Desbloquear</button></div>) : <p className="empty">No has bloqueado a nadie</p>)}
-      <button className="row" onClick={() => void leave()}><LogOut /> Cerrar sesión</button>
-      <p className="fine"><a href="/privacidad.html">Privacidad</a><button className="textbtn" onClick={() => void erase()}>Borrar mi cuenta</button></p>
-    </>
-  );
-}
-
-function Panel({ children }: { children: ReactNode }) {
-  const { session: s, sheet } = useAccount();
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); document.documentElement.classList.add('locked'); return () => document.documentElement.classList.remove('locked'); }, []);
-  if (!s?.on) return null;
-  return (
-    <dialog ref={ref} className="sheet" onClose={() => openSheet(null)} onClick={(e) => e.target === ref.current && ref.current?.close()}>
-      <div className="sheetbar">
-        {s.me ? <div className="tabs" role="tablist">
-          <button role="tab" aria-selected={sheet !== 'perfil'} onClick={() => openSheet('amigos')}><Users /> Amistades{s.pending > 0 && <em>{s.pending}</em>}</button>
-          <button role="tab" aria-selected={sheet === 'perfil'} onClick={() => openSheet('perfil')}><UserRound /> Perfil</button>
-        </div> : <span />}
-        <button className="close" aria-label="Cerrar" onClick={() => ref.current?.close()}><X /></button>
-      </div>
-      <div className="sheetbody">{!s.me ? <Login s={s} why={sheet === 'amigos' ? 'Entra para agregar amistades e invitarlas a tu sala.' : undefined} /> : sheet === 'perfil' ? <Profile key={s.me.id} me={s.me} /> : <Friends me={s.me} />}</div>
-      {children}
-    </dialog>
-  );
-}
+const MANGO = ['#ffc42e', '#1b1540'] as const;
+const Enter = ({ s, over }: { s: Session; over: ReactNode }) => {
+  const close = () => openSheet(null);
+  return <Screen label="Entrar" name="entrada" tone={MANGO} back={close} over={over}><div className="pane"><nav className="flotan"><span /><button aria-label="Cerrar" onClick={close}><X /></button></nav><div className="adentro"><Login s={s} title="Tu cuenta" /></div></div></Screen>;
+};
 
 /** Lo que vive por encima de todas las pantallas del móvil. */
 export function Social({ r }: { r: RoomView | null }) {
-  const { session: s, sheet, notice, toast: text } = useAccount();
+  const { session: s, sheet, sub, notice, toast: text } = useAccount();
   // En plena partida, una invitación o una solicitud esperan: no se tapa el juego.
   const busy = !!r && r.phase !== 'lobby' && r.phase !== 'podium';
   useEffect(() => { if (notice && !busy) { const t = setTimeout(seen, notice.kind === 'aceptada' ? 4000 : 20_000); return () => clearTimeout(t); } }, [notice, busy]);
@@ -267,12 +109,16 @@ export function Social({ r }: { r: RoomView | null }) {
   const mine = !!r?.me && ['difficulty', 'answer', 'roll', 'pick'].includes(r.phase) && r.turn?.targetId === r.me;
   const urgent = !!r?.me && mustPlay(r) && (mine || ['stealAnswer', 'miniShow', 'miniAsk', 'finalAsk', 'tieAsk'].includes(r.phase));
   useEffect(() => { if (urgent) show(null); }, [urgent, r?.phase]);
+  // Al empezar la partida, lo que tapa la pantalla se quita.
+  useEffect(() => { if (busy) openSheet(null); }, [busy]);
   useEffect(() => { if (view?.kind === 'sala' && !r) show(null); }, [view, r]);
+  const covers = !!view || (!!sheet && !!s?.on);
+  useBrowserBack(covers, () => !!viewNow() || !!sheetNow());
   if (r && !r.me) return null;
   const n = notice && !busy && !(notice.kind === 'invitacion' && notice.code === r?.code) ? notice : null;
   const over = (
     <>
-      {n && !(sheet && n.kind === 'solicitud') && (
+      {n && !(sheet === 'amigos' && !sub && n.kind === 'solicitud') && (
         <div className="notice" role="alert"><Face c={n.from} />
           <p>{n.kind === 'invitacion' ? <><b>{n.from.name}</b> te invita a jugar</> : n.kind === 'solicitud' ? <><b>{n.from.name}</b> quiere agregarte</> : <><b>{n.from.name}</b> ya está en tus amistades</>}</p>
           {n.kind === 'invitacion' ? <button className="mini go" onClick={() => void (r ? sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala') : Promise.resolve(true)).then((ok) => ok && goToRoom(n.code))}>Entrar</button>
@@ -286,19 +132,9 @@ export function Social({ r }: { r: RoomView | null }) {
   );
   // La hoja va por encima de todo: lo urgente tiene que salir dentro de ella.
   if (view) return <ChatApp r={r}>{over}</ChatApp>;
-  return sheet && s?.on ? <Panel key={s.me?.id ?? 'fuera'}>{over}</Panel> : over;
-}
-
-export function AccountButton() {
-  const { session: s } = useAccount();
-  if (!s?.me) return null;
-  return (
-    <div className="acct">
-      <ChatButton />
-      <button onClick={() => openSheet('amigos')}><Users /> Amistades{s.pending > 0 && <em>{s.pending}</em>}</button>
-      <button className="facebtn" aria-label="Tu perfil" onClick={() => openSheet('perfil')}><Face c={s.me} /></button>
-    </div>
-  );
+  if (!sheet || !s?.on) return over;
+  if (!s.me) return <Enter s={s} over={over} />;
+  return sheet === 'amigos' ? <Friends key={s.me.id} me={s.me} over={over} room={!!r} /> : <Profile key={s.me.id} me={s.me} over={over} room={!!r} />;
 }
 
 export function InviteFriends({ r }: { r: RoomView }) {
@@ -313,7 +149,7 @@ export function InviteFriends({ r }: { r: RoomView }) {
     return () => clearInterval(t);
   }, [s?.me?.id, version]);
   if (!s?.on || (!s.me && !s.google && !s.mail)) return null;
-  if (!s.me) return <button className="invitecta" onClick={() => openSheet('amigos')}><Users /> Entra con tu cuenta para invitar a tus amistades</button>;
+  if (!s.me) return <button className="invitecta" onClick={() => openSheet('amigos')}><Users /> Invita a tus amistades</button>;
   const here = new Set(r.players.map((p) => p.alias));
   const free = (list ?? []).filter((c) => !here.has(c.alias)).map((c) => ({ ...c, status: statusOf(presence, c) })).sort((a, b) => Number(b.status === 'libre') - Number(a.status === 'libre'));
   return (
@@ -325,7 +161,7 @@ export function InviteFriends({ r }: { r: RoomView }) {
             <Face c={c} /><b>{c.name}</b><small>{sent.includes(c.id) ? 'Enviada' : 'Invitar'}</small>
           </button>
         ))}
-        <button className="add" onClick={() => openSheet('amigos')}><i><UserPlus /></i><b>Agregar</b><small>gente</small></button>
+        <button className="add" onClick={() => openSheet('amigos', 'agregar')}><i><UserPlus /></i><b>Agregar</b><small>gente</small></button>
       </div>
     </section>
   );
@@ -344,7 +180,7 @@ export function AfterGame({ r }: { r: RoomView }) {
   const mine = r.players.find((p) => p.id === r.me);
   if (!s.me) {
     if (!s.google && !s.mail) return null;
-    return <div className="after"><div><b>Quedaste en el puesto {mine?.place}. ¿Lo guardas?</b><small>Con una cuenta quedan tus partidas, tus récords y tus trofeos.</small></div><button className="btn small" onClick={() => openSheet('entrar')}>Guardar</button></div>;
+    return <div className="after"><div><b>Puesto {mine?.place}. ¿Lo guardas?</b></div><button className="btn small" onClick={() => openSheet('entrar')}>Guardar</button></div>;
   }
   const fresh = Object.entries(rel).filter(([, c]) => c.rel !== 'amigo');
   return (
@@ -353,7 +189,7 @@ export function AfterGame({ r }: { r: RoomView }) {
         <div key={t.id} className="earned"><Face c={{ ...s.me!, frame: t.id }} /><div><small>Insignia nueva</small><b>{t.name}</b><small>{t.how}</small></div>
           {s.me!.frame === t.id ? <span className="worn"><Check /> Puesta</span> : <button className="btn yes small" onClick={() => void ask('cuenta:guardar', { frame: t.id }).then((x) => (x.ok ? setMe(x.me) : toast(x.error!)))}>Ponérmela</button>}</div>
       ))}
-      <div className="after"><div><b>Partida guardada en tu cuenta</b></div><button className="btn small" onClick={() => openSheet('perfil')}>Ver mi perfil</button></div>
+      <div className="after"><div><b>Guardada en tu perfil</b></div><button className="btn small" onClick={() => openSheet('perfil')}>Ver</button></div>
       {fresh.length > 0 && <div className="after col"><b>¿Agregas a quien jugó contigo?</b>{fresh.map(([id, c]) => (
         <div key={id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div>
           {c.rel === 'enviada' ? <span className="tag">Solicitud enviada</span> : <button className="mini go" onClick={() => void ask('amigos:cambiar', { op: c.rel === 'recibida' ? 'aceptar' : 'pedir', id: c.id }).then((x) => (x.ok ? setRel((o) => ({ ...o, [id]: { ...c, rel: x.rel! } })) : toast(x.error!)))}><UserPlus /> {c.rel === 'recibida' ? 'Aceptar' : 'Agregar'}</button>}</div>

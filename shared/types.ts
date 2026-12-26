@@ -168,7 +168,8 @@ export interface Card {
 }
 /** De la insignia que más cuesta a la que menos: así se escoge el marco automático. */
 export const FRAME_RANK = ['leyenda', 'sabio', 'adivino', 'gato', 'rayo', 'perfecto', 'mano', 'fijo', 'pandilla', 'corona', 'estreno'];
-export interface Trophy { id: string; name: string; how: string; won: boolean }
+/** `count`: cuánto lleva y cuánto hace falta, cuando se puede contar. */
+export interface Trophy { id: string; name: string; how: string; won: boolean; count?: [number, number] }
 export interface Stats {
   games: number; wins: number; podiums: number; asked: number; right: number; steals: number; betsWon: number;
   fast: number | null; reflex: number | null;
@@ -182,6 +183,9 @@ export type Notice = { kind: 'invitacion'; from: Card; code: string } | { kind: 
 // ───────── Mensajes ─────────
 
 export const GROUP_MAX = 30;
+/** Cuánto tiempo se puede corregir un mensaje, y cuántos chats se pueden fijar. */
+export const EDIT_MS = 3_600_000;
+export const PIN_MAX = 5;
 export const CHAT_REACTIONS = ['❤️', '😂', '👏', '🔥', '😱', '😢'];
 /** La cotorra en tres poses, cada una con su frase. */
 export const STICKERS = {
@@ -216,6 +220,10 @@ export interface ChatMessage {
   reactions: { emoji: string; by: string[] }[];
   reply: { id: number; from: string; name: string; kind: ChatMessage['kind']; body: string; deleted: boolean } | null;
   key?: string;
+  /** Lo corrigió después de mandarlo. */
+  edited?: boolean;
+  /** A quiénes nombra con @. */
+  to?: string[];
 }
 export interface Voice { ms: number; wave: number[] }
 export const VOICE_MAX = 60_000;
@@ -240,8 +248,12 @@ export interface GroupTable {
 
 export interface ChatRow {
   id: string; kind: 'dm' | 'grupo'; name: string; owner: string | null; members: Member[]; last: ChatMessage | null;
-  unread: number; muted: boolean; can: boolean;
+  unread: number; muted: boolean; can: boolean; pinned: boolean;
+  /** Entre lo que falta por leer, alguien le nombró. */
+  mention: boolean;
 }
+/** Lo que han jugado juntas dos amistades. En `streak`, positivo si las últimas seguidas son de quien pregunta. */
+export interface Rivalry { games: number; streak: number; last: { at: number; place: number; score: number; theirPlace: number; theirScore: number; players: number }[] }
 export type ChatEvent =
   | { kind: 'mensaje' | 'cambio'; message: ChatMessage }
   | { kind: 'leido'; chat: string; user: string; id: number }

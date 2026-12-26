@@ -5,7 +5,7 @@ import { POLL_MAX, VOICE_MAX, type ChatMessage, type ChatRow, type GroupTable, t
 import { ask, toast } from './cuenta.ts';
 import { playHere } from './chat.ts';
 import { faster, hushVoice, lapse, playVoice, record, seekVoice, useVoice, whyNot, type Clip, type Take } from './voz.ts';
-import { Face } from './Social.tsx';
+import { Face } from './Cara.tsx';
 import { fmt } from './ui.tsx';
 import './piezas.css';
 import ave from './ave.svg';

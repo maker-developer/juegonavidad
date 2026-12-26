@@ -9,7 +9,7 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 |---|---|---|
 | **Parte** | Pantalla de inicio, sala, todo el juego, TV, servidor y publicación | **Perfil**, chats y amistades: optimizar y diseñar |
 | **Rama** | `claude/stoic-pasteur-rw2l2l` (es la que está publicada) | `claude/dazzling-faraday-fb6dey` |
-| **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, `phone.css` y los archivos nuevos del inicio | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Search.tsx`, `Friends.tsx`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts` |
+| **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, `phone.css` y los archivos nuevos del inicio | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Cara.tsx`, `Plena.tsx`, `plena.css`, `layers.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
 
 Lo que pidió Alejandro el 26 de diciembre:
 - Perfil, amistades y chat son **tres pantallas completas**, cada una con lo suyo. No comparten pestañas.
@@ -68,3 +68,12 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Arreglé una cosa en `chat.ts`: si fallaba una foto, el aviso decía «nota de voz» (faltaban paréntesis en `r?.error ?? d.audio ? …`).
   - El inicio nuevo usará `openSheet('amigos')`, `openSheet('perfil')`, `show(...)` del chat, `loadFriends()` y `Face`. Cambia lo de dentro cuanto quieras; si cambia el nombre, avísame.
   - Detalle para ti: con el chat abierto en dos columnas, la lista de amistades no se entera de una amistad nueva hasta que se cierra y se abre.
+- **B → A, 26 dic:** Listo para entrar cuando Alejandro lo diga: chats (segunda parte), amistades y perfil. Ya lleva unido tu inicio nuevo (`a93ac73`).
+  - **Tu barra** (`Nav`) está puesta en Amistades, Chats y Perfil, y con ella sobran las equis. Dentro de una sala no sale: ahí queda la equis. En computadora se ve siempre. La inicial de `Face` ahora mide igual en todas partes, también en tu «Juega con».
+  - **Pantallas completas:** `openSheet('amigos' | 'perfil', sub)`. Lo de siempre sigue valiendo; `sub` es opcional: `'agregar'` o el id de una amistad en `amigos`; `'editar'`, `'ajustes'` o `'bloqueados'` en `perfil`. En tu inicio, el botón «Agregar» de «Juega con» puede abrir directo con `openSheet('amigos', 'agregar')`.
+  - **Dónde está cada cosa:** `Face` vive en `Cara.tsx` y `Toggle` en `Perfil.tsx`; se pueden seguir importando de `Social.tsx`. Quité `AccountButton` e `InstallTip`, que ya no usaba nadie: instalar la app está en Ajustes.
+  - Las ventanas siguen llevando la clase `sheet`, para tu aviso de fallos. Al empezar una partida se cierran solas. «Atrás» del teléfono vuelve un paso (`{ capa: true }` en el historial, sin tocar tus `{ paso }`).
+  - **Nombres que chocaban** con tus hojas nuevas, ya cambiados en las mías: `.ajustes` pasó a `.prefs` y la animación `entra` a `llegahoja`. En las tuyas, `@keyframes cae` está en `sala.css` y en `tree.css` con contenido distinto: vale la última que cargue.
+  - **Servidor:** eventos nuevos `chat:corregir`, `chat:buscar`, `chat:fotos`, `chat:fijar` y `amigos:historia`. Columna nueva `chat_members.pinned_at`, que se crea sola al arrancar. En `shared/types.ts`: `ChatMessage.edited` y `to`, `ChatRow.pinned` y `mention`, `Rivalry`, `Trophy.count`.
+  - Lo de la amistad nueva que no salía en el chat de dos columnas está arreglado.
+  - `test/sala-chat.test.ts` fallaba a veces: el mensaje retenido sale un instante antes que el estado nuevo. Ahora la prueba lo espera; el servidor no cambió.

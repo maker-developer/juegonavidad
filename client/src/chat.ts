@@ -1,16 +1,17 @@
 import { useSyncExternalStore } from 'react';
 import { sure } from './sure.tsx';
 import { STICKERS, type ChatEvent, type ChatMessage, type ChatRow, type RoomMessage, type StickerId } from '../../shared/types.ts';
-import { ask, clearNotes, goToRoom, openSheet, toast } from './cuenta.ts';
+import { ask, clearNotes, goToRoom, openSheet, sheetNow, toast } from './cuenta.ts';
 import { enter, profile, seat, socket } from './net.ts';
 import { pop } from './sound.ts';
+import { withNames } from '../../shared/menciones.ts';
 import type { Clip } from './voz.ts';
 
 /** Un mensaje que todavía no confirma el servidor. */
 export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string; audio?: Blob; src?: string; /** De 0 a 1, mientras sube la foto o la voz. */ sent?: number };
 export interface Talk { list: ChatMessage[]; mine: Draft[]; more: boolean; ready: boolean }
 /** `sala`: el chat de la partida. Lo demás es el id de una conversación. */
-export type View = null | { kind: 'lista' } | { kind: 'sala' } | { kind: 'grupo'; chat?: string } | { kind: 'chat'; id: string } | { kind: 'info'; id: string };
+export type View = null | { kind: 'lista' } | { kind: 'sala' } | { kind: 'grupo'; chat?: string } | { kind: 'chat'; id: string; /** Mensaje al que hay que llegar. */ at?: number } | { kind: 'info' | 'buscar'; id: string };
 interface State {
   view: View; rows: ChatRow[] | null; talks: Record<string, Talk>; typing: Record<string, Record<string, number>>;
   room: RoomMessage[]; roomNew: number; peek: { key: string; id: string; name: string; text: string; from?: string } | null;
@@ -70,11 +71,13 @@ let myId = '';
 /** La conversación que pidió un aviso, hasta saber quién entró. */
 let wanted = '';
 export const openLater = (id: string) => { if (myId) show({ kind: 'chat', id }); else wanted = id; };
-export const unreadCount = (s: State) => (s.rows ?? []).filter((r) => r.unread && !r.muted).length;
+export const unreadCount = (s: State) => (s.rows ?? []).filter((r) => r.unread && (!r.muted || r.mention)).length;
+/** Lo fijado arriba; después, lo más reciente. */
+const order = (a: ChatRow, b: ChatRow) => +b.pinned - +a.pinned || (b.last?.id ?? 0) - (a.last?.id ?? 0);
 
 export function preview(m: { kind: ChatMessage['kind']; body: string; deleted?: boolean }): string {
   if (m.deleted) return 'Mensaje borrado';
-  return m.kind === 'foto' ? '📷 Foto' : m.kind === 'sticker' ? `🦜 ${STICKERS[m.body as StickerId]?.text ?? 'Sticker'}` : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.kind === 'voz' ? '🎤 Nota de voz' : m.kind === 'encuesta' ? `📊 ${m.body}` : m.kind === 'cronica' ? `🦜 ${m.body}` : m.body;
+  return m.kind === 'foto' ? `📷 ${m.body || 'Foto'}` : m.kind === 'sticker' ? `🦜 ${STICKERS[m.body as StickerId]?.text ?? 'Sticker'}` : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.kind === 'voz' ? '🎤 Nota de voz' : m.kind === 'encuesta' ? `📊 ${m.body}` : m.kind === 'cronica' ? `🦜 ${m.body}` : m.body;
 }
 
 export async function loadRows() {
@@ -112,9 +115,23 @@ async function askOlder(id: string) {
   const r = await ask('chat:abrir', { chat: id, before: t.list[0].id });
   if (r.ok && talkOf(id).list.length) { const now = talkOf(id); patch(id, { more: r.more, list: [...r.messages.filter((m: ChatMessage) => m.id < now.list[0].id), ...now.list] }); }
 }
+/** Carga hacia atrás hasta ese mensaje, de una sola vez. Dice si quedó a la vista. */
+export async function loadBack(id: string, to: number): Promise<boolean> {
+  const has = () => talkOf(id).list.some((m) => m.id === to);
+  await older.get(id);
+  const first = talkOf(id).list[0]?.id ?? 0;
+  if (has() || !talkOf(id).more || to >= first) return has();
+  const p = ask('chat:abrir', { chat: id, before: first, to }).then((r) => {
+    const now = talkOf(id);
+    if (r.ok && now.list[0]?.id === first) patch(id, { more: r.more, list: [...r.messages, ...now.list] });
+  }).finally(() => older.delete(id));
+  older.set(id, p);
+  await p;
+  return has();
+}
 function upsert(row: ChatRow) {
   const rest = (state.rows ?? []).filter((r) => r.id !== row.id);
-  set({ rows: [...rest, row].sort((a, b) => (b.last?.id ?? 0) - (a.last?.id ?? 0)) });
+  set({ rows: [...rest, row].sort(order) });
 }
 const watching = (id: string) => !document.hidden && state.view?.kind === 'chat' && state.view.id === id;
 const sentRead: Record<string, number> = {};
@@ -123,18 +140,46 @@ function read(id: string) {
   const last = talkOf(id).list.at(-1);
   if (!last || !watching(id)) return;
   const row = state.rows?.find((r) => r.id === id);
-  if (row?.unread) set({ rows: state.rows!.map((r) => (r.id === id ? { ...r, unread: 0 } : r)) });
+  if (row?.unread) set({ rows: state.rows!.map((r) => (r.id === id ? { ...r, unread: 0, mention: false } : r)) });
   if ((sentRead[id] ?? 0) >= last.id) return;
   sentRead[id] = last.id;
   void ask('chat:leido', { chat: id, id: last.id }).then((r) => { if (!r.ok) delete sentRead[id]; });
 }
 
+/** Sin abrirla, desde la lista. */
+export function markRead(c: ChatRow) {
+  if (!c.last) return;
+  set({ rows: state.rows!.map((r) => (r.id === c.id ? { ...r, unread: 0, mention: false } : r)) });
+  sentRead[c.id] = Math.max(sentRead[c.id] ?? 0, c.last.id);
+  clearNotes(`chat-${c.id}`);
+  void ask('chat:leido', { chat: c.id, id: c.last.id });
+}
+export async function setPinned(c: ChatRow, on: boolean) {
+  const put = (pinned: boolean) => set({ rows: state.rows!.map((r) => (r.id === c.id ? { ...r, pinned } : r)).sort(order) });
+  put(on);
+  const r = await ask('chat:fijar', { chat: c.id, on });
+  if (!r.ok) { put(!on); toast(r.error!); }
+}
+/** Se ve corregido al momento; si el servidor dice que no, vuelve a como estaba. */
+export async function fix(m: ChatMessage, body: string): Promise<boolean> {
+  if (body === m.body) return true;
+  swap({ ...m, body, edited: true });
+  const r = await ask('chat:corregir', { id: m.id, body });
+  swap(r.ok ? r.message : m);
+  if (!r.ok) toast(r.error!);
+  return r.ok;
+}
+
 export function show(view: View) {
   set({ view, ...(view?.kind === 'sala' ? { roomNew: 0 } : {}), peek: null });
-  if (view) openSheet(null);
   if (view?.kind === 'lista') void loadRows();
   if (view?.kind === 'chat') void loadTalk(view.id);
 }
+export const viewNow = () => state.view;
+/** Sale de una conversación: si se abrió desde una ficha, vuelve a ella; si no, a la lista. */
+export const leaveTalk = () => show(sheetNow() ? null : { kind: 'lista' });
+/** Cierra todo y vuelve a lo que había antes del chat. */
+export const quit = () => { openSheet(null); show(null); };
 /** Abre la conversación con una amistad. */
 export async function talkTo(id: string) {
   const r = await ask('chat:con', { id });
@@ -170,6 +215,8 @@ function upload(d: Draft): Promise<{ ok: boolean; error?: string; message?: any 
     const x = new XMLHttpRequest();
     const q = new URLSearchParams({ chat: d.chat, key: d.key, w: String(d.w ?? ''), h: String(d.h ?? ''), ...(d.reply ? { reply: String(d.reply.id) } : {}), ...(d.voice ? { ms: String(d.voice.ms), wave: d.voice.wave.join('.') } : {}) });
     x.open('POST', `/api/chat-archivo?${q}`);
+    // Medio emoji, de un texto pegado y cortado, no se puede codificar.
+    if (d.body) x.setRequestHeader('X-Texto', encodeURIComponent(d.body.replace(/[\ud800-\udfff]/gu, '')));
     x.setRequestHeader('Content-Type', d.audio ? 'audio/webm' : /^data:([^;]+)/.exec(head)![1]);
     x.timeout = 180_000;
     const step = (sent: number) => patch(d.chat, { mine: talkOf(d.chat).mine.map((m) => (m.key === d.key ? { ...m, sent } : m)) });
@@ -190,12 +237,13 @@ function arrive(m: ChatMessage) {
   if (state.typing[m.chat]?.[m.from]) set({ typing: { ...state.typing, [m.chat]: { ...state.typing[m.chat], [m.from]: 0 } } });
   const row = state.rows?.find((r) => r.id === m.chat);
   const foreign = m.from !== myId && m.kind !== 'nota';
-  if (row && (row.last?.id ?? 0) < m.id) upsert({ ...row, last: m, unread: foreign && !watching(m.chat) ? row.unread + 1 : row.unread });
+  if (row && (row.last?.id ?? 0) < m.id) upsert({ ...row, last: m, unread: foreign && !watching(m.chat) ? row.unread + 1 : row.unread, mention: row.mention || (!watching(m.chat) && !!m.to?.includes(myId)) });
   const peek = () => {
     const c = state.rows?.find((r) => r.id === m.chat);
-    if (!c || !foreign || watching(m.chat) || c.muted) return;
+    const call = !!m.to?.includes(myId);
+    if (!c || !foreign || watching(m.chat) || (c.muted && !call)) return;
     pop();
-    set({ peek: { key: `c${m.id}`, id: m.chat, from: m.from, name: c.kind === 'grupo' ? `${m.name} en ${c.name}` : m.name, text: preview(m) } });
+    set({ peek: { key: `c${m.id}`, id: m.chat, from: m.from, name: call ? `${m.name} te mencionó en ${c.name}` : c.kind === 'grupo' ? `${m.name} en ${c.name}` : m.name, text: withNames(preview(m), c.members) } });
   };
   // La primera vez que alguien escribe, esa conversación todavía no está en la lista.
   if (row) peek(); else void loadRows().then(peek);
@@ -203,7 +251,7 @@ function arrive(m: ChatMessage) {
 }
 const swap = (m: ChatMessage) => {
   const t = talkOf(m.chat);
-  patch(m.chat, { list: t.list.map((x) => (x.id === m.id ? m : x.reply?.id === m.id && m.deleted ? { ...x, reply: { ...x.reply, body: '', deleted: true } } : x)) });
+  patch(m.chat, { list: t.list.map((x) => (x.id === m.id ? m : x.reply?.id === m.id ? { ...x, reply: { ...x.reply, body: m.body.slice(0, 140), deleted: m.deleted } } : x)) });
   const row = state.rows?.find((r) => r.id === m.chat);
   if (row?.last?.id === m.id) upsert({ ...row, last: m });
 };

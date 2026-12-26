@@ -4,14 +4,16 @@ import { report } from './fallos.ts';
 import { enter, profile, seat, socket } from './net.ts';
 import { pop } from './sound.ts';
 
-/** Lo que muestra la hoja de cuenta: la pestaña o el alias de alguien por agregar. */
+/** La pantalla abierta: amistades, perfil o entrar. */
 export type Sheet = null | 'amigos' | 'perfil' | 'entrar';
-interface State { session: Session | null; sheet: Sheet; notice: Notice | null; toast: string; version: number; earned: Trophy[]; presence: Record<string, Card['status']> }
-let state: State = { session: null, sheet: null, notice: null, toast: '', version: 0, earned: [], presence: {} };
+/** `sub`: dónde está dentro de ella. Vacío es la entrada; en amistades puede ser «agregar» o el id de una persona. */
+interface State { session: Session | null; sheet: Sheet; sub: string; notice: Notice | null; toast: string; version: number; earned: Trophy[]; presence: Record<string, Card['status']> }
+let state: State = { session: null, sheet: null, sub: '', notice: null, toast: '', version: 0, earned: [], presence: {} };
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
 export const useAccount = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => state);
-export const openSheet = (sheet: Sheet) => set({ sheet });
+export const openSheet = (sheet: Sheet, sub = '') => set({ sheet, sub });
+export const sheetNow = () => state.sheet;
 
 let clear: ReturnType<typeof setTimeout>;
 export const toast = (text: string) => { set({ toast: text }); clearTimeout(clear); clear = setTimeout(() => set({ toast: '' }), 2800); };
@@ -172,10 +174,11 @@ export function boot() {
     navigator.serviceWorker?.addEventListener('message', (e) => { if (!seat.get() && e.data?.url && !String(e.data.url).includes('?chat=')) location.href = e.data.url; });
   }
   const q = new URLSearchParams(location.search);
+  if (history.state?.capa) history.replaceState(null, '');
   if (q.has('amigos')) openSheet('amigos');
   if (q.has('cuenta') && q.get('cuenta') !== 'si') toast('No se pudo entrar con Google. Prueba otra vez.');
   // El alias espera a que la persona entre, si todavía no tiene cuenta.
   const alias = q.get('amigo');
-  try { if (alias) sessionStorage.setItem('amigo', alias.slice(0, 20)); if (sessionStorage.getItem('amigo') && !seat.get()) openSheet('amigos'); } catch { /* modo privado */ }
+  try { if (alias) sessionStorage.setItem('amigo', alias.slice(0, 20)); if (sessionStorage.getItem('amigo') && !seat.get()) openSheet('amigos', 'agregar'); } catch { /* modo privado */ }
   if (q.has('amigos') || q.has('cuenta') || alias) history.replaceState(null, '', '/');
 }
