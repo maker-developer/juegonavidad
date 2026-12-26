@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowLeft, Ban, Gamepad2, MessageCircle, Share2, UserMinus, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, Ban, Flame, Gamepad2, MessageCircle, Share2, UserMinus, Users, WifiOff, X } from 'lucide-react';
 import QRCode from 'qrcode';
-import type { Account, Card } from '../../shared/types.ts';
+import type { Account, Card, Rivalry } from '../../shared/types.ts';
 import { ask, loadFriends, playWith, refresh, seen, statusOf, toast, useAccount } from './cuenta.ts';
-import { forgetTalks, talkTo } from './chat.ts';
+import { forgetTalks, show, talkTo, useChat } from './chat.ts';
 import { Ghosts, People } from './Search.tsx';
 import { Face, StatsView } from './Social.tsx';
 import { ifSure } from './sure.tsx';
+import { fmt } from './ui.tsx';
 
 const rivalry = (c: Card) => {
   const [won, lost] = c.duel ?? [0, 0];
@@ -43,6 +44,27 @@ function move(from: Element | null | undefined, change: () => void, after: () =>
   t.finished.then(() => name(to(), ''), () => {});
 }
 
+const played = (c: Card) => (c.duel?.[0] ?? 0) + (c.duel?.[1] ?? 0);
+const date = (at: number) => new Date(at).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+/** Las últimas partidas entre las dos, y quién está en racha. */
+function Past({ c }: { c: Card }) {
+  const [r, setR] = useState<Rivalry | null>(null);
+  // Al terminar otra partida cambia el marcador, y con él esta lista.
+  useEffect(() => { let live = true; void ask('amigos:historia', { id: c.id }).then((x) => { if (live && x.ok) setR(x.rivalry); }); return () => { live = false; }; }, [c.id, played(c)]);
+  if (!r?.games) return null;
+  const n = Math.abs(r.streak);
+  return (
+    <section className="pasado">
+      <h3>Sus últimas partidas {r.games > r.last.length && <small>{r.games} en total</small>}</h3>
+      {n > 1 && <p className={r.streak > 0 ? 'racha' : 'racha suya'}><Flame /> {r.streak > 0 ? `Le has ganado ${n} seguidas` : `Te ha ganado ${n} seguidas`}</p>}
+      <ul>{r.last.map((g) => {
+        const how = g.place < g.theirPlace ? 'gano' : g.place > g.theirPlace ? 'pierdo' : 'igual';
+        return <li key={g.at}><time>{date(g.at)}</time><b className={how}>{{ gano: 'Ganaste', pierdo: 'Perdiste', igual: 'Empate' }[how]}</b><span>{fmt(g.score)} a {fmt(g.theirScore)}</span></li>;
+      })}</ul>
+    </section>
+  );
+}
+
 /** La ficha de una amistad. */
 function Friend({ c, back, change }: { c: Card; back: () => void; change: (c: Card, op: string, done?: string) => void }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -57,6 +79,7 @@ function Friend({ c, back, change }: { c: Card; back: () => void; change: (c: Ca
     return () => sheet?.removeEventListener('cancel', stop);
   }, []);
   const [won, lost] = c.duel ?? [0, 0];
+  const groups = (useChat().rows ?? []).filter((g) => g.kind === 'grupo' && g.members.some((m) => m.id === c.id));
   return (
     <>
       <button className="row back" onClick={back}><ArrowLeft /> Mis amistades</button>
@@ -67,6 +90,8 @@ function Friend({ c, back, change }: { c: Card; back: () => void; change: (c: Ca
         </div>
       )}
       <div className="duo"><button className="btn plain" onClick={() => void talkTo(c.id)}><MessageCircle /> Chatear</button><button className="btn yes" onClick={() => void playWith(c.id, c.name)}><Gamepad2 /> Jugar</button></div>
+      <Past c={c} />
+      {groups.length > 0 && <section className="juntos"><h3>Grupos en común</h3>{groups.map((g) => <button key={g.id} className="row" onClick={() => show({ kind: 'chat', id: g.id })}><Users /> <span>{g.name}<small>{g.members.length} personas</small></span></button>)}</section>}
       <StatsView id={c.id} />
       <button className="row" onClick={() => ifSure(`¿Quitar a ${c.name} de tus amistades?`, 'Quitar', true, () => change(c, 'quitar'))}><UserMinus /> Quitar de mis amistades</button>
       <button className="row" onClick={() => ifSure(`¿Bloquear a ${c.name}? No podrá encontrarte ni invitarte.`, 'Bloquear', true, () => change(c, 'bloquear', `Bloqueaste a ${c.name}`))}><Ban /> Bloquear</button>
@@ -132,7 +157,7 @@ export function Friends({ me }: { me: Account }) {
   const asks = all.filter((c) => c.rel === 'recibida');
   const sent = all.filter((c) => c.rel === 'enviada');
   const order = { libre: 0, jugando: 1, fuera: 2 };
-  const friends = all.filter((c) => c.rel === 'amigo').sort((a, b) => order[a.status!] - order[b.status!]);
+  const friends = all.filter((c) => c.rel === 'amigo').sort((a, b) => order[a.status!] - order[b.status!] || played(b) - played(a));
   const here = friends.filter((c) => c.status !== 'fuera').length;
   return (
     <>

@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import express, { type Express, type Request, type Response } from 'express';
 import type { Server, Socket } from 'socket.io';
 import webpush from 'web-push';
-import { FRAME_RANK, type Account, type Card, type Notice, type Relation, type Session, type Stats, type Trophy } from '../shared/types.ts';
+import { FRAME_RANK, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Stats, type Trophy } from '../shared/types.ts';
 import { fold, match } from '../shared/buscar.ts';
 import { Chat } from './chat.ts';
 import type { Db } from './db.ts';
@@ -177,8 +177,11 @@ export class Accounts {
     app.post('/api/chat-archivo', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp', 'audio/webm'], limit: '1mb' }), safe(async (req, res) => {
       const me = await this.fromCookie(req);
       if (!me) return res.status(401).json({ ok: false, error: 'Entra con tu cuenta' });
+      // Lo escrito va en una cabecera y no en la dirección, que suele quedar en los registros de los servidores.
+      let said = '';
+      try { said = decodeURIComponent(req.get('x-texto') ?? ''); } catch { /* mal escrita: la foto sale sin texto */ }
       if (!Buffer.isBuffer(req.body)) return res.status(400).json({ ok: false, error: 'No se pudo enviar' });
-      res.json({ ok: true, ...(await this.chat.upload(me, req.query, req.get('content-type')!.split(';')[0], req.body)) });
+      res.json({ ok: true, ...(await this.chat.upload(me, req.query, req.get('content-type')!.split(';')[0], req.body, said)) });
     }));
 
     const g = this.opt.google;
@@ -441,6 +444,20 @@ export class Accounts {
       .map(({ u }) => Accounts.met(u, Accounts.rel(me, u)));
   }
   /** Gente con la que ya jugó o que conoce a sus amistades. */
+  /** Lo que han jugado juntas, de lo más nuevo a lo más viejo. */
+  private async rivalry(me: string, id: string): Promise<{ ok: false; error: string } | { rivalry: Rivalry }> {
+    const [a, b] = [me, id].sort();
+    const [f] = await this.db.query(`select 1 from friends where a = $1 and b = $2 and state = 'amigos'`, [a, b]);
+    if (!f) return { ok: false, error: 'Ya no está en tus amistades' };
+    const rows = await this.db.query(
+      `select g.ended_at, g.players, x.place, x.score, y.place their_place, y.score their_score, count(*) over ()::int games
+       from results x join results y on y.game_id = x.game_id and y.user_id = $2 join games g on g.id = x.game_id where x.user_id = $1 order by g.ended_at desc limit 60`, [me, id]);
+    const side = (r: any) => Math.sign(r.their_place - r.place);
+    let n = 0;
+    while (n < rows.length && side(rows[n]) !== 0 && side(rows[n]) === side(rows[0])) n++;
+    return { rivalry: { games: rows[0]?.games ?? 0, streak: n ? n * side(rows[0]) : 0,
+      last: rows.slice(0, 5).map((r) => ({ at: +new Date(r.ended_at), place: r.place, score: r.score, theirPlace: r.their_place, theirScore: r.their_score, players: r.players })) } };
+  }
   private async known(me: string): Promise<Card[]> {
     const rows = await this.people(me, 'f.state is null and (j.n > 0 or c.n > 0) order by coalesce(j.n, 0) desc, coalesce(c.n, 0) desc, u.seen_at desc limit 6');
     return rows.map((u) => Accounts.met(u, null));
@@ -685,6 +702,7 @@ export class Accounts {
     });
     on('amigos', async (me) => ({ friends: await this.friends(me.id) }));
     on('amigos:buscar', async (me, d) => (this.limit.ok(`buscar:${me.id}`, 60, 60_000) ? { found: await this.search(me.id, text(d.q, 20)) } : { ok: false, error: 'Espera un momento' }));
+    on('amigos:historia', async (me, d) => this.rivalry(me.id, text(d.id, 20)));
     on('amigos:conocidos', async (me) => ({ known: await this.known(me.id) }));
     on('amigos:alias', async (me, d) => {
       if (!this.limit.ok(`buscar:${me.id}`, 60, 60_000)) return { ok: false, error: 'Espera un momento' };

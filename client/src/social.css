@@ -97,3 +97,8 @@ mark { background: #ffe19a; color: inherit; border-radius: 4px; box-shadow: 0 0 
 .sheet .duo .btn svg { width: 21px; height: 21px; vertical-align: -4px; margin-right: 4px; } .mycode > i { aspect-ratio: 1; border-radius: 12px; background: #ecebf7; }
 /* La foto viaja de la lista a la ficha; lo demás se funde. */
 ::view-transition-group(cara) { animation-duration: .28s; animation-timing-function: cubic-bezier(.2, .9, .3, 1); } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+
+/* Lo que han jugado juntas y los grupos que comparten */
+.pasado ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .pasado li { display: flex; align-items: center; gap: 10px; background: #f5f5fc; border-radius: 14px; padding: 9px 14px; } .pasado time { flex: none; width: 62px; color: #5a5675; font-weight: 700; font-size: .92rem; } .pasado li > span { margin-left: auto; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pasado .gano { color: #0b7a4a; } .pasado .pierdo { color: #a10f27; } .racha { display: flex; align-items: center; gap: 8px; background: #ffe9ad; border-radius: 14px; padding: 9px 14px; font-weight: 800; margin-bottom: 2px; } .racha .lucide { color: #b83a00; } .racha.suya { background: #e4e2f8; } .racha.suya .lucide { color: #2b2a8c; }
+.juntos .row > span { min-width: 0; text-align: left; overflow-wrap: anywhere; } .juntos small { display: block; color: #5a5675; font-weight: 700; font-size: .88rem; }
