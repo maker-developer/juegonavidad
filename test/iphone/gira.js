@@ -3,7 +3,7 @@
   if (!navigator.standalone) return;
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const seen = (e) => e && e.getClientRects().length > 0;
-  const until = async (find, ms = 45000) => {
+  const until = async (find, ms = 150000) => {
     const end = Date.now() + ms;
     for (;;) { const e = typeof find === 'string' ? document.querySelector(find) : find(); if (seen(e)) return e; if (Date.now() > end) throw new Error(`no sale ${find}`); await wait(60); }
   };

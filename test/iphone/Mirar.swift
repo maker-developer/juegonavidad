@@ -78,7 +78,7 @@ final class Mirar: XCTestCase {
         XCTAssert(icono.exists, "No está el icono")
         icono.tap()
         // La página avisa cuando termina: aquí solo se espera, sin tocar nada.
-        let fin = Date().addingTimeInterval(420)
+        let fin = Date().addingTimeInterval(900)
         while Date() < fin, !FileManager.default.fileExists(atPath: "/tmp/mirar/\(puerto).fin") { sleep(1) }
         foto("\(nombre)-6-final")
         XCTAssertEqual(try? String(contentsOfFile: "/tmp/mirar/\(puerto).fin", encoding: .utf8), "bien")

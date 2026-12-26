@@ -121,10 +121,13 @@ export function Home({ signal }: { signal?: ReactNode }) {
   useEffect(() => { if (params.has('ya')) { history.replaceState(null, '', '/'); if (me.name) void go('unirse'); } }, []);
   const start = (e: FormEvent) => {
     e.preventDefault();
-    if (!me.name.trim()) return setError('Escribe tu nombre');
+    // Con mala señal, el nombre de la cuenta puede llegar un instante después que el botón.
+    const name = me.name.trim() || session?.me?.name;
+    if (!name) return setError('Escribe tu nombre');
+    if (name !== me.name) setMe({ ...me, name });
     setError(''); setNamed(true);
     if (session?.me) {
-      void ask('cuenta:guardar', { name: me.name, ...(newPhoto.current ? { photo: me.photo } : {}) }).then((r) => r.ok && setAccount(r.me));
+      void ask('cuenta:guardar', { name, ...(newPhoto.current ? { photo: me.photo } : {}) }).then((r) => r.ok && setAccount(r.me));
       try { localStorage.setItem('listo', session.me.id); } catch { /* modo privado */ }
       setReady(session.me.id);
     }
