@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
-import { FRAMES } from './marcos.ts';
+import { FRAMES, TINTS } from './marcos.ts';
 
 export const byId = (r: RoomView, id: string | null | undefined) => r.players.find((p) => p.id === id);
 export const nameOf = (r: RoomView, id: string | null | undefined) => byId(r, id)?.name ?? 'Alguien';
@@ -39,11 +39,22 @@ export function Num({ value }: { value: number }) {
   return <>{fmt(shown)}</>;
 }
 
+/** Los degradados de los marcos entran en la página la primera vez que se ve uno. */
+let tinted = false;
+const paints = () => {
+  if (tinted) return;
+  tinted = true;
+  document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${TINTS}</defs></svg>`);
+};
 /** El borde de la foto, según la insignia que lleva. */
-export const Frame = ({ id }: { id: string | null | undefined }) => (id && FRAMES[id] ? <svg className="marco" viewBox="0 0 120 120" aria-hidden dangerouslySetInnerHTML={{ __html: FRAMES[id] }} /> : null);
+export function Frame({ id }: { id: string | null | undefined }) {
+  const art = id ? FRAMES[id] : undefined;
+  useLayoutEffect(() => { if (art) paints(); }, [art]);
+  return art ? <svg className="marco" viewBox="0 0 120 120" aria-hidden dangerouslySetInnerHTML={{ __html: art }} /> : null;
+}
 
 export function Avatar({ r, p, className = '' }: { r: RoomView; p: PlayerView | undefined; className?: string }) {
-  if (!p) return <span className={`avatar ${className}`}>?</span>;
+  if (!p) return <span className={`avatar ${className}`}><b>?</b></span>;
   return (
     <span className={`avatar ${className} ${p.connected ? '' : 'off'} ${p.frame ? 'framed' : ''}`} style={{ '--c': p.color } as CSSProperties}>
       {p.photo ? <img src={`/foto/${r.code}/${p.id}?v=${p.photo}`} alt="" /> : <b>{[...p.name][0]?.toUpperCase()}</b>}

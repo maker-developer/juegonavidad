@@ -19,7 +19,7 @@
 
 /* ── La grada: la foto se asoma y la reacción sale disparada de ella ── */
 .hinchada { position: absolute; z-index: 2; left: 0; right: 0; bottom: 100%; height: 0; pointer-events: none; }
-.asientos { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; overflow: hidden; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; justify-items: center; } .asientos > span { display: grid; transform: translateY(115%); transition: transform .3s cubic-bezier(.5, 0, .9, .5); } .asientos > .de-pie { transform: translateY(12%); transition: transform .42s var(--muelle); } .asientos .avatar { font-size: 17px; font-size: min(18px, calc(min(100vw, 560px) / var(--n) * .37)); border: 2.5px solid #fff; }
+.asientos { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; overflow: hidden; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; justify-items: center; } .asientos > span { display: grid; transform: translateY(115%); transition: transform .3s cubic-bezier(.5, 0, .9, .5); } .asientos > .de-pie { transform: translateY(12%); transition: transform .42s var(--muelle); } .asientos .avatar { font-size: 17px; font-size: min(18px, calc(min(100vw, 560px) / var(--n) * .37)); border: 2.5px solid transparent; background: var(--loza); }
 .tiro { position: absolute; left: calc(var(--a) * 100%); bottom: 14px; margin-left: -.5em; font-size: 47px; --d: calc((var(--x) * .45 + (.5 - var(--a)) * 1.2) * 1em); --alto: -36vh; animation: dispara 2.3s both; } .tiro > i { display: block; }
 @keyframes dispara {
   0% { transform: translateY(35%) scale(.15); opacity: 0; animation-timing-function: cubic-bezier(.1, .7, .3, 1); }

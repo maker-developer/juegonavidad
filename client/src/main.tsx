@@ -55,8 +55,8 @@ function Boot({ text, exit }: { text?: string; exit?: string }) {
   );
 }
 
-/** Un corte de un segundo no se anuncia: solo asusta. */
-function Signal({ online, asleep }: { online: boolean; asleep: boolean }) {
+/** El aviso de que se fue la señal o el servidor despierta. Un corte de un segundo no se anuncia: solo asusta. */
+function useSignal(online: boolean, asleep: boolean) {
   const dozed = useRef(false);
   if (asleep) dozed.current = true;
   const [state, set] = useState<'' | 'lost' | 'back'>('');
@@ -77,6 +77,7 @@ function App() {
   // Al abrir, la conexión tarda un momento: eso todavía no es quedarse sin señal.
   const [patient, setPatient] = useState(!params.has('tv'));
   useEffect(() => { const t = setTimeout(() => setPatient(false), 4000); return () => clearTimeout(t); }, []);
+  const signal = useSignal(online || (!room && !asleep && (restoring || patient)), asleep);
   const next: Screen = restoring && !room ? 'vuelve' : !room ? 'inicio' : room.phase === 'lobby' ? 'sala' : 'juego';
   // La pantalla de ahora se queda como está hasta que la siguiente está lista para entrar.
   const [screen, setScreen] = useState<Screen>(ready(next) ? next : 'carga');
@@ -106,8 +107,8 @@ function App() {
   }, [!!room]);
   return (
     <>
-      <Signal online={online || (!room && !asleep && (restoring || patient))} asleep={asleep} />
-      {Part && r ? <Part key={screen === 'sala' ? r.code : screen} r={r} /> : screen === 'inicio' ? <Home /> : screen === 'vuelve' ? <Boot text="Volviendo a la sala…" exit="Salir de esa sala" /> : <Boot />}
+      {screen !== 'inicio' && signal}
+      {Part && r ? <Part key={screen === 'sala' ? r.code : screen} r={r} /> : screen === 'inicio' ? <Home signal={signal} /> : screen === 'vuelve' ? <Boot text="Volviendo a la sala…" exit="Salir de esa sala" /> : <Boot />}
       {social && <social.Social r={room} />}
       <Sure />
     </>

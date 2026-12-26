@@ -71,7 +71,7 @@ export function Viva({ face, spark }: MesaProps) {
       const s = life.table.pawn[2];
       put(medal.current, life.medal(), 1 / Math.sqrt(s), s);
       put(spot.current, life.table.die!.p);
-      const [x, y, z] = life.crown(); put(zs.current, [x + 4.2, y - 1.5, z]);
+      const [x, y, z] = life.crown(); put(zs.current, [x + 5.4, y - 4.6, z]);
     };
     const settle = () => { for (let i = 0; i < 180; i++) life.tick(1 / 60); fit(); show(); };
     mesa.insertBefore(sheet, mesa.querySelector('.percha'));
@@ -113,12 +113,12 @@ export function Viva({ face, spark }: MesaProps) {
   useEffect(() => {
     if (calm()) return;
     let on = true, mine = false;
-    let t: ReturnType<typeof setTimeout>;
-    const wait = (ms: number) => new Promise<void>((ok) => { t = setTimeout(ok, ms); });
+    // Las esperas van con el reloj de la mesa: al volver de otra app a medio tiro, todo sigue donde estaba.
+    const wait = (ms: number) => new Promise<void>((ok) => life.after(ms / 1000, ok));
     /** Una espera que se corta si alguien toca el dado. */
     const rest = (ms: number) => new Promise<boolean>((ok) => {
-      t = setTimeout(() => ok(false), ms);
-      hurry.current = () => { clearTimeout(t); hurry.current = () => {}; ok(true); };
+      life.after(ms / 1000, () => ok(false));
+      hurry.current = () => { hurry.current = () => {}; ok(true); };
     });
     life.onHit = (k) => { if (k < 0 && mine) clack(Math.min(0.3, -k * 0.3)); };
     void (async () => {
@@ -134,12 +134,12 @@ export function Viva({ face, spark }: MesaProps) {
         const icon = RING[life.here];
         life.land();
         if (GOOD.includes(icon)) { life.feel('feliz'); spark(); } else if (BAD.includes(icon)) life.feel('susto');
-        setTimeout(() => life.ready(), 500);
+        life.after(0.5, () => life.ready());
         mine = await rest(1700);
         if (!mine) { life.feel('pilla'); life.glance([Math.random() * 30 - 15, 6 + Math.random() * 8, 12], 1.3); mine = await rest(1500); }
       }
     })();
-    return () => { on = false; clearTimeout(t); };
+    return () => { on = false; };
   }, []);
   return (
     <div className="mesa viva" ref={host} aria-hidden>

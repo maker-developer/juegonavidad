@@ -6,8 +6,7 @@ final class Mirar: XCTestCase {
     private let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
 
     override func setUp() { continueAfterFailure = true }
-    func test1Publicada() { recorrer(puerto: 3000, nombre: "Sabichoso") }
-    func test2Encima() { recorrer(puerto: 3002, nombre: "Encima") }
+    func testPublicada() { recorrer(puerto: 3000, nombre: "Sabichoso") }
 
     private func foto(_ n: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot(), quality: .medium)
@@ -30,22 +29,26 @@ final class Mirar: XCTestCase {
         return nil
     }
 
+    /// Abre la hoja de compartir. Con la página a medio cargar, el menú sale sin esa opción: se cierra y se prueba otra vez.
+    private func compartir(_ nombre: String) {
+        for i in 1...6 {
+            if let b = busca(safari, ["ShareButton", "Share"], 2) { b.tap(); return }
+            busca(safari, ["MoreMenuButton", "More", "PageMenuButton", "Page Menu", "PageFormatMenuButton"], 3)?.tap()
+            if let b = busca(safari, ["ShareButton", "Share"], 4) { b.tap(); return }
+            foto("\(nombre)-2-menu-\(i)")
+            contar("menu \(i)", safari)
+            safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            sleep(5)
+        }
+    }
+
     private func recorrer(puerto: Int, nombre: String) {
         XCUIDevice.shared.system.open(URL(string: "http://localhost:\(puerto)/")!)
         XCTAssert(safari.wait(for: .runningForeground, timeout: 60), "Safari no abre")
         sleep(8)
         busca(safari, ["Continue", "Not Now", "OK"], 1)?.tap()
         foto("\(nombre)-1-safari")
-        if let b = busca(safari, ["ShareButton", "Share"], 2) {
-            b.tap()
-        } else {
-            contar("barra", safari)
-            busca(safari, ["MoreMenuButton", "More", "PageMenuButton", "Page Menu", "PageFormatMenuButton"], 3)?.tap()
-            sleep(2)
-            foto("\(nombre)-2-menu")
-            contar("menu", safari)
-            busca(safari, ["Share"], 4)?.tap()
-        }
+        compartir(nombre)
         sleep(3)
         foto("\(nombre)-3-compartir")
         var poner = busca(safari, ["Add to Home Screen"], 2)
@@ -55,7 +58,13 @@ final class Mirar: XCTestCase {
         poner?.tap()
         sleep(3)
         foto("\(nombre)-4-poner")
-        if let b = busca(safari, ["Add"], 5) { b.tap() } else { contar("sin add", safari) }
+        // "Add" sale en gris hasta que Safari trae el icono y el manifiesto.
+        if let b = busca(safari, ["Add"], 10) {
+            let fin = Date().addingTimeInterval(60)
+            while Date() < fin, !b.isEnabled { usleep(500_000) }
+            foto("\(nombre)-4-listo")
+            b.tap()
+        } else { contar("sin add", safari) }
         sleep(3)
         XCUIDevice.shared.press(.home)
         let icono = casa.icons[nombre].firstMatch

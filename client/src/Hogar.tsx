@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Card } from '../../shared/types.ts';
 import { useSocial } from './aparte.ts';
@@ -79,7 +79,8 @@ function Friends() {
 /** El hueco de la tarjeta, con su medida de verdad: cuando llega el botón, nada salta. */
 const Hueco = ({ title }: { title: string }) => <div className="login hueca" aria-busy="true"><h2>{title}</h2><span className="google" /><small><i /><i /></small></div>;
 
-export function Home() {
+/** `signal`: el aviso de la conexión. En el inicio va en el canto de la mesa, para no tapar el nombre del juego. */
+export function Home({ signal }: { signal?: ReactNode }) {
   const [me, show] = useState(profile.get);
   const newPhoto = useRef(false);
   /** Se recuerda al momento, por si va a entrar con su cuenta antes de jugar. */
@@ -141,7 +142,7 @@ export function Home() {
     return (
       <main className="hogar piel puerta">
         <Backdrop tone="anil" bar={SUN} />
-        <Escena><Logo /></Escena>
+        <Escena signal={signal}><Logo /></Escena>
         <form className="abajo" onSubmit={(e) => { e.preventDefault(); void go('tv'); }}>
           <h2><Tele /> Código de la sala</h2>
           <Code value={code} set={(v) => { setCode(v); setError(''); if (v.length === 4) void go('tv', v); }} auto />
@@ -156,7 +157,7 @@ export function Home() {
     return (
       <main className={`hogar piel puerta ${welcome ? 'nueva' : ''}`}>
         <Backdrop tone="anil" bar={SUN} />
-        <Escena face={welcome ? my : undefined}><Logo live={fresh()} /></Escena>
+        <Escena face={welcome ? my : undefined} signal={signal}><Logo live={fresh()} /></Escena>
         <div className="abajo">
           {locked ? (
             <><div className="card">{session && social ? <social.Login s={session} title={gate} /> : <Hueco title={gate} />}</div>
@@ -183,7 +184,8 @@ export function Home() {
   return (
     <main className={`hogar piel ${who ? 'connav' : ''}`} onScroll={(e) => e.currentTarget.scrollTo(0, 0)}>
       <Backdrop tone="anil" bar={SUN} />
-      <Escena face={my} corner={<Help light />}><Logo live={fresh()} /></Escena>
+      <Escena face={my} corner={<Help light />} signal={steps.step === 'inicio' && signal}><Logo live={fresh()} /></Escena>
+      {steps.step !== 'inicio' && signal}
       <div className="abajo">
         {linkCode && code === linkCode && steps.step === 'inicio' ? (
           <><button className="btn grande brilla" disabled={busy} onClick={() => { tap(); void go('unirse'); }}>{busy ? 'Entrando…' : `Entrar a ${code}`}</button><button className="suave" onClick={() => { setCode(''); setError(''); forget(); }}>Ahora no</button></>

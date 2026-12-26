@@ -42,6 +42,7 @@ Vale para las dos sesiones. Si una pantalla no cumple esto, no está terminada.
 - **El canto es del mismo color, más oscuro.** Nunca gris ni negro transparente: es lo que más abarata.
 - **Los botones se hunden** al tocarlos, y se nota.
 - **Ninguna pantalla con fondo blanco liso.** Añil con la losa (`<Backdrop tone="anil" />`) y encima tarjetas claras o filas translúcidas (`#ffffff1c` con su línea de luz). La conversación puede ser clara, con la losa muy tenue.
+- **El aro de una foto tiene luz y sombra**, nunca un borde de un solo color: `border-color: transparent; background: var(--loza)`, con el color en `--aro`. Los marcos de los trofeos están en `marcos.ts`: metal, esmalte y piedras, iluminados desde arriba a la izquierda.
 - **Paleta:** tinta `#1b1540`, añil `#2b2a8c` a `#5450d8`, coral `#fb4b61`, mango `#ffc42e`, verde `#2cc67c`, azul `#2f6bff`, violeta `#7a4df0`. No se añaden colores.
 
 ## Iconos

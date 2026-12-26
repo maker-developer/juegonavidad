@@ -9,8 +9,8 @@
 .tiembla { animation: tiembla .16s 9 .7s; } @keyframes tiembla { 25% { transform: translate(-7px, 4px) rotate(-.4deg); } 75% { transform: translate(7px, -4px) rotate(.4deg); } }
 
 /* Las fichas son las fotos */
-.peon { position: absolute; z-index: 2; pointer-events: none; transition: left .24s, top .24s, width .2s, height .2s, margin .2s; } .peon .avatar { width: 100%; height: 100%; font-size: 1em; border: 2px solid #fff; border-width: max(2px, .13em); box-shadow: 0 .16em 0 #0e0a2666, 0 .3em .3em #0e0a2659; }
-.activo { z-index: 3; } .activo .avatar { border-color: #ffc42e; box-shadow: 0 0 0 .1em #1b1540, 0 .22em 0 .06em #0e0a2680; } .anda .avatar { animation: salta .24s infinite; } @keyframes salta { 45% { transform: translateY(-44%) scale(1.06, 1.1); } 92% { transform: scale(1.08, .92); } }
+.peon { position: absolute; z-index: 2; pointer-events: none; transition: left .24s, top .24s, width .2s, height .2s, margin .2s; } .peon .avatar { width: 100%; height: 100%; font-size: 1em; border: 2px solid transparent; background: var(--loza); border-width: max(2px, .13em); box-shadow: 0 .16em 0 #0e0a2666, 0 .3em .3em #0e0a2659; }
+.activo { z-index: 3; } .activo .avatar { --aro: #ffc42e; box-shadow: 0 0 0 .1em #1b1540, 0 .22em 0 .06em #0e0a2680; } .anda .avatar { animation: salta .24s infinite; } @keyframes salta { 45% { transform: translateY(-44%) scale(1.06, 1.1); } 92% { transform: scale(1.08, .92); } }
 .preso::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; border: .14em solid #1b1540; background: repeating-linear-gradient(90deg, #1b1540 0 9%, #0000 9% 30%); }
 
 /* En la TV rodea toda la pantalla y cada casilla lleva su nombre */

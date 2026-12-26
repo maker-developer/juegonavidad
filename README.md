@@ -69,6 +69,10 @@ Las tablas se crean solas al arrancar. Las claves de los avisos se generan la pr
 
 `server/tabla.ts` calcula la tabla de un grupo con las partidas en las que jugaron al menos dos de sus miembros, y escribe la crónica que la cotorra deja en el grupo al terminar. Si la sala se armó desde un grupo, sale solo en ese; si no, en los grupos donde jugó más de la mitad. Los marcos de foto (`client/src/marcos.ts`) son las insignias ganadas.
 
+### La mesa y los dados en 3D
+
+Sin librerías: `client/src/estudio.ts` es el estudio (un solo lienzo WebGL, la luz y las formas), `mesa3d.ts` la mesa y la cotorra del inicio, `vida.ts` cómo se mueven, `dado3d.ts` el dado, `tirada.ts` la física de una tirada y `cubilete.ts` los dados de la partida. El número lo pone siempre el servidor: el dado rueda de verdad y las caras se numeran en el aire para que quede arriba el que tocaba. Si el aparato no puede con el 3D, o va demasiado lento, salen las versiones planas (`Plana.tsx` y `Cubo.tsx`).
+
 ### Fallos
 
 `client/src/fallos.ts` avisa a `POST /api/fallo` y `server/fallos.ts` los agrupa en la tabla `faults`, sin nombres, correos ni direcciones. Al arrancar, el servidor escribe en su registro (🐞) los de la última semana.

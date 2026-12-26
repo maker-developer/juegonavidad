@@ -61,14 +61,22 @@ export const Boleto = () => (
   </I>
 );
 
-/** Quien manda en la sala. */
+/** Quien manda en la sala, y quien va delante: oro labrado, para que no desentone sobre un marco. */
 export const Corona = ({ className = 'ico corona' }: { className?: string }) => (
   <svg className={className} viewBox="0 0 48 48" aria-hidden focusable="false">
-    <path d="M6 17.500l9.500 7L24 10l8.500 14.500 9.500-7-3.300 21.300A3.500 3.500 0 0 1 35.200 42H12.800a3.500 3.500 0 0 1-3.500-3.200z" fill={INK} stroke={INK} strokeWidth="9" strokeLinejoin="round" /><g fill={INK}><circle cx="6" cy="15" r="7" /><circle cx="24" cy="8" r="7.500" /><circle cx="42" cy="15" r="7" /></g>
-    <path d="M6 17.500l9.500 7L24 10l8.500 14.500 9.500-7-3.300 21.300A3.500 3.500 0 0 1 35.200 42H12.800a3.500 3.500 0 0 1-3.500-3.200z" fill="#ffc42e" stroke="#ffc42e" strokeWidth="2" strokeLinejoin="round" />
-    <path d="M24 10l8.500 14.500 9.500-7-3.300 21.300A3.500 3.500 0 0 1 35.200 42H24z" fill="#eda312" stroke="#eda312" strokeWidth="1" strokeLinejoin="round" />
-    <path d="M10 34.500h28" stroke="#fff0bd" strokeWidth="2.600" strokeLinecap="round" /><circle cx="24" cy="28" r="3.600" fill="#ff4f64" />
-    <circle cx="6" cy="15" r="3.300" fill="#ffc42e" /><circle cx="24" cy="8" r="3.800" fill="#ffc42e" /><circle cx="42" cy="15" r="3.300" fill="#eda312" />
+    <defs>
+      <linearGradient id="oro-corona" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff3bf" /><stop offset=".34" stopColor="#ffd257" /><stop offset=".74" stopColor="#f0a01c" /><stop offset="1" stopColor="#c47409" /></linearGradient>
+      <linearGradient id="oro-cinta"><stop offset="0" stopColor="#b96a08" /><stop offset=".2" stopColor="#ffd75f" /><stop offset=".36" stopColor="#fff6cf" /><stop offset=".56" stopColor="#f5ab25" /><stop offset="1" stopColor="#a35a06" /></linearGradient>
+      <radialGradient id="oro-bola" cx=".5" cy=".5" r=".52" fx=".34" fy=".27"><stop offset="0" stopColor="#fff" /><stop offset=".22" stopColor="#ffe795" /><stop offset=".6" stopColor="#f5ab25" /><stop offset="1" stopColor="#a35a06" /></radialGradient>
+      <radialGradient id="oro-rubi" cx=".62" cy=".7" r=".72"><stop offset="0" stopColor="#ffa3ae" /><stop offset=".45" stopColor="#e6284a" /><stop offset="1" stopColor="#7d0a22" /></radialGradient>
+    </defs>
+    <path d="M6 17.500l9.500 7L24 10l8.500 14.500 9.500-7-3.300 21.300A3.500 3.500 0 0 1 35.200 42H12.800a3.500 3.500 0 0 1-3.500-3.200z" fill={INK} stroke={INK} strokeWidth="6.400" strokeLinejoin="round" /><g fill={INK}><circle cx="6" cy="15" r="6.300" /><circle cx="24" cy="8" r="6.900" /><circle cx="42" cy="15" r="6.300" /></g>
+    <path d="M6 17.500l9.500 7L24 10l8.500 14.500 9.500-7-3.300 21.300A3.500 3.500 0 0 1 35.200 42H12.800a3.500 3.500 0 0 1-3.500-3.200z" fill="url(#oro-corona)" stroke="url(#oro-corona)" strokeWidth="2" strokeLinejoin="round" />
+    <path d="M6 17.500l9.500 7-4.300 9.500-2.700-.300zM24 10l8.500 14.500-3.500 8.500H24zM42 17.500l-2.500 16.200h-4.700z" fill="#a35a06" opacity=".3" />
+    <path d="M8.700 33.400q15.300 3 30.600 0l-.8 5.900A3.300 3.300 0 0 1 35.200 42H12.800a3.300 3.300 0 0 1-3.300-2.700z" fill="url(#oro-cinta)" stroke="#7a4303" strokeWidth=".9" strokeLinejoin="round" />
+    <circle cx="6" cy="15" r="3.500" fill="url(#oro-bola)" /><circle cx="24" cy="8" r="4.100" fill="url(#oro-bola)" /><circle cx="42" cy="15" r="3.500" fill="url(#oro-bola)" />
+    <circle cx="24" cy="37" r="4" fill="url(#oro-bola)" /><circle cx="24" cy="37" r="2.900" fill="url(#oro-rubi)" /><circle cx="23" cy="35.900" r=".8" fill="#fff" opacity=".9" />
+    <circle cx="14.300" cy="37.300" r="1.900" fill="#17a868" stroke="#7a4303" strokeWidth=".7" /><circle cx="33.700" cy="37.300" r="1.900" fill="#17a868" stroke="#7a4303" strokeWidth=".7" />
   </svg>
 );
 

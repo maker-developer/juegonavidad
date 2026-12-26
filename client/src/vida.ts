@@ -67,7 +67,8 @@ export class Life {
   get here() { return this.step % SLICES; }
   get entering() { return this.hidden || !!this.flight || this.drop >= 0; }
   get flying() { return !!this.flight; }
-  private after(s: number, go: () => void) { this.plan.push({ at: this.t + s, go }); }
+  /** Dentro de `s` segundos de los suyos: si otra pantalla la tapa o el teléfono va lento, su reloj espera con ella. */
+  after(s: number, go: () => void) { this.plan.push({ at: this.t + s, go }); }
 
   /** La primera vez salta desde donde la dejó la pantalla de arranque; después solo asoma. `from`: centro del dibujo en píxeles desde el centro de la mesa, y píxeles por em. */
   enter(cam: Camera, from?: { x: number; y: number; em: number }) {
@@ -125,6 +126,7 @@ export class Life {
   ready() { if (!this.next && !this.roll) { this.next = lap(this.spot, ++this.seed, { ...TRACK, goal: TRACK.goal + Math.PI * 2 }); } }
   /** Tira. Devuelve los segundos que tarda en pararse. */
   throwDie(value: number) {
+    if (this.roll) { this.spot = poseAt(this.roll.path, this.roll.path.time)[0]; this.table.die!.faces = this.faces = this.roll.faces; this.roll = null; }
     this.ready();
     const path = this.next!;
     this.next = null; this.value = value;

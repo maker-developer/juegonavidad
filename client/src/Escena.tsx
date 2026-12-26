@@ -34,7 +34,7 @@ export const bringTable = (): Promise<void> => (coming ??= (async () => {
 const flat = async () => set((await import('./Plana.tsx')).Plana);
 
 /** La mesa del juego, viva: se tira el dado, la ficha avanza y la cotorra reacciona. Enseña de qué va sin una palabra. Se puede tocar. Si el servidor duerme, ella también. */
-export function Escena({ face, corner, children }: { face?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
+export function Escena({ face, corner, signal, children }: { face?: ReactNode; corner?: ReactNode; signal?: ReactNode; children?: ReactNode }) {
   const Mesa = useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => part);
   const [boom, setBoom] = useState(0);
   const spark = useCallback(() => setBoom((n) => n + 1), []);
@@ -47,6 +47,7 @@ export function Escena({ face, corner, children }: { face?: ReactNode; corner?: 
       {boom > 0 && <span className="chispas" key={boom} aria-hidden>{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--a': `${i * 40 + 12}deg`, '--c': ['#ffc42e', '#fff', '#ff6675'][i % 3] } as CSSProperties} />)}</span>}
       {children}
     </div>{corner}</div>
+      {signal}
       {/* Mientras llega la mesa, la cotorra espera donde estaba. */}
       {from && createPortal(<img className="cuna" src={ave} alt="" style={{ left: from.left, top: from.top }} />, document.body)}
     </div>

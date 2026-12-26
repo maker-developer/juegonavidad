@@ -1,5 +1,5 @@
 // La web instalada en un iPhone simulado, con el Safari de verdad. Arranca el juego con la base en memoria y una cuenta con
-// amistades y chats, y delante pone dos puertas: la 3000, tal como se publica, y la 3002, con el reloj encima de la página.
+// amistades y chats, y delante pone una puerta, la 3000, que sirve la página tal como se publica.
 // La página hace sola el recorrido (gira.js) y pide aquí cada captura.
 import { execFile, spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -42,7 +42,7 @@ await C.ask('chat:enviar', { chat: group, kind: 'texto', body: '¿Quién trae la
 
 const signed = (c?: string) => (c?.includes('sesion=') ? c : [c, A.cookie].filter(Boolean).join('; '));
 /** Una puerta: deja pasar todo al juego, ya con la cuenta puesta, y añade el recorrido a la página. */
-function door(port: number, change: (html: string) => string) {
+function door(port: number) {
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url!, 'http://x');
     if (u.pathname === '/gira.js') { res.setHeader('Content-Type', 'text/javascript'); res.end(readFileSync('test/iphone/gira.js')); return; }
@@ -63,7 +63,7 @@ function door(port: number, change: (html: string) => string) {
       r.setEncoding('utf8').on('data', (d) => { text += d; }).on('end', () => {
         const { 'content-length': _c, etag: _d, 'last-modified': _e, ...rest } = r.headers;
         res.writeHead(r.statusCode!, { ...rest, 'cache-control': 'no-store' });
-        res.end(change(page ? text.replace('</head>', '<script src="/gira.js" defer></script></head>') : text));
+        res.end(page ? text.replace('</head>', '<script src="/gira.js" defer></script></head>') : text);
       });
     });
     up.on('error', () => res.destroy());
@@ -80,7 +80,6 @@ function door(port: number, change: (html: string) => string) {
   });
   srv.listen(port);
 }
-door(3000, (t) => t);
-door(3002, (t) => t.replaceAll('"Sabichoso"', '"Encima"').replace('</head>', '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head>'));
+door(3000);
 writeFileSync(`${OUT}/listo`, '');
 console.log('LISTO');
