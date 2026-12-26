@@ -5,7 +5,7 @@ import { busy } from './Fondo.tsx';
 import { useFaces } from './fx.tsx';
 import { Hoja } from './Hoja.tsx';
 import { Bote, Corona, Listo } from './Iconos.tsx';
-import { Crono } from './IconosJuego.tsx';
+import { Crono, DadoLetra } from './IconosJuego.tsx';
 import { serverNow } from './net.ts';
 import { tap } from './sound.ts';
 import { Figura } from './tiles.tsx';
@@ -19,7 +19,8 @@ export function timed(r: RoomView): boolean {
     case 'stealAnswer': return t!.thiefAnswer === null;
     case 'miniShow': return g!.kind === 'memoria' || !!g!.duel;
     case 'miniAsk': return g!.kind !== 'reflejos' && g!.kind !== 'bomba';
-    case 'difficulty': case 'bet': case 'steal': case 'roll': case 'pick': case 'finalBet': case 'finalAsk': case 'tieAsk': return true;
+    case 'difficulty': case 'bet': case 'steal': case 'roll': case 'pick': case 'finalBet': case 'finalAsk': case 'tieAsk': case 'write': case 'check': case 'sudden': return true;
+    case 'toss': return !!r.basta!.thrower;
     default: return false;
   }
 }
@@ -54,7 +55,8 @@ export function Clock({ r }: { r: RoomView }) {
 /** Lo que queda de partida y lo que hay en el bote. */
 export function Tiempo({ r }: { r: RoomView }) {
   const left = Math.max(0, Math.ceil(r.gameLeft / 60000));
-  if (r.tie || r.final) return <p className="tiempo"><span>{r.tie ? 'Desempate' : 'Gran final'}</span></p>;
+  if (r.tie || r.final || r.basta?.sudden) return <p className="tiempo"><span>{r.final && !r.tie ? 'Gran final' : 'Desempate'}</span></p>;
+  if (r.basta) return <p className="tiempo"><span>{r.basta.double && r.basta.total > 1 ? <><Figura k="doble" />Última letra</> : <><DadoLetra />{`Letra ${Math.max(1, r.basta.round)} de ${r.basta.total}`}</>}</span></p>;
   return <p className="tiempo"><span><Crono />{left > 0 ? `${left} min` : 'Lo último'}</span>{r.pot > 0 && <span aria-label={`Bote: ${r.pot}`}><Bote /><Num value={r.pot} /></span>}</p>;
 }
 
@@ -122,7 +124,7 @@ export function Ranking({ r, tv, show }: { r: RoomView; tv?: boolean; show?: () 
               <span className="quien" style={{ '--l': (tv ? p.name : brief(r, p)).length } as CSSProperties}>{tv ? p.name : brief(r, p)}</span>
               <Marcas p={p} />
               <strong className={p.score < 0 ? 'neg' : ''}><Num value={p.score} /></strong>
-              {gain !== 0 && <span key={`${r.phase}${r.turn?.n}${gain}`} className={`suma ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}
+              {gain !== 0 && <span key={`${r.phase}${r.turn?.n}${r.basta?.at}${gain}`} className={`suma ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}
             </li>
           );
         })}
@@ -137,7 +139,7 @@ export function Clasif({ r, from = 0 }: { r: RoomView; from?: number }) {
   const list = ranked(r).slice(from);
   return (
     <ol className="clasif" style={{ '--f': list.length, '--m': Math.ceil(list.length / 2) } as CSSProperties}>
-      {list.map((p) => <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected ? '' : 'lejos'}`}><em>{p.place}</em><Avatar r={r} p={p} /><b>{from ? brief(r, p) : p.name}</b>{r.phase !== 'podium' && <Marcas p={p} />}<strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong></li>)}
+      {list.map((p) => <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected ? '' : 'lejos'}`}><em>{p.place}</em><Avatar r={r} p={p} /><b>{from ? brief(r, p, list.length > 6 ? 7 : 9) : p.name}</b>{r.phase !== 'podium' && <Marcas p={p} />}<strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong></li>)}
     </ol>
   );
 }
@@ -150,7 +152,7 @@ function Yo({ r, show }: { r: RoomView; show: () => void }) {
     <button className="yo-solo" onClick={show} aria-label={`Vas en el puesto ${me.place} con ${me.score} puntos. Ver el ranking`}>
       <em>{me.place}<small>.º</small></em>
       <span className="retrato"><Avatar r={r} p={me} />{me.place === 1 && r.players.some((p) => p.place > 1) && <Corona />}<Marcas p={me} /></span>
-      <strong className={me.score < 0 ? 'neg' : ''}><Num value={me.score} />{gain !== 0 && <span key={`${r.phase}${r.turn?.n}${gain}`} className={`suma ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}</strong>
+      <strong className={me.score < 0 ? 'neg' : ''}><Num value={me.score} />{gain !== 0 && <span key={`${r.phase}${r.turn?.n}${r.basta?.at}${gain}`} className={`suma ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}</strong>
     </button>
   );
 }

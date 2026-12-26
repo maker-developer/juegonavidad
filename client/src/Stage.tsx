@@ -62,11 +62,17 @@ export const People = ({ r, onPick, skipMe, online }: { r: RoomView; onPick: (id
 };
 
 /** Lo que sacó cada quien: foto, nombre y número. */
-export const Results = ({ r, rows }: { r: RoomView; rows: { id: string; text: string; win?: boolean }[] }) => (
-  <div className="resultados">
-    {rows.map((x) => { const name = brief(r, byId(r, x.id)); return <div key={x.id} className={x.win ? 'gano' : ''}><Avatar r={r} p={byId(r, x.id)} /><span style={{ '--l': name.length } as CSSProperties}>{name}</span><b>{x.text}</b></div>; })}
-  </div>
-);
+export function Results({ r, rows }: { r: RoomView; rows: { id: string; text: string; win?: boolean }[] }) {
+  // Con poca gente van de dos en dos y en un renglón. Todos los nombres, de un mismo tamaño: el que pide el más largo.
+  const many = rows.length > 8, names = rows.map((x) => brief(r, byId(r, x.id), many ? 7 : 9)), long = Math.max(0, ...rows.map((x) => x.text.length));
+  // En pantallas anchas, las columnas que dejan los renglones más parejos.
+  const cols = [5, 6, 9].includes(rows.length) ? 3 : Math.min(4, Math.max(2, rows.length));
+  return (
+    <div className={`resultados ${many || long > 6 ? '' : 'pares'}`} style={{ '--l': Math.max(4, ...names.map((n) => n.length)), '--t': long, '--c': cols } as CSSProperties}>
+      {rows.map((x, i) => <div key={x.id} className={x.win ? 'gano' : ''}><Avatar r={r} p={byId(r, x.id)} /><span>{names[i]}</span><b>{x.text}</b></div>)}
+    </div>
+  );
+}
 
 export const Verdict = ({ good, children, points }: { good: boolean; children: ReactNode; points?: string }) => (
   <div className={`veredicto ${good ? 'bien' : 'mal'}`}><h2>{children}</h2>{points && <b>{points}</b>}</div>
@@ -230,7 +236,7 @@ export function Stage({ r }: { r: RoomView }) {
 
     case 'roll': {
       const n = t!.targetRight ? 2 : 1;
-      if (mine) return <><h2 className="titular">{m!.count > 0 ? '¡Dobles! Otra vez' : n > 1 ? 'Tira los dados' : 'Tira el dado'}</h2><Ahead r={r} dice={n} /><Throw count={n} /></>;
+      if (mine) return <><h2 className="titular">{m!.count > 0 ? '¡Dobles! Otra vez' : n > 1 ? 'Tira los dados' : 'Tira el dado'}</h2><Ahead r={r} dice={n} /><Throw values={n === 2 ? [5, 6] : [6]} go={() => act({ type: 'roll' })} /></>;
       return <><Head r={r} id={t!.targetId} big>{m!.count > 0 ? '¡Dobles! Otra vez' : `Tira ${target}`}</Head><Dice values={n === 2 ? [5, 6] : [6]} /></>;
     }
     case 'rolling':

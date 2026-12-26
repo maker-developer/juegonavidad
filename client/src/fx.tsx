@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { REACTIONS, type RoomView } from '../../shared/types.ts';
 import { Emo, reactionName } from './Emociones.tsx';
 import { Trofeo } from './Iconos.tsx';
+import { Crono, Pulsador } from './IconosJuego.tsx';
 import { react, socket } from './net.ts';
 import { bop } from './sound.ts';
 import { Figura } from './tiles.tsx';
@@ -35,9 +36,13 @@ export function Splash({ r }: { r: RoomView }) {
   } else if (r.phase === 'tieIntro') {
     s = { title: '¡Empate!', text: 'Muerte súbita', ids: r.tie!.ids.slice(0, 4), tone: 'noche' };
   }
+  if (r.phase === 'stop') {
+    const c = r.basta!.caller;
+    s = c ? { title: '¡Basta!', text: `Lo gritó ${nameOf(r, c)}`, ids: [c], tone: 'coral', art: <Pulsador big /> } : { title: '¡Tiempo!', ids: [], tone: 'coral', art: <Crono big /> };
+  } else if (r.phase === 'suddenIntro') s = { title: '¡Empate!', text: 'Muerte súbita', ids: r.basta!.sudden!.ids.slice(0, 4), tone: 'noche' };
   if (!s) return null;
   return (
-    <div className={`golpe ${s.tone}`} key={`${r.phase}${r.turn?.n}${r.move?.count}${s.title}`} aria-hidden>
+    <div className={`golpe ${s.tone}`} key={`${r.phase}${r.turn?.n}${r.move?.count}${r.basta?.key}${s.title}`} aria-hidden>
       <u />
       <div>{(s.art || s.ids.length > 0) && <p style={{ '--k': Math.max(2, s.ids.length + (s.art ? 1 : 0)) } as CSSProperties}>{s.ids.map((id, i) => <Fragment key={id}>{i === 1 && s.art}<Avatar r={r} p={byId(r, id)} /></Fragment>)}{s.ids.length < 2 && s.art}</p>}<h2>{s.title}</h2>{s.text && <b>{s.text}</b>}</div>
     </div>
@@ -84,7 +89,7 @@ function useShots(life: number, each?: (s: Shot) => void) {
 }
 
 /** Mientras alguien responde no se tapa nada: ahí no hay olas. */
-const FOCUS = ['bet', 'answer', 'steal', 'stealAnswer', 'miniShow', 'miniAsk', 'finalAsk', 'tieAsk'];
+const FOCUS = ['bet', 'answer', 'steal', 'stealAnswer', 'miniShow', 'miniAsk', 'finalAsk', 'tieAsk', 'write', 'check', 'sudden'];
 /**
  * La grada. Cada quien tiene su asiento abajo: su foto se asoma y de ella salen disparadas sus reacciones.
  * Si varias personas mandan la misma a la vez, se arma la ola: una gigante que cuenta cuántas van.

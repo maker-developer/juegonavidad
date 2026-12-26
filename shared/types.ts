@@ -139,8 +139,6 @@ export interface BastaView {
   example: string | null;
   /** Lo que ganó cada quien con esta letra, y lo que le tocó por gritar. */
   gains: Record<string, { words: number; shout: number }> | null;
-  /** En el podio: las palabras que el grupo tumbó. */
-  fallen: { id: string; text: string; cat: string }[];
   sudden: { ids: string[]; round: number; total: number; winner: string | null; word: string | null; tries: number } | null;
 }
 export const BASTA_CELLS = 6;

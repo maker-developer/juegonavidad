@@ -2,10 +2,10 @@
  * El cubilete: una sola tirada que pasa de pantalla en pantalla. Los dados que se agitan en la mano son los mismos que vuelan, botan y quedan
  * quietos en la siguiente. El número lo decide el servidor: se pinta en el aire, cuando ya van girando.
  */
-import { drawDice, drawShade, warmDice, type Die } from './dado3d.ts';
+import { drawDice, drawShade, hasLetters, warmDice, warmLetters, type Die } from './dado3d.ts';
 import { breath, compiled, linear, mul, rgb, sheet, studio, turn, unit, type Camera, type V3 } from './estudio.ts';
 import { clack } from './sound.ts';
-import { label, poseAt, still, throwDice, type Pose, type Roll } from './tirada.ts';
+import { LETTER, paint, poseAt, still, throwDice, type Pose, type Roll } from './tirada.ts';
 import { calm } from './transicion.ts';
 
 const RISE = 0.62, FAR = 17;
@@ -29,6 +29,17 @@ export async function warmCup() {
   try { warmDice(g); await breath(30); await compiled(g); } catch { weak = true; }
 }
 
+/** Con el dado de letras hay que traer además las letras. */
+export async function warmAbc() {
+  if (!can3d()) return;
+  const g = studio()!;
+  try { await warmLetters(g); await breath(30); await compiled(g); } catch { blank = true; }
+}
+let blank = false;
+/** ¿Se puede ver esto en 3D ahora mismo? */
+export const canShow = (values: number[]) => can3d() && (values[0] < LETTER || (hasLetters() && !blank));
+
+const FLAT = [0, 0, 0, 1] as const;
 interface Spot { x: number; y: number; u: number }
 interface Hand { x: number; y: number; vx: number; vy: number }
 class Cup {
@@ -75,7 +86,7 @@ class Cup {
     if (mode === 'mano') {
       this.mode = 'mano'; this.own = false; this.finger = null; this.roll = this.air = null; this.values = null;
       this.grip = values.map(() => ({ x: 0, y: 0, vx: 0, vy: 0 }));
-      this.faces = values.map((v) => label([0, 1, 0], v));
+      this.faces = values.map((v) => paint([0, 1, 0], [...FLAT], v));
     } else if (mode === 'rueda' && !this.quiet) {
       this.values = values;
       // Si ya van por el aire, caen desde ahí. Si estaban en la mesa o en la mano, saltan. Y si no había, entran por la izquierda.
@@ -83,7 +94,7 @@ class Cup {
       else if (held !== 'aire') this.launch(now, { p: this.pose.map((d) => d.p), q: this.pose.map((d) => d.q), vx: 1.5, vy: 20, vz: -1 });
     } else if (held !== 'rueda' && held !== 'quieto' || fresh || this.values?.join() !== values.join()) {
       this.mode = 'quieto'; this.own = false; this.values = values; this.roll = this.air = this.next = null;
-      this.pose = still(this.count).poses[0]; this.faces = values.map((v) => label([0, 1, 0], v));
+      this.pose = still(this.count).poses[0]; this.faces = values.map((v, i) => paint([0, 1, 0], this.pose[i].q, v));
     }
     const watch = 'ResizeObserver' in window ? new ResizeObserver(() => { this.dirty = true; this.wake(); }) : null;
     watch?.observe(this.main); watch?.observe(box);
@@ -106,7 +117,7 @@ class Cup {
   private launch(now: number, from: Parameters<typeof throwDice>[2]) {
     const path = throwDice(this.count, (Math.random() * 1e9) | 0, from, 1.2);
     this.roll = { path, at: now, heard: 0 }; this.air = null;
-    this.next = { faces: this.values!.map((v, i) => label(path.up[i], v)), at: this.mode === 'rueda' || this.mode === 'aire' || !this.pose.length ? 0 : now + 170 };
+    this.next = { faces: this.values!.map((v, i) => paint(path.up[i], path.poses[path.poses.length - 1][i].q, v)), at: this.mode === 'rueda' || this.mode === 'aire' || !this.pose.length ? 0 : now + 170 };
     this.mode = 'rueda';
   }
 

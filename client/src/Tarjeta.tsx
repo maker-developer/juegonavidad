@@ -1,6 +1,6 @@
 /** La tarjeta del resultado: se dibuja en el propio teléfono y se comparte por WhatsApp o donde sea. */
 import { useEffect, useRef, useState } from 'react';
-import type { PlayerView, RoomView } from '../../shared/types.ts';
+import { GAMES, type PlayerView, type RoomView } from '../../shared/types.ts';
 import { toast } from './cuenta.ts';
 import { Avion, Dado } from './Iconos.tsx';
 import { Bajar } from './IconosJuego.tsx';
@@ -20,7 +20,8 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
 function moment(r: RoomView, me: PlayerView): [string, string] {
   if (r.best.reflex?.id === me.id) return ['Los mejores reflejos', secs(r.best.reflex.ms)];
   const mine = (r.awards ?? []).filter((a) => a.id === me.id && a.icon !== 'comido')[0];
-  if (mine) return [mine.title, mine.detail];
+  // Suelto, «12 únicas» no dice nada: se cuenta en qué juego fue.
+  if (mine) return [mine.title, r.game === 'basta' ? `${mine.detail} en ${GAMES.basta.name}` : mine.detail];
   if (r.best.answer?.id === me.id) return ['La respuesta más rápida', secs(r.best.answer.ms)];
   const all = ranked(r);
   const next = all[all.indexOf(me) + 1];

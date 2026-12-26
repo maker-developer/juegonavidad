@@ -13,6 +13,8 @@ export interface List extends BastaCat {
   exact: boolean;
   /** Letras con las que casi nadie sabría una. */
   skip: string;
+  /** Otra lista que también vale aquí. */
+  also: string;
   words: Map<string, Map<string, Entry>>;
 }
 export interface Read { key: string; text: string; known: boolean; wrong: boolean }
@@ -37,7 +39,7 @@ function parse(block: string): List {
     put(pair ? text : item, fold(pair ? text : item));
     if (pair) put(text.endsWith('o') ? `${text.slice(0, -1)}a` : `${text}a`, fold(text));
   }
-  return { id, icon: icon as BastaCat['icon'], name, ask, exact: flags.includes('exacto'), both: flags.includes('ambas'), skip: /sin (\w+)/.exec(flags)?.[1] ?? '', words };
+  return { id, icon: icon as BastaCat['icon'], name, ask, exact: flags.includes('exacto'), both: flags.includes('ambas'), skip: /sin (\w+)/.exec(flags)?.[1] ?? '', also: /con (\w+)/.exec(flags)?.[1] ?? '', words };
 }
 const load = (file: string) => readFileSync(path.join(import.meta.dirname, 'listas', file), 'utf8').split(/^# /m).filter((x) => x.trim()).map(parse);
 
@@ -45,6 +47,8 @@ const load = (file: string) => readFileSync(path.join(import.meta.dirname, 'list
 export const FIXED: List[] = ['nombre', 'animal', 'lugar', 'comida', 'cosa'].flatMap((x) => load(`${x}.txt`));
 export const SURPRISES: List[] = load('sorpresas.txt');
 export const LISTS = new Map([...FIXED, ...SURPRISES].map((c) => [c.id, c]));
+/** «con comida»: en la cocina también vale todo lo que se come. */
+for (const c of SURPRISES) if (c.also) for (const [letter, words] of LISTS.get(c.also)!.words) for (const [k, e] of words) if (!c.words.get(letter)!.has(k)) c.words.get(letter)!.set(k, e);
 
 /** Uno en singular y otro en plural. */
 const plural = (a: string, b: string) => `${a}s` === b || `${a}es` === b || (a.endsWith('z') && `${a.slice(0, -1)}ces` === b);
@@ -98,3 +102,9 @@ export function read(cat: List, letter: string, raw: string): Read | null {
 export const same = (cat: List, a: string, b: string) => a === b || (!cat.exact && (plural(a, b) || plural(b, a)));
 /** Todas las que se conocen con esa letra, tal como se enseñan. */
 export const known = (cat: List, letter: string) => [...new Map([...cat.words.get(letter)!.values()].map((e) => [e.key, e.text])).values()];
+/** Valen si alguien las escribe, pero el juego no las enseña de ejemplo: se juega en familia. */
+const SHY = new Set(['ano', 'condon', 'escroto', 'genitales', 'pene', 'pezon', 'preservativo', 'recto', 'testiculo', 'vagina']);
+export const example = (cat: List, letter: string, turn: number) => {
+  const all = known(cat, letter).filter((w) => !SHY.has(fold(w)));
+  return all[turn % all.length] ?? null;
+};

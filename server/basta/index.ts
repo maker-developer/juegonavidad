@@ -2,7 +2,7 @@ import type { Action, Award, BastaView, BastaWord, Phase } from '../../shared/ty
 import { BASTA_CELLS } from '../../shared/types.ts';
 import type { Player } from '../game.ts';
 import type { Edge, Engine, Table } from '../mesa.ts';
-import { ALPHABET, clean, FIXED, known, LISTS, read, same, SURPRISES, type List } from './palabras.ts';
+import { ALPHABET, clean, example, FIXED, known, LISTS, read, same, SURPRISES, type List } from './palabras.ts';
 
 const T = { toss: 9000, letter: 4200, write: 75000, stop: 2800, round: 7000, suddenIntro: 5000, sudden: 20000, suddenEnd: 4500 };
 /** Lo que tarda en llegar lo último que escribió cada quien después del grito. */
@@ -434,9 +434,8 @@ export class Basta implements Engine {
       mine: (me && ['write', 'stop'].includes(phase) && r?.sheets.get(me.id)) || null,
       caller: r?.caller ?? null, at: r?.at ?? -1, words, blank: cell ? this.t.players.filter((p) => !has.has(p.id)).map((p) => p.id) : [],
       // La misma para todos y durante toda la pantalla.
-      example: words && !words.some((w) => w.ok !== false) ? known(cats[r!.at], r!.letter)[r!.key % known(cats[r!.at], r!.letter).length] : null,
+      example: words && !words.some((w) => w.ok !== false) ? example(cats[r!.at], r!.letter, r!.key) : null,
       gains: r && phase === 'round' ? Object.fromEntries(r.gains) : null,
-      fallen: phase === 'podium' ? this.fallen.slice(-12) : [],
       sudden: s && { ids: s.ids, round: s.round, total: SUDDEN_ROUNDS, winner: s.winner, word: s.word, tries: (me && s.tries.get(me.id)) ?? 0 },
     };
   }
@@ -447,13 +446,18 @@ export class Basta implements Engine {
       return top && value(top) > 0 ? [{ icon, title, id: top.id, detail: detail(top) }] : [];
     };
     const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+    /** Su mejor invento, si cabe en el renglón. */
+    const invented = (p: Player) => {
+      const [top] = this.fallen.filter((x) => x.id === p.id && x.text.length > 3 && x.text.length <= 14).sort((a, b) => b.text.length - a.text.length);
+      return top && `«${top.text}»`;
+    };
     return [
-      ...best('unicas', 'Diccionario', (p) => p.stats.unique, (p) => many(p.stats.unique, 'palabra única', 'palabras únicas')),
+      ...best('unicas', 'Diccionario', (p) => p.stats.unique, (p) => many(p.stats.unique, 'única', 'únicas')),
       ...best('dedo', 'Dedo veloz', (p) => p.stats.calls, (p) => many(p.stats.calls, 'grito', 'gritos')),
       ...best('sola', 'Nadie más la tenía', (p) => p.stats.alone, (p) => many(p.stats.alone, 'vez', 'veces')),
       ...best('letra', 'La mejor letra', (p) => p.stats.peak, (p) => `${p.stats.peak} con la ${p.stats.peakAt}`),
-      ...best('inventor', 'Gran inventor', (p) => p.stats.fallen, (p) => many(p.stats.fallen, 'palabra tumbada', 'palabras tumbadas')),
-      ...best('colmena', 'Mente colmena', (p) => p.stats.shared, (p) => many(p.stats.shared, 'palabra repetida', 'palabras repetidas')),
+      ...best('inventor', 'Gran inventor', (p) => p.stats.fallen, (p) => invented(p) ?? many(p.stats.fallen, 'tumbada', 'tumbadas')),
+      ...best('colmena', 'Mente colmena', (p) => p.stats.shared, (p) => many(p.stats.shared, 'repetida', 'repetidas')),
     ];
   }
 }

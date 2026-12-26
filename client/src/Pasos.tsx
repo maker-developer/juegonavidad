@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { PACKS, type Pack } from '../../shared/types.ts';
+import { GAMES, LETTERS, PACKS, type Game, type Pack } from '../../shared/types.ts';
 import { useBar } from './Fondo.tsx';
 import { Listo, Volver } from './Iconos.tsx';
-import { Dial, HUES, PackArt } from './Laminas.tsx';
-import { minutes, pack } from './net.ts';
+import { Dial, GameArt, HUES, Losetas, PackArt, SHADES } from './Laminas.tsx';
+import { game, letters, minutes, pack } from './net.ts';
 import { tap } from './sound.ts';
 import { canMorph, morph } from './transicion.ts';
 import './pasos.css';
@@ -66,6 +66,15 @@ function useStamp<T>(done: (v: T) => void): [T | undefined, (v: T) => void] {
   }];
 }
 
+export function PickGame({ value, pick }: { value: Game; pick: (g: Game) => void }) {
+  const [hit, choose] = useStamp<Game>((k) => { game.set(k); pick(k); });
+  const on = hit ?? value;
+  return (
+    <div className={`juegos ${hit ? 'ya' : ''}`} role="group" aria-label="Juegos">
+      {(Object.keys(GAMES) as Game[]).map((k) => <button key={k} aria-pressed={on === k} onClick={() => choose(k)}><GameArt k={k} /><b>{GAMES[k].name}</b><i className="sello"><Listo /></i></button>)}
+    </div>
+  );
+}
 export function PickPack({ value, pick }: { value: Pack; pick: (p: Pack) => void }) {
   const [hit, choose] = useStamp<Pack>((k) => { pack.set(k); pick(k); });
   const on = hit ?? value;
@@ -81,6 +90,16 @@ export function PickTime({ value, pick, busy }: { value: number; pick: (m: numbe
   return (
     <div className={`ratos ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Duración">
       {[15, 30, 45, 60].map((m) => <button key={m} disabled={busy} aria-pressed={on === m} style={{ '--luz': HUES[m][0], '--cara': HUES[m][1] } as CSSProperties} onClick={() => choose(m)}><Dial m={m} big /><b>{m}<small>min</small></b><i className="sello"><Listo /></i></button>)}
+    </div>
+  );
+}
+/** Las letras que se juegan, y lo que se tarda. */
+export function PickLetters({ value, pick, busy }: { value: number; pick: (n: number) => void; busy?: boolean }) {
+  const [hit, choose] = useStamp<number>((n) => { letters.set(n); pick(n); });
+  const on = hit ?? value;
+  return (
+    <div className={`ratos cuantas ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Letras">
+      {Object.keys(LETTERS).map(Number).map((n) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} letras, unos ${LETTERS[n]} minutos`} style={{ '--luz': SHADES[n][0], '--cara': SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}><Losetas n={n} /><b>{n}<small>{LETTERS[n]} min</small></b><i className="sello"><Listo /></i></button>)}
     </div>
   );
 }

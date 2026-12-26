@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { RoomView } from '../../shared/types.ts';
+import { Sello } from './Basta.tsx';
 import { Backdrop, busy, isDark, type Tone } from './Fondo.tsx';
 import { ReactionBar, Splash } from './fx.tsx';
 import { Hud } from './Marcador.tsx';
@@ -25,7 +26,12 @@ export function toneOf(r: RoomView): Tone {
     case 'miniAsk': return g!.duel ? 'uva' : g!.kind === 'reflejos' ? 'palma' : g!.holder && g!.holder === r.me ? 'guayaba' : 'cielo';
     case 'miniResult': return g!.duel ? 'uva' : g!.kind === 'bomba' ? 'guayaba' : 'cielo';
     case 'finalBet': case 'finalAsk': case 'finalResult': case 'podium': return 'mango';
-    case 'tieIntro': case 'tieAsk': case 'tieResult': return 'guayaba';
+    case 'tieIntro': case 'tieAsk': case 'tieResult': case 'suddenIntro': case 'sudden': return 'guayaba';
+    case 'toss': return r.me && r.basta!.thrower === r.me ? 'mango' : 'anil';
+    case 'write': case 'stop': return 'cielo';
+    case 'check': case 'marks': return 'uva';
+    case 'round': return 'palma';
+    case 'suddenEnd': return r.basta!.sudden!.winner ? 'palma' : 'guayaba';
     default: return 'anil';
   }
 }
@@ -70,7 +76,7 @@ export function Phone({ r, stage, menu, cheer }: { r: RoomView; stage: ReactNode
       <Backdrop tone={tone} rays={tone === 'mango' && (r.phase === 'difficulty' || r.phase === 'finalBet')} bar="#17113a" />
       <Hud r={r} menu={menu} />
       {board ? <div className="escenario"><Board r={r}>{stage}</Board></div> : <Fit steps>{stage}</Fit>}
-      {!taps && <footer className="grada"><ReactionBar r={r} /></footer>}
+      {(!taps || r.phase === 'check') && <footer className="grada">{taps ? <Sello /> : <ReactionBar r={r} />}</footer>}
       {cheer}
       {!r.tv && <Splash r={r} />}
     </main>

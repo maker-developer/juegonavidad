@@ -162,6 +162,22 @@ export function poseAt(r: Roll, t: number): Pose[] {
 /** El dado de siempre: las caras opuestas suman siete, y 1, 2 y 3 giran como en los de verdad. */
 const FACE: [V3, number][] = [[[0, 0, 1], 1], [[0, 0, -1], 6], [[0, 1, 0], 2], [[0, -1, 0], 5], [[1, 0, 0], 3], [[-1, 0, 0], 4]];
 
+/** De aquí en adelante no son puntos sino letras. */
+export const LETTER = 10;
+export const ABC = 'ABCDEFGHJLMNOPRSTV';
+export const asDie = (letter: string) => LETTER + Math.max(0, ABC.indexOf(letter));
+/** En las letras, además de cuál va en cada lado hay que decidir hacia dónde mira: la de arriba y las de frente, derechas. */
+function spell(up: V3, q: Quat, value: number): number[] {
+  const m = matrix(q);
+  return [0, 1, 2, 3, 4, 5].map((i) => {
+    const sign = i < 3 ? 1 : -1, side = (k: number, s: number): V3 => [0, 1, 2].map((j) => (j === (i + k) % 3 ? s : 0)) as V3, [x, y] = [spun(m, side(1, sign)), spun(m, side(2, 1))], top = dot(side(0, sign), up) > 0.5;
+    // Los cuatro cuartos de vuelta: hacia dónde queda la derecha de la letra, y hacia dónde su parte de arriba.
+    const turns = [[x, y], [y, x.map((v) => -v)], [x.map((v) => -v), y.map((v) => -v)], [y.map((v) => -v), x]].map(([right, high]) => (top ? right[0] : high[1]));
+    return LETTER + ((value - LETTER + (top ? 0 : 3 + i * 2)) % ABC.length) * 4 + turns.indexOf(Math.max(...turns));
+  });
+}
+/** Lo que lleva cada lado (+x +y +z, −x −y −z) para que el que mira hacia `up` lleve `value`. `q`: cómo va a quedar puesto. */
+export const paint = (up: V3, q: Quat, value: number) => (value < LETTER ? label(up, value) : spell(up, q, value));
 
 /** Qué número va en cada lado (+x +y +z, −x −y −z) para que `up` lleve `value`. */
 export function label(up: V3, value: number): number[] {

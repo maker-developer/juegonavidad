@@ -99,6 +99,20 @@ const Curita = pieza('curita', (
       <g fill="#d9843f"><circle cx="21" cy="20" r="1.500" /><circle cx="27" cy="20" r="1.500" /><circle cx="24" cy="23" r="1.500" /><circle cx="21" cy="26" r="1.500" /><circle cx="27" cy="26" r="1.500" /></g></g>
   </I>
 ));
+// ── ¡Basta! ──
+const INDIGO = '#3b38b6';
+export const DadoLetra = pieza('letra', <I><rect x="6" y="9" width="36" height="35" rx="9" fill="#a39cd6" /><rect x="6" y="5" width="36" height="35" rx="9" fill={W} /><path d="M15 33l7.500-21h4L33 33M18.500 26h11" fill="none" stroke="#fb4b61" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></I>);
+export const Pulsador = pieza('basta', <I><rect x="4" y="29" width="40" height="13" rx="6.500" fill={LILA} /><rect x="4" y="26" width="40" height="13" rx="6.500" fill={W} /><path d="M9 28C9 17 15 10 24 10s15 7 15 18z" fill="#fb4b61" /><path d="M9 28h30v2.500H9z" fill={MANGO} /><path d="M16 19c1.500-3 4-4.500 7-4.500" stroke="#ffffffb3" strokeWidth="3.500" strokeLinecap="round" fill="none" /></I>);
+/** El dibujo de cada casilla. */
+const RUBRO: Record<string, [string, ReactNode]> = {
+  nombre: ['etiqueta', <I><rect x="4" y="12" width="40" height="30" rx="6" fill={W} /><path d="M10 12h28a6 6 0 0 1 6 6v3H4v-3a6 6 0 0 1 6-6z" fill="#2f6bff" /><circle cx="15" cy="28" r="4" fill="#2f6bff" /><path d="M8 38c0-4 3-6 7-6s7 2 7 6zM27 27h12M27 34h7" fill="#2f6bff" stroke={INDIGO} strokeWidth="3.500" strokeLinecap="round" /></I>],
+  animal: ['huella', <I><path d="M24 23c7 0 12 7 12 12 0 6-6 6-12 6s-12 0-12-6c0-5 5-12 12-12z" fill="#ff7410" /><g fill="#ff7410"><ellipse cx="9" cy="22" rx="4.500" ry="6" /><ellipse cx="18.500" cy="13" rx="4.500" ry="6.500" /><ellipse cx="29.500" cy="13" rx="4.500" ry="6.500" /><ellipse cx="39" cy="22" rx="4.500" ry="6" /></g></I>],
+  lugar: ['lugar', <I><path d="M24 44C15 32 10 26 10 18a14 14 0 0 1 28 0c0 8-5 14-14 26z" fill="#fb4b61" /><circle cx="24" cy="18" r="6.500" fill={W} /></I>],
+  comida: ['pizza', <I><path d="M6 14h36L24 44z" fill={MANGO} /><rect x="4" y="7" width="40" height="9" rx="4.500" fill="#d9780a" /><g fill="#fb4b61"><circle cx="17" cy="22" r="3.600" /><circle cx="30" cy="22" r="3.600" /><circle cx="24" cy="32" r="3.600" /></g></I>],
+  cosa: ['paraguas', <I><path d="M4 25a20 18 0 0 1 40 0z" fill="#7a4df0" /><path d="M17 25C17 14 20 8 24 7c4 1 7 7 7 18z" fill={LILA} /><path d="M24 25v13a4.500 4.500 0 0 1-9 0" fill="none" stroke={MANGO} strokeWidth="4" strokeLinecap="round" /></I>],
+};
+export const Rubro = ({ k, big }: { k: string; big?: boolean }) => { const x = RUBRO[k]; return x ? <Pieza k={x[0]} plan={x[1]} big={big} /> : <Figura k="sorpresa" big={big} />; };
+
 /** Sin foto, un punto del color del premio basta. */
 const premio = (k: string, c: string) => <Pieza k={k} plan={<I><circle cx="24" cy="24" r="17" fill={c} /><path d="M24 13.500l3.200 6.800 7.400.900-5.500 5.100 1.500 7.300-6.600-3.700-6.600 3.700 1.500-7.300-5.500-5.100 7.400-.900z" fill="#fff" /></I>} />;
 export const AWARD: Record<Award['icon'], [icon: ReactNode, color: string]> = {

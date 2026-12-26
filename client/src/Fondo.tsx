@@ -35,7 +35,9 @@ export function Backdrop({ tone, rays, bar = TONES[tone] }: { tone: Tone; rays?:
   return <div className="backdrop" style={{ background: TONES[under] }} aria-hidden><i key={over} style={{ background: TONES[over] }} />{rays && <u />}<s /><b style={{ background: `linear-gradient(${TONES[over]}, ${TONES[over]}00)` }} /></div>;
 }
 
-/** ¿Tiene algo que tocar? Entonces la cotorra y los emojis dejan todo el sitio a los botones. */
+/** En el repaso de ¡Basta!: ¿hay alguna palabra de otra persona sobre la que decidir, y no ha dicho ya que está todo bien? */
+export const judging = (r: RoomView) => r.phase === 'check' && !!r.me && !r.players.find((p) => p.id === r.me)?.done && r.basta!.words!.some((w) => w.ok === null && !w.ids.includes(r.me!));
+/** ¿Tiene algo que tocar? Entonces los emojis dejan todo el sitio a los botones. */
 export function busy(r: RoomView): boolean {
   const t = r.turn;
   const g = r.mini;
@@ -51,6 +53,10 @@ export function busy(r: RoomView): boolean {
     case 'finalBet': return r.final!.myBet === null;
     case 'finalAsk': return r.final!.mine === null;
     case 'tieAsk': return r.tie!.ids.includes(r.me!) && r.tie!.mine === null;
+    case 'toss': return r.basta!.thrower === r.me;
+    case 'write': case 'stop': return true;
+    case 'check': return judging(r);
+    case 'sudden': return r.basta!.sudden!.ids.includes(r.me!);
     default: return false;
   }
 }

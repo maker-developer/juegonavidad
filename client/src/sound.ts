@@ -35,7 +35,10 @@ function personal(r: RoomView): boolean {
     case 'reveal': return mine || t?.thiefId === r.me;
     case 'miniAsk': return r.mini?.holder ? r.mini.holder === r.me : !r.mini?.duel || r.mini.duel.includes(r.me!);
     case 'tieAsk': return !!r.tie?.ids.includes(r.me!);
-    case 'finalAsk': case 'podium': return true;
+    case 'finalAsk': case 'podium': case 'write': return true;
+    case 'toss': return r.basta?.thrower === r.me;
+    case 'marks': return r.deltas.some((d) => d.id === r.me);
+    case 'sudden': return !!r.basta?.sudden?.ids.includes(r.me!);
     default: return false;
   }
 }
@@ -103,7 +106,15 @@ export function play(r: RoomView) {
     case 'reveal': return r.turn?.targetRight || r.turn?.thiefAnswer === r.turn?.question?.correct
       ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
     // Los dados suenan al botar.
-    case 'rolling': return clack(0.12);
+    case 'rolling': case 'letter': return clack(0.12);
+    case 'toss': return r.me && r.basta?.thrower === r.me ? tone([523, 659, 784, 1047, 784, 1047], 0.1, 'triangle', 0.24) : undefined;
+    case 'write': return tone([523, 659, 784, 1047], 0.08, 'triangle', 0.2);
+    case 'stop': boom(); return tone([392, 311, 196], 0.13, 'sawtooth', 0.09);
+    case 'check': return tone([494, 659], 0.07);
+    case 'marks': return r.deltas.length ? tone([659, 784, 1047], 0.09) : tone([311, 233], 0.14);
+    case 'round': return tone([392, 523, 659, 784], 0.12);
+    case 'sudden': return tone([523, 659, 784], 0.1, 'triangle', 0.22);
+    case 'suddenEnd': return r.basta?.sudden?.winner ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
     case 'card': return tone([392, 494, 587, 784, 988], 0.1);
     case 'miniShow': return r.mini?.duel ? tone([1200, 900, 1500], 0.07, 'square', 0.05) : tone([440], 0.2);
     case 'miniResult': return r.mini?.kind === 'bomba' ? boom() : tone(r.mini?.winners.length ? [659, 784, 1047] : [311, 233], 0.12);
@@ -111,7 +122,7 @@ export function play(r: RoomView) {
       if (r.move?.icon === 'cohete') return tone([262, 330, 392, 523, 659, 784, 1047, 1319], 0.07);
       if (r.move?.icon === 'carcel') return tone([196, 147, 98], 0.18, 'square', 0.07);
       return r.move?.icon === 'carbon' || r.move?.icon === 'salida' ? tone([262, 196], 0.2) : tone([659, 880]);
-    case 'tieIntro': return tone([330, 330, 330, 262], 0.16, 'sawtooth', 0.08);
+    case 'tieIntro': case 'suddenIntro': return tone([330, 330, 330, 262], 0.16, 'sawtooth', 0.08);
     case 'tieResult': return r.tie?.winner ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
     case 'miniIntro': case 'finalBet': return tone([523, 523, 659, 784, 659, 1047], 0.12);
     case 'podium':

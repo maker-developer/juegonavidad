@@ -11,8 +11,8 @@ import { Backdrop } from './Fondo.tsx';
 import { Boleto, Camara, Fichas, Jugar, Mas, Tele } from './Iconos.tsx';
 import { Logo } from './Logo.tsx';
 import { goTo, Nav } from './Nav.tsx';
-import { enter, lastMe, minutes, pack, profile } from './net.ts';
-import { PickPack, PickTime, Step, useSteps } from './Pasos.tsx';
+import { enter, lastMe, game, letters, minutes, pack, profile } from './net.ts';
+import { PickGame, PickLetters, PickPack, PickTime, Step, useSteps } from './Pasos.tsx';
 import { shrink } from './photo.ts';
 import { Help } from './Reglas.tsx';
 import { tap } from './sound.ts';
@@ -87,7 +87,7 @@ export function Home({ signal }: { signal?: ReactNode }) {
   const setMe = (p: typeof me) => { show(p); profile.set(p); };
   const [code, setCode] = useState(linkCode);
   const [tv, setTv] = useState(params.has('tv'));
-  const steps = useSteps<'inicio' | 'codigo' | 'tema' | 'rato'>('inicio');
+  const steps = useSteps<'inicio' | 'codigo' | 'juego' | 'tema' | 'rato' | 'letras'>('inicio');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { session, version, sheet } = useAccount();
@@ -190,7 +190,7 @@ export function Home({ signal }: { signal?: ReactNode }) {
         {linkCode && code === linkCode && steps.step === 'inicio' ? (
           <><button className="btn grande brilla" disabled={busy} onClick={() => { tap(); void go('unirse'); }}>{busy ? 'Entrando…' : `Entrar a ${code}`}</button><button className="suave" onClick={() => { setCode(''); setError(''); forget(); }}>Ahora no</button></>
         ) : (
-          <div className="salir"><button className="btn grande brilla jugar" onClick={() => { tap(); setError(''); steps.go('tema'); }}><Jugar /> Jugar</button>
+          <div className="salir"><button className="btn grande brilla jugar" onClick={() => { tap(); setError(''); steps.go('juego'); }}><Jugar /> Jugar</button>
             <button className="btn blanco teclado" onClick={typeCode}><Boleto />Código</button></div>
         )}
         {steps.step === 'inicio' && oops}
@@ -198,6 +198,8 @@ export function Home({ signal }: { signal?: ReactNode }) {
       </div>
       {social && <social.PushTip />}
       <Nav at={view ? 'chats' : sheet === 'amigos' || sheet === 'perfil' ? sheet : 'jugar'} />
+      {steps.step === 'juego' && <Step key="juego" title="¿A qué jugamos?" way={steps.way} back={steps.back}><PickGame value={game.get()} pick={(g) => steps.go(g === 'basta' ? 'letras' : 'tema')} /></Step>}
+      {steps.step === 'letras' && <Step key="letras" title="¿Cuántas letras?" way={steps.way} back={steps.back}><PickLetters value={letters.get()} busy={busy} pick={() => void go('crear')} />{oops}</Step>}
       {steps.step === 'tema' && <Step key="tema" title="¿De qué jugamos?" way={steps.way} back={steps.back} at={1} of={2}><PickPack value={pack.get()} pick={() => steps.go('rato')} /></Step>}
       {steps.step === 'rato' && <Step key="rato" title="¿Cuánto rato?" way={steps.way} back={steps.back} at={2} of={2}><PickTime value={minutes.get()} busy={busy} pick={() => void go('crear')} />{oops}</Step>}
       {steps.step === 'codigo' && (

@@ -19,7 +19,8 @@ export function Menu({ r }: { r: RoomView }) {
   const host = !!r.me && r.me === r.hostId;
   const playing = r.phase !== 'podium' && r.phase !== 'lobby';
   const close = () => { setOpen(false); setOut(false); };
-  const annul = ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
+  const basta = r.game === 'basta';
+  const annul = basta ? ['letter', 'write', 'stop', 'check', 'marks', 'round', 'sudden', 'suddenEnd'].includes(r.phase) : ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
   const held = r.paused !== null;
   const item = (icon: ReactNode, name: string, fn: () => void, off = false, more?: { label?: string; stay?: boolean; className?: string }) => (
     <button className={more?.className} disabled={off} aria-label={more?.label} onClick={() => { tap(); fn(); if (!more?.stay) close(); }}>{icon}<span>{name}</span></button>
@@ -38,13 +39,14 @@ export function Menu({ r }: { r: RoomView }) {
             <div className={`losas ${host && playing ? 'cuatro' : r.me ? '' : 'cuatro'}`}>
               {item(<Altavoz on={sound} />, 'Sonido', () => set(setSound(!sound)), false, { stay: true, className: sound ? '' : 'apagado', label: sound ? 'Quitar el sonido' : 'Poner el sonido' })}
               {!r.me && item(<Esquinas />, 'Agrandar', () => void document.documentElement.requestFullscreen?.(), false, { label: 'Pantalla completa' })}
-              <Help><Libro /><span>Reglas</span></Help>
+              <Help game={r.game}><Libro /><span>Reglas</span></Help>
               {host && playing && (
                 <>
                   {item(held ? <Seguir /> : <Pausa />, held ? 'Seguir' : 'Pausa', () => act({ type: 'pause' }), false, { className: held ? 'verde' : '' })}
-                  {item(<Otra />, 'Anular', () => act({ type: 'annul' }), !annul || held, { label: 'Anular la pregunta y sacar otra' })}
+                  {item(<Otra />, 'Anular', () => act({ type: 'annul' }), !annul || held, { label: basta ? 'Anular esta letra y tirar otra' : 'Anular la pregunta y sacar otra' })}
                   {item(<Saltar />, 'Saltar', () => act({ type: 'skip' }), held, { label: 'Saltar esta espera' })}
-                  {item(<Trofeo />, 'Final', () => ifSure('¿Ir ya a la gran final?', 'Vamos', false, () => act({ type: 'finish' })), !!r.final, { label: 'Ir a la gran final' })}
+                  {basta ? item(<Trofeo />, 'Terminar', () => ifSure('¿Terminar ya la partida?', 'Terminar', false, () => act({ type: 'finish' })), !!r.basta?.sudden, { label: 'Terminar la partida' })
+                    : item(<Trofeo />, 'Final', () => ifSure('¿Ir ya a la gran final?', 'Vamos', false, () => act({ type: 'finish' })), !!r.final, { label: 'Ir a la gran final' })}
                   {item(<Sacar />, 'Sacar', () => setOut(true), !others.length, { stay: true, label: 'Sacar a alguien' })}
                 </>
               )}

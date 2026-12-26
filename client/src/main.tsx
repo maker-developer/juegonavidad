@@ -91,7 +91,9 @@ function App() {
     if (screen === next) return;
     let live = true;
     let t: ReturnType<typeof setTimeout>;
-    const turn = () => { if (live) morph('cambia', () => { if (ready(latest.current)) setScreen(latest.current); }, 'rato'); };
+    // Lo último que se tocó en el inicio se convierte en su botón de la sala.
+    const last = room?.game === 'basta' ? 'letras' : 'rato';
+    const turn = () => { if (live) morph('cambia', () => { if (ready(latest.current)) setScreen(latest.current); }, last); };
     const load = () => void bring[next]!().then(turn, () => { if (live) t = setTimeout(load, 1500); });
     if (ready(next)) turn(); else load();
     return () => { live = false; clearTimeout(t); };

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { act } from './net.ts';
 import { clack } from './sound.ts';
+import { ABC, LETTER } from './tirada.ts';
 import { calm } from './transicion.ts';
 
 /* Los dados sin 3D, para los aparatos que no lo tienen. */
@@ -13,7 +13,9 @@ const spin = (v: number, x = 0, y = 0) => `rotateX(${SHOW[v][0] + x}deg) rotateY
 /** De dónde salen los dados, en píxeles: donde los soltó el dedo. Sin tirada propia entran desde abajo. */
 let toss: { x: number; y: number } | null = null;
 
-export function Cube({ value, fly, i, quiet }: { value: number; fly?: boolean; i: number; quiet?: boolean }) {
+export function Cube({ value: v, fly, i, quiet }: { value: number; fly?: boolean; i: number; quiet?: boolean }) {
+  // La letra que salió va en la cara del uno.
+  const words = v >= LETTER, value = words ? 1 : v;
   const hop = useRef<HTMLSpanElement>(null);
   const cube = useRef<HTMLSpanElement>(null);
   const shade = useRef<HTMLSpanElement>(null);
@@ -47,7 +49,7 @@ export function Cube({ value, fly, i, quiet }: { value: number; fly?: boolean; i
       <span className="hop" ref={hop}><span className="tilt"><span className="cube" ref={cube} style={{ transform: spin(value) }}>
         {[1, 2, 3, 4, 5, 6].map((f) => (
           <span key={f} className={`faz f${f}`} style={{ transform: `${PLACE[f]} translateZ(2em)` }}>
-            {PIPS[f].map((n) => <i key={n} style={{ gridArea: `${Math.ceil(n / 3)} / ${((n - 1) % 3) + 1}` }} />)}
+            {words ? <b>{ABC[(v - LETTER + (f - 1) * 5) % ABC.length]}</b> : PIPS[f].map((n) => <i key={n} style={{ gridArea: `${Math.ceil(n / 3)} / ${((n - 1) % 3) + 1}` }} />)}
           </span>
         ))}
       </span></span></span>
@@ -58,7 +60,7 @@ export function Cube({ value, fly, i, quiet }: { value: number; fly?: boolean; i
 export const FlatDice = ({ values, rolling }: { values: number[]; rolling?: boolean }) => <>{values.map((v, i) => <Cube key={i} i={i} value={v} fly={rolling} />)}</>;
 
 /** Los dados en la mano: se lanzan con el dedo, con un toque o con el botón. */
-export function FlatThrow({ count }: { count: number }) {
+export function FlatThrow({ values, go: done }: { values: number[]; go: () => void }) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const [gone, setGone] = useState(false);
   const start = useRef<{ x: number; y: number; trail: { x: number; y: number; t: number }[] } | null>(null);
@@ -66,7 +68,7 @@ export function FlatThrow({ count }: { count: number }) {
     if (gone) return;
     setGone(true);
     toss = from;
-    act({ type: 'roll' });
+    done();
   };
   // Un turno nuevo no hereda la tirada de otro.
   useLayoutEffect(() => { toss = null; }, []);
@@ -95,7 +97,7 @@ export function FlatThrow({ count }: { count: number }) {
       <div className={`hand ${start.current ? 'held' : ''} ${gone ? 'gone' : ''}`} style={{ '--dx': `${d.x}px`, '--dy': `${d.y}px`, '--rx': `${-d.y * 1.3}deg`, '--ry': `${d.x * 1.3}deg` } as CSSProperties}
         onPointerDown={(e) => { if (gone) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* sin captura */ } start.current = { x: e.clientX, y: e.clientY, trail: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] }; setAt({ x: 0, y: 0 }); }}
         onPointerMove={move} onPointerUp={drop} onPointerCancel={() => { start.current = null; setAt(null); }}>
-        <div className="dice"><FlatDice values={count === 2 ? [5, 6] : [6]} /></div>
+        <div className="dice"><FlatDice values={values} /></div>
       </div>
       <button className="btn grande tirar" disabled={gone} onClick={() => roll(null)}>¡Tirar!</button>
     </>

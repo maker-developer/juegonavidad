@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Action } from '../shared/types.ts';
 
 const { Room } = await import('../server/game.ts');
-const { ALPHABET, FIXED, LISTS, SURPRISES, known, read, slips } = await import('../server/basta/palabras.ts');
+const { ALPHABET, FIXED, LISTS, SURPRISES, example, known, read, slips } = await import('../server/basta/palabras.ts');
 const { groupTable, tell } = await import('../server/tabla.ts');
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -66,6 +66,11 @@ test('leer lo que escribió la gente: tildes, artículos, plurales, género y de
   assert.equal(r('animal', 'N', 'ñandú')![2], true, 'la Ñ no es una N');
   assert.equal(r('animal', 'P', 'gato')![2], true);
   assert.deepEqual([r('cosa', 'A', 'aaaa'), r('cosa', 'A', ' a '), r('cosa', 'A', '😂'), r('cosa', 'A', '')], [null, null, null, null]);
+  assert.deepEqual(r('cocina', 'P', 'el pollo'), ['Pollo', true, false], 'en la cocina vale lo que se come');
+  // Lo íntimo vale si alguien lo escribe, pero el juego no lo pone de ejemplo.
+  const body = LISTS.get('cuerpo')!;
+  assert.equal(r('cuerpo', 'P', 'pene')![1], true);
+  assert.ok(Array.from({ length: 60 }, (_, k) => example(body, 'P', k)).every((w) => w && !['Pene', 'Pezón'].includes(w)));
   const pro = LISTS.get('profesion')!;
   assert.equal(read(pro, 'C', 'cocinera')!.key, read(pro, 'C', 'cocinero')!.key, 'es la misma profesión');
   assert.deepEqual([slips('casa', 'caso', 2), slips('perro', 'prero', 2), slips('sol', 'sala', 2), slips('sol', 'elefante', 2)], [1, 1, 2, 3]);

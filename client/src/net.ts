@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
-import { PACKS, type Action, type Pack, type RoomView } from '../../shared/types.ts';
+import { GAMES, LETTERS, PACKS, type Action, type Game, type Pack, type RoomView } from '../../shared/types.ts';
 import { tell } from './sure.tsx';
 
 export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000, timeout: 8000 });
@@ -65,7 +65,15 @@ export const lastMe = ((): { id: string; photo: number; name: string } | null =>
   const [id, photo, ...name] = (read('cuenta') ?? '').split(':');
   return id ? { id, photo: Number(photo) || 0, name: name.join(':') } : null;
 })();
-/** El tema de las preguntas que esta persona escogió la última vez: con ese se crean sus salas. */
+/** Lo que esta persona escogió la última vez: a qué se juega, el tema, los minutos y las letras. Con eso se crean sus salas. */
+export const game = {
+  get: (): Game => { const g = read('juego') as Game; return g && g in GAMES ? g : 'preguntas'; },
+  set: (g: Game) => write('juego', g),
+};
+export const letters = {
+  get: (): number => { const n = Number(read('letras')); return n in LETTERS ? n : 5; },
+  set: (n: number) => write('letras', String(n)),
+};
 export const pack = {
   get: (): Pack => { const p = read('paquete') as Pack; return p && p in PACKS ? p : 'mundo'; },
   set: (p: Pack) => write('paquete', p),
@@ -84,13 +92,13 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
   await awake();
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
-      ...data, ...(event === 'crear' ? { pack: pack.get(), minutes: minutes.get() } : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
+      ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get() } : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
     });
     if (leaving) return r;
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
     if (r.tree) return { ok: false, error: 'No existe esa sala. Revisa el código.' };
     if (r.ok && event === 'tv') seat.set({ code: r.code! });
-    if (r.ok) { joined = true; again(); }
+    if (r.ok) { joined = true; again(); mail(); }
     return r;
   } catch {
     return { ok: false, error: 'No hay conexión con el juego. Prueba otra vez.' };
@@ -104,7 +112,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
 let joined = false;
 let moment = '';
 let held: { a: Action; at: string; left: number } | null = null;
-const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round].join();
+const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round, r.basta?.key, r.basta?.at, r.basta?.sudden?.round].join();
 const once = new Set(['start', 'pause', 'skip', 'annul', 'finish', 'kick', 'again']);
 function push() {
   const h = held;
@@ -124,6 +132,23 @@ export const act = (a: Action) => {
   if (joined && socket.connected) push();
 };
 socket.on('disconnect', () => { joined = false; });
+
+/** Lo que se va escribiendo en ¡Basta!. Sale unas pocas veces por segundo y siempre entero: si uno se pierde, el siguiente lo trae todo. */
+let sheet: { key: number; words: string[] } | null = null;
+let post: ReturnType<typeof setTimeout> | undefined;
+let posted = 0;
+function mail() {
+  clearTimeout(post);
+  post = undefined;
+  if (!sheet || !joined || !socket.connected) return;
+  posted = Date.now();
+  socket.emit('borrador', sheet);
+}
+/** `now`: es lo último, no puede esperar. */
+export const draft = (key: number, words: string[], now = false) => {
+  sheet = { key, words };
+  if (now) mail(); else post ??= setTimeout(mail, Math.max(0, 260 - (Date.now() - posted)));
+};
 export const react = (emoji: string) => socket.emit('reaccion', { emoji });
 let leaving = false;
 export const quit = () => {

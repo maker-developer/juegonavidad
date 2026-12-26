@@ -1,13 +1,17 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { GAMES, type Game } from '../../shared/types.ts';
 import { useDim } from './Fondo.tsx';
 import { Pieza } from './Horno.tsx';
 import { Figura, MEANING } from './tiles.tsx';
-import { Apuesta, Ayuda, Bote, Cerrar, Dado, Ruleta, Trofeo } from './Iconos.tsx';
+import { Apuesta, Ayuda, Bote, Cerrar, Dado, I, Ruleta, Trofeo } from './Iconos.tsx';
+import { DadoLetra, Medalla, Pulsador, Rubro } from './IconosJuego.tsx';
+import { game as last } from './net.ts';
 import { tap } from './sound.ts';
 import './reglas.css';
 
 /** Cada dibujo se mueve cuando llega su lámina. */
-const PAGES: [(go: number) => ReactNode, string, string, string][] = [
+type Page = [(go: number) => ReactNode, string, string, string];
+const PREGUNTAS: Page[] = [
   [(go) => <Ruleta big go={go} />, '#7a4df0', 'La ruleta', 'Elige a quién le toca. Esa persona escoge: 100, 200 o 300.'],
   [() => <Apuesta big />, '#2f6bff', 'La apuesta', '¿La sabe o no la sabe? Si aciertas, ganas 20.'],
   [() => <Pieza k="robo" big plan={<span className="cell robo"><Figura k="robo" big /></span>} />, '#fb4b61', 'El robo', '¿Falló? El primero en pulsar responde: gana la mitad o pierde 50.'],
@@ -15,13 +19,22 @@ const PAGES: [(go: number) => ReactNode, string, string, string][] = [
   [() => <Bote big />, '#d9780a', 'El bote', 'Completa la vuelta: ganas 200 y todo lo que se perdió en el tablero.'],
   [() => <Trofeo big />, '#2b2a8c', 'La final', 'Una última pregunta para todos, y apuestas lo que quieras.'],
 ];
+const BASTA: Page[] = [
+  [() => <DadoLetra big />, '#2f6bff', 'La letra', 'Alguien tira el dado y sale una letra. Es la misma para todos.'],
+  [() => <span className="seis">{['nombre', 'animal', 'lugar', 'comida', 'cosa', 'sorpresa'].map((k) => <Rubro key={k} k={k} />)}</span>, '#139257', 'Las casillas', 'Nombre, animal, lugar, comida, cosa y una sorpresa que cambia cada vez.'],
+  [() => <Pulsador big />, '#fb4b61', 'El grito', 'Quien llena las seis grita ¡Basta! y nadie escribe más. Si todas valen, gana 50. Si no, pierde 50 por cada una.'],
+  [() => <Pieza k="probable" big plan={<I><rect x="6" y="20" width="36" height="22" rx="5" fill="#fff" /><path d="M17 5h14v20H17z" fill="#ffc42e" /><path d="m20 13 3 3.500 5-6.500" fill="none" stroke="#1b1540" strokeWidth="2.500" strokeLinecap="round" /><rect x="6" y="19" width="36" height="6" rx="2" fill="#2f86ff" /></I>} />, '#7a4df0', 'El grupo decide', '¿Una palabra rara? Toca la que no valga. Se cae si más de la mitad está en contra.'],
+  [() => <Medalla big />, '#d9780a', 'Los puntos', '100 si nadie la repite, 50 si la repiten y 200 si solo tú tenías una.'],
+  [() => <Figura k="doble" big />, '#2b2a8c', 'La última letra', 'Todo vale el doble. Si hay empate, gana la primera palabra que valga.'],
+];
 
 /** Las reglas en láminas que se pasan con el dedo. La última enseña las casillas: se toca una y dice qué hace. */
-function Laminas() {
+function Laminas({ game }: { game: Game }) {
+  const PAGES = game === 'basta' ? BASTA : PREGUNTAS, tiles = game === 'preguntas';
   const [at, setAt] = useState(0);
   const [tile, setTile] = useState(2);
   const rail = useRef<HTMLDivElement>(null);
-  const total = PAGES.length + 1;
+  const total = PAGES.length + Number(tiles);
   const go = (i: number) => { const x = rail.current; x?.scrollTo({ left: x.clientWidth * i, behavior: 'smooth' }); };
   const [kind, meaning] = MEANING[tile];
   const [name, does] = meaning.replace('¡Fiesta!:', 'Fiesta:').split(/: (.*)/s);
@@ -29,11 +42,11 @@ function Laminas() {
     <>
       <div className="riel" ref={rail} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
         {PAGES.map(([icon, color, title, text], i) => <section key={title} aria-hidden={at !== i} style={{ background: `linear-gradient(#ffffff2e, #fff0 60%), ${color}` }}><i className={at === i ? 'vivo' : ''}>{icon(Number(at === i))}</i><h3>{title}</h3><p>{text}</p></section>)}
-        <section aria-hidden={at !== PAGES.length} className="casillas">
+        {tiles && <section aria-hidden={at !== PAGES.length} className="casillas">
           <h3>Las casillas</h3>
           <div>{MEANING.map(([k, t], i) => <button key={k} tabIndex={at === PAGES.length ? 0 : -1} aria-pressed={i === tile} aria-label={t.split(':')[0]} onClick={() => { tap(); setTile(i); }}><span className={`cell ${k}`}><Figura k={k} /></span></button>)}</div>
           <p key={kind} aria-live="polite"><b>{name}</b>{does[0].toUpperCase() + does.slice(1)}</p>
-        </section>
+        </section>}
       </div>
       <footer><i className="puntos" role="img" aria-label={`Lámina ${at + 1} de ${total}`}>{Array.from({ length: total }, (_, i) => <b key={i} className={i === at ? 'ya' : ''} onClick={() => go(i)} />)}</i>
         <button className="btn blanco" onClick={(e) => { tap(); if (at < total - 1) go(at + 1); else { e.currentTarget.closest('dialog')?.close(); } }}>{at < total - 1 ? 'Siguiente' : 'Listo'}</button></footer>
@@ -41,15 +54,19 @@ function Laminas() {
   );
 }
 
-/** «?»: abre las reglas. Con `children`, el botón es un renglón de menú. */
-export function Help({ children, light }: { children?: ReactNode; light?: boolean }) {
+/** «?»: abre las reglas. Con `children`, el botón es un renglón de menú. En una sala son las de su juego; fuera, se escoge cuál. */
+export function Help({ children, light, game }: { children?: ReactNode; light?: boolean; game?: Game }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const [which, setWhich] = useState<Game>(last.get);
+  const now = game ?? which;
   useDim(open);
   return (
     <>
-      <button className={children ? '' : `redondo ayuda ${light ? 'claro' : ''}`} aria-label={children ? undefined : 'Cómo se juega'} onClick={() => { tap(); setOpen(true); ref.current?.showModal(); }}>{children ?? <Ayuda />}</button>
-      <dialog ref={ref} className="reglas piel" onClose={() => setOpen(false)}>{open && <><header><h2>Cómo se juega</h2><button className="redondo" aria-label="Cerrar" onClick={() => ref.current?.close()}><Cerrar /></button></header><Laminas /></>}</dialog>
+      <button className={children ? '' : `redondo ayuda ${light ? 'claro' : ''}`} aria-label={children ? undefined : 'Cómo se juega'} onClick={() => { tap(); setWhich(last.get()); setOpen(true); ref.current?.showModal(); }}>{children ?? <Ayuda />}</button>
+      <dialog ref={ref} className="reglas piel" onClose={() => setOpen(false)}>{open && <><header><h2>Cómo se juega</h2><button className="redondo" aria-label="Cerrar" onClick={() => ref.current?.close()}><Cerrar /></button></header>
+        {!game && <div className="cual" role="group" aria-label="Juego">{(Object.keys(GAMES) as Game[]).map((k) => <button key={k} aria-pressed={k === now} onClick={() => { tap(); setWhich(k); }}>{GAMES[k].name}</button>)}</div>}
+        <Laminas key={now} game={now} /></>}</dialog>
     </>
   );
 }

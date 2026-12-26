@@ -49,7 +49,7 @@ const Rows = ({ list }: { list: Row[] }) => (
   </ol>
 );
 function awards(r: RoomView): Row[] {
-  const list: Row[] = (r.awards ?? []).map((x: Award) => ({ key: x.title, icon: AWARD[x.icon][0], color: AWARD[x.icon][1], title: x.title, text: `${brief(r, byId(r, x.id)!)}, ${x.detail}`, face: <Avatar r={r} p={byId(r, x.id)} /> }));
+  const list: Row[] = (r.awards ?? []).map((x: Award) => ({ key: x.title, icon: AWARD[x.icon][0], color: AWARD[x.icon][1], title: x.title, text: `${brief(r, byId(r, x.id)!, x.detail.length > 9 ? 7 : 9)}, ${x.detail}`, face: <Avatar r={r} p={byId(r, x.id)} /> }));
   const { answer: a, reflex: b } = r.best;
   if (a && byId(r, a.id)) list.push({ key: 'rapida', icon: <Crono />, color: '#4a47c0', title: 'Como un rayo', text: `${nameOf(r, a.id)}, ${secs(a.ms)}`, face: <Avatar r={r} p={byId(r, a.id)} /> });
   if (b && byId(r, b.id)) list.push({ key: 'reflejos', icon: <Crono />, color: '#139257', title: 'Mejores reflejos', text: `${nameOf(r, b.id)}, ${secs(b.ms)}`, face: <Avatar r={r} p={byId(r, b.id)} /> });
