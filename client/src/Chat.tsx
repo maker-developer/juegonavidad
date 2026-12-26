@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import type React from 'react';
 import { flushSync } from 'react-dom';
+import { Emo, reactionName } from './Emociones.tsx';
 import { CHAT_REACTIONS, EDIT_MS, STICKERS, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
 import { fold, match } from '../../shared/buscar.ts';
 import { parts, typingAt, withNames } from '../../shared/menciones.ts';
 import { openSheet, toast, useAccount } from './cuenta.ts';
-import { change, discard, drafts, fix, hidePeek, joinFrom, leaveTalk, loadBack, loadOlder, loadRows, OFFLINE, playHere, post, preview, quit, sayInRoom, send, setDraft, show, talkOf, talkTo, unreadCount, useChat, walk, type Draft } from './chat.ts';
+import { change, discard, drafts, fix, hidePeek, joinFrom, leaveTalk, loadBack, loadOlder, loadRows, OFFLINE, playHere, post, quit, sayInRoom, send, setDraft, show, talkOf, talkTo, unreadCount, useChat, walk, type Draft } from './chat.ts';
 import { socket } from './net.ts';
 import { MoreTray, Parrot, PollCard, PollForm, Recorder, StoryCard, VoiceNote } from './Piezas.tsx';
 import { shrinkTo } from './photo.ts';
@@ -157,7 +158,7 @@ function Bubble({ m, c, me, first, last, onMenu, onPhoto, onQuote, onReply }: Bu
                   {!m.open ? <small>Ya terminó</small> : !mine && <button className="btn" onClick={() => joinFrom(m.body)}>Entrar</button>}</div>
               ) : <Said words={kind === 'emoji' ? '' : `${m.body}|${m.edited}|${m.id && readBy}`} role={canMenu ? 'button' : undefined} tabIndex={canMenu ? 0 : undefined} onClick={() => { if (canMenu && !String(getSelection())) onMenu(); }} onKeyDown={(e) => { if (canMenu && e.key === 'Enter') onMenu(); }}>{words}{inside && meta}</Said>}
         {!inside && meta}
-        {m.reactions.length > 0 && <button className="hearts" aria-label="Reacciones" onClick={onMenu}>{m.reactions.map((r) => <span key={r.emoji} className={`${r.by.includes(me) ? 'on' : ''} ${old.current.has(r.emoji) ? '' : 'nace'}`}>{r.emoji}{r.by.length > 1 && <small>{r.by.length}</small>}</span>)}</button>}
+        {m.reactions.length > 0 && <button className="hearts" aria-label="Reacciones" onClick={onMenu}>{m.reactions.map((r) => <span key={r.emoji} className={`${r.by.includes(me) ? 'on' : ''} ${old.current.has(r.emoji) ? '' : 'nace vive'}`}><Emo e={r.emoji} />{r.by.length > 1 && <small>{r.by.length}</small>}</span>)}</button>}
       </div>
       {loose && canMenu && <button className="dots" aria-label="Opciones del mensaje" onClick={onMenu}><Puntos /></button>}
       {draft?.failed && <p className="retry"><span>{draft.failed === OFFLINE ? 'Sin conexión' : draft.failed}</span><button className="mini" onClick={() => void post(draft)}>Reintentar</button><button className="mini" aria-label="Quitar" onClick={() => discard(draft)}><Cerrar /></button></p>}
@@ -172,7 +173,7 @@ function MessageMenu({ m, c, me, reply, edit }: { m: ChatMessage; c: ChatRow; me
   const line = (key: string, icon: ReactNode, ids: string[]) => ids.length > 0 && <li key={key}><i>{icon}</i><span>{ids.map(who).join(', ')}</span></li>;
   const others = c.members.filter((x) => x.id !== me);
   const facts = [
-    ...m.reactions.map((r) => line(r.emoji, r.emoji, r.by)),
+    ...m.reactions.map((r) => line(r.emoji, <Emo e={r.emoji} />, r.by)),
     ...(m.poll?.options ?? []).map((o, i) => m.poll!.votes[i].length > 0 && <li key={`v${i}`}><b>{o}</b><span>{m.poll!.votes[i].map(who).join(', ')}</span></li>),
     ...(c.kind === 'grupo' && m.from === me ? [line('visto', <Vistos aria-label="Visto por" className="seen" />, others.filter((x) => x.read >= m.id).map((x) => x.id)), line('falta', <Visto aria-label="Sin ver" />, others.filter((x) => x.read < m.id).map((x) => x.id))] : []),
   ].filter(Boolean);
@@ -180,7 +181,7 @@ function MessageMenu({ m, c, me, reply, edit }: { m: ChatMessage; c: ChatRow; me
     <>
       <div className="pickr">{CHAT_REACTIONS.map((e) => {
         const on = m.reactions.some((r) => r.emoji === e && r.by.includes(me));
-        return <button key={e} className={on ? 'on' : ''} aria-pressed={on} onClick={() => leave(() => void change('chat:reaccion', { id: m.id, emoji: on ? null : e }))}>{e}</button>;
+        return <button key={e} className={on ? 'on vive' : ''} aria-label={reactionName(e)} aria-pressed={on} onClick={() => leave(() => void change('chat:reaccion', { id: m.id, emoji: on ? null : e }))}><Emo e={e} /></button>;
       })}</div>
       {facts.length > 0 && <ul className="quienes">{facts}</ul>}
       {reply && <Act icon={<Contesta />} onClick={reply}>Responder</Act>}

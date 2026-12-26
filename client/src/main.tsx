@@ -132,6 +132,13 @@ if (!('showModal' in box)) {
     close(this: HTMLElement) { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); },
   });
 }
+// Quien no sabe separar en flex (antes de 2020, muchas Smart TV) recibe además unos márgenes.
+const probe = document.createElement('div');
+probe.style.cssText = 'position:absolute;display:flex;flex-direction:column;row-gap:1px';
+probe.append(document.createElement('i'), document.createElement('i'));
+document.body.append(probe);
+if (!probe.scrollHeight) { document.documentElement.classList.add('viejo'); void import('./viejo.css').catch(() => {}); }
+probe.remove();
 // Tras publicar una versión nueva, las piezas de la anterior ya no están: se vuelve a cargar la página una vez.
 addEventListener('vite:preloadError', (e) => {
   let last = 0;

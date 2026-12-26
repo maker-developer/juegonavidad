@@ -71,6 +71,14 @@ export const Medalla = () => (
   </I>
 );
 
+/** La tabla de posiciones: tres renglones que se acortan. */
+export const Posiciones = () => (
+  <I>
+    <rect x="17" y="5.500" width="28" height="11" rx="5.500" fill={MANGO} /><rect x="17" y="18.500" width="22" height="11" rx="5.500" fill={W} /><rect x="17" y="31.500" width="16" height="11" rx="5.500" fill={LILA} />
+    <circle cx="8.500" cy="11" r="5.800" fill={CORAL} /><circle cx="8.500" cy="24" r="5.800" fill="#2f9bff" /><circle cx="8.500" cy="37" r="5.800" fill="#2cc67c" />
+  </I>
+);
+
 // ── Premios ──
 const Cerebro = () => (
   <I>

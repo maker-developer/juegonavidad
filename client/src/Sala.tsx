@@ -16,7 +16,7 @@ import { pop, tap } from './sound.ts';
 import { ifSure } from './sure.tsx';
 import ave from './ave.svg';
 import { Board } from './Tablero.tsx';
-import { Avatar, Clave, nameOf } from './ui.tsx';
+import { Avatar, brief, Clave, nameOf } from './ui.tsx';
 import './sala.css';
 
 /** El enlace de la sala, el de la TV y el QR. */
@@ -130,13 +130,13 @@ export function Lobby({ r }: { r: RoomView }) {
       <Backdrop tone="anil" />
       <header><button className="redondo" aria-label="Salir de la sala" onClick={leave}><Cerrar /></button><span /><button className="redondo" aria-label="Ver en la TV" onClick={open('tele')}><Tele /></button><Help /><ChatButton room /></header>
       <section className="boleto"><div>{code}{scan}</div><hr /><button className={`btn ${solo ? '' : 'blanco'}`} onClick={open('invitar')}><Mas /> Invitar</button></section>
-      <div className="puestos" style={{ '--n': cols, '--f': seats / cols } as CSSProperties}>
-        {r.players.map((p) => (
+      <div className={`puestos ${cols > 2 ? 'juntos' : ''}`} style={{ '--n': cols, '--f': seats / cols } as CSSProperties}>
+        {r.players.map((p) => { const name = cols > 2 ? brief(r, p) : p.name; return (
           <div key={p.id} className={`jugador ${p.connected ? '' : 'lejos'} ${host && p.id !== r.me ? 'saca' : ''}`} style={{ '--c': p.color } as CSSProperties}>
-            <div><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}</div><b>{p.name}</b>
+            <div><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}</div><b style={{ '--l': name.length } as CSSProperties}>{name}</b>
             {host && p.id !== r.me && <button className="fuera" aria-label={`Sacar a ${p.name}`} onClick={() => ifSure(`¿Sacar a ${p.name} de la sala?`, 'Sacar', true, () => act({ type: 'kick', id: p.id }))}><Cerrar /></button>}
           </div>
-        ))}
+        ); })}
         {Array.from({ length: seats - n }, (_, i) => <button key={`libre${n + i}`} className="libre" aria-label="Invitar" onClick={open('invitar')}><Mas /></button>)}
       </div>
       <div className="eleccion">

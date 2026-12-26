@@ -48,7 +48,7 @@ export function Board({ r, children, wide }: { r: RoomView; children: ReactNode;
     const fit = () => {
       const [w, h] = [room.clientWidth, room.clientHeight];
       if (wide) el.style.setProperty('--u', `${Math.min(w / cols, h / rows)}px`);
-      else el.style.setProperty('--u', `${Math.max(24, Math.floor((Math.min(w, h) - 28) / cols))}px`);
+      else el.style.setProperty('--u', `${Math.max(24, Math.floor(Math.min(w - 28, h - 40) / cols))}px`);
     };
     fit();
     const o = 'ResizeObserver' in window ? new ResizeObserver(fit) : null;

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { RoomView } from '../../shared/types.ts';
 import { Cotorra, type Mood } from './Cotorra.tsx';
 import { Backdrop, busy, isDark, type Tone } from './Fondo.tsx';
-import { ReactionBar, Reactions, Splash } from './fx.tsx';
+import { ReactionBar, Splash } from './fx.tsx';
 import { Hud } from './Marcador.tsx';
 import { Board } from './Tablero.tsx';
 import { nameOf } from './ui.tsx';
@@ -136,9 +136,9 @@ export function Phone({ r, stage, menu, cheer }: { r: RoomView; stage: ReactNode
       <Backdrop tone={tone} rays={tone === 'mango' && (r.phase === 'difficulty' || r.phase === 'finalBet')} bar="#17113a" />
       <Hud r={r} menu={menu} />
       {board ? <div className="escenario"><Board r={r}>{stage}</Board></div> : <Fit steps>{stage}</Fit>}
-      {!taps && <footer className="grada">{!r.tv && <Presenta r={r} />}<ReactionBar /></footer>}
+      {!taps && <footer className="grada">{!r.tv && <Presenta r={r} />}<ReactionBar r={r} /></footer>}
       {cheer}
-      {!r.tv && <><Splash r={r} /><Reactions r={r} /></>}
+      {!r.tv && <Splash r={r} />}
     </main>
   );
 }

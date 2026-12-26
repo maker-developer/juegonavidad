@@ -5,6 +5,7 @@ import { Dice, Throw } from './Dice.tsx';
 import { Apuesta, Cerrar, Listo, Trofeo } from './Iconos.tsx';
 import { Crono } from './IconosJuego.tsx';
 import { Mini, SurpriseCard } from './Minis.tsx';
+import { Rico } from './Emociones.tsx';
 import { act } from './net.ts';
 import { Wheel } from './Rueda.tsx';
 import { drum, tap } from './sound.ts';
@@ -28,14 +29,14 @@ export function Question({ q, pick, onPick, wrong, label, brief }: {
 }) {
   return (
     <div className="qcard">
-      <div className="enunciado">{label !== '' && <Tema>{label ?? q.category}</Tema>}<h2>{q.text}</h2></div>
+      <div className="enunciado">{label !== '' && <Tema>{label ?? q.category}</Tema>}<h2><Rico>{q.text}</Rico></h2></div>
       <div className={`opciones ${q.options.every((o) => o.length < 17) ? 'cortas' : ''}`}>
         {q.options.map((o, i) => {
           const state = q.correct === i ? 'bien' : wrong === i || (q.correct !== null && pick === i) ? 'mal' : pick === i ? 'marcada' : '';
           if (brief && !state) return null;
           return (
             <button key={i} className={`opcion ${state}`} disabled={!onPick || wrong === i} onClick={() => { tap(); onPick?.(i); }}>
-              <b className={`l${i}`}>{LETTER[i]}</b><span>{o}</span><i>{state === 'bien' ? <Listo /> : state === 'mal' ? <Cerrar /> : null}</i>
+              <b className={`l${i}`}>{LETTER[i]}</b><span><Rico>{o}</Rico></span><i>{state === 'bien' ? <Listo /> : state === 'mal' ? <Cerrar /> : null}</i>
             </button>
           );
         })}
@@ -64,7 +65,7 @@ export const People = ({ r, onPick, skipMe, online }: { r: RoomView; onPick: (id
 /** Lo que sacó cada quien: foto, nombre y número. */
 export const Results = ({ r, rows }: { r: RoomView; rows: { id: string; text: string; win?: boolean }[] }) => (
   <div className="resultados">
-    {rows.map((x) => <div key={x.id} className={x.win ? 'gano' : ''}><Avatar r={r} p={byId(r, x.id)} /><span>{r.me ? brief(r, byId(r, x.id)) : nameOf(r, x.id)}</span><b>{x.text}</b></div>)}
+    {rows.map((x) => { const name = brief(r, byId(r, x.id)); return <div key={x.id} className={x.win ? 'gano' : ''}><Avatar r={r} p={byId(r, x.id)} /><span style={{ '--l': name.length } as CSSProperties}>{name}</span><b>{x.text}</b></div>; })}
   </div>
 );
 
@@ -260,7 +261,7 @@ export function Stage({ r }: { r: RoomView }) {
         <>
           <Question q={f.question!} label={f.results ? f.category : <>Gran final<b>{f.category}</b></>} pick={f.mine} brief={!!r.me && !!f.results}
             onPick={r.phase === 'finalAsk' && r.me && f.mine === null ? (i) => act({ type: 'finalAnswer', value: i }) : undefined} />
-          {f.results ? <Results r={r} rows={f.results.map((x) => ({ id: x.id, text: `${x.right ? '+' : '−'}${x.bet + x.bonus}`, win: x.right }))} /> : r.me && f.mine !== null && <Seats r={r} />}
+          {f.results ? r.me && <Results r={r} rows={f.results.map((x) => ({ id: x.id, text: `${x.right ? '+' : '−'}${x.bet + x.bonus}`, win: x.right }))} /> : r.me && f.mine !== null && <Seats r={r} />}
         </>
       );
     }
