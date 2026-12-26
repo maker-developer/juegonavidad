@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { openSheet, useAccount } from './cuenta.ts';
 import { show, unreadCount, useChat } from './chat.ts';
 import { Dado, Fichas, Globo } from './Iconos.tsx';
-import { warmPhotos } from './Horno.tsx';
+import { trickle, warmPhotos } from './Horno.tsx';
 import { Face } from './Cara.tsx';
 import { lastMe } from './net.ts';
 import { tap } from './sound.ts';
@@ -19,6 +19,8 @@ export function goTo(p: Place, sub?: string) {
   if (p === 'chats') show({ kind: 'lista' });
 }
 
+/** Lo que se ve al tocar «Jugar». */
+const CHOICES = ['mundo-g', 'cuba-g', 'mezcla-g', 'rato15-g', 'rato30-g', 'rato45-g', 'rato60-g'];
 /** La barra de abajo. Va en las cuatro pantallas principales; dentro de una sala o de una conversación, no. */
 export function Nav({ at }: { at: Place }) {
   const { session: s } = useAccount();
@@ -33,7 +35,7 @@ export function Nav({ at }: { at: Place }) {
     return () => cancelAnimationFrame(f);
   }, [at]);
   useEffect(() => {
-    const t = setTimeout(() => void warmPhotos('rueda', 'salto', 'charla').catch(() => {}), 1800);
+    const t = setTimeout(() => void warmPhotos('rueda', 'salto', 'charla').catch(() => {}).then(() => trickle(CHOICES)), 1800);
     return () => clearTimeout(t);
   }, []);
   const me = s ? s.me : lastMe;

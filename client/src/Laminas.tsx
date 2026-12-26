@@ -1,48 +1,25 @@
 import type { ReactNode } from 'react';
 import type { Pack } from '../../shared/types.ts';
 import { Pieza } from './Horno.tsx';
-import { calm } from './transicion.ts';
+import { I } from './Iconos.tsx';
 
-/* Los dibujos de los temas. Se mueven solos: olas, nubes, el mundo que gira y las cartas que se abren. */
-const spark = (x: number, y: number, s: number, i: number) => <path key={i} className="titila" style={{ animationDelay: `${(i * 0.53) % 2.4}s` }} d={`M${x} ${y - s}q${s * 0.18} ${s * 0.82} ${s} ${s}q${-s * 0.82} ${s * 0.18} ${-s} ${s}q${-s * 0.18} ${-s * 0.82} ${-s} ${-s}q${s * 0.82} ${-s * 0.18} ${s} ${-s}z`} fill="#fff" />;
-const land = 'M12 27q9-11 25-9 10 1 11 8-2 8-11 11-2 6-8 10-6-3-7-9-10-3-10-11zM31 54q10-3 15 5 2 9-5 19-3 10-8 10-4-10-5-17-3-11 3-17zM52 12q8-3 11 1-2 6-8 6-5-3-3-7zM80 47q12-6 23 1 5 8 1 15-5 6-8 16-4 7-9 1-3-10-4-14-9-3-8-12 1-5 5-7zM82 29q9-7 21-5 4 6-4 11-10 5-18 2-2-4 1-8zM110 25q18-11 39-3 8 5 3 13-8 4-10 12-6 9-12 3-4-7-12-7-9-2-11-9-1-6 3-9zM143 69q9-5 16 1 1 8-7 11-9 1-11-4-1-5 2-8z';
-const orbit = 'M62 60a66 18 0 0 1 132 0a66 18 0 0 1-132 0';
-const plane = <path d="M9 0 1.5-1.6-3.5-8h-3l2.5 6.2-5 .5-2-2.7h-1.8L-11.3 0l-1.5 4h1.8l2-2.7 5 .5L-6.5 8h3L1.5 1.6z" fill="#fff" />;
-const fly = (behind: boolean) => (
-  <g opacity={behind ? 0 : 1}>{plane}<animateMotion dur="9s" repeatCount="indefinite" rotate="auto" path={orbit} /><animate attributeName="opacity" dur="9s" repeatCount="indefinite" calcMode="discrete" values={behind ? '1;0' : '0;1'} keyTimes="0;.5" /></g>
-);
-const card = (inside: ReactNode) => <><rect x="-27" y="-40" width="54" height="80" rx="10" fill="#1b154038" transform="translate(3 5)" /><rect x="-27" y="-40" width="54" height="80" rx="10" fill="#fff" /><g>{inside}</g></>;
-
-const ART: Record<Pack, [string, ReactNode]> = {
-  mundo: ['66 0 120 120', (
-    <><defs><linearGradient id="mu1" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#6d4df0" /><stop offset="1" stopColor="#3320a0" /></linearGradient><linearGradient id="mu2" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#6cc6ff" /><stop offset="1" stopColor="#1c74dd" /></linearGradient><clipPath id="mu3"><circle cx="128" cy="60" r="45" /></clipPath></defs>
-      <path d="M-40-30h280v180H-40z" fill="url(#mu1)" />{[[24, 22, 6], [58, 44, 3.5], [40, 64, 2.5], [84, 14, 3], [186, 18, 5], [180, 98, 4], [16, 50, 2.5], [92, 104, 3]].map(([x, y, s], i) => spark(x, y, s, i))}
-      <g transform="rotate(-17 128 60)"><path d="M62 60a66 18 0 0 1 132 0" fill="none" stroke="#ffc42e" strokeWidth="4" strokeLinecap="round" />{!calm() && fly(true)}</g>
-      <circle cx="128" cy="60" r="45" fill="url(#mu2)" /><g clipPath="url(#mu3)"><g className="gira2" fill="#2fcf83"><path d={land} transform="translate(78 12)" /><path d={land} transform="translate(248 12)" /></g><path d="M173-10v140H98q60-22 60-70T98-10z" fill="#0c3f97" opacity=".3" /></g>
-      <path d="M92 44q8-17 26-20" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".55" />
-      <g transform="rotate(-17 128 60)"><path d="M194 60a66 18 0 0 1-132 0" fill="none" stroke="#ffc42e" strokeWidth="4" strokeLinecap="round" />{!calm() && fly(false)}</g></>
-  )],
-  cuba: ['58 0 120 120', (
-    <><defs><linearGradient id="cu1" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ff7a5c" /><stop offset=".6" stopColor="#ffb84a" /><stop offset="1" stopColor="#ffe08c" /></linearGradient><linearGradient id="cu2" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#1fb3e0" /><stop offset="1" stopColor="#0a5d9c" /></linearGradient></defs>
-      <path d="M-40-30h280V80H-40z" fill="url(#cu1)" /><circle className="halo" cx="118" cy="56" r="38" fill="#fff0b8" opacity=".4" /><circle cx="118" cy="56" r="25" fill="#fff3c4" />
-      <g className="nube" fill="#fff" opacity=".85"><path d="M62 26a7 7 0 0 1 13-3 6 6 0 0 1 9 3.5 4 4 0 0 1 0 8H61a4.5 4.5 0 0 1 1-8.5z" /><path d="M150 18a6 6 0 0 1 11-2 5 5 0 0 1 8 3 3.5 3.5 0 0 1-.5 7H149a4 4 0 0 1 1-8z" /></g>
-      <path d="M-40 70h280v80H-40z" fill="url(#cu2)" /><path d="M100 76h36M106 82h24M112 88h12" stroke="#ffeab0" strokeWidth="2.6" strokeLinecap="round" opacity=".8" />
-      <path d="M166 72l3-6h22l3 6zM174 66l1.5-30h9l1.5 30z" fill="#f6e3c0" /><path d="M180 36h4.5l1.5 30h-6z" fill="#d9bd8c" /><path d="M172 32h16v5h-16z" fill="#fff" /><path d="M175 26h10v6h-10z" fill="#ffc42e" /><path d="M173.5 26q6.5-8 13 0z" fill="#e0405a" />
-      <path className="ola" d="M-60 86q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0v60H-60z" fill="#0d74b4" opacity=".75" /><path className="ola otra" d="M-60 96q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0v60H-60z" fill="#085089" />
-      <path d="M-40 106h280v50H-40z" fill="#3a3658" /><path d="M-40 101h280v6H-40z" fill="#f4dfb6" /><path d="M-40 113h280" stroke="#ffc42e" strokeWidth="1.8" strokeDasharray="9 8" />
-      <g className="carro"><g transform="translate(98 86)"><path d="M0 15c1-4.5 5-6 13-6.5C17 3 23 0 31 0c9.5 0 15 3 19 8.5 9 .5 14 2.5 15 7v4a2.5 2.5 0 0 1-2.5 2.5h-60A2.5 2.5 0 0 1 0 19.5z" fill="#ff5a6c" /><path d="M0 15.5h65v4a2.5 2.5 0 0 1-2.5 2.5h-60A2.5 2.5 0 0 1 0 19.5z" fill="#fff" /><path d="M17.5 8.5C20.5 4.7 25 3 30 3v5.5zM33 3c6.5 0 10.5 1.7 13.5 5.5H33z" fill="#c9f1ff" /><circle cx="62.5" cy="13.5" r="2" fill="#ffe08c" /><g><circle cx="14" cy="21.5" r="6" fill="#1b1540" /><circle cx="14" cy="21.5" r="3" fill="#fff" /><circle cx="50" cy="21.5" r="6" fill="#1b1540" /><circle cx="50" cy="21.5" r="3" fill="#fff" /></g></g></g>
-      <path d="M31 118q9-38-2-74l7.5-2q12 36 5 76z" fill="#7a3f17" /><g className="palma"><g fill="#0b8f55"><path d="M33 44Q12 20-9 37q23-2 42 9z" /><path d="M33 44Q22 10-4 13q23 9 37 33z" /><path d="M33 44Q45 9 71 17q-26 5-38 28z" /></g><g fill="#0a6d42"><path d="M33 44q-27 0-32 29 14-19 32-28z" /><path d="M33 44q30-6 41 20-17-16-41-19z" /></g><circle cx="30" cy="48" r="4" fill="#7a3f17" /><circle cx="38" cy="49" r="4" fill="#9a5722" /></g></>
-  )],
-  mezcla: ['62 0 120 120', (
-    <><defs><linearGradient id="me1" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ff6b9a" /><stop offset="1" stopColor="#c32367" /></linearGradient></defs>
-      <path d="M-40-30h280v180H-40z" fill="url(#me1)" /><g className="rayos" fill="#fff" opacity=".13">{Array.from({ length: 10 }, (_, i) => <path key={i} d="M122 66 94-120h56z" transform={`rotate(${i * 36} 122 66)`} />)}</g>
-      <g transform="translate(122 100)"><g className="c1"><g transform="translate(0 -40)">{card(<><path d="M-21-28a6 6 0 0 1 6-6h30a6 6 0 0 1 6 6V8h-42z" fill="#ffb84a" /><circle cy="-11" r="11" fill="#ff6675" /><path d="M-21 4q10.5-7 21 0t21 0v24a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="#1390c8" /></>)}</g></g>
-        <g className="c3"><g transform="translate(0 -40)">{card(<><rect x="-21" y="-34" width="42" height="68" rx="6" fill="#4a2fbd" /><circle r="16" fill="#46b0ff" /><path d="M-11-8Q-4-15 3-14q1 6-6 8 2 7-4 8-6-3-4-10zM-1 4q8-1 10 6-3 6-8 6-6-6-2-12z" fill="#2fcf83" /></>)}</g></g>
-        <g className="c2"><g transform="translate(0 -46)">{card(<><rect x="-21" y="-34" width="42" height="68" rx="6" fill="#ffc42e" /><path d="M-9.5-10c0-6.5 4.3-11 10.3-11 6 0 10.2 4 10.2 9.3 0 7.7-9.7 8.2-9.7 15.7" fill="none" stroke="#1b1540" strokeWidth="7.5" strokeLinecap="round" /><circle cx="1.5" cy="16" r="4.7" fill="#1b1540" /></>)}</g></g></g></>
-  )],
+/* Los temas. Cada uno es una pieza en 3D con su cielo detrás, los dos con el mismo centro. */
+const spark = ([x, y, s]: number[], i: number) => <path key={i} className="titila" style={{ animationDelay: `${(i * 0.53) % 2.4}s` }} d={`M${x} ${y - s}q${s * 0.18} ${s * 0.82} ${s} ${s}q${-s * 0.82} ${s * 0.18} ${-s} ${s}q${-s * 0.18} ${-s * 0.82} ${-s} ${-s}q${s * 0.82} ${-s * 0.18} ${s} ${-s}z`} fill="#fff" />;
+const CIELO: Record<Pack, ReactNode> = {
+  mundo: [[-94, -24, 5], [-70, -6, 2.6], [-58, -31, 3.4], [-84, 8, 2], [-44, 24, 2.4], [36, -33, 4], [44, 27, 3.4], [-36, -37, 1.8], [30, 38, 1.8], [-112, -6, 2.6], [72, -20, 3]].map(spark),
+  cuba: <><circle className="sol" cx="4" cy="-7" r="41" fill="#fff0b8" opacity=".45" /><circle cx="4" cy="-7" r="30" fill="#fff4cb" /><g className="nube" fill="#fff" opacity=".9"><path d="M-82-20a7 7 0 0 1 13-3 6 6 0 0 1 9 3.500 4 4 0 0 1 0 8h-23a4.500 4.500 0 0 1 1-8.500z" /><path d="M33-28a6 6 0 0 1 11-2 5 5 0 0 1 8 3 3.500 3.500 0 0 1-.5 7H32a4 4 0 0 1 1-8z" /></g></>,
+  mezcla: <g className="destellos" fill="#fff" opacity=".15">{Array.from({ length: 10 }, (_, i) => <path key={i} d="M0 0-30-220h60z" transform={`rotate(${i * 36})`} />)}</g>,
 };
-/** `chico`: el recorte cuadrado para los botones chicos, quieto. */
-export const PackArt = ({ k, chico }: { k: Pack; chico?: boolean }) => <svg className={`arte ${chico ? 'chico' : ''}`} viewBox={chico ? ART[k][0] : '0 0 200 120'} preserveAspectRatio="xMidYMid slice" aria-hidden focusable="false">{ART[k][1]}</svg>;
+/** El respaldo, para quien no pueda abrir la foto. */
+const PLANO: Record<Pack, ReactNode> = {
+  mundo: <><circle cx="24" cy="24" r="18" fill="#2f86ff" /><path d="M11 15c5-7 13-8 15-5s-3 6-6 7-2 6-5 7-7-4-4-9zM27 22c4-3 10-2 12 1s-3 6-5 9-4 5-6 2 1-4-1-6-2-4 0-6z" fill="#2fcf83" /><path d="M3 31c8 8 34 4 42-12" fill="none" stroke="#ffc42e" strokeWidth="3" strokeLinecap="round" /></>,
+  cuba: <><path d="M4 41c6-7 34-7 40 0v3H4z" fill="#fff0c8" /><path d="M22 39c2-8 1-16-1-22l4-1c3 7 4 15 2 23z" fill="#8a4b1c" /><path d="M23 17C17 6 8 8 4 14c7-2 13-1 19 3zM23 17C27 5 38 6 43 12c-8-1-14 1-20 5zM23 17c-9 0-14 6-14 13 4-6 8-10 14-13zM23 17c9-1 15 4 16 12-4-6-9-10-16-12z" fill="#0fa45c" /></>,
+  mezcla: <g stroke="#fff" strokeWidth="2.500"><rect x="6" y="12" width="16" height="24" rx="3" fill="#fb4b61" transform="rotate(-18 14 24)" /><rect x="26" y="12" width="16" height="24" rx="3" fill="#4a47c0" transform="rotate(18 34 24)" /><rect x="15" y="9" width="18" height="29" rx="3.500" fill="#ffc42e" /></g>,
+};
+/** `chico`: el cuadradito de los botones, quieto. */
+export const PackArt = ({ k, chico }: { k: Pack; chico?: boolean }) => (
+  <i className={`arte de-${k} ${chico ? 'chico' : ''}`} aria-hidden>{!chico && <svg viewBox="-50 -50 100 100" focusable="false">{CIELO[k]}</svg>}<Pieza k={k} big={!chico} plan={<I>{PLANO[k]}</I>} /></i>
+);
 
 export const HUES: Record<number, [string, string]> = { 15: ['#4a9dff', '#2563eb'], 30: ['#2ec27b', '#0f7d49'], 45: ['#9a6bff', '#6433dc'], 60: ['#ff7482', '#e2304c'] };
 const Reloj = ({ m, color }: { m: number; color: string }) => (
