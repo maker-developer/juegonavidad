@@ -355,6 +355,16 @@ export class Room {
     this.arm(left);
   }
   destroy() { this.stop(); }
+  /** Al cambiar una copia vieja por otra más nueva: quien ya había vuelto sigue dentro. */
+  adopt(old: Room) {
+    this.tvs = old.tvs;
+    for (const q of old.players) {
+      const p = this.get(q.id);
+      if (!p) continue;
+      p.connected = q.connected;
+      if (q.photo) Object.assign(p, { photo: q.photo, photoV: Math.max(p.photoV, q.photoV) });
+    }
+  }
 
   // ───────── Utilidades ─────────
 
@@ -453,6 +463,8 @@ export class Room {
     for (const p of this.players) {
       Object.assign(p, { score: START_SCORE, pos: 0, turns: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [], log: freshLog() });
     }
+    // La copia del primer turno ya es de una partida empezada, no de la sala.
+    this.phase = 'spin';
     this.startTurn();
   }
 

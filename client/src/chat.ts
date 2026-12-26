@@ -217,7 +217,7 @@ function upload(d: Draft): Promise<{ ok: boolean; error?: string; message?: any 
     x.timeout = 180_000;
     const step = (sent: number) => patch(d.chat, { mine: talkOf(d.chat).mine.map((m) => (m.key === d.key ? { ...m, sent } : m)) });
     x.upload.onprogress = (e) => { if (e.lengthComputable) step(e.loaded / e.total); };
-    x.onload = () => { let r: any = null; try { r = JSON.parse(x.responseText); } catch { /* no era del juego */ } done(r?.ok ? r : { ok: false, error: r?.error ?? d.audio ? 'No se pudo enviar esa nota de voz' : 'No se pudo enviar esa foto' }); };
+    x.onload = () => { let r: any = null; try { r = JSON.parse(x.responseText); } catch { /* no era del juego */ } done(r?.ok ? r : { ok: false, error: r?.error ?? (d.audio ? 'No se pudo enviar esa nota de voz' : 'No se pudo enviar esa foto') }); };
     x.onerror = x.ontimeout = () => done({ ok: false, error: OFFLINE });
     step(0);
     x.send(d.audio ?? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
