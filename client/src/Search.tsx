@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, LoaderCircle, MessageCircle, Search, SearchX, Share2, UserPlus, WifiOff, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import type { Account, Card, Relation } from '../../shared/types.ts';
 import { fold } from '../../shared/buscar.ts';
 import { ask, playWith, refresh, seen, toast, useAccount } from './cuenta.ts';
 import { talkTo } from './chat.ts';
 import { Face } from './Cara.tsx';
+import { Avion, Carga, Cerrar, Globo, Listo, Lupa } from './Figuras.tsx';
 import { Head } from './Plena.tsx';
+import ave from './ave.svg';
+import mal from './ave-mal.svg';
 
 /** Marca lo que coincide con lo escrito, aunque lleve acentos. */
 export function Mark({ text, q }: { text: string; q: string }) {
@@ -36,20 +38,18 @@ function Person({ c, q = '', onChange }: { c: Card; q?: string; onChange: (c: Ca
   };
   const why = hint(c);
   return (
-    <li className="friend">
+    <li className="friend losa">
       <Face c={c} />
       <div><b><Mark text={c.name} q={q} /></b><small>@<Mark text={c.alias} q={q} />{why && ` · ${why}`}</small></div>
       {c.rel === 'amigo' ? (
-        <><button className="mini" aria-label={`Chatear con ${c.name}`} onClick={() => void talkTo(c.id)}><MessageCircle /></button><button className="mini go" onClick={() => void playWith(c.id, c.name)}>Jugar</button></>
-      ) : c.rel === 'enviada' ? <button className="mini sent" disabled={busy} aria-label={`Cancelar la solicitud a ${c.name}`} onClick={() => void change('quitar')}><Check /> Enviada</button>
-        : <button className="mini go" disabled={busy} onClick={() => void change(c.rel === 'recibida' ? 'aceptar' : 'pedir')}>{busy ? <LoaderCircle className="spin" /> : <UserPlus />} {c.rel === 'recibida' ? 'Aceptar' : 'Agregar'}</button>}
+        <><button className="mini" aria-label={`Chatear con ${c.name}`} onClick={() => void talkTo(c.id)}><Globo /></button><button className="mini go" onClick={() => void playWith(c.id, c.name)}>Jugar</button></>
+      ) : c.rel === 'enviada' ? <button className="mini sent" disabled={busy} aria-label={`Cancelar la solicitud a ${c.name}`} onClick={() => void change('quitar')}><Listo /> Enviada</button>
+        : <button className="mini go" disabled={busy} onClick={() => void change(c.rel === 'recibida' ? 'aceptar' : 'pedir')}>{busy && <Carga className="spin" />}{c.rel === 'recibida' ? 'Aceptar' : 'Agregar'}</button>}
     </li>
   );
 }
 
-const Blank = ({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) => (
-  <div className="blank"><i>{icon}</i><b>{title}</b>{children}</div>
-);
+const Blank = ({ title, children }: { title: string; children?: ReactNode }) => <div className="blank"><img src={mal} alt="" /><b>{title}</b>{children}</div>;
 
 export const Ghosts = () => <ul aria-hidden>{[0, 1, 2].map((i) => <li key={i} className="friend ghost"><i /><div><b /><small /></div></li>)}</ul>;
 
@@ -62,13 +62,26 @@ async function shareMe(me: Account) {
     await navigator.clipboard.writeText(linkOf(me)); toast('Enlace copiado');
   } catch { /* canceló */ }
 }
-/** El código para que apunten con la cámara, y el mismo enlace para mandarlo. */
-function MyCode({ me }: { me: Account }) {
-  const [qr, setQr] = useState('');
-  const link = linkOf(me);
-  useEffect(() => { QRCode.toDataURL(link, { margin: 0, width: 480, color: { dark: '#1b1540', light: '#ffffff' } }).then(setQr).catch(() => {}); }, [link]);
-  return <section className="micodigo"><div>{qr ? <img src={qr} alt={`Código QR para agregar a ${me.name}`} /> : <i />}<b>@{me.alias}</b></div><button className="btn yes" onClick={() => void shareMe(me)}><Share2 /> Enviar mi enlace</button></section>;
+/** El código QR con la cara de la casa: puntos unidos y redondeados, y la cotorra en el centro. Lleva la corrección más alta para que se lea igual. */
+function Qr({ text, label }: { text: string; label: string }) {
+  const { size, dots } = useMemo(() => {
+    const { size, data } = QRCode.create(text, { errorCorrectionLevel: 'H' }).modules;
+    const hole = Math.round(size * .24) | 1, from = (size - hole) / 2;
+    const corner = (x: number, y: number) => (x < 7 || x >= size - 7) && y < 7 || x < 7 && y >= size - 7;
+    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < size && y < size && !!data[y * size + x] && !corner(x, y) && !(x >= from && x < from + hole && y >= from && y < from + hole);
+    let d = '';
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (on(x, y)) {
+      d += `M${x} ${y + .5}a.5.5 0 1 1 1 0a.5.5 0 1 1-1 0z`;
+      if (on(x + 1, y)) d += `M${x + .5} ${y}h1v1h-1z`;
+      if (on(x, y + 1)) d += `M${x} ${y + .5}h1v1h-1z`;
+    }
+    return { size, dots: d };
+  }, [text]);
+  const eye = (x: number, y: number) => <g key={`${x}.${y}`}><rect x={x + .5} y={y + .5} width="6" height="6" rx="1.9" fill="none" stroke="#1b1540" /><rect x={x + 2} y={y + 2} width="3" height="3" rx="1.05" fill="#d42c49" /></g>;
+  return <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label}><path fill="#1b1540" d={dots} />{eye(0, 0)}{eye(size - 7, 0)}{eye(0, size - 7)}<image href={ave} x={size * .39} y={size * .385} width={size * .22} height={size * .22} /></svg>;
 }
+/** El código para que apunten con la cámara, y el mismo enlace para mandarlo. */
+const MyCode = ({ me }: { me: Account }) => <section className="micodigo"><div><Qr text={linkOf(me)} label={`Código QR para agregar a ${me.name}`} /><b>@{me.alias}</b></div><button className="btn" onClick={() => void shareMe(me)}><Avion /> Enviar mi enlace</button></section>;
 
 /** Agregar gente: buscar, enseñar el código propio y a quién quizás conoce. */
 export function Add({ me, first, sent, cancel, changed, back }: { me: Account; first: Card | null; sent: Card[]; cancel: (c: Card) => void; changed: () => void; back?: () => void }) {
@@ -111,25 +124,25 @@ export function Add({ me, first, sent, cancel, changed, back }: { me: Account; f
       <Head title="Agregar" back={back} />
       <div className="adentro agregar">
       <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); input.current?.blur(); setAgain((n) => n + 1); }}>
-        {stale && q ? <LoaderCircle className="spin" /> : <Search />}
+        {stale && q ? <Carga className="spin" /> : <Lupa />}
         <input ref={input} type="search" value={q} maxLength={24} placeholder="Nombre o alias" enterKeyHint="search" autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="Buscar personas" onChange={(e) => setQ(e.target.value)} />
-        {q && <button type="button" aria-label="Borrar la búsqueda" onClick={() => { setQ(''); input.current?.focus(); }}><X /></button>}
+        {q && <button type="button" aria-label="Borrar la búsqueda" onClick={() => { setQ(''); input.current?.focus(); }}><Cerrar /></button>}
       </form>
       {!q ? (
         <>
           {seed && <ul className="results"><Person c={seed} onChange={update} /></ul>}
           <MyCode me={me} />
           <Known me={me} changed={changed} />
-          {sent.length > 0 && <section><h3>Esperan respuesta</h3><ul>{sent.map((c) => <li key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" aria-label={`Cancelar la solicitud a ${c.name}`} onClick={() => cancel(c)}>Cancelar</button></li>)}</ul></section>}
+          {sent.length > 0 && <section><h3>Esperan respuesta</h3><ul>{sent.map((c) => <li key={c.id} className="friend losa"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" aria-label={`Cancelar la solicitud a ${c.name}`} onClick={() => cancel(c)}>Cancelar</button></li>)}</ul></section>}
         </>
       ) : (
         <div className="found" aria-live="polite" aria-busy={stale}>
           {st.kind === 'buscando' && <Ghosts />}
-          {st.kind === 'error' && <Blank icon={<WifiOff />} title={st.text}><button className="mini" onClick={() => setAgain((n) => n + 1)}>Volver a buscar</button></Blank>}
+          {st.kind === 'error' && <Blank title={st.text}><button className="mini" onClick={() => setAgain((n) => n + 1)}>Volver a buscar</button></Blank>}
           {mine.length > 0 && <section><h3>Tus amistades</h3><ul>{mine.map((c) => <Person key={c.id} c={c} q={text} onChange={update} />)}</ul></section>}
           {others.length > 0 && <section>{mine.length > 0 && <h3>Más personas</h3>}<ul>{others.map((c) => <Person key={c.id} c={c} q={text} onChange={update} />)}</ul></section>}
           {st.kind === 'lista' && !st.found.length && (
-            <Blank icon={<SearchX />} title={`Nadie aparece como «${q.trim()}»`}><button className="btn small" onClick={() => void shareMe(me)}><Share2 /> Enviar mi enlace</button></Blank>
+            <Blank title={`Nadie aparece como «${q.trim()}»`}><button className="btn" onClick={() => void shareMe(me)}><Avion /> Enviar mi enlace</button></Blank>
           )}
         </div>
       )}

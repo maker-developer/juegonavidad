@@ -1,25 +1,28 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import type React from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, LogOut, MessageCircle, Mic, Pencil, Pin, PinOff, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, UserPlus, UserRound, Users, X } from 'lucide-react';
-import { CHAT_REACTIONS, EDIT_MS, STICKERS, type Card, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
+import { CHAT_REACTIONS, EDIT_MS, STICKERS, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
 import { fold, match } from '../../shared/buscar.ts';
 import { parts, typingAt, withNames } from '../../shared/menciones.ts';
-import { ask, loadFriends, openSheet, statusOf, toast, useAccount } from './cuenta.ts';
-import { change, discard, drafts, fix, forgetTalks, hidePeek, joinFrom, leaveTalk, loadBack, loadOlder, loadRows, playHere, post, preview, quit, sayInRoom, send, setDraft, setMuted, setPinned, show, talkOf, talkTo, unreadCount, useChat, type Draft } from './chat.ts';
+import { openSheet, toast, useAccount } from './cuenta.ts';
+import { change, discard, drafts, fix, hidePeek, joinFrom, leaveTalk, loadBack, loadOlder, loadRows, OFFLINE, playHere, post, preview, quit, sayInRoom, send, setDraft, show, talkOf, talkTo, unreadCount, useChat, walk, type Draft } from './chat.ts';
 import { socket } from './net.ts';
-import { GroupBoard, MoreTray, Parrot, PollCard, PollForm, Recorder, StoryCard, VoiceNote } from './Piezas.tsx';
+import { MoreTray, Parrot, PollCard, PollForm, Recorder, StoryCard, VoiceNote } from './Piezas.tsx';
 import { shrinkTo } from './photo.ts';
-import { Face } from './Cara.tsx';
-import { Finder, Gallery, Hit, PhotoSheet, RowMenu, useFound } from './Hojas.tsx';
-import { backdrop, heldOpen, useLayer } from './layers.ts';
+import { ChatFace, Face } from './Cara.tsx';
+import { Cotorra } from './Cotorra.tsx';
+import { Abajo, Avion, Callado, Cerrar, Contesta, Copia, Dado, Fichas, Fijo, Globo, Lapiz, Listo, Loro, Lupa, Mas, Micro, Papelera, PeonMas, Puntos, Reloj, Visto, Vistos, Volver } from './Figuras.tsx';
+import { Board, GroupForm, Info, useFriends } from './Grupo.tsx';
+import { Finder, Gist, grow, Hit, PhotoSheet, RowMenu, Search, useFound, Viewer, type Shot } from './Hojas.tsx';
+import { heldOpen, useLayer } from './layers.ts';
 import { Nav } from './Nav.tsx';
-import { steps, useBarTone, useModal, useWide } from './Plena.tsx';
+import { Act, Head, Lift, moving, steps, taps, useBarTone, useKeptFocus, useLeave, useModal, useWide } from './Plena.tsx';
 import { ifSure } from './sure.tsx';
 import { cutLink } from './links.ts';
 import { tint } from './tint.ts';
 import { busy } from './Fondo.tsx';
 import { Avatar } from './ui.tsx';
+import { calm, type Trip } from './viaje.ts';
 import { canRecord, hushVoice, type Clip } from './voz.ts';
 import './chat.css';
 import ave from './ave.svg';
@@ -42,26 +45,50 @@ function day(at: number) {
 }
 const when = (at: number) => (dayOf(at) === dayOf(Date.now()) ? clock(at) : dayOf(at) === dayOf(Date.now() - 86_400_000) ? 'Ayer' : new Date(at).toLocaleDateString('es', { day: 'numeric', month: 'numeric' }));
 
-/** Cara de la conversación: la persona, o hasta tres del grupo. */
-function ChatFace({ c, me }: { c: ChatRow; me: string }) {
-  const others = c.members.filter((m) => m.id !== me);
-  if (c.kind === 'dm') return others[0] ? <Face c={others[0]} /> : <span className="face"><span className="avatar"><b>?</b></span></span>;
-  return <span className={`pile n${Math.min(3, others.length)}`}>{others.length ? others.slice(0, 3).map((m) => <Face key={m.id} c={{ ...m, status: undefined }} />) : <i><Users /></i>}</span>;
-}
-
 /** Texto con enlaces que se pueden tocar y con el nombre de quienes se mencionan. */
 const Text = ({ t, people = [], me = '' }: { t: string; people?: Member[]; me?: string }) => <>{t.split(/(https?:\/\/[^\s<>"]+)/g).map((x, i) => {
   if (i % 2 === 0) return people.length && x.includes('@') ? parts(x, people).map((p, k) => (typeof p === 'string' ? p : <b key={`${i}.${k}`} className={`arroba ${p.who.id === me ? 'yo' : ''}`}>@{p.who.name}</b>)) : x;
   const [url, rest] = cutLink(x);
   return <span key={i}><a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{url}</a>{rest}</span>;
 })}</>;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** Con sitio de sobra, la lista y la conversación van una al lado de la otra. */
+// Un texto de varias líneas deja aire a la derecha: su globo se ajusta a la línea más larga. Se miden todos juntos, antes de pintar.
+const texts = new Set<HTMLElement>(), due = new Set<HTMLElement>();
+function hug(some: Iterable<HTMLElement>) {
+  if (!due.size) queueMicrotask(() => {
+    const all = [...due].filter((p) => p.isConnected);
+    due.clear();
+    for (const p of all) p.style.width = '';
+    const wide = all.map((p) => {
+      const meta = p.querySelector<HTMLElement>('.meta'), box = p.getBoundingClientRect(), line = document.createRange();
+      line.selectNodeContents(p);
+      if (meta) line.setEndBefore(meta);
+      const rows = [...line.getClientRects()], end = rows.at(-1), m = meta?.getBoundingClientRect();
+      if (!end || !box.width) return 0;
+      const beside = !!m && m.top < end.bottom - 2;
+      // En una sola línea ya se ajusta solo.
+      if (end.top - rows[0].top < 4 && (beside || !m)) return 0;
+      // Si la hora cabe junto a la última línea, cuenta con ella.
+      const w = Math.max(m ? m.width : 0, ...rows.map((r) => r.right - box.left), beside ? end.right - box.left + m.width + 8 : 0);
+      // Al entrar viene encogido: se deshace esa escala.
+      return Math.ceil(w * (p.offsetWidth / box.width) + 1);
+    });
+    all.forEach((p, i) => { if (wide[i]) p.style.width = `${wide[i]}px`; });
+  });
+  for (const p of some) due.add(p);
+}
+addEventListener('resize', () => { if (texts.size) hug(texts); });
+/** Lo que dice un globo, con la hora al final. */
+function Said({ words, ...rest }: { words: string } & React.ComponentProps<'p'>) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => { const p = ref.current!; texts.add(p); hug([p]); return () => { texts.delete(p); due.delete(p); }; }, [words]);
+  return <p ref={ref} {...rest} />;
+}
 const onlyEmoji = (t: string) => t.length <= 14 && /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s)+$/u.test(t) && /\p{Extended_Pictographic}/u.test(t);
 
 /** Cuánto hay que deslizar un mensaje para responderlo. */
 const PULL = 58;
-function Bubble({ m, c, me, first, onMenu, onPhoto, onQuote, onReply }: { m: ChatMessage | Draft; c: ChatRow; me: string; first: boolean; onMenu: () => void; onPhoto: (src: string) => void; onQuote: (id: number) => void; onReply?: () => void }) {
+interface BubbleProps { m: ChatMessage | Draft; c: ChatRow; me: string; first: boolean; last: boolean; onMenu: () => void; onPhoto: (s: Shot) => void; onQuote: (id: number) => void; onReply?: () => void }
+function Bubble({ m, c, me, first, last, onMenu, onPhoto, onQuote, onReply }: BubbleProps) {
   const mine = m.from === me;
   const draft = m.id === 0 ? (m as Draft) : null;
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -69,31 +96,38 @@ function Bubble({ m, c, me, first, onMenu, onPhoto, onQuote, onReply }: { m: Cha
   const readBy = mine && !draft ? others.filter((x) => x.read >= m.id).length : 0;
   const src = draft?.photo ?? `/chat-foto/${m.id}`;
   const canMenu = !draft && !m.deleted;
+  // Las reacciones que ya estaban no saltan: solo la que acaba de llegar.
+  const old = useRef(new Set(m.reactions.map((r) => r.emoji)));
   const from = useRef<{ x: number; y: number; pull: number; el: HTMLElement } | null>(null);
   const drop = () => {
     clearTimeout(hold.current);
     const d = from.current;
     from.current = null;
-    if (!d?.pull) return;
+    d?.el.classList.remove('toca');
+    if (!d || d.pull <= 0) return;
     d.el.classList.remove('jala'); d.el.style.removeProperty('--x');
     if (d.pull >= PULL) { navigator.vibrate?.(12); onReply?.(); }
   };
   const press = {
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
       if (!canMenu) return;
-      hold.current = setTimeout(() => { from.current = null; heldOpen(); onMenu(); }, 420);
+      const el = e.currentTarget;
+      hold.current = setTimeout(() => { from.current = null; el.classList.remove('toca'); heldOpen(); navigator.vibrate?.(10); onMenu(); }, 420);
+      if (e.pointerType === 'touch') el.classList.add('toca');
       // Desde el borde manda el gesto de «atrás» del teléfono.
-      from.current = { x: e.clientX, y: e.clientY, pull: e.pointerType === 'touch' && e.clientX > 24 && onReply ? 0 : -1, el: e.currentTarget };
+      from.current = { x: e.clientX, y: e.clientY, pull: e.pointerType === 'touch' && e.clientX > 24 && onReply ? 0 : -1, el };
     },
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
       const d = from.current;
       if (!d) return;
       const x = e.clientX - d.x, y = Math.abs(e.clientY - d.y);
-      if (Math.abs(x) > 8 || y > 8) clearTimeout(hold.current);
+      if (Math.abs(x) > 8 || y > 8) { clearTimeout(hold.current); d.el.classList.remove('toca'); }
       if (d.pull < 0) return;
       if (!d.pull && (x < 12 || x < y * 1.6)) { if (y > 12 || x < -12) from.current = null; return; }
       // Deslizar a la derecha es responder: se resiste al final para que se note dónde suelta.
+      const ready = d.pull >= PULL;
       d.pull = Math.max(1, x < PULL ? x : PULL + (x - PULL) * .2);
+      if (!ready && d.pull >= PULL) navigator.vibrate?.(6);
       d.el.classList.add('jala'); d.el.classList.toggle('lista', d.pull >= PULL); d.el.style.setProperty('--x', `${d.pull}px`);
     },
     onPointerUp: drop, onPointerCancel: () => { if (from.current) from.current.pull = Math.min(from.current.pull, 1); drop(); },
@@ -102,33 +136,65 @@ function Bubble({ m, c, me, first, onMenu, onPhoto, onQuote, onReply }: { m: Cha
   const subida = draft && (m.kind === 'foto' || m.kind === 'voz') && !draft.failed && <span className="subida" role="progressbar" aria-label={m.kind === 'voz' ? 'Enviando la nota de voz' : 'Enviando la foto'} aria-valuenow={Math.round((draft.sent ?? 0) * 100)}><i style={{ transform: `scaleX(${Math.max(.04, draft.sent ?? 0)})` }} /></span>;
   const loose = m.kind === 'foto' || m.kind === 'voz' || m.kind === 'encuesta' || m.kind === 'cronica';
   const kind = m.deleted ? 'borrado' : m.kind === 'texto' && !m.reply && onlyEmoji(m.body) ? 'emoji' : m.kind;
+  const meta = <span className="meta">{m.edited && !m.deleted && <i>editado</i>}{clock(m.at)}{mine && !m.deleted && (draft ? !draft.failed && <Reloj aria-label="Enviando" /> : readBy ? <><Vistos aria-label="Visto" className="seen" />{c.kind === 'grupo' && readBy}</> : <Visto aria-label="Enviado" />)}</span>;
+  // La hora va al final del texto, en su misma línea si cabe.
+  const words = <Text t={m.body} people={c.members} me={me} />;
+  const inside = !m.deleted && (kind === 'texto' || (m.kind === 'foto' && !!m.body));
   return (
-    <div className={`msg ${mine ? 'mine' : ''} ${first ? 'first' : ''} k-${kind} ${draft ? 'draft' : ''} ${draft?.failed ? 'failed' : ''}`} {...press}>
-      {c.kind === 'grupo' && !mine && <span className="side">{!first ? null : m.from === '' ? <Parrot /> : <Face c={{ ...(c.members.find((x) => x.id === m.from) ?? { id: m.from, name: m.name, photo: 0 }), status: undefined }} />}</span>}
+    <div className={`msg ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} k-${kind} ${draft ? 'draft' : ''} ${draft?.failed ? 'failed' : ''}`} {...press}>
+      {c.kind === 'grupo' && !mine && <span className="side">{!last ? null : m.from === '' ? <Parrot /> : <Face c={{ ...(c.members.find((x) => x.id === m.from) ?? { id: m.from, name: m.name, photo: 0 }), status: undefined }} />}</span>}
       <div className="bubble">
         {c.kind === 'grupo' && !mine && first && <b className="by" style={{ color: m.kind === 'invitacion' || !m.from ? undefined : tint(m.from)[2] }}>{m.name}</b>}
-        {m.reply && !m.deleted && <button className="quote" aria-label={`Ir al mensaje de ${m.reply.from === me ? 'ti' : m.reply.name}`} onClick={() => onQuote(m.reply!.id)}><b>{m.reply.from === me ? 'Tú' : m.reply.name}</b>{withNames(preview(m.reply), c.members)}</button>}
+        {m.reply && !m.deleted && <button className="quote" aria-label={`Ir al mensaje de ${m.reply.from === me ? 'ti' : m.reply.name}`} onClick={() => onQuote(m.reply!.id)}><b>{m.reply.from === me ? 'Tú' : m.reply.name}</b><Gist m={m.reply} people={c.members} /></button>}
         {m.deleted ? <em>Mensaje borrado</em>
-          : m.kind === 'foto' ? <><button className="shot" aria-label="Ver la foto" onClick={() => onPhoto(src)}><img src={src} alt={`Foto de ${mine ? 'ti' : m.name}`} loading="lazy" style={{ aspectRatio: `${m.w ?? 4} / ${m.h ?? 3}` }} />{subida}</button>{m.body && <p><Text t={m.body} people={c.members} me={me} /></p>}</>
+          : m.kind === 'foto' ? <><button className="shot" aria-label="Ver la foto" onClick={(e) => onPhoto({ src, el: e.currentTarget.firstElementChild })}><img src={src} alt={`Foto de ${mine ? 'ti' : m.name}`} loading="lazy" style={{ aspectRatio: `${m.w ?? 4} / ${m.h ?? 3}` }} />{subida}</button>{m.body && <p>{words}{meta}</p>}</>
             : m.kind === 'voz' && m.voice ? <span className="vozbox"><VoiceNote id={m.key ?? String(m.id)} src={draft?.src ?? `/chat-voz/${m.id}`} voice={m.voice} />{subida}</span>
             : m.kind === 'encuesta' && m.poll ? <PollCard m={m as ChatMessage} c={c} me={me} vote={(option) => void change('chat:votar', { id: m.id, option })} />
-            : m.kind === 'cronica' && m.story ? <StoryCard story={m.story} c={c} table={() => show({ kind: 'info', id: c.id })} play={() => void playHere(c.id)} />
+            : m.kind === 'cronica' && m.story ? <StoryCard story={m.story} c={c} table={() => walk({ kind: 'tabla', id: c.id, by: 'chat' })} play={() => void playHere(c.id)} />
             : m.kind === 'sticker' ? <button aria-label="Opciones del mensaje" onClick={onMenu} disabled={!canMenu}><Sticker id={m.body} /></button>
               : m.kind === 'invitacion' ? (
-                <div className="invcard"><img src={feliz} alt="" /><div><b>{mine ? 'Invitaste a jugar' : `${m.name} invita a jugar`}</b><span>Sala {m.body}</span>
-                  {mine ? null : m.open ? <button className="btn yes" onClick={() => joinFrom(m.body)}>Entrar</button> : <small>Esa sala ya cerró</small>}</div></div>
-              ) : <p role={canMenu ? 'button' : undefined} tabIndex={canMenu ? 0 : undefined} onClick={() => { if (canMenu && !String(getSelection())) onMenu(); }} onKeyDown={(e) => { if (canMenu && e.key === 'Enter') onMenu(); }}><Text t={m.body} people={c.members} me={me} /></p>}
-        <span className="meta">{m.edited && !m.deleted && 'editado · '}{clock(m.at)}{mine && !m.deleted && (draft ? <Clock aria-label="Enviando" /> : readBy ? <><CheckCheck aria-label="Visto" className="seen" />{c.kind === 'grupo' && readBy}</> : <Check aria-label="Enviado" />)}</span>
-        {m.reactions.length > 0 && <button className="hearts" aria-label="Reacciones" onClick={onMenu}>{m.reactions.map((r) => <span key={r.emoji} className={r.by.includes(me) ? 'on' : ''}>{r.emoji}{r.by.length > 1 && <small>{r.by.length}</small>}</span>)}</button>}
+                <div className="invcard"><img src={feliz} alt="" /><b>{mine ? 'Vamos a jugar' : `${m.name} te invita`}</b><span className="letras" role="img" aria-label={`Sala ${m.body}`}>{[...m.body].map((x, i) => <i key={i}>{x}</i>)}</span>
+                  {!m.open ? <small>Ya terminó</small> : !mine && <button className="btn" onClick={() => joinFrom(m.body)}>Entrar</button>}</div>
+              ) : <Said words={kind === 'emoji' ? '' : `${m.body}|${m.edited}|${m.id && readBy}`} role={canMenu ? 'button' : undefined} tabIndex={canMenu ? 0 : undefined} onClick={() => { if (canMenu && !String(getSelection())) onMenu(); }} onKeyDown={(e) => { if (canMenu && e.key === 'Enter') onMenu(); }}>{words}{inside && meta}</Said>}
+        {!inside && meta}
+        {m.reactions.length > 0 && <button className="hearts" aria-label="Reacciones" onClick={onMenu}>{m.reactions.map((r) => <span key={r.emoji} className={`${r.by.includes(me) ? 'on' : ''} ${old.current.has(r.emoji) ? '' : 'nace'}`}>{r.emoji}{r.by.length > 1 && <small>{r.by.length}</small>}</span>)}</button>}
       </div>
-      {loose && canMenu && <button className="dots" aria-label="Opciones del mensaje" onClick={onMenu}><Ellipsis /></button>}
-      {draft?.failed && <p className="retry">{draft.failed} <button onClick={() => void post(draft)}>Reintentar</button><button onClick={() => discard(draft)}>Quitar</button></p>}
+      {loose && canMenu && <button className="dots" aria-label="Opciones del mensaje" onClick={onMenu}><Puntos /></button>}
+      {draft?.failed && <p className="retry"><span>{draft.failed === OFFLINE ? 'Sin conexión' : draft.failed}</span><button className="mini" onClick={() => void post(draft)}>Reintentar</button><button className="mini" aria-label="Quitar" onClick={() => discard(draft)}><Cerrar /></button></p>}
     </div>
   );
 }
 
+/** Lo que se puede hacer con un mensaje, y quién lo vio, votó o reaccionó. */
+function MessageMenu({ m, c, me, reply, edit }: { m: ChatMessage; c: ChatRow; me: string; reply?: () => void; edit?: () => void }) {
+  const leave = useLeave();
+  const who = (id: string) => (id === me ? 'Tú' : c.members.find((x) => x.id === id)?.name ?? 'Alguien');
+  const line = (key: string, icon: ReactNode, ids: string[]) => ids.length > 0 && <li key={key}><i>{icon}</i><span>{ids.map(who).join(', ')}</span></li>;
+  const others = c.members.filter((x) => x.id !== me);
+  const facts = [
+    ...m.reactions.map((r) => line(r.emoji, r.emoji, r.by)),
+    ...(m.poll?.options ?? []).map((o, i) => m.poll!.votes[i].length > 0 && <li key={`v${i}`}><b>{o}</b><span>{m.poll!.votes[i].map(who).join(', ')}</span></li>),
+    ...(c.kind === 'grupo' && m.from === me ? [line('visto', <Vistos aria-label="Visto por" className="seen" />, others.filter((x) => x.read >= m.id).map((x) => x.id)), line('falta', <Visto aria-label="Sin ver" />, others.filter((x) => x.read < m.id).map((x) => x.id))] : []),
+  ].filter(Boolean);
+  return (
+    <>
+      <div className="pickr">{CHAT_REACTIONS.map((e) => {
+        const on = m.reactions.some((r) => r.emoji === e && r.by.includes(me));
+        return <button key={e} className={on ? 'on' : ''} aria-pressed={on} onClick={() => leave(() => void change('chat:reaccion', { id: m.id, emoji: on ? null : e }))}>{e}</button>;
+      })}</div>
+      {facts.length > 0 && <ul className="quienes">{facts}</ul>}
+      {reply && <Act icon={<Contesta />} onClick={reply}>Responder</Act>}
+      {edit && <Act icon={<Lapiz />} onClick={edit}>Corregir</Act>}
+      {(m.kind === 'texto' || m.kind === 'foto') && m.body && <Act icon={<Copia />} onClick={() => void navigator.clipboard?.writeText(withNames(m.body, c.members)).then(() => toast('Copiado'), () => {})}>Copiar</Act>}
+      {m.from === me && <Act icon={<Papelera />} bad onClick={() => ifSure('¿Borrar este mensaje para todos?', 'Borrar', true, () => change('chat:borrar', { id: m.id }))}>Borrar para todos</Act>}
+    </>
+  );
+}
+
+/** Una conversación sin estrenar: el saludo se manda tocándolo. */
+const Hello = ({ text, say }: { text: string; say: () => void }) => <div className="hello"><button aria-label={text} onClick={say}><Sticker id="bola" /></button><b>{text}</b></div>;
 function Stickers({ pick }: { pick: (id: string) => void }) {
-  return <div className="stickers">{Object.keys(STICKERS).map((id) => <button key={id} onClick={() => pick(id)}><Sticker id={id} /></button>)}</div>;
+  return <div className="stickers">{Object.keys(STICKERS).map((id) => <button key={id} type="button" onClick={() => pick(id)}><Sticker id={id} /></button>)}</div>;
 }
 
 type Fixing = { m: ChatMessage; text: string };
@@ -151,9 +217,9 @@ function Composer({ id, onText, onSticker, onPhoto, onPoll, onVoice, reply, noRe
   const ref = useRef<HTMLTextAreaElement>(null);
   const typed = useRef(0);
   // Al abrirse, la hoja todavía no se ve y la caja mide cero: se vuelve a medir cuando ya está en pantalla.
-  const grow = () => { const t = ref.current; if (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight ? `${Math.min(t.scrollHeight, 130)}px` : ''; } };
-  useLayoutEffect(grow, [text]);
-  useEffect(() => { const f = requestAnimationFrame(grow); return () => cancelAnimationFrame(f); }, []);
+  const fit = () => { const t = ref.current; if (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight ? `${Math.min(t.scrollHeight, 130)}px` : ''; } };
+  useLayoutEffect(fit, [text]);
+  useEffect(() => { const f = requestAnimationFrame(fit); return () => cancelAnimationFrame(f); }, []);
   useEffect(() => { if (reply) ref.current?.focus(); }, [reply]);
   // Con teclado de verdad se abre listo para escribir; en el móvil taparía media conversación.
   useEffect(() => { if (matchMedia('(hover: hover) and (pointer: fine)').matches) ref.current?.focus(); }, []);
@@ -200,24 +266,27 @@ function Composer({ id, onText, onSticker, onPhoto, onPoll, onVoice, reply, noRe
     else if (e.key === 'ArrowUp' && !text && !edit && onUp?.()) e.preventDefault();
   };
   if (disabled) return <p className="closed">{disabled}</p>;
+  const talk = !!onVoice && canRecord() && !edit && !text.trim();
   return (
     <div className="composer">
       {names.length > 0 && <div className="nombres" role="listbox" id="nombres" aria-label="A quién mencionas">{names.map((p, i) => (
         <button key={p.id} type="button" role="option" id={`nombre-${i}`} aria-selected={i === now} tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={() => name(p)}><Face c={{ ...p, status: undefined }} /><b>{p.name}</b><small>@{p.alias}</small></button>
       ))}</div>}
-      {edit && <div className="replying fixing"><span><b><Pencil /> Corriges tu mensaje</b>{withNames(edit.m.body, people ?? []) || 'Foto sin texto'}</span><button aria-label="No corregir" onClick={noEdit}><X /></button></div>}
-      {reply && !edit && <div className="replying"><span><b>Respondes a {reply.name}</b>{withNames(preview(reply), people ?? [])}</span><button aria-label="No responder" onClick={noReply}><X /></button></div>}
+      {edit && <div className="replying"><i><Lapiz /></i><span><b>Corregir</b>{withNames(edit.m.body, people ?? []) || 'Foto'}</span><button aria-label="No corregir" onClick={noEdit}><Cerrar /></button></div>}
+      {reply && !edit && <div className="replying"><i><Contesta /></i><span><b>{reply.name}</b><Gist m={reply} people={people} /></span><button aria-label="No responder" onClick={noReply}><Cerrar /></button></div>}
       {taping ? <Recorder close={() => setTaping(false)} done={(c) => { setTaping(false); onVoice?.(c); }} /> : <form onSubmit={go}>
-        {onPhoto && !edit && <button type="button" className={`tool plus ${tray === 'mas' ? 'on' : ''}`} aria-label="Foto o encuesta" aria-expanded={tray === 'mas'} onClick={() => swap('mas')}><Plus /></button>}
-        {!edit && <button type="button" className="tool" aria-label="Stickers" aria-expanded={tray === 'stickers'} onClick={() => swap('stickers')}>{tray === 'stickers' ? <X /> : <Smile />}</button>}
-        <textarea ref={ref} rows={1} value={text} maxLength={max} placeholder="Mensaje" aria-label="Mensaje" enterKeyHint="send" onFocus={() => setTray('')}
-          aria-autocomplete={people ? 'list' : undefined} aria-controls={names.length ? 'nombres' : undefined} aria-activedescendant={names.length ? `nombre-${now}` : undefined}
-          onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-          onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f && onPhoto && !edit) { e.preventDefault(); onPhoto(f); } }}
-          onChange={(e) => { change2(e.target.value); setCaret(e.target.selectionStart); setOn(0); setShut(-1); if (onType && !edit && e.target.value && Date.now() - typed.current > 3000) { typed.current = Date.now(); onType(); } }}
-          onKeyDown={keys} />
-        {onVoice && canRecord() && !edit && !text.trim() ? <button type="button" className="sendbtn mic" aria-label="Grabar una nota de voz" onClick={() => { setTray(''); ref.current?.blur(); setTaping(true); }}><Mic /></button>
-          : <button className="sendbtn" aria-label={edit ? 'Guardar' : 'Enviar'} disabled={empty} onPointerDown={(e) => e.preventDefault()}>{edit ? <Check /> : <SendHorizontal />}</button>}
+        {onPhoto && !edit && <button type="button" className={`redondo plus ${tray === 'mas' ? 'on' : ''}`} aria-label="Foto o encuesta" aria-expanded={tray === 'mas'} onClick={() => swap('mas')}><Mas /></button>}
+        <div className="campo">
+          <textarea ref={ref} rows={1} value={text} maxLength={max} placeholder="Mensaje" aria-label="Mensaje" enterKeyHint="send" onFocus={() => setTray('')}
+            aria-autocomplete={people ? 'list' : undefined} aria-controls={names.length ? 'nombres' : undefined} aria-activedescendant={names.length ? `nombre-${now}` : undefined}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+            onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f && onPhoto && !edit) { e.preventDefault(); onPhoto(f); } }}
+            onChange={(e) => { change2(e.target.value); setCaret(e.target.selectionStart); setOn(0); setShut(-1); if (onType && !edit && e.target.value && Date.now() - typed.current > 3000) { typed.current = Date.now(); onType(); } }}
+            onKeyDown={keys} />
+          {!edit && <button type="button" aria-label="Stickers" aria-expanded={tray === 'stickers'} onClick={() => swap('stickers')}>{tray === 'stickers' ? <Cerrar /> : <Loro />}</button>}
+        </div>
+        {talk ? <button type="button" key="voz" className="sendbtn mic" aria-label="Grabar una nota de voz" onClick={() => { setTray(''); ref.current?.blur(); setTaping(true); }}><Micro /></button>
+          : <button key="manda" className="sendbtn" aria-label={edit ? 'Guardar' : 'Enviar'} disabled={empty} onPointerDown={(e) => e.preventDefault()}>{edit ? <Listo /> : <Avion />}</button>}
       </form>}
       {tray === 'stickers' && <Stickers pick={(s) => { onSticker(s); setTray(''); }} />}
       {tray === 'mas' && <MoreTray photo={(f) => { setTray(''); onPhoto!(f); }} poll={onPoll && (() => { setTray(''); onPoll(); })} />}
@@ -228,9 +297,11 @@ function Composer({ id, onText, onSticker, onPhoto, onPoll, onVoice, reply, noRe
 function Scroller({ children, last, own, onTop }: { children: ReactNode; last: string | number; own: boolean; onTop?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
+  const [news, setNews] = useState(0);
   // Con la columna invertida, cero es el fondo: lo nuevo siempre queda a la vista y lo viejo entra sin saltos.
-  const down = (smooth = true) => ref.current?.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
-  useEffect(() => { if (own || !away) down(!!last); }, [last]);
+  const down = (smooth = true) => ref.current?.scrollTo({ top: 0, behavior: smooth && !calm() ? 'smooth' : 'auto' });
+  useEffect(() => { if (own || !away) down(!!last); else setNews((n) => n + 1); }, [last]);
+  useEffect(() => { if (!away) setNews(0); }, [away]);
   return (
     <div className="flow">
       <div className="scroller" ref={ref} onScroll={(e) => {
@@ -238,18 +309,22 @@ function Scroller({ children, last, own, onTop }: { children: ReactNode; last: s
         setAway(el.scrollTop < -220);
         if (onTop && el.scrollHeight + el.scrollTop - el.clientHeight < 300) onTop();
       }}><div role="log" aria-label="Mensajes">{children}</div></div>
-      {away && <button className="down" aria-label="Ir a lo último" onClick={() => down()}><ArrowDown /></button>}
+      {away && <button className="down" aria-label={news ? `Ir a lo último, ${news} sin leer` : 'Ir a lo último'} onClick={() => down()}><Abajo />{news > 0 && <em>{news}</em>}</button>}
     </div>
   );
 }
 
-function Conversation({ id, me }: { id: string; me: string }) {
+/** La foto que está en la cabecera de la conversación, y la de su renglón en la lista: viaja de una a otra. */
+const headFace = () => document.querySelector('.chatapp[open] .who2 > :first-child');
+const rowFace = (id: string) => [...document.querySelectorAll<HTMLElement>('.chatapp[open] .chatrow[data-id]')].find((x) => x.dataset.id === id)?.firstElementChild;
+
+function Conversation({ id, me, back }: { id: string; me: string; back: () => void }) {
   const st = useChat();
   const c = st.rows?.find((r) => r.id === id);
   const t = talkOf(id);
   const [menu, setMenu] = useState<ChatMessage | null>(null);
   const [reply, setReply] = useState<ChatMessage | null>(null);
-  const [photo, setPhoto] = useState('');
+  const [photo, setPhoto] = useState<Shot | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [hit, setHit] = useState(0);
   // Lo que estaba sin leer al abrir: ahí va la línea de «mensajes nuevos». Lo que llega mientras se mira no cuenta.
@@ -293,44 +368,44 @@ function Conversation({ id, me }: { id: string; me: string }) {
   const canFix = (m: ChatMessage) => !!c?.can && m.from === me && !m.deleted && (m.kind === 'texto' || m.kind === 'foto') && Date.now() - m.at < EDIT_MS;
   const [polling, setPolling] = useState(false);
   useEffect(() => hushVoice, []);
-  useLayer(polling, () => setPolling(false));
-  useLayer(!!menu, () => setMenu(null));
-  useLayer(!!photo, () => setPhoto(''));
-  const top = (body: ReactNode) => <header className="chathead"><button className="atras" aria-label="Volver a los chats" onClick={leaveTalk}><ArrowLeft /></button>{body}</header>;
-  if (!c || !t.ready) return <>{top(<b className="grow">{c?.name ?? ''}</b>)}<p className="empty mid">Cargando…</p></>;
-  const others = c.members.filter((m) => m.id !== me);
+  const others = c?.members.filter((m) => m.id !== me) ?? [];
   const writing = others.filter((m) => (st.typing[id]?.[m.id] ?? 0) > Date.now());
-  const status = writing.length ? (c.kind === 'dm' ? 'escribiendo…' : `${writing.map((m) => m.name).join(' y ')} escribiendo…`)
-    : c.kind === 'grupo' ? `${c.members.length} personas` : others[0]?.status === 'libre' ? 'En línea' : others[0]?.status === 'jugando' ? 'Jugando ahora' : `@${others[0]?.alias ?? ''}`;
+  const status = !c ? '' : writing.length ? (c.kind === 'dm' ? 'escribiendo…' : `${writing.map((m) => m.name).join(' y ')} escribiendo…`)
+    : c.kind === 'grupo' ? `${c.members.length} personas` : others[0]?.status === 'libre' ? 'En línea' : others[0]?.status === 'jugando' ? 'Jugando' : `@${others[0]?.alias ?? ''}`;
+  const waiting = unreadCount(st);
+  const top = (
+    <header className="chathead">
+      <button className="redondo atras" aria-label={waiting ? `Volver a los chats, ${waiting} sin leer` : 'Volver a los chats'} onClick={back}><Volver />{waiting > 0 && <em>{waiting > 99 ? '99+' : waiting}</em>}</button>
+      {c ? <button className="who2" onClick={() => walk({ kind: 'info', id }, 'va', { from: headFace(), to: () => document.querySelector('.chatapp[open] .foto > :first-child') })}><ChatFace c={c} me={me} /><span><b>{c.name}</b><small className={writing.length ? 'typing' : ''}>{status}</small></span></button> : <span className="who2" />}
+      {c && <button className="redondo lupa" aria-label="Buscar en el chat" onClick={() => walk({ kind: 'buscar', id, by: 'chat' })}><Lupa /></button>}
+      {c?.can && <button className="mini oro" onClick={() => void playHere(id)}><Dado /><span>Jugar</span></button>}
+    </header>
+  );
+  if (!c || !t.ready) return <>{top}<div className="vienen ghost" aria-label="Cargando">{[46, 62, 34, 54, 40].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div><div className="composer"><form><div className="campo" /></form></div></>;
   const all: (ChatMessage | Draft)[] = [...t.list, ...t.mine];
   const last = all.at(-1);
   const openPhoto = async (f: File) => {
     try { const p = await shrinkTo(f, 1280, 380_000); setShot(p); } catch { toast('No se pudo abrir esa foto. Prueba con otra.'); }
   };
+  const tied = (a: ChatMessage | Draft | undefined, b: ChatMessage | Draft | undefined) => !!a && !!b && a.from === b.from && a.kind !== 'nota' && b.kind !== 'nota' && dayOf(a.at) === dayOf(b.at) && b.id !== fresh1 && b.at - a.at <= 5 * 60_000;
   return (
     <>
-      {top(<>
-        <button className="who2" onClick={() => show({ kind: 'info', id })}><ChatFace c={c} me={me} /><span><b>{c.name}</b><small className={writing.length ? 'typing' : ''}>{status}</small></span></button>
-        <button className="lupa" aria-label="Buscar en el chat" onClick={() => show({ kind: 'buscar', id })}><Search /></button>
-        {c.can && <button className="playbtn" onClick={() => void playHere(id)}><Gamepad2 /> Jugar</button>}
-      </>)}
+      {top}
       <div className="flujo" ref={box} onDragOver={(e) => { if (c.can && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
-        onDrop={(e) => { setOver(false); if (!c.can) return; e.preventDefault(); const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) void openPhoto(f); else toast('Solo se pueden mandar fotos'); }}>{over && <p className="suelta">Suelta la foto aquí</p>}<Scroller last={last ? last.id || (last as Draft).key : 0} own={last?.from === me} onTop={() => void loadOlder(id)}>
-        {t.more && <p className="nota">Cargando lo anterior…</p>}
-        {!all.length && <div className="hello"><img src={feliz} alt="" /><p>{c.kind === 'dm' ? `Salúdale a ${c.name}.` : 'Escriban lo primero.'}</p><button onClick={() => void send(id, { kind: 'sticker', body: 'bola' })}><Sticker id="bola" /></button></div>}
+        onDrop={(e) => { setOver(false); if (!c.can) return; e.preventDefault(); const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) void openPhoto(f); else toast('Solo se pueden mandar fotos'); }}>{over && <p className="suelta">Suelta la foto</p>}<Scroller last={last ? last.id || (last as Draft).key : 0} own={last?.from === me} onTop={() => void loadOlder(id)}>
+        {t.more && <p className="nota viene" aria-label="Cargando lo anterior"><i /><i /><i /></p>}
         {all.map((m, i) => {
-          const prev = all[i - 1];
-          const fresh = !prev || dayOf(prev.at) !== dayOf(m.at);
-          const first = fresh || prev.from !== m.from || prev.kind === 'nota' || m.id === fresh1 || m.at - prev.at > 5 * 60_000;
+          const fresh = !all[i - 1] || dayOf(all[i - 1].at) !== dayOf(m.at);
           return (
-            <div key={m.key ?? m.id} data-m={m.id} className={`turno ${m.reactions.length ? 'liked' : ''} ${m.id && m.id === hit ? 'aqui' : ''}`}>
+            <div key={m.key ?? m.id} data-m={m.id} className={`renglon ${m.reactions.length ? 'liked' : ''} ${m.id && m.id === hit ? 'aqui' : ''} ${gap && (!m.id || m.id > gap.to) ? 'recien' : ''}`}>
               {fresh && <p className="day"><span>{day(m.at)}</span></p>}
-              {!!m.id && m.id === fresh1 && <p className="nuevos" role="separator"><span>Mensajes nuevos</span></p>}
-              {m.kind === 'nota' ? <p className="nota">{m.body}</p> : <Bubble m={m} c={c} me={me} first={first} onMenu={() => m.id && setMenu(m as ChatMessage)} onPhoto={setPhoto} onQuote={(x) => void jump(x)} onReply={c.can ? () => { setFixing(null); setReply(m as ChatMessage); } : undefined} />}
+              {!!m.id && m.id === fresh1 && <p className="nuevos" role="separator"><span>Nuevos</span></p>}
+              {m.kind === 'nota' ? <p className="nota">{m.body}</p> : <Bubble m={m} c={c} me={me} first={!tied(all[i - 1], m)} last={!tied(m, all[i + 1])} onMenu={() => m.id && setMenu(m as ChatMessage)} onPhoto={(s) => grow(s, setPhoto)} onQuote={(x) => void jump(x)} onReply={c.can ? () => { setFixing(null); setReply(m as ChatMessage); } : undefined} />}
             </div>
           );
         })}
-        {writing.length > 0 && <div className="msg first"><div className="bubble dotsy" aria-hidden><i /><i /><i /></div></div>}
+        {!t.more && all.every((m) => m.kind === 'nota') && <Hello text={c.kind === 'dm' ? `Saluda a ${c.name}` : 'Estrenen el grupo'} say={() => void send(id, { kind: 'sticker', body: 'bola' })} />}
+        {writing.length > 0 && <div className="renglon recien"><div className="msg first last">{c.kind === 'grupo' && <span className="side"><Face c={{ ...writing[0], status: undefined }} /></span>}<div className="bubble dotsy" aria-hidden><i /><i /><i /></div></div></div>}
       </Scroller></div>
       <Composer key={id} id={id} max={fixing?.m.kind === 'foto' ? 300 : 1000} reply={reply} noReply={() => setReply(null)} people={c.kind === 'grupo' ? others.filter((m) => !m.blocked) : undefined}
         edit={fixing} noEdit={() => setFixing(null)} onEdit={(text) => { const f = fixing!; setFixing(null); void fix(f.m, text).then((ok) => { if (!ok) setFixing({ m: f.m, text }); }); }}
@@ -340,41 +415,13 @@ function Conversation({ id, me }: { id: string; me: string }) {
         onSticker={(body) => { void send(id, { kind: 'sticker', body, reply }); setReply(null); }} onPhoto={(f) => void openPhoto(f)}
         onPoll={() => setPolling(true)} onVoice={(clip) => { void send(id, { kind: 'voz', body: '', clip, reply }); setReply(null); }} />
       {shot && <PhotoSheet shot={shot} to={c.name} close={() => setShot(null)} send={(body) => { setShot(null); void send(id, { kind: 'foto', body, photo: shot.data, w: shot.w, h: shot.h, reply }); setReply(null); }} />}
-      {polling && <PollForm close={() => setPolling(false)} send={(q, options) => { setPolling(false); void send(id, { kind: 'encuesta', body: q, options, reply }); setReply(null); }} />}
-      {menu && (
-        <div className="msgmenu" role="dialog" aria-label="Opciones del mensaje" {...backdrop(() => setMenu(null))}>
-          <div>
-            <div className="pickr">{CHAT_REACTIONS.map((e) => {
-              const on = menu.reactions.some((r) => r.emoji === e && r.by.includes(me));
-              return <button key={e} className={on ? 'on' : ''} onClick={() => { void change('chat:reaccion', { id: menu.id, emoji: on ? null : e }); setMenu(null); }}>{e}</button>;
-            })}</div>
-            {menu.reactions.length > 0 && <p className="whor">{menu.reactions.map((r) => `${r.emoji} ${r.by.map((x) => (x === me ? 'Tú' : c.members.find((m) => m.id === x)?.name ?? 'Alguien')).join(', ')}`).join('   ')}</p>}
-            {menu.poll?.votes.some((v) => v.length > 0) && <p className="whor">{menu.poll.options.map((o, i) => menu.poll!.votes[i].length > 0 && <span key={i}><b>{o}:</b> {menu.poll!.votes[i].map((x) => (x === me ? 'Tú' : c.members.find((m) => m.id === x)?.name ?? 'Alguien')).join(', ')}</span>)}</p>}
-            {c.kind === 'grupo' && menu.from === me && (() => { const saw = others.filter((x) => x.read >= menu.id), not = others.filter((x) => x.read < menu.id); return <p className="whor">{saw.length > 0 && <span><b>Visto por:</b> {saw.map((x) => x.name).join(', ')}</span>}{not.length > 0 && <span><b>Falta:</b> {not.map((x) => x.name).join(', ')}</span>}</p>; })()}
-            {c.can && <button onClick={() => { setFixing(null); setReply(menu); setMenu(null); }}><Reply /> Responder</button>}
-            {canFix(menu) && <button onClick={() => { setReply(null); setFixing({ m: menu, text: menu.body }); setMenu(null); }}><Pencil /> Corregir</button>}
-            {(menu.kind === 'texto' || menu.kind === 'foto') && menu.body && <button onClick={() => { void navigator.clipboard?.writeText(withNames(menu.body, c.members)).then(() => toast('Copiado'), () => {}); setMenu(null); }}><Copy /> Copiar</button>}
-            {menu.from === me && <button className="bad" onClick={() => { const { id } = menu; ifSure('¿Borrar este mensaje para todos?', 'Borrar', true, () => change('chat:borrar', { id })); setMenu(null); }}><Trash2 /> Borrar para todos</button>}
-            <button onClick={() => setMenu(null)}><X /> Cerrar</button>
-          </div>
-        </div>
-      )}
-      {photo && <button className="viewer" aria-label="Cerrar la foto" onClick={() => setPhoto('')}><img src={photo} alt="Foto" /><X /></button>}
+      {polling && <PollForm close={() => setPolling(false)} send={(q, options) => { void send(id, { kind: 'encuesta', body: q, options, reply }); setReply(null); }} />}
+      {menu && <Lift label="Opciones del mensaje" close={() => setMenu(null)}><MessageMenu m={menu} c={c} me={me} reply={c.can ? () => { setFixing(null); setReply(menu); } : undefined} edit={canFix(menu) ? () => { setReply(null); setFixing({ m: menu, text: menu.body }); } : undefined} /></Lift>}
+      {photo && <Viewer shot={photo} close={() => setPhoto(null)} />}
     </>
   );
 }
 
-/** Las amistades al momento: se vuelven a pedir cuando cambia alguna, y quién está en línea se mueve solo. */
-function useFriends(): Card[] | null {
-  const { version, presence } = useAccount();
-  const [list, setList] = useState<Card[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    void loadFriends().then((x) => { if (live) setList((was) => (x.ok ? x.friends.filter((f: Card) => f.rel === 'amigo') : was ?? [])); });
-    return () => { live = false; };
-  }, [version]);
-  return list && list.map((f) => ({ ...f, status: statusOf(presence, f) }));
-}
 function List({ me, r }: { me: string; r: RoomView | null }) {
   const { rows, typing, roomNew, room, view } = useChat();
   const now = view && 'id' in view ? view.id : '';
@@ -383,134 +430,62 @@ function List({ me, r }: { me: string; r: RoomView | null }) {
   const like = fold(q);
   const said = useFound(q);
   const [pick, setPick] = useState('');
+  const [still] = useState(moving);
   const held = useRef<ReturnType<typeof setTimeout> | 0>(undefined);
+  const free = () => { if (held.current) clearTimeout(held.current); };
   const picked = rows?.find((c) => c.id === pick);
   const shown = (rows ?? []).filter((c) => (c.last || c.kind === 'grupo') && (!like || fold(c.name).includes(like)));
   const known = new Set((rows ?? []).filter((c) => c.kind === 'dm' && c.last).flatMap((c) => c.members.map((m) => m.id)));
   const rest = friends.filter((f) => !known.has(f.id) && (!like || match(like, f) >= 0));
+  const none = rows && !shown.length && !rest.length && !said.list.length && !said.busy;
   return (
     <>
-      <header className="chathead huge"><h2>Chats</h2><button className="mini go" onClick={() => show({ kind: 'grupo' })}><Plus /> Grupo</button>{r && <button aria-label="Cerrar" onClick={quit}><X /></button>}</header>
-      <div className="listbody">
-        <label className="search"><Search /><input value={q} maxLength={60} placeholder="Personas o mensajes" aria-label="Buscar personas o mensajes" enterKeyHint="search" onChange={(e) => setQ(e.target.value)} />{q && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setQ('')}><X /></button>}</label>
-        {r && <button className="chatrow roomrow" onClick={() => show({ kind: 'sala' })}><img src={ave} alt="" /><span><b>Sala {r.code}</b><small>{room.at(-1) ? `${room.at(-1)!.name}: ${preview(room.at(-1)!)}` : 'Con todos los que están jugando'}</small></span>{roomNew > 0 && <em>{roomNew}</em>}</button>}
-        {!rows && <p className="empty">Cargando…</p>}
-        {shown.map((c) => {
+      <Head title="Chats" close={r ? quit : undefined}><button className="mini oro" aria-label="Grupo nuevo" onClick={() => walk({ kind: 'grupo' })}><Fichas /><span>Grupo</span></button></Head>
+      <div className={`adentro bandeja ${still ? 'quieto' : ''}`}>
+        {(!none || !!q) && <Search q={q} set={setQ} busy={said.busy} placeholder="Personas o mensajes" label="Buscar personas o mensajes" />}
+        {r && <button className="chatrow roomrow" onClick={() => walk({ kind: 'sala' })}><img src={ave} alt="" /><span><b>Sala {r.code}</b><small>{room.length ? <Gist m={room.at(-1)!} head={`${room.at(-1)!.name}: `} /> : `${r.players.length} jugando`}</small></span>{roomNew > 0 && <em>{roomNew}</em>}</button>}
+        {!rows && <ul className="esperan" aria-label="Cargando">{[0, 1, 2, 3].map((i) => <li key={i} className="chatrow ghost"><i /><span><b /><small /></span></li>)}</ul>}
+        {shown.length > 0 && <ul>{shown.map((c) => {
           const w = c.members.filter((m) => m.id !== me && (typing[c.id]?.[m.id] ?? 0) > Date.now());
           return (
-            <button key={c.id} className={`chatrow ${c.unread ? 'new' : ''} ${c.id === now ? 'now' : ''}`} aria-current={c.id === now || undefined}
-              onPointerDown={() => { clearTimeout(held.current); held.current = setTimeout(() => { held.current = 0; heldOpen(); setPick(c.id); }, 450); }} onPointerUp={() => { if (held.current) clearTimeout(held.current); }} onPointerCancel={() => { if (held.current) clearTimeout(held.current); }} onPointerLeave={() => { if (held.current) clearTimeout(held.current); }}
-              onContextMenu={(e) => { e.preventDefault(); if (held.current) clearTimeout(held.current); setPick(c.id); }}
-              onClick={() => { if (held.current === 0) { held.current = undefined; return; } show({ kind: 'chat', id: c.id }); }}>
+            <li key={c.id}><button data-id={c.id} className={`chatrow ${c.unread ? 'new' : ''} ${c.id === now ? 'now' : ''}`} aria-current={c.id === now || undefined}
+              onPointerDown={() => { free(); held.current = setTimeout(() => { held.current = 0; heldOpen(); navigator.vibrate?.(10); setPick(c.id); }, 450); }} onPointerUp={free} onPointerCancel={free} onPointerLeave={free}
+              onContextMenu={(e) => { e.preventDefault(); free(); setPick(c.id); }}
+              onClick={(e) => { if (held.current === 0) { held.current = undefined; return; } walk({ kind: 'chat', id: c.id }, 'va', { from: e.currentTarget.firstElementChild, to: headFace }); }}>
               <ChatFace c={c} me={me} />
-              <span><b>{c.name}{c.muted && <BellOff aria-label="Silenciado" />}</b><small className={w.length ? 'typing' : ''}>{w.length ? 'escribiendo…' : c.last ? `${c.last.kind === 'nota' || c.last.kind === 'cronica' ? '' : c.last.from === me ? 'Tú: ' : c.kind === 'grupo' ? `${c.last.name}: ` : ''}${withNames(preview(c.last), c.members)}` : 'Sin mensajes'}</small></span>
-              <i>{c.last && <time>{when(c.last.at)}</time>}<span className="marcas">{c.pinned && <Pin aria-label="Fijado arriba" />}{c.mention && <em aria-label="Te mencionaron">@</em>}{c.unread > 0 && <em className={c.muted ? 'quiet' : ''}>{c.unread > 99 ? '99+' : c.unread}</em>}</span></i>
-            </button>
+              <span><b>{c.name}</b><small className={w.length ? 'typing' : ''}>{w.length ? 'escribiendo…' : c.last ? <Gist m={c.last} people={c.members} head={c.last.kind === 'nota' || c.last.kind === 'cronica' ? '' : c.last.from === me ? 'Tú: ' : c.kind === 'grupo' ? `${c.last.name}: ` : ''} /> : 'Grupo nuevo'}</small></span>
+              <i>{c.last && <time>{when(c.last.at)}</time>}<span className="marcas">{c.pinned && <Fijo aria-label="Fijado arriba" />}{c.muted && <Callado aria-label="Silenciado" />}{c.mention && <em aria-label="Te mencionaron">@</em>}{c.unread > 0 && <em className={c.muted ? 'quiet' : ''}>{c.unread > 99 ? '99+' : c.unread}</em>}</span></i>
+            </button></li>
           );
-        })}
-        {rest.length > 0 && <><h3>Tus amistades</h3>{rest.map((f) => <button key={f.id} className="chatrow" onClick={() => void talkTo(f.id)}><Face c={f} /><span><b>{f.name}</b><small>@{f.alias}</small></span></button>)}</>}
-        {said.list.length > 0 && <><h3>Mensajes</h3>{said.list.map((m) => { const c = rows?.find((x) => x.id === m.chat); return c && <Hit key={m.id} m={m} c={c} q={said.q} me={me} when={when(m.at)} face={<ChatFace c={c} me={me} />} />; })}</>}
-        {rows && !shown.length && !rest.length && !said.list.length && !said.busy && <div className="hello"><img src={like ? mal : feliz} alt="" /><p>{like ? 'No aparece nadie ni ningún mensaje con eso.' : 'Agrega amistades para empezar a chatear.'}</p></div>}
+        })}</ul>}
+        {rest.length > 0 && <section><h3>Tus amistades</h3><ul>{rest.map((f) => <li key={f.id}><button className="chatrow" onClick={() => void talkTo(f.id)}><Face c={f} /><span><b>{f.name}</b><small>@{f.alias}</small></span></button></li>)}</ul></section>}
+        {said.list.length > 0 && <section><h3>Mensajes</h3>{said.list.map((m) => { const c = rows?.find((x) => x.id === m.chat); return c && <Hit key={m.id} m={m} c={c} q={said.q} me={me} when={when(m.at)} face={<ChatFace c={c} me={me} />} />; })}</section>}
+        {none && (like ? <div className="blank"><img src={mal} alt="" /><b>Nada con «{q.trim()}»</b></div> : <div className="nadie"><Cotorra mood="feliz" look={[0, 1]} /><b>Aquí van tus chats</b><button className="btn" onClick={() => { show(null); openSheet('amigos', 'agregar'); }}><PeonMas /> Agregar</button></div>)}
       </div>
       {picked && <RowMenu c={picked} close={() => setPick('')} />}
     </>
   );
 }
 
-/** Para crear un grupo, o para agregar gente a uno. */
-function GroupForm({ c }: { c?: ChatRow }) {
-  const friends = useFriends()?.filter((f) => !c?.members.some((m) => m.id === f.id));
-  const [name, setName] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    const r = c ? await ask('chat:editar', { chat: c.id, add: picked }) : await ask('chat:grupo', { name, people: picked });
-    setBusy(false);
-    if (!r.ok) return toast(r.error!);
-    await loadRows();
-    show({ kind: 'chat', id: c?.id ?? r.chat });
-  };
-  return (
-    <>
-      <header className="chathead"><button aria-label="Volver" onClick={() => show(c ? { kind: 'info', id: c.id } : { kind: 'lista' })}><ArrowLeft /></button><b className="grow">{c ? `Agregar a ${c.name}` : 'Grupo nuevo'}</b></header>
-      <form className="listbody" onSubmit={save}>
-        {!c && <label className="field">Nombre del grupo<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>}
-        <h3>¿A quién agregas?</h3>
-        {friends?.map((f) => { const on = picked.includes(f.id); return <button type="button" key={f.id} className="chatrow pickrow" role="checkbox" aria-checked={on} onClick={() => setPicked(on ? picked.filter((x) => x !== f.id) : [...picked, f.id])}><Face c={{ ...f, status: undefined }} /><span><b>{f.name}</b><small>@{f.alias}</small></span><u>{on && <Check />}</u></button>; })}
-        {friends && !friends.length && <p className="empty">{c ? 'Todas tus amistades ya están en el grupo.' : 'Primero agrega amistades.'}</p>}
-        <button className="btn yes" disabled={busy || !picked.length || (!c && !name.trim())}>{c ? 'Agregar' : 'Crear el grupo'}{picked.length > 0 && ` (${picked.length})`}</button>
-      </form>
-    </>
-  );
-}
-
-function Info({ c, me }: { c: ChatRow; me: string }) {
-  const [name, setName] = useState(c.name);
-  const [edit, setEdit] = useState(false);
-  const group = c.kind === 'grupo';
-  const pal = group ? undefined : c.members.find((m) => m.id !== me);
-  const [who, setWho] = useState('');
-  const friend = async (m: Member, op: string, done: string) => {
-    const r = await ask('amigos:cambiar', { op, id: m.id });
-    if (!r.ok) return toast(r.error!);
-    toast(done); setWho('');
-    if (op === 'bloquear' || op === 'desbloquear') forgetTalks();
-    await loadRows();
-  };
-  const run = async (event: string, data: object, done?: () => void) => { const r = await ask(event, { chat: c.id, ...data }); if (!r.ok) return toast(r.error!); await loadRows(); done?.(); };
-  return (
-    <>
-      <header className="chathead"><button aria-label="Volver al chat" onClick={() => show({ kind: 'chat', id: c.id })}><ArrowLeft /></button><b className="grow">{group ? 'Grupo' : 'Conversación'}</b></header>
-      <div className="listbody">
-        <div className="infotop"><ChatFace c={c} me={me} />
-          {edit ? <form onSubmit={(e) => { e.preventDefault(); void run('chat:editar', { name }, () => setEdit(false)); }}><input value={name} maxLength={30} aria-label="Nombre del grupo" autoFocus onChange={(e) => setName(e.target.value)} /><button className="mini go">Guardar</button></form>
-            : <h2>{c.name}{group && <button aria-label="Cambiar el nombre" onClick={() => { setName(c.name); setEdit(true); }}><Pencil /></button>}</h2>}
-        </div>
-        {group && <GroupBoard c={c} me={me} />}
-        <Gallery c={c} />
-        <h3>Ajustes</h3>
-        {pal?.rel === 'amigo' && <button className="row" onClick={() => { show(null); openSheet('amigos', pal.id); }}><UserRound /> Ver su ficha</button>}
-        <button className="row" onClick={() => show({ kind: 'buscar', id: c.id })}><Search /> Buscar en el chat</button>
-        <button className="row" onClick={() => void setPinned(c, !c.pinned)}>{c.pinned ? <><PinOff /> Quitar de arriba</> : <><Pin /> Fijar arriba</>}</button>
-        <button className="row" onClick={() => setMuted(c.id, !c.muted)}>{c.muted ? <><Bell /> Activar los avisos</> : <><BellOff /> Silenciar los avisos</>}</button>
-        {group && <>
-          <button className="row" onClick={() => show({ kind: 'grupo', chat: c.id })}><Plus /> Agregar gente</button>
-          <h3>{c.members.length} {c.members.length === 1 ? 'persona' : 'personas'}</h3>
-          {c.members.map((m: Member) => <div key={m.id} className="friend"><Face c={m} /><div><b>{m.id === me ? 'Tú' : m.name}</b><small>{m.id === c.owner ? 'Administra el grupo' : m.blocked ? 'No ves lo que escribe' : `@${m.alias}`}</small></div>
-            {m.id !== me && <button className="mini" aria-label={`Opciones de ${m.name}`} aria-expanded={who === m.id} onClick={() => setWho(who === m.id ? '' : m.id)}><Ellipsis /></button>}
-            {who === m.id && <div className="queHago">
-              {m.rel === 'amigo' && <button className="row" onClick={() => void talkTo(m.id)}><MessageCircle /> Chatear</button>}
-              {!m.rel && !m.blocked && <button className="row" onClick={() => void friend(m, 'pedir', 'Solicitud enviada')}><UserPlus /> Agregar a mis amistades</button>}
-              {m.rel === 'recibida' && <button className="row" onClick={() => void friend(m, 'aceptar', `${m.name} ya está en tus amistades`)}><UserPlus /> Aceptar su solicitud</button>}
-              {m.blocked ? <button className="row" onClick={() => void friend(m, 'desbloquear', `Desbloqueaste a ${m.name}`)}><Ban /> Desbloquear</button>
-                : <button className="row" onClick={() => ifSure(`¿Bloquear a ${m.name}? No verás lo que escriba aquí ni podrá invitarte.`, 'Bloquear', true, () => friend(m, 'bloquear', `Bloqueaste a ${m.name}`))}><Ban /> Bloquear</button>}
-              {c.owner === me && <button className="row" onClick={() => ifSure(`¿Sacar a ${m.name} del grupo?`, 'Sacar', true, () => run('chat:editar', { remove: m.id }))}><UserMinus /> Sacar del grupo</button>}
-            </div>}</div>)}
-          <button className="row" onClick={() => ifSure(`¿Salir de ${c.name}?`, 'Salir', true, () => run('chat:salir', {}, () => show({ kind: 'lista' })))}><LogOut /> Salir del grupo</button>
-        </>}
-      </div>
-    </>
-  );
-}
-
 function RoomChat({ r, account, dock }: { r: RoomView; account: boolean; dock: boolean }) {
   const { room } = useChat();
+  const since = useRef(room.at(-1)?.id ?? 0).current;
   const say = async (kind: 'texto' | 'sticker', body: string) => { const e = await sayInRoom(kind, body); if (e) { toast(e); if (kind === 'texto') setDraft('sala', body); } };
   return (
     <>
-      <header className="chathead">{account ? <button className="atras" aria-label="Todos los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button> : <span />}<span className="who2"><span><b>Sala {r.code}</b>{!dock && <small>{r.players.length} jugando. Se borra al cerrar la sala.</small>}</span></span><button className="cierra" aria-label="Cerrar" onClick={() => show(null)}><X /></button></header>
+      <header className="chathead">{account && <button className="redondo atras" aria-label="Todos los chats" onClick={() => walk({ kind: 'lista' }, 'vuelve')}><Volver /></button>}<span className="who2"><span><b>Sala {r.code}</b>{!dock && <small>{r.players.length} jugando</small>}</span></span><button className="redondo cierra" aria-label="Cerrar" onClick={() => show(null)}><Cerrar /></button></header>
       <Scroller last={room.at(-1)?.id ?? 0} own={room.at(-1)?.from === r.me}>
-        {!room.length && <div className="hello"><img src={feliz} alt="" /><p>Aquí hablan todos los de la sala.</p></div>}
+        {!room.length && <Hello text="Saluda a la sala" say={() => void say('sticker', 'bola')} />}
         {room.map((m, i) => {
-          const mine = m.from === r.me, first = room[i - 1]?.from !== m.from;
+          const mine = m.from === r.me, first = room[i - 1]?.from !== m.from, last = room[i + 1]?.from !== m.from;
           const p = r.players.find((x) => x.id === m.from);
+          const kind = m.kind === 'texto' && onlyEmoji(m.body) ? 'emoji' : m.kind;
+          const meta = <span className="meta">{clock(m.at)}</span>;
           return (
-            <div key={m.id} className={`msg ${mine ? 'mine' : ''} ${first ? 'first' : ''} k-${m.kind === 'texto' && onlyEmoji(m.body) ? 'emoji' : m.kind}`}>
-              {!mine && <span className="side">{first && p && <Avatar r={r} p={p} />}</span>}
-              <div className="bubble">{!mine && first && <b className="by">{m.name}</b>}{m.kind === 'sticker' ? <Sticker id={m.body} /> : <p><Text t={m.body} /></p>}<span className="meta">{clock(m.at)}</span></div>
-            </div>
+            <div key={m.id} className={`renglon ${m.id > since ? 'recien' : ''}`}><div className={`msg ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} k-${kind}`}>
+              {!mine && <span className="side">{last && p && <Avatar r={r} p={p} />}</span>}
+              <div className="bubble">{!mine && first && <b className="by">{m.name}</b>}{m.kind === 'sticker' ? <Sticker id={m.body} /> : <Said words={m.body}><Text t={m.body} />{kind === 'texto' && meta}</Said>}{kind !== 'texto' && meta}</div>
+            </div></div>
           );
         })}
       </Scroller>
@@ -532,31 +507,39 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
   const nav = !r && !!me && (two || view?.kind === 'lista');
   const [still] = useState(nav);
   useModal(ref, still);
-  useBarTone(dock ? null : '#2b2a8c');
+  useKeptFocus(ref);
+  // Mientras se ve el chat, la pantalla de abajo no entra en la transición.
+  useLayoutEffect(() => { document.documentElement.classList.add('conchat'); return () => document.documentElement.classList.remove('conchat'); }, []);
+  const c = view && 'id' in view ? rows?.find((x) => x.id === view.id) : view?.kind === 'grupo' ? rows?.find((x) => x.id === view.chat) : undefined;
+  const pal = c?.kind === 'dm' ? c.members.find((m) => m.id !== me) : undefined;
+  useBarTone(dock ? null : view?.kind === 'info' && c && !two ? tint(pal?.id ?? c.id)[0] : '#2b2a8c');
   // Las amistades entran y salen: su estado se pone al día mientras el chat está abierto.
   useEffect(() => { if (me) { const t = setInterval(() => { if (!document.hidden) void loadRows(); }, 60_000); return () => clearInterval(t); } }, [me]);
   /** Un paso atrás: de la ficha a la conversación, de ahí a la lista y al final se cierra. */
-  useLayer(true, () => {
-    if (!view || view.kind === 'lista' || view.kind === 'sala') show(null);
-    else if (view.kind === 'info' || view.kind === 'buscar') show({ kind: 'chat', id: view.id });
-    else if (view.kind === 'grupo') show(view.chat ? { kind: 'info', id: view.chat } : { kind: 'lista' });
-    else leaveTalk();
-  }, true);
+  const back = () => {
+    if (!view || view.kind === 'lista' || view.kind === 'sala') return show(null);
+    if (view.kind === 'grupo') return walk(view.chat ? { kind: 'info', id: view.chat } : { kind: 'lista' }, 'vuelve');
+    if (view.kind === 'chat') return leaveTalk({ from: headFace(), to: () => rowFace(view.id) } satisfies Trip);
+    if (view.kind === 'info') return walk({ kind: 'chat', id: view.id }, 'vuelve', { from: document.querySelector('.chatapp[open] .foto > :first-child'), to: headFace });
+    walk({ kind: view.by ?? 'info', id: view.id }, 'vuelve');
+  };
+  useLayer(true, back, true);
   if (!view) return null;
   const waiting = !!r && r.paused === null && busy(r);
-  const c = 'id' in view ? rows?.find((x) => x.id === view.id) : view.kind === 'grupo' ? rows?.find((x) => x.id === view.chat) : undefined;
   return (
-    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''} ${two ? 'dos' : ''} ${nav ? 'con' : ''} ${still ? 'quieta' : ''}`} onClick={(e) => { if (dock && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} {...steps(ref)}>
+    <dialog ref={ref} tabIndex={-1} className={`chatapp piel v-${view.kind} ${dock ? 'dock' : 'plena'} ${two ? 'dos' : ''} ${nav ? 'con' : ''} ${still ? 'quieta' : ''}`} aria-label="Chats" onClick={(e) => { if (dock && e.target === e.currentTarget) show(null); }} {...steps(ref)} {...taps}>
       {two && <nav className="lado" aria-label="Chats"><List me={me} r={r} /></nav>}
       <div className="pane">
       {waiting && <button className="backgame" onClick={quit}>El juego te espera <b>Volver</b></button>}
       {view.kind === 'sala' ? r && <RoomChat r={r} account={!!me} dock={dock} />
         : !me ? null
-          : view.kind === 'lista' ? (two ? <div className="elige"><img src={feliz} alt="" /><b>Escoge un chat</b></div> : <List me={me} r={r} />)
-            : view.kind === 'grupo' ? <GroupForm key={view.chat ?? 'nuevo'} c={c} />
-              : view.kind === 'info' ? (c ? <Info c={c} me={me} /> : null)
-              : view.kind === 'buscar' ? (c ? <Finder key={c.id} c={c} me={me} when={when} /> : null)
-                : <Conversation key={view.id} id={view.id} me={me} />}
+          : view.kind === 'lista' ? (two ? <div className="nadie elige"><Cotorra mood="feliz" look={[-1, 0]} /><b>Escoge un chat</b></div> : <List me={me} r={r} />)
+            : view.kind === 'chat' ? <Conversation key={view.id} id={view.id} me={me} back={back} />
+              : view.kind === 'grupo' ? <GroupForm key={view.chat ?? 'nuevo'} c={c} back={back} />
+                : !c ? null
+                  : view.kind === 'info' ? <Info c={c} me={me} back={back} />
+                    : view.kind === 'buscar' ? <Finder key={c.id} c={c} me={me} when={when} back={back} />
+                      : <Board key={view.kind} c={c} me={me} part={view.kind} back={back} />}
       </div>
       {nav && <Nav at="chats" />}
       {children}
@@ -574,7 +557,7 @@ export function ChatButton({ room, write, className = '' }: { room?: boolean; wr
     // En la partida se abre listo para escribir. iPhone solo saca el teclado si se pide dentro del mismo toque.
     flushSync(() => show({ kind: room ? 'sala' : 'lista' }));
     if (write) document.querySelector<HTMLTextAreaElement>('.chatapp textarea')?.focus();
-  }}><MessageCircle />{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</button>;
+  }}><Globo />{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</button>;
 }
 
 /** Lo último que llegó, por encima de lo que se está haciendo. Se va solo. */
@@ -590,7 +573,7 @@ export function Peek({ r, quiet }: { r: RoomView | null; quiet: boolean }) {
   const c = rows?.find((x) => x.id === peek.id)?.members.find((m) => m.id === peek.from);
   return (
     <button key={peek.key} className={`peek ${live ? 'low' : ''}`} onClick={() => show(inRoom ? { kind: 'sala' } : { kind: 'chat', id: peek.id })}>
-      {p && r ? <Avatar r={r} p={p} /> : c ? <Face c={{ ...c, status: undefined }} /> : null}<span><b>{peek.name}</b>{peek.text}</span>
+      {p && r ? <Avatar r={r} p={p} /> : c ? <Face c={{ ...c, status: undefined }} /> : null}<span><b>{peek.name}</b><Gist m={{ kind: peek.kind, body: '' }} text={peek.text} /></span>
     </button>
   );
 }

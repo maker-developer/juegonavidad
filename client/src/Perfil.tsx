@@ -1,17 +1,19 @@
-/** El perfil: quién es, sus números y su colección. Editar, ajustes y bloqueados son pantallas aparte. */
+/** El perfil: quién es, sus números y sus trofeos, todo a la vista. Lo demás son pantallas aparte. */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Ban, Bell, Camera, ChevronRight, Download, LogOut, Pencil, Search, Settings, Share2, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import type { Account, Card } from '../../shared/types.ts';
 import { ask, canInstall, canPush, install, installed, isIOS, openSheet, pushOn, reconnect, remember, setMe, setPush, toast, useAccount } from './cuenta.ts';
 import { forgetDrafts, forgetTalks } from './chat.ts';
 import { Face } from './Cara.tsx';
-import { Bests, Figures, forgetStats, Shelf, useStats } from './Logros.tsx';
+import { Ajuste, Altavoz, AltavozNo, Camara, Campana, CampanaNo, Candado, Cerrar, Lapiz, LupaColor, Movil, Papelera, Prohibido, Puerta, Safari, Sigue } from './Figuras.tsx';
+import { Bests, Figures, forgetStats, Trophies, useStats } from './Logros.tsx';
 import { profile } from './net.ts';
 import { shrink } from './photo.ts';
-import { Bar, Head, Screen, travel, useWide } from './Plena.tsx';
+import { Bar, colors, Head, Screen, travel, useWide, Wall } from './Plena.tsx';
 import { setSound, soundOn } from './sound.ts';
 import { sure } from './sure.tsx';
 import { tint } from './tint.ts';
+import { Showcase } from './Trofeos.tsx';
+import feliz from './ave-feliz.svg';
 
 export function Toggle({ on, set, children, disabled }: { on: boolean; set: (v: boolean) => void; children: ReactNode; disabled?: boolean }) {
   return <button className="toggle" role="switch" aria-checked={on} disabled={disabled} onClick={() => set(!on)}><span>{children}</span><i /></button>;
@@ -32,7 +34,7 @@ async function photo(f?: File) {
   } catch { toast('No se pudo abrir esa foto. Prueba con otra.'); }
 }
 const Pic = ({ me }: { me: Account }) => (
-  <label className="pic"><Face c={me} /><span><Camera /></span><input type="file" accept="image/*" aria-label="Cambiar la foto" onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ''; }} /></label>
+  <label className="pic"><Face c={me} /><span><Camara /></span><input type="file" accept="image/*" aria-label="Cambiar la foto" onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ''; }} /></label>
 );
 
 function Edit({ me, back }: { me: Account; back: () => void }) {
@@ -59,7 +61,7 @@ function Edit({ me, back }: { me: Account; back: () => void }) {
         <label className="field">Nombre<input value={name} maxLength={14} required autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
         <label className="field">Alias<span className="arrobado"><i>@</i><input value={alias} maxLength={16} required autoCapitalize="none" autoComplete="off" spellCheck={false} onChange={(e) => { setAlias(e.target.value.toLowerCase().replace(/^@/, '')); setError(''); }} /></span></label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn yes" disabled={busy || !name.trim() || !alias}>{busy ? 'Guardando…' : 'Guardar'}</button>
+        <button className="btn" disabled={busy || !name.trim() || !alias}>{busy ? 'Guardando…' : 'Guardar'}</button>
       </form>
     </>
   );
@@ -84,25 +86,26 @@ function Prefs({ me, back, go }: { me: Account; back: () => void; go: (sub: stri
   useEffect(() => { void pushOn().then(setPushOn); }, []);
   const denied = canPush() && Notification.permission === 'denied';
   const offer = !installed() && (canInstall() || isIOS);
+  const row = (icon: ReactNode, name: string, onClick: () => void, more?: ReactNode) => <button className="row" onClick={onClick}>{icon}<span>{name}{more}</span><Sigue /></button>;
   return (
     <>
       <Head title="Ajustes" back={back} />
       <div className="adentro prefs">
         <div>
-          <Toggle on={sound} set={(v) => setSoundOn(setSound(v))}>{sound ? <Volume2 /> : <VolumeX />} Sonido</Toggle>
-          {(canPush() || isIOS) && <Toggle on={push} disabled={!canPush() || denied} set={(v) => { setPushOn(v); void setPush(v).then(setPushOn); }}><Bell /><span>Avisos{denied ? <small>Bloqueados en tu navegador</small> : !canPush() && <small>Instala primero la app</small>}</span></Toggle>}
-          <Toggle on={me.findable} set={(v) => void save({ findable: v }).then((r) => r.error && toast(r.error))}><Search /> Aparecer en el buscador</Toggle>
+          <Toggle on={sound} set={(v) => setSoundOn(setSound(v))}>{sound ? <Altavoz /> : <AltavozNo />}<span>Sonido</span></Toggle>
+          {(canPush() || isIOS) && <Toggle on={push} disabled={!canPush() || denied} set={(v) => { setPushOn(v); void setPush(v).then(setPushOn); }}>{push ? <Campana /> : <CampanaNo />}<span>Avisos{denied ? <small>Bloqueados en tu navegador</small> : !canPush() && <small>Instala primero la app</small>}</span></Toggle>}
+          <Toggle on={me.findable} set={(v) => void save({ findable: v }).then((r) => r.error && toast(r.error))}><LupaColor /><span>Aparecer en el buscador</span></Toggle>
         </div>
         <div>
-          {offer && <button className="row" onClick={() => (canInstall() ? void install() : setHelp(!help))}><Download /> Instalar la app<ChevronRight /></button>}
-          {help && <p className="pista">Toca <Share2 /> en Safari y luego <b>Añadir a pantalla de inicio</b></p>}
-          <button className="row" onClick={() => go('bloqueados')}><Ban /> Personas bloqueadas<ChevronRight /></button>
+          {offer && row(<Movil />, 'Instalar la app', () => (canInstall() ? void install() : setHelp(!help)))}
+          {help && <p className="pista">Toca <Safari /> en Safari y luego <b>Añadir a pantalla de inicio</b></p>}
+          {row(<Prohibido />, 'Personas bloqueadas', () => go('bloqueados'))}
+          <a className="row" href="/privacidad.html"><Candado /><span>Privacidad</span><Sigue /></a>
         </div>
         <div>
-          <button className="row" onClick={() => void leave()}><LogOut /><span>Cerrar sesión{me.email && <small>{me.email}</small>}</span></button>
-          <button className="row malo" onClick={() => void erase()}><Trash2 /> Borrar mi cuenta</button>
+          {row(<Puerta />, 'Cerrar sesión', () => void leave(), me.email && <small>{me.email}</small>)}
+          <button className="row malo" onClick={() => void erase()}><Papelera /><span>Borrar mi cuenta</span></button>
         </div>
-        <a className="legal" href="/privacidad.html">Privacidad</a>
       </div>
     </>
   );
@@ -120,8 +123,8 @@ function Blocked({ back }: { back: () => void }) {
     <>
       <Head title="Personas bloqueadas" back={back} />
       <div className="adentro">
-        {list?.map((c) => <div key={c.id} className="friend"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" onClick={() => void free(c)}>Desbloquear</button></div>)}
-        {list && !list.length && <div className="blank"><i><Ban /></i><b>No has bloqueado a nadie</b></div>}
+        {list?.map((c) => <div key={c.id} className="friend losa"><Face c={c} /><div><b>{c.name}</b><small>@{c.alias}</small></div><button className="mini" onClick={() => void free(c)}>Desbloquear</button></div>)}
+        {list && !list.length && <div className="blank"><img src={feliz} alt="" /><b>No has bloqueado a nadie</b></div>}
       </div>
     </>
   );
@@ -140,24 +143,28 @@ export function Profile({ me, over, room }: { me: Account; over: ReactNode; room
   };
   const close = () => openSheet(null);
   const step = () => (sub ? go(sub === 'bloqueados' ? 'ajustes' : '') : close());
-  const wear = (id: string) => void save({ frame: id }).then((r) => r.error && toast(r.error));
+  /** El marco se ve puesto al tocarlo; si el servidor dice que no, vuelve el que tenía. */
+  const wear = (id: string) => {
+    setMe({ ...me, frame: id || null, autoFrame: false });
+    void save({ frame: id }).then((r) => { if (r.error) { setMe(me); toast(r.error); } });
+  };
   const hero = (
     <header className="heroe">
-      <div className="aros"><Pic me={me} /></div>
-      <h2>{me.name}</h2>
+      <Wall /><div className="foto"><Pic me={me} /></div>
+      <h2><button className="minombre" aria-label={`${me.name}, editar`} aria-current={wide && sub === 'editar' ? 'page' : undefined} onClick={() => go('editar')}>{me.name}<i><Lapiz /></i></button></h2>
       <p>@{me.alias}</p>
-      <button className="lapiz" aria-current={wide && sub === 'editar' ? 'page' : undefined} onClick={() => go('editar')}><Pencil /> Editar</button>
     </header>
   );
-  const gear = <button aria-label="Ajustes" aria-current={wide && !!sub && sub !== 'editar' ? 'page' : undefined} onClick={() => go('ajustes')}><Settings /></button>;
-  const bar = <Bar title={me.name} scroll={body} left={room && gear} right={room ? <button aria-label="Cerrar" onClick={close}><X /></button> : gear} />;
-  const rest = st ? <><Bests st={st} /><Shelf st={st} me={me} wear={wear} /></> : error && <p className="empty">{error}</p>;
-  const inner = sub === 'editar' ? <Edit me={me} back={() => go('')} /> : sub === 'ajustes' ? <Prefs me={me} back={() => go('')} go={go} /> : sub === 'bloqueados' ? <Blocked back={() => go('ajustes')} /> : null;
+  const gear = <button className="redondo" aria-label="Ajustes" aria-current={wide && (sub === 'ajustes' || sub === 'bloqueados') ? 'page' : undefined} onClick={() => go('ajustes')}><Ajuste /></button>;
+  const bar = <Bar title={me.name} scroll={body} left={room && gear} right={room ? <button className="redondo" aria-label="Cerrar" onClick={close}><Cerrar /></button> : gear} />;
+  const rack = st && <Showcase st={st} me={me} wear={wear} back={wide ? undefined : () => go('')} />;
+  const rest = st ? <><Bests st={st} />{!wide && <Trophies st={st} open={() => go('trofeos')} />}</> : error ? <p className="empty">{error}</p> : <div className="hueso ghost" aria-hidden><i /><i /></div>;
+  const inner = sub === 'editar' ? <Edit me={me} back={() => go('')} /> : sub === 'ajustes' ? <Prefs me={me} back={() => go('')} go={go} /> : sub === 'bloqueados' ? <Blocked back={() => go('ajustes')} /> : sub === 'trofeos' || wide ? rack : null;
   return (
-    <Screen label="Tu perfil" name="perfil" tone={tint(me.id) as unknown as [string, string]} two={wide} nav={!room && (wide || !sub) && 'perfil'} back={step} over={over}>
+    <Screen label="Tu perfil" name="perfil" bar={wide || !sub || sub === 'trofeos' ? tint(me.id)[0] : undefined} two={wide} nav={!room && (wide || !sub) && 'perfil'} back={step} over={over}>
       {wide ? (
-        <><section className="lado">{bar}{hero}<Figures st={st} /></section><div className="pane">{inner ?? <div className="adentro">{rest}</div>}</div></>
-      ) : <div className="pane">{inner ?? <>{bar}<div className="rueda" ref={body}>{hero}<div className="adentro"><Figures st={st} />{rest}</div></div></>}</div>}
+        <><section className="lado" style={colors(tint(me.id))}>{bar}<div className="rollo" ref={body}>{hero}<div className="adentro"><Figures st={st} id={me.id} />{rest}</div></div></section><div className="pane" style={colors(tint(me.id))}>{inner}</div></>
+      ) : <div className="pane" style={colors(tint(me.id))}>{inner ?? <>{bar}<div className="rollo" ref={body}>{hero}<div className="adentro"><Figures st={st} id={me.id} />{rest}</div></div></>}</div>}
     </Screen>
   );
 }

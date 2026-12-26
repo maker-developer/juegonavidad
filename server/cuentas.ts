@@ -673,7 +673,7 @@ export class Accounts {
       if (d.frame !== undefined) {
         const won = await this.won(me.id);
         const id = text(d.frame, 20);
-        if (id && id !== 'auto' && !won.some((t) => t.id === id)) return { ok: false, error: 'Todavía no tienes esa insignia' };
+        if (id && id !== 'auto' && !won.some((t) => t.id === id)) return { ok: false, error: 'Todavía no tienes ese trofeo' };
         await this.db.query('update users set frame_auto = $2, frame = $3 where id = $1', [me.id, id === 'auto', id === 'auto' ? null : id || null]);
         await this.reframe(me.id, won);
       }
