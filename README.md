@@ -4,11 +4,18 @@ Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde
 
 ## Jugar
 1. Alguien crea la sala y comparte el código, el enlace o el QR.
-2. Los demás entran con su nombre y su foto. Para la TV: abre la web y elige **Esta es la TV**.
-   Con una TV conectada, ella enseña el tablero y el ranking y los móviles quedan como mandos.
+2. Los demás entran con su nombre y su foto. Para la TV: abre la web y elige **Soy la TV**.
+   Con una TV conectada, ella enseña el tablero a pantalla completa y los móviles quedan como mandos.
 3. El anfitrión 👑 elige de qué son las preguntas (Cuba, Mundo o Mezcla) y la duración, y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
 
 Para ver el juego por dentro sin nadie más, crea la sala con el nombre **Alejandro** y empieza: entran 3 jugadores simulados.
+
+## El tablero y los minijuegos
+- 32 casillas: regalo, carbón, robo, escudo, doble, cambio, cohete, duelo, cárcel, carta sorpresa (10 cartas), fiesta y seguros.
+- Lo que se pierde va al **bote**; quien completa la vuelta gana 200 y se lo lleva.
+- Siete minijuegos para todos: relámpago, ¿quién es más probable?, reflejos, a ojo, la bomba, ojo vivo y la minoría gana. Salen en la
+  casilla de fiesta y también **de repente**, si llevan varios turnos sin ninguno. El duelo es entre dos, y los demás apoyan a alguien.
+- Los textos y las cartas están en `server/party.ts`; el orden de las casillas, en `shared/types.ts` (`BOARD`).
 
 ## Correrlo en una laptop (sin internet, solo con el wifi de la casa)
 Hace falta Node 22. La primera vez necesita internet para instalar.

@@ -96,10 +96,10 @@ test('tablero: comer, estar a salvo, escudo y vuelta completa', () => {
   Object.assign(p, { score: 0, pos: 2 }); Object.assign(o, { score: 0, pos: 2 }); Object.assign(s, { score: 0, pos: 2, shield: true });
   room.land(p, false);
   assert.deepEqual([scores(), o.pos, s.pos, s.shield], [[50, -50, 0], 0, 2, false]);
-  Object.assign(p, { score: 0, pos: 7 }); Object.assign(o, { score: 0, pos: 7 });
+  Object.assign(p, { score: 0, pos: 8 }); Object.assign(o, { score: 0, pos: 8 });
   room.land(p, false);
-  assert.deepEqual([p.score, o.pos], [0, 7]);
-  Object.assign(p, { score: 0, pos: 2 }); s.pos = 9;
+  assert.deepEqual([p.score, o.pos], [0, 8]);
+  Object.assign(p, { score: 0, pos: 2 }); s.pos = 10;
   room.land(p, true);
   assert.equal(p.score, 200);
   room.destroy();
@@ -194,7 +194,8 @@ test('30 partidas completas con 9 jugadores al azar terminan con turnos parejos'
       const id = room.players[Math.floor(Math.random() * 9)].id;
       const moves: Action[] = [
         { type: 'difficulty', value: ((n % 3) + 1) as 1 }, { type: 'bet', value: n > 1 }, { type: 'answer', value: n },
-        { type: 'buzz' }, { type: 'roll' }, { type: 'pick', id }, { type: 'mini', value: n }, { type: 'mini', value: id },
+        { type: 'buzz' }, { type: 'roll' }, { type: 'pick', id }, { type: 'mini', value: n }, { type: 'mini', value: id }, { type: 'mini', value: n * 480 },
+        { type: 'mini', value: v.mini?.range ? v.mini.range.min + n : 0 }, { type: 'mini', value: v.mini?.duel?.[n % 2] ?? id },
         { type: 'finalBet', value: n * 90 }, { type: 'finalAnswer', value: n }, { type: 'tieAnswer', value: n },
       ];
       moves.forEach((m) => room.act(p, m));
@@ -210,5 +211,5 @@ test('30 partidas completas con 9 jugadores al azar terminan con turnos parejos'
     room.destroy();
   }));
   assert.ok(turns >= 1);
-  assert.deepEqual([...minis].sort(), ['probable', 'relampago']);
+  assert.deepEqual([...minis].sort(), ['bomba', 'duelo', 'memoria', 'minoria', 'ojimetro', 'probable', 'reflejos', 'relampago']);
 });

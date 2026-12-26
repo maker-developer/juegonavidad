@@ -3,7 +3,7 @@ import '@fontsource-variable/nunito/index.css';
 import '@fontsource/lobster/index.css';
 import './style.css';
 import './tree.css';
-import { Component, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Ban, Camera, Crown, Flag, Gift, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -15,7 +15,8 @@ import { play, setSound, soundOn } from './sound.ts';
 import { Podium, Stage } from './Stage.tsx';
 import { TreeControl } from './TreeControl.tsx';
 import { TreeScreen } from './TreeScene.tsx';
-import { Avatar, Board, nameOf, Ranking, Rules } from './ui.tsx';
+import { ART } from './tiles.tsx';
+import { Avatar, Board, nameOf, Pot, Ranking, Rules } from './ui.tsx';
 
 const params = new URLSearchParams(location.search);
 const linkCode = (params.get('sala') ?? '').toUpperCase().slice(0, 4);
@@ -45,13 +46,13 @@ function Home() {
   return (
     <main className="home">
       <header>
-        <span className="candy" aria-hidden />
+        <div className="fan" aria-hidden>{(['regalo', 'cohete', 'sorpresa', 'estrella', 'fiesta'] as const).map((k) => <span key={k} className={`cell ${k}`}>{ART[k]}</span>)}</div>
         <h1>La Nochebuena <em>se juega</em></h1>
         <p className="lead">Preguntas, apuestas y dados. Cada quien desde su móvil.</p>
       </header>
       <form className="card" onSubmit={submit}>
         <div className="tabs" role="tablist">
-          {([['crear', 'Crear sala'], ['unirse', 'Unirme'], ['tv', 'Esta es la TV']] as const).map(([k, t]) => (
+          {([['crear', 'Crear sala'], ['unirse', 'Unirme'], ['tv', 'Soy la TV']] as const).map(([k, t]) => (
             <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => { setMode(k); setError(''); }}>{t}</button>
           ))}
         </div>
@@ -116,10 +117,7 @@ function Lobby({ r }: { r: RoomView }) {
   const [minutes, setMinutes] = useState(r.minutes);
   const [pack, setPack] = useState<Pack>(r.pack);
   const solo = r.players.filter((p) => p.connected).length < 2;
-  return (
-    <main className={`lobby ${r.me ? '' : 'tv'}`}>
-      {!r.me && <Snow />}
-      <Invite r={r} />
+  const crowd = (
       <section>
         <h2>{r.players.length === 1 ? 'Falta gente' : `Ya son ${r.players.length}`}</h2>
         <div className="crowd">
@@ -131,6 +129,20 @@ function Lobby({ r }: { r: RoomView }) {
           ))}
         </div>
       </section>
+  );
+  // En la TV el tablero ya se ve mientras llega la gente.
+  if (!r.me) {
+    return (
+      <main className="tvgame">
+        <Board r={r} wide><div className="waiting"><Invite r={r} /><div>{crowd}<p className="wait">{nameOf(r, r.hostId)} empieza la partida cuando estén todos.</p></div><Menu r={r} /></div></Board>
+        <Snow />
+      </main>
+    );
+  }
+  return (
+    <main className="lobby">
+      <Invite r={r} />
+      {crowd}
       {host ? (
         <section className="card">
           <h3>¿De qué son las preguntas?</h3>
@@ -141,8 +153,8 @@ function Lobby({ r }: { r: RoomView }) {
           <button className="btn" disabled={!r.canStart} onClick={() => act({ type: 'start', minutes, pack })}>{!r.canStart ? 'Hacen falta 2 jugadores' : solo ? 'Probar con robots' : '¡Empezar!'}</button>
         </section>
       ) : <p className="wait">{nameOf(r, r.hostId)} empieza la partida cuando estén todos.</p>}
-      {r.me && <Rules />}
-      {r.me && <button className="quit" onClick={() => confirm('¿Salir de la sala?') && quit()}>Salir de la sala</button>}
+      <Rules />
+      <button className="quit" onClick={() => confirm('¿Salir de la sala?') && quit()}>Salir de la sala</button>
     </main>
   );
 }
@@ -181,12 +193,30 @@ function Menu({ r }: { r: RoomView }) {
   );
 }
 
-const ON_BOARD = ['roll', 'rolling', 'moving', 'landed', 'pick'];
+const ON_BOARD = ['roll', 'rolling', 'moving', 'landed', 'pick', 'card'];
+
+/** En la TV no se puede desplazar: si una pregunta larga no cabe, se achica la letra hasta que quepa. */
+function Fit({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const room = box.current!;
+    const stage = room.firstElementChild as HTMLElement;
+    stage.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(stage).fontSize);
+    for (let i = 0; i < 12 && stage.offsetHeight > room.clientHeight; i++) stage.style.fontSize = `${(size *= 0.94)}px`;
+  });
+  return <div className="show" ref={box}>{children}</div>;
+}
 
 function Game({ r }: { r: RoomView }) {
   const tv = !r.me;
-  const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.tie?.round}-${r.final?.question?.text}`;
-  useEffect(() => play(r), [key]);
+  const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.mini?.step}-${r.tie?.round}-${r.final?.question?.text}`;
+  useEffect(() => {
+    play(r);
+    // Lo que hay que tocar siempre queda a la vista, aunque la pantalla anterior estuviera desplazada.
+    if (r.tv || document.querySelector('.stage button:not([disabled])')) scrollTo(0, 0);
+  }, [key]);
+  useEffect(() => { scrollTo(0, 0); }, []);
   const left = Math.max(0, Math.ceil(r.gameLeft / 60000));
   const status = r.tie ? 'Desempate' : r.final ? 'Gran final' : left > 0 ? `Quedan ${left} min` : 'Últimos turnos';
   const t = r.turn;
@@ -194,15 +224,18 @@ function Game({ r }: { r: RoomView }) {
     : r.phase === 'tieResult' && r.tie?.winner ? <Burst key="empate" /> : null;
   const stage = <div className={`stage ph-${r.phase}`} key={key}><Stage r={r} /></div>;
 
-  if (r.phase === 'podium') return <main className="end"><Podium r={r} /><Menu r={r} />{tv ? <Reactions r={r} /> : r.tv && <ReactionBar />}</main>;
+  if (r.phase === 'podium') return <main className={`end ${tv ? 'tv' : ''}`}><Podium r={r} /><Menu r={r} />{tv ? <Reactions r={r} /> : r.tv && <ReactionBar />}</main>;
   if (tv) {
     return (
       <main className="tvgame">
-        <Board r={r}>{stage}</Board>
-        <aside>
-          <header><span>Sala <b>{r.code}</b></span><span>{status}</span><Menu r={r} /></header>
-          <Ranking r={r} tv />
-        </aside>
+        <Board r={r} wide>
+          <Fit>{stage}</Fit>
+          <aside>
+            <header><span>Sala <b>{r.code}</b></span><Menu r={r} /></header>
+            <p className="info"><span>{status}</span><Pot r={r} /></p>
+            <Ranking r={r} tv />
+          </aside>
+        </Board>
         {cheer}
         <Splash r={r} />
         <Reactions r={r} />
@@ -211,13 +244,13 @@ function Game({ r }: { r: RoomView }) {
   }
   if (r.tv) {
     // Los emojis se quitan cuando hay botones que tocar, para no taparlos en móviles pequeños.
-    const busy = ['bet', 'steal', 'miniAsk', 'finalBet', 'finalAsk'].includes(r.phase)
+    const busy = ['bet', 'steal', 'miniShow', 'miniAsk', 'finalBet', 'finalAsk'].includes(r.phase)
       || (t?.targetId === r.me && ['answer', 'pick'].includes(r.phase)) || (t?.thiefId === r.me && r.phase === 'stealAnswer')
       || (r.phase === 'tieAsk' && r.tie!.ids.includes(r.me!));
     return (
       <main className="game remote">
         <header className="top">
-          <div className="bar"><span>{r.code}</span><span>{status}</span><Menu r={r} /></div>
+          <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} /><Menu r={r} /></div>
           <MyBar r={r} />
         </header>
         <section className="card play">{stage}</section>
@@ -230,7 +263,7 @@ function Game({ r }: { r: RoomView }) {
   return (
     <main className="game">
       <header className="top">
-        <div className="bar"><span>{r.code}</span><span>{status}</span><Menu r={r} /></div>
+        <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} /><Menu r={r} /></div>
         <Ranking r={r} />
       </header>
       {!onBoard && <section className="card play">{stage}</section>}

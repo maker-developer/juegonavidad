@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
-  BOARD, POINTS, SAFE,
-  type Action, type Award, type Delta, type Difficulty, type MiniKind,
+  BOARD, BOOST, POINTS, SAFE,
+  type Action, type Award, type CardView, type Delta, type Difficulty, type MiniKind,
   type LandIcon, type MoveView, type Pack, type Phase, type QuestionView, type RoomView,
 } from '../shared/types.ts';
 import { BANK, QUESTIONS, type Question } from './questions/index.ts';
-import { CUBANISMS, PROBABLE } from './probable.ts';
+import { CARDS, dilemmas, guesses, prompts, SYMBOLS, type Guess } from './party.ts';
 
 /** Acelera el reloj en las pruebas (0.01 = cien veces más rápido). */
 const SCALE = Number(process.env.TIME_SCALE ?? 1);
@@ -23,10 +23,20 @@ const TIE_ROUNDS = 3;
 const T = {
   spin: 5600, difficulty: 12000, bet: 20000, answer: 20000, steal: 8000, stealAnswer: 12000,
   reveal: 6500, roll: 10000, rolling: 1700, landed: 2800, pick: 15000,
-  miniIntro: 4000, lightning: 12000, vote: 18000, miniResult: 4500, voteResult: 6500,
+  card: 5200, miniIntro: 4800, miniResult: 4500, voteResult: 6500, look: 5500, back: 10000,
   finalBet: 25000, finalAsk: 25000, finalResult: 9000,
   tieIntro: 5500, tieAsk: 15000, tieResult: 5500,
 };
+
+/** Segundos para contestar en cada minijuego. La bomba tiene su propia mecha. */
+const MINI_TIME: Record<Exclude<MiniKind, 'bomba'>, number> = {
+  relampago: 12000, probable: 18000, reflejos: 3500, ojimetro: 20000, memoria: 10000, minoria: 12000, duelo: 15000,
+};
+const MINI_ROUNDS: Record<MiniKind, number> = {
+  relampago: 5, probable: 3, reflejos: 3, ojimetro: 2, bomba: 1, memoria: 2, minoria: 3, duelo: 3,
+};
+const DUEL = 100;
+const BOMB = 80;
 
 const COLORS = [
   '#d6293e', '#2f6fde', '#e59500', '#0b8f63', '#d94f8c', '#7a57d1',
@@ -38,7 +48,9 @@ export interface Player {
   photo: { type: string; data: Buffer } | null; photoV: number;
   connected: boolean; score: number; pos: number; turns: number;
   shield: boolean; double: boolean; bot: boolean;
-  stats: { asked: number; right: number; steals: number; bets: number; betsWon: number; eats: number; eaten: number };
+  /** Cayó en la cárcel: si falla su próxima pregunta, no tira. */
+  jail: boolean;
+  stats: { asked: number; right: number; steals: number; bets: number; betsWon: number; eats: number; eaten: number; party: number };
   /** Temas que ya le tocaron en esta partida. */
   themes: string[];
 }
@@ -46,7 +58,7 @@ export interface Player {
 /** Lo necesario para reconstruir la sala si el servidor se reinicia. */
 export interface Snapshot {
   at: number; code: string; stage: 'sala' | 'juego' | 'podio'; hostId: string; minutes: number; pack?: Pack; left: number;
-  turnCount: number; lastTarget: string; used: string[]; seen: [string, number][]; usedPrompts: string[];
+  turnCount: number; lastTarget: string; used: string[]; seen: [string, number][]; usedPrompts: string[]; pot?: number;
   champion: Champion | null;
   players: Omit<Player, 'photo' | 'photoV' | 'connected'>[];
 }
@@ -62,8 +74,10 @@ interface Turn {
 }
 interface Mini {
   kind: MiniKind; round: number; total: number; question: ActiveQuestion | null;
-  prompt: string | null;
+  prompt: string | null; sudden: boolean; step: number;
   votes: Map<string, { value: number | string; at: number }>; winners: string[]; startedAt: number;
+  grid: string[] | null; guess: Guess | null; holder: string | null;
+  duel: string[] | null; backs: Map<string, string>;
 }
 interface Final {
   question: ActiveQuestion; bets: Map<string, number>; answers: Map<string, number>;
@@ -93,7 +107,7 @@ const THEME = new Map(QUESTIONS.map((q) => [q.id, q.category]));
 const TESTER = 'alejandro';
 const BOTS = ['Lola (robot)', 'Papo (robot)', 'Yuya (robot)'];
 
-const freshStats = () => ({ asked: 0, right: 0, steals: 0, bets: 0, betsWon: 0, eats: 0, eaten: 0 });
+const freshStats = () => ({ asked: 0, right: 0, steals: 0, bets: 0, betsWon: 0, eats: 0, eaten: 0, party: 0 });
 
 export class Room {
   readonly code: string;
@@ -127,6 +141,10 @@ export class Room {
   private move: MoveView | null = null;
   private mini: Mini | null = null;
   private miniQueue: MiniKind[] = [];
+  private deck: CardView[] = [];
+  private pot = 0;
+  /** Turnos seguidos sin minijuego: mientras más pasan, más fácil es que salte uno solo. */
+  private calm = 0;
   private usedPrompts = new Set<string>();
   private lastTheme = '';
   private final: Final | null = null;
@@ -146,7 +164,7 @@ export class Room {
     // Si alguien entra a mitad de turno, ese turno se repetiría al recuperar.
     const open = this.turn && !this.final && ['spin', 'difficulty', 'bet', 'answer', 'steal', 'stealAnswer'].includes(this.phase);
     this.saved = {
-      at: Date.now(), code: this.code, hostId: this.hostId, minutes: this.minutes, pack: this.pack,
+      at: Date.now(), code: this.code, hostId: this.hostId, minutes: this.minutes, pack: this.pack, pot: this.pot,
       stage: this.phase === 'lobby' ? 'sala' : this.phase === 'podium' ? 'podio' : 'juego',
       left: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       turnCount: this.turnCount, lastTarget: this.lastTarget,
@@ -161,15 +179,15 @@ export class Room {
     const room = new Room(s.code, onChange);
     Object.assign(room, {
       hostId: s.hostId, minutes: s.minutes, pack: s.pack ?? 'cuba', turnCount: s.turnCount, lastTarget: s.lastTarget,
-      used: new Set(s.used), seen: new Map(s.seen ?? []), usedPrompts: new Set(s.usedPrompts), saved: s,
+      pot: s.pot ?? 0, used: new Set(s.used), seen: new Map(s.seen ?? []), usedPrompts: new Set(s.usedPrompts), saved: s,
       champion: s.champion ?? null,
-      players: s.players.map((p) => ({ ...p, themes: p.themes ?? [], photo: null, photoV: 0, connected: p.bot })),
+      players: s.players.map((p) => ({ ...p, stats: { ...freshStats(), ...p.stats }, jail: !!p.jail, themes: p.themes ?? [], photo: null, photoV: 0, connected: p.bot })),
     });
     if (s.stage === 'podio') room.phase = 'podium';
     if (s.stage === 'juego') {
       room.gameEndsAt = Date.now() + s.left;
       room.move = {
-        dice: [], from: 0, to: -1, count: 0, back: false, again: false, icon: 'pasos', pick: null,
+        dice: [], from: 0, to: -1, count: 0, steps: 0, back: false, again: false, icon: 'pasos', pick: null, card: null,
         text: 'Hubo un corte, pero la partida está a salvo. Seguimos en un momento…',
       };
       // Unos segundos para que vuelvan todos los móviles.
@@ -195,7 +213,7 @@ export class Room {
     const p: Player = {
       id: randomUUID().slice(0, 8), token: randomUUID(), name, photo, photoV: photo ? 1 : 0,
       color: COLORS.find((c) => !taken.has(c)) ?? COLORS[0],
-      connected: true, bot: false, pos: 0, shield: false, double: false, stats: freshStats(), themes: [],
+      connected: true, bot: false, pos: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [],
       score: inGame && this.players.length ? Math.min(...this.players.map((x) => x.score)) : START_SCORE,
       turns: inGame ? this.minTurns() : 0,
     };
@@ -387,11 +405,14 @@ export class Room {
     this.tie = null;
     this.champion = null;
     this.miniQueue = [];
+    this.deck = [];
+    this.pot = 0;
+    this.calm = 0;
     // Las de la partida anterior pasan a ser preguntas ya vistas.
     this.sawBefore(this.used);
     this.used.clear();
     for (const p of this.players) {
-      Object.assign(p, { score: START_SCORE, pos: 0, turns: 0, shield: false, double: false, stats: freshStats(), themes: [] });
+      Object.assign(p, { score: START_SCORE, pos: 0, turns: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [] });
     }
     this.startTurn();
   }
@@ -487,7 +508,10 @@ export class Room {
       if (value === t.question!.answer) {
         thief.stats.steals++;
         this.add(thief, POINTS[t.difficulty!] / 2, 'robo');
-      } else this.add(thief, -STEAL_FAIL, 'robo fallido');
+      } else {
+        this.add(thief, -STEAL_FAIL, 'robo fallido');
+        this.pot += STEAL_FAIL;
+      }
     }
     this.reveal();
   }
@@ -503,8 +527,16 @@ export class Room {
     const target = this.get(this.turn!.targetId);
     if (!target) return this.startTurn();
     this.move = {
-      dice: [], from: target.pos, to: target.pos, count, back: false, again: false, text: '', icon: 'pasos', pick: null,
+      dice: [], from: target.pos, to: target.pos, count, steps: 0, back: false, again: false, text: '', icon: 'pasos', pick: null, card: null,
     };
+    if (target.jail) {
+      target.jail = false;
+      if (!this.turn!.right) {
+        this.move.icon = 'carcel';
+        this.move.text = `${target.name} falló: se queda en la cárcel y no tira`;
+        return this.go('landed', T.landed, () => this.afterLanding());
+      }
+    }
     this.go('roll', T.roll, () => this.roll());
   }
 
@@ -529,10 +561,23 @@ export class Room {
       m.text = `¡Tres dobles seguidos! ${p.name} vuelve a la salida`;
       return this.go('landed', T.landed, () => this.afterLanding());
     }
-    const steps = m.dice.reduce((a, b) => a + b, 0);
+    this.walk(p, m.dice.reduce((a, b) => a + b, 0));
+  }
+  private walk(p: Player, steps: number) {
+    const m = this.move!;
     const lap = p.pos + steps >= BOARD.length;
+    m.steps = steps;
+    m.from = p.pos;
     p.pos = m.to = (p.pos + steps) % BOARD.length;
     this.go('moving', steps * 230 + 500, () => this.land(p, lap));
+  }
+  /** Completar la vuelta da puntos y se lleva el bote. */
+  private lapPrize(p: Player): string {
+    const pot = this.pot;
+    this.pot = 0;
+    this.add(p, LAP, 'vuelta completa');
+    if (pot) this.add(p, pot, 'bote');
+    return pot ? `¡Vuelta completa! +${LAP} y el bote: +${pot}` : `¡Vuelta completa! +${LAP}`;
   }
 
   private land(p: Player, lap: boolean) {
@@ -540,13 +585,14 @@ export class Room {
     const notes: string[] = [];
     let icon: LandIcon = 'pasos';
     let then = () => this.afterLanding();
+    this.deltas = [];
 
     if (lap) {
-      this.add(p, LAP, 'vuelta completa');
-      notes.push(`¡Vuelta completa! +${LAP}`);
+      notes.push(this.lapPrize(p));
       icon = 'vuelta';
     }
     if (!SAFE(p.pos)) {
+      const eaten: string[] = [];
       for (const o of this.players) {
         if (o === p || o.pos !== p.pos) continue;
         if (o.shield) {
@@ -560,9 +606,10 @@ export class Room {
         o.stats.eaten++;
         this.add(o, -EAT, 'comido');
         this.add(p, EAT, 'comer');
-        notes.push(`¡${p.name} se comió a ${o.name}!`);
+        eaten.push(o.name);
         icon = 'comer';
       }
+      if (eaten.length) notes.push(`¡${p.name} se comió a ${eaten.join(', ').replace(/, ([^,]*)$/, ' y $1')}!`);
     }
 
     const others = this.players.filter((o) => o !== p);
@@ -581,7 +628,8 @@ export class Room {
           notes.push('Carbón… pero el escudo lo paró');
         } else {
           this.add(p, -50, 'carbón');
-          notes.push('Le trajeron carbón: −50');
+          this.pot += 50;
+          notes.push('Le trajeron carbón: −50 al bote');
         }
         break;
       case 'escudo':
@@ -596,14 +644,39 @@ export class Room {
         break;
       case 'robo':
       case 'cambio':
-        if (others.length) {
-          const kind = BOARD[p.pos] as 'robo' | 'cambio';
-          icon = kind;
-          notes.push(kind === 'robo' ? 'Puede robarle 50 a quien quiera' : 'Puede cambiar de puesto con alguien');
-          then = () => {
-            m.pick = kind;
-            this.go('pick', T.pick, () => this.picked(kind === 'robo' ? this.pickOne(others).id : null));
-          };
+      case 'duelo': {
+        const kind = BOARD[p.pos] as 'robo' | 'cambio' | 'duelo';
+        // A un duelo solo se reta a quien está conectado.
+        const rivals = kind === 'duelo' ? others.filter((o) => o.connected) : others;
+        icon = kind;
+        if (!rivals.length) break;
+        notes.push({
+          robo: 'Puede robarle 50 a quien quiera', cambio: 'Puede cambiar de puesto con alguien', duelo: `¡Duelo! Reta a alguien por ${DUEL} puntos`,
+        }[kind]);
+        then = () => {
+          m.pick = kind;
+          this.go('pick', T.pick, () => this.picked(kind === 'cambio' ? null : this.pickOne(rivals).id));
+        };
+        break;
+      }
+      case 'sorpresa':
+        icon = 'sorpresa';
+        notes.push('Carta sorpresa… ¿qué será?');
+        then = () => this.openCard(p);
+        break;
+      case 'cohete':
+        icon = 'cohete';
+        notes.push(`¡Cohete! Avanza ${BOOST} más`);
+        then = () => this.walk(p, BOOST);
+        break;
+      case 'carcel':
+        icon = 'carcel';
+        if (p.shield) {
+          p.shield = false;
+          notes.push('Iba a la cárcel… pero el escudo lo salvó');
+        } else {
+          p.jail = true;
+          notes.push('¡A la cárcel! Si falla su próxima pregunta, no tira');
         }
         break;
       case 'fiesta':
@@ -636,6 +709,8 @@ export class Room {
     m.pick = null;
     if (!o) {
       m.text = `${p.name} se quedó donde estaba`;
+    } else if (kind === 'duelo') {
+      return this.startDuel(p, o);
     } else if (kind === 'robo') {
       if (o.shield) {
         o.shield = false;
@@ -654,70 +729,265 @@ export class Room {
     this.go('landed', T.landed, () => this.afterLanding());
   }
 
+  /** Carta de la casilla sorpresa: se voltea y hace efecto. */
+  private openCard(p: Player) {
+    const m = this.move!;
+    if (!this.deck.length) this.deck = this.shuffle(CARDS);
+    // Sin nada acumulado, la del bote espera a otra ocasión.
+    const at = this.deck.findIndex((c) => c.id !== 'bote' || this.pot > 0);
+    const card = at < 0 ? CARDS[0] : this.deck.splice(at, 1)[0];
+    this.deltas = [];
+    let then = () => this.afterLanding();
+    const others = this.players.filter((o) => o !== p);
+    const give = (from: Player, to: Player, n: number) => {
+      this.add(from, -n, 'carta');
+      this.add(to, n, 'carta');
+    };
+    let text = card.text;
+    switch (card.id) {
+      case 'lluvia': for (const o of this.players) this.add(o, 50, 'carta'); break;
+      case 'robin': {
+        const list = [...this.players].sort((a, b) => b.score - a.score);
+        const last = list[list.length - 1];
+        if (list[0].score > last.score) {
+          give(list[0], last, 100);
+          text = `${list[0].name} le da 100 a ${last.name}`;
+        } else text = 'Hay empate en todo: nadie da nada';
+        break;
+      }
+      case 'terremoto': {
+        const spots = this.shuffle(this.players.map((o) => o.pos));
+        this.players.forEach((o, i) => { o.pos = spots[i]; });
+        break;
+      }
+      case 'marea': for (const o of others) o.pos = Math.max(0, o.pos - 3); break;
+      case 'taxi': {
+        let steps = 1;
+        while (!SAFE((p.pos + steps) % BOARD.length)) steps++;
+        then = () => this.walk(p, steps);
+        break;
+      }
+      case 'escudos': for (const o of this.players) o.shield = true; break;
+      case 'cumple': for (const o of others) give(o, p, 20); break;
+      case 'invita': for (const o of others) give(p, o, 20); break;
+      case 'bote':
+        text = `${p.name} se lleva ${this.pot} puntos`;
+        this.add(p, this.pot, 'bote');
+        this.pot = 0;
+        break;
+      case 'fiesta': then = () => this.startMini(); break;
+    }
+    m.icon = 'sorpresa';
+    m.text = text;
+    m.card = { ...card, text };
+    this.go('card', T.card, then);
+  }
+
   private afterLanding() {
     this.mini = null;
-    if (this.move?.again) this.openRoll(this.move.count);
-    else this.startTurn();
+    if (this.move?.again) return this.openRoll(this.move.count);
+    // De repente: si hace rato que no juegan todos, puede saltar un minijuego solo.
+    this.calm++;
+    const chance = [0, 0, 0, 0.3, 0.55][this.calm] ?? 1;
+    if (chance && this.rnd() < chance && Date.now() < this.gameEndsAt) return this.startMini(true);
+    this.startTurn();
   }
 
   // ───────── Minijuegos ─────────
 
-  private startMini() {
-    if (!this.miniQueue.length) this.miniQueue = this.shuffle<MiniKind>(['relampago', 'probable']);
-    let kind = this.miniQueue.shift()!;
-    if (kind === 'probable' && this.live().length < 3) kind = 'relampago';
+  private newMini(kind: MiniKind, sudden = false): Mini {
     this.deltas = [];
-    this.mini = {
-      kind, round: 0, total: kind === 'relampago' ? 5 : 3,
-      question: null, prompt: null, votes: new Map(), winners: [], startedAt: 0,
+    this.calm = 0;
+    return {
+      kind, round: 0, total: MINI_ROUNDS[kind], sudden, step: 0, question: null, prompt: null, votes: new Map(), winners: [],
+      startedAt: 0, grid: null, guess: null, holder: null, duel: null, backs: new Map(),
     };
-    this.go('miniIntro', T.miniIntro, () => this.miniAsk());
   }
 
-  private miniAsk(): void {
+  private startMini(sudden = false) {
+    // Salen todos antes de repetir. Votar entre dos personas no tiene gracia.
+    const fits = (k: MiniKind) => this.live().length >= 3 || !['probable', 'minoria', 'bomba'].includes(k);
+    if (!this.miniQueue.some(fits)) {
+      this.miniQueue = this.shuffle<MiniKind>(['relampago', 'probable', 'reflejos', 'ojimetro', 'bomba', 'memoria', 'minoria']);
+    }
+    const kind = this.miniQueue.splice(this.miniQueue.findIndex(fits), 1)[0];
+    this.mini = this.newMini(kind, sudden);
+    if (sudden) this.move = null;
+    this.go('miniIntro', T.miniIntro, () => this.miniNext());
+  }
+
+  private startDuel(a: Player, b: Player) {
+    this.mini = this.newMini('duelo');
+    this.mini.duel = [a.id, b.id];
+    this.go('miniIntro', T.miniIntro, () => {
+      // Los demás apoyan a alguien antes de que salga la pregunta.
+      this.go('miniShow', T.back, () => this.miniNext());
+      this.checkDone();
+    });
+  }
+
+  /** Una que no haya salido en esta partida. */
+  private unused<A>(list: A[], key: (a: A) => string): A {
+    let pool = list.filter((x) => !this.usedPrompts.has(key(x)));
+    if (!pool.length) {
+      for (const x of list) this.usedPrompts.delete(key(x));
+      pool = list;
+    }
+    const x = this.pickOne(pool);
+    this.usedPrompts.add(key(x));
+    return x;
+  }
+  private plain(text: string, options: string[], answer: number): ActiveQuestion {
+    return { category: '', text, options, correct: null, answer, difficulty: 1 };
+  }
+
+  private miniNext(): void {
     const g = this.mini!;
     this.deltas = [];
-    if (g.round >= g.total) return this.afterLanding();
+    if (g.round >= g.total || (g.kind === 'duelo' && g.winners.length)) return this.afterLanding();
     g.round++;
+    g.step++;
     g.votes = new Map();
     g.winners = [];
-    g.startedAt = Date.now();
-    if (g.kind === 'relampago') {
-      g.question = this.draw(g.round <= 3 ? 1 : 2);
-    } else {
-      const prompts = this.pack === 'cuba' ? PROBABLE : PROBABLE.filter((x) => !CUBANISMS.has(x));
-      let pool = prompts.filter((x) => !this.usedPrompts.has(x));
-      if (!pool.length) {
-        this.usedPrompts.clear();
-        pool = prompts;
-      }
-      g.prompt = this.pickOne(pool);
-      this.usedPrompts.add(g.prompt);
+    switch (g.kind) {
+      case 'relampago': g.question = this.draw(g.round <= 3 ? 1 : 2); break;
+      case 'duelo': g.question = this.draw(g.round === 1 ? 2 : 1); break;
+      case 'probable': g.prompt = this.unused(prompts(this.pack), (x) => x); break;
+      case 'minoria': g.question = this.plain('¿Qué prefieres?', this.unused(dilemmas(this.pack), (x) => x.join()), -1); break;
+      case 'ojimetro':
+        g.guess = this.unused(guesses(this.pack), (x) => x[0]);
+        g.prompt = g.guess[0];
+        break;
+      case 'memoria':
+        this.memory(g);
+        return this.go('miniShow', T.look, () => this.miniOpen());
+      case 'reflejos': return this.go('miniShow', 2200 + this.rnd() * 4500, () => this.miniOpen());
+      case 'bomba': return this.passBomb(this.pickOne(this.live()).id, 22000 + this.rnd() * 18000);
     }
-    this.go('miniAsk', g.kind === 'relampago' ? T.lightning : T.vote, () => this.miniClose());
+    this.miniOpen();
+  }
+  private miniOpen() {
+    const g = this.mini!;
+    g.startedAt = Date.now();
+    this.go('miniAsk', MINI_TIME[g.kind as keyof typeof MINI_TIME], () => this.miniClose());
+    this.checkDone();
+  }
+
+  /** Ojo vivo: la primera vez se cuenta y la segunda se busca el que falta. */
+  private memory(g: Mini) {
+    const kinds = this.shuffle(SYMBOLS);
+    if (g.round === 1) {
+      const n = 2 + Math.floor(this.rnd() * 4);
+      const rest = kinds.slice(1, 5);
+      g.grid = this.shuffle([...Array<string>(n).fill(kinds[0]), ...Array.from({ length: 12 - n }, () => this.pickOne(rest))]);
+      const low = Math.max(1, n - Math.floor(this.rnd() * 4));
+      g.question = this.plain(`¿Cuántas veces salió ${kinds[0]}?`, [0, 1, 2, 3].map((i) => String(low + i)), n - low);
+    } else {
+      const shown = kinds.slice(0, 6);
+      g.grid = this.shuffle([...shown, ...Array.from({ length: 6 }, () => this.pickOne(shown))]);
+      const options = this.shuffle([kinds[6], ...shown.slice(0, 3)]);
+      g.question = this.plain('¿Cuál de estos no salió?', options, options.indexOf(kinds[6]));
+    }
+  }
+
+  /** La bomba pasa de manos al resolver la cuenta. La mecha sigue y nadie sabe cuánto le queda. */
+  private passBomb(to: string, fuse: number) {
+    const g = this.mini!;
+    g.holder = to;
+    g.step++;
+    const roll = (a: number, b: number) => a + Math.floor(this.rnd() * (b - a + 1));
+    const kind = roll(0, 2);
+    let [a, b] = kind === 2 ? [roll(3, 9), roll(3, 9)] : [roll(12, 49), roll(6, 29)];
+    if (kind === 1 && b > a) [a, b] = [b, a];
+    const right = kind === 0 ? a + b : kind === 1 ? a - b : a * b;
+    const near = this.shuffle([-10, -2, -1, 1, 2, 10].filter((d) => right + d > 0)).slice(0, 3).map((d) => right + d);
+    const options = this.shuffle([right, ...near]);
+    g.question = this.plain(`${a} ${['+', '−', '×'][kind]} ${b}`, options.map(String), options.indexOf(right));
+    this.go('miniAsk', fuse, () => this.miniClose());
+  }
+  private fuseLeft() { return Math.max(0, this.endsAt - Date.now()) / SCALE; }
+  private bombAnswer(p: Player, value: number) {
+    const g = this.mini!;
+    const next = this.live().filter((o) => o !== p);
+    // Si falla, le toca otra cuenta con la bomba todavía en la mano.
+    const to = value === g.question!.answer && next.length ? this.pickOne(next).id : p.id;
+    this.passBomb(to, this.fuseLeft());
   }
 
   private miniClose() {
     const g = this.mini!;
-    if (g.kind === 'relampago') {
-      for (const [id, v] of g.votes) {
-        const p = this.get(id);
-        if (!p || v.value !== g.question!.answer) continue;
-        const speed = Math.max(0, 1 - (v.at - g.startedAt) / (T.lightning * SCALE));
-        g.winners.push(id);
-        this.add(p, 20 + Math.round((speed * 30) / 5) * 5, 'relámpago');
+    const prize = (id: string, amount: number, why: string) => {
+      const p = this.get(id);
+      if (!p) return;
+      this.add(p, amount, why);
+      p.stats.party += Math.max(0, amount);
+    };
+    let ms = T.miniResult;
+    switch (g.kind) {
+      case 'relampago':
+      case 'memoria':
+        for (const [id, v] of g.votes) {
+          if (v.value !== g.question!.answer) continue;
+          const speed = Math.max(0, 1 - (v.at - g.startedAt) / (MINI_TIME[g.kind] * SCALE));
+          g.winners.push(id);
+          prize(id, 20 + Math.round((speed * 30) / 5) * 5, 'minijuego');
+        }
+        break;
+      case 'probable': {
+        const tally = new Map<string, number>();
+        for (const v of g.votes.values()) tally.set(String(v.value), (tally.get(String(v.value)) ?? 0) + 1);
+        const top = Math.max(0, ...tally.values());
+        if (top > 0) g.winners = [...tally].filter(([, n]) => n === top).map(([id]) => id);
+        for (const [id, v] of g.votes) if (g.winners.includes(String(v.value))) prize(id, 30, 'mayoría');
+        ms = T.voteResult;
+        break;
       }
-    } else {
-      const tally = new Map<string, number>();
-      for (const v of g.votes.values()) tally.set(String(v.value), (tally.get(String(v.value)) ?? 0) + 1);
-      const top = Math.max(0, ...tally.values());
-      if (top > 0) g.winners = [...tally].filter(([, n]) => n === top).map(([id]) => id);
-      for (const [id, v] of g.votes) {
-        const p = this.get(id);
-        if (p && g.winners.includes(String(v.value))) this.add(p, 30, 'mayoría');
+      case 'minoria': {
+        const side = (k: number) => [...g.votes].filter(([, v]) => v.value === k).map(([id]) => id);
+        const [a, b] = [side(0), side(1)];
+        // Con empate o unanimidad no hay minoría.
+        if (a.length !== b.length && a.length && b.length) g.winners = a.length < b.length ? a : b;
+        for (const id of g.winners) prize(id, 40, 'minoría');
+        ms = T.voteResult;
+        break;
+      }
+      case 'reflejos': {
+        const fast = [...g.votes].filter(([, v]) => Number(v.value) >= 0).sort((x, y) => Number(x[1].value) - Number(y[1].value));
+        g.winners = fast.slice(0, 3).map(([id]) => id);
+        g.winners.forEach((id, i) => prize(id, [50, 30, 15][i], 'reflejos'));
+        for (const [id, v] of g.votes) if (Number(v.value) < 0) prize(id, -20, 'se adelantó');
+        break;
+      }
+      case 'ojimetro': {
+        const [, answer, , , step] = g.guess!;
+        const off = (id: string) => Math.abs(Number(g.votes.get(id)!.value) - answer);
+        const near = [...new Set([...g.votes.keys()].map(off))].sort((a, b) => a - b);
+        for (const id of g.votes.keys()) {
+          const at = near.indexOf(off(id));
+          if (at === 0) g.winners.push(id);
+          if (at < 3) prize(id, [60, 30, 15][at] + (off(id) < step ? 40 : 0), 'a ojo');
+        }
+        ms = T.voteResult;
+        break;
+      }
+      case 'bomba':
+        for (const p of this.live()) if (p.id !== g.holder) prize(p.id, 20, 'se salvó');
+        prize(g.holder!, -BOMB, '¡bum!');
+        this.pot += BOMB;
+        ms = T.voteResult;
+        break;
+      case 'duelo': {
+        const winner = g.duel!.find((id) => g.votes.get(id)?.value === g.question!.answer);
+        if (!winner) break;
+        g.winners = [winner];
+        prize(winner, DUEL, 'duelo');
+        prize(g.duel!.find((id) => id !== winner)!, -DUEL, 'duelo perdido');
+        for (const [id, to] of g.backs) if (to === winner) prize(id, BET_WIN, 'apoyo');
+        ms = T.voteResult;
+        break;
       }
     }
-    this.go('miniResult', g.kind === 'relampago' ? T.miniResult : T.voteResult, () => this.miniAsk());
+    this.go('miniResult', ms, () => this.miniNext());
   }
 
   // ───────── Final ─────────
@@ -830,6 +1100,7 @@ export class Room {
       ...best('robo', 'Mano ligera', (p) => p.stats.steals, (p) => `${p.stats.steals} ${p.stats.steals === 1 ? 'robo' : 'robos'}`),
       ...best('adivino', 'Adivino', (p) => p.stats.betsWon, (p) => `${p.stats.betsWon} de ${p.stats.bets} apuestas`),
       ...best('comer', 'Tragón', (p) => p.stats.eats, (p) => `se comió a ${p.stats.eats}`),
+      ...best('fiesta', 'Alma de la fiesta', (p) => p.stats.party, (p) => `${p.stats.party} puntos en minijuegos`),
       ...best('comido', 'El más salado', (p) => p.stats.eaten, (p) => `lo comieron ${p.stats.eaten} ${p.stats.eaten === 1 ? 'vez' : 'veces'}`),
     ];
   }
@@ -845,7 +1116,7 @@ export class Room {
         if (this.next !== step || !this.get(p.id)) return;
         const a = this.botMove(p);
         if (a) this.act(p, a);
-      }, (1500 + this.rnd() * 4500) * SCALE).unref();
+      }, (this.mini?.kind === 'reflejos' ? 250 + this.rnd() * 700 : 1500 + this.rnd() * 4500) * SCALE).unref();
     }
   }
   private botMove(p: Player): Action | null {
@@ -859,7 +1130,18 @@ export class Room {
       case 'stealAnswer': return { type: 'answer', value: guess(this.turn!.question!) };
       case 'roll': return { type: 'roll' };
       case 'pick': return { type: 'pick', id: other() };
-      case 'miniAsk': return { type: 'mini', value: this.mini!.question ? guess(this.mini!.question) : other() };
+      case 'miniShow': return this.mini!.duel && !this.mini!.duel.includes(p.id) ? { type: 'mini', value: this.pickOne(this.mini!.duel) } : null;
+      case 'miniAsk': {
+        const g = this.mini!;
+        if (g.duel ? !g.duel.includes(p.id) : g.holder && g.holder !== p.id) return null;
+        if (g.kind === 'reflejos') return { type: 'mini', value: Date.now() - g.startedAt };
+        if (g.kind === 'minoria') return { type: 'mini', value: Math.floor(this.rnd() * 2) };
+        if (g.guess) {
+          const [, answer, min, max] = g.guess;
+          return { type: 'mini', value: Math.round(Math.min(max, Math.max(min, answer + (this.rnd() - 0.5) * (max - min) * 0.5))) };
+        }
+        return { type: 'mini', value: g.question ? guess(g.question) : other() };
+      }
       case 'finalBet': return { type: 'finalBet', value: Math.floor(this.rnd() * 20) * 10 };
       case 'finalAsk': return { type: 'finalAnswer', value: guess(this.final!.question) };
       case 'tieAsk': return { type: 'tieAnswer', value: guess(this.tie!.question!) };
@@ -876,7 +1158,19 @@ export class Room {
     const all = (ids: { has(id: string): boolean }, skip?: string | null) =>
       live.every((p) => p.id === skip || ids.has(p.id));
     if (this.phase === 'bet' && all(this.turn!.bets, this.turn!.targetId)) this.fire();
-    else if (this.phase === 'miniAsk' && all(this.mini!.votes)) this.fire();
+    else if (this.phase === 'miniShow') {
+      const g = this.mini!;
+      if (g.duel ? live.every((p) => g.duel!.includes(p.id) || g.backs.has(p.id)) : g.kind === 'reflejos' && all(g.votes)) this.fire();
+    } else if (this.phase === 'miniAsk') {
+      const g = this.mini!;
+      if (g.kind === 'bomba') {
+        // Si se va quien tiene la bomba, le cae a otra persona.
+        if (live.length && !live.some((p) => p.id === g.holder)) this.passBomb(this.pickOne(live).id, this.fuseLeft());
+      } else if (g.duel) {
+        const waiting = g.duel.some((id) => this.get(id)?.connected && !g.votes.has(id));
+        if (!waiting || [...g.votes.values()].some((v) => v.value === g.question!.answer)) this.fire();
+      } else if (all(g.votes)) this.fire();
+    }
     else if (this.phase === 'finalBet' && all(this.final!.bets)) this.fire();
     else if (this.phase === 'finalAsk' && all(this.final!.answers)) this.fire();
     else if (this.phase === 'tieAsk' && live.every((p) => !this.tie!.ids.includes(p.id) || this.tie!.answers.has(p.id))) this.fire();
@@ -916,16 +1210,7 @@ export class Room {
       case 'pick':
         if (this.phase === 'pick' && mine && a.id !== p.id && this.get(a.id)) this.picked(a.id);
         break;
-      case 'mini': {
-        const g = this.mini;
-        if (this.phase !== 'miniAsk' || !g || g.votes.has(p.id)) return;
-        const ok = g.kind === 'relampago' ? option(a.value) : !!this.get(String(a.value));
-        if (!ok) return;
-        g.votes.set(p.id, { value: a.value, at: Date.now() });
-        this.changed();
-        this.checkDone();
-        break;
-      }
+      case 'mini': return this.miniAct(p, a.value);
       case 'finalBet':
         if (this.phase !== 'finalBet' || !Number.isFinite(a.value)) return;
         this.final!.bets.set(p.id, Math.round(Math.min(this.maxBet(p), Math.max(0, a.value))));
@@ -951,6 +1236,38 @@ export class Room {
         this.checkDone();
         break;
       }
+    }
+  }
+
+  private miniAct(p: Player, value: unknown) {
+    const g = this.mini;
+    if (!g) return;
+    const vote = (v: number | string) => {
+      g.votes.set(p.id, { value: v, at: Date.now() });
+      this.changed();
+      this.checkDone();
+    };
+    if (this.phase === 'miniShow') {
+      if (g.kind === 'reflejos' && !g.votes.has(p.id)) return vote(-1); // Se adelantó.
+      if (g.duel && !g.duel.includes(p.id) && g.duel.includes(String(value))) {
+        g.backs.set(p.id, String(value));
+        this.changed();
+        this.checkDone();
+      }
+      return;
+    }
+    if (this.phase !== 'miniAsk' || g.votes.has(p.id)) return;
+    const n = typeof value === 'number' && Number.isFinite(value) ? value : null;
+    const option = n !== null && Number.isInteger(n) && n >= 0 && n < (g.question?.options.length ?? 0);
+    switch (g.kind) {
+      case 'probable': return this.get(String(value)) ? vote(String(value)) : undefined;
+      // Cada móvil mide lo suyo desde que se pone verde; nunca puede ser más de lo que lleva abierto.
+      // Un −1 que llega tarde es de quien tocó con la pantalla todavía en rojo.
+      case 'reflejos': return n === null ? undefined : vote(n < 0 ? -1 : Math.round(Math.max(60, Math.min(n, Date.now() - g.startedAt))));
+      case 'ojimetro': return n !== null && n >= g.guess![2] && n <= g.guess![3] ? vote(n) : undefined;
+      case 'bomba': return option && g.holder === p.id ? this.bombAnswer(p, n!) : undefined;
+      case 'duelo': return option && g.duel!.includes(p.id) ? vote(n!) : undefined;
+      default: return option ? vote(n!) : undefined;
     }
   }
 
@@ -1016,10 +1333,11 @@ export class Room {
   private kick(id: string) {
     if (id === this.hostId || !this.get(id)) return;
     const involved = !this.final && this.turn && this.phase !== 'lobby'
-      && (this.turn.targetId === id || this.turn.thiefId === id);
+      && (this.turn.targetId === id || this.turn.thiefId === id || !!this.mini?.duel?.includes(id));
     this.players = this.players.filter((p) => p.id !== id);
     this.turn?.bets.delete(id);
     this.mini?.votes.delete(id);
+    this.mini?.backs.delete(id);
     if (this.tie) this.tie.ids = this.tie.ids.filter((x) => x !== id);
     this.save();
     if (this.tie && this.phase !== 'podium' && this.tie.ids.length < 2) return this.toPodium();
@@ -1040,7 +1358,7 @@ export class Room {
     const g = this.mini;
     const f = this.final;
     const show = (q: ActiveQuestion | null, solved: boolean): QuestionView | null =>
-      q && { category: q.category, text: q.text, options: q.options, correct: solved ? q.answer : null };
+      q && { category: q.category, text: q.text, options: q.options, correct: solved && q.answer >= 0 ? q.answer : null };
 
     const past = !['spin', 'difficulty', 'bet', 'answer', 'steal', 'stealAnswer'].includes(this.phase);
     const settled = past || this.phase === 'steal' || this.phase === 'stealAnswer';
@@ -1049,6 +1367,7 @@ export class Room {
     const done = (p: Player) =>
       this.phase === 'bet' ? !!t?.bets.has(p.id)
         : this.phase === 'miniAsk' ? !!g?.votes.has(p.id)
+        : this.phase === 'miniShow' ? !!g?.backs.has(p.id)
         : this.phase === 'finalBet' ? !!f?.bets.has(p.id)
         : this.phase === 'finalAsk' ? !!f?.answers.has(p.id)
         : this.phase === 'tieAsk' ? !!this.tie?.answers.has(p.id)
@@ -1056,15 +1375,18 @@ export class Room {
     const miniOver = this.phase === 'miniResult';
     const finalOver = !['finalBet', 'finalAsk'].includes(this.phase);
     const d = this.tie;
+    // Ni la mecha de la bomba ni el «¡ya!» se pueden ver venir.
+    const secret = (this.phase === 'miniAsk' && g?.kind === 'bomba') || (this.phase === 'miniShow' && g?.kind === 'reflejos');
     const rank = new Map(this.standings().map((x) => [x.p.id, x]));
 
     return {
-      code: this.code, now: Date.now(), phase: this.phase, endsAt: this.endsAt, total: this.total * SCALE,
+      code: this.code, now: Date.now(), phase: this.phase, endsAt: secret ? 0 : this.endsAt, total: secret ? 0 : this.total * SCALE,
       paused: this.pausedLeft, tv: this.tvs > 0, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, minutes: this.minutes, pack: this.pack,
+      pot: this.pot,
       gameLeft: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       players: this.players.map((p) => ({
         id: p.id, name: p.name, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,
-        connected: p.connected, shield: p.shield, double: p.double, done: done(p),
+        connected: p.connected, shield: p.shield, double: p.double, jail: p.jail, done: done(p),
         place: rank.get(p.id)!.place, edge: rank.get(p.id)!.edge,
       })),
       deltas: this.deltas,
@@ -1079,9 +1401,12 @@ export class Room {
       // En "rolling" los dados ya están decididos; la ficha se mueve en "moving".
       move: this.move,
       mini: g && {
-        kind: g.kind, round: g.round, total: g.total, prompt: g.prompt,
-        question: show(g.question, miniOver),
-        mine: (me && g.votes.get(me.id)?.value) ?? null,
+        kind: g.kind, round: g.round, total: g.total, prompt: g.prompt, sudden: g.sudden, step: g.step,
+        question: this.phase === 'miniShow' ? null : show(g.question, miniOver),
+        grid: this.phase === 'miniShow' ? g.grid : null,
+        range: g.guess && { min: g.guess[2], max: g.guess[3], step: g.guess[4], unit: g.guess[5], answer: miniOver ? g.guess[1] : null },
+        holder: g.holder, duel: g.duel, backs: g.duel && this.phase !== 'miniShow' ? Object.fromEntries(g.backs) : null,
+        mine: (me && (g.duel && !g.duel.includes(me.id) ? g.backs.get(me.id) : g.votes.get(me.id)?.value)) ?? null,
         votes: miniOver ? Object.fromEntries([...g.votes].map(([id, v]) => [id, v.value])) : null,
         winners: g.winners,
       },

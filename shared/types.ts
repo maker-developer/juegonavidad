@@ -3,29 +3,31 @@ export const POINTS: Record<Difficulty, number> = { 1: 100, 2: 200, 3: 300 };
 export const DIFF_NAME: Record<Difficulty, string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
 
 export type Square =
-  | 'salida' | 'normal' | 'estrella' | 'regalo' | 'carbon'
-  | 'escudo' | 'robo' | 'doble' | 'cambio' | 'fiesta';
+  | 'salida' | 'normal' | 'estrella' | 'regalo' | 'carbon' | 'escudo' | 'robo' | 'doble' | 'cambio' | 'fiesta'
+  | 'sorpresa' | 'cohete' | 'duelo' | 'carcel';
 
-/** 28 casillas: el borde de una cuadrícula de 8x8. Las esquinas son seguras. */
+/** 32 casillas: el borde de una cuadrícula de 9x9 en el móvil y de 11x7 en la TV. */
 export const BOARD: Square[] = [
-  'salida', 'regalo', 'normal', 'carbon', 'normal', 'robo', 'normal',
-  'estrella', 'normal', 'doble', 'regalo', 'fiesta', 'carbon', 'normal',
-  'estrella', 'escudo', 'normal', 'cambio', 'regalo', 'fiesta', 'robo',
-  'estrella', 'carbon', 'normal', 'regalo', 'fiesta', 'doble', 'cambio',
+  'salida', 'regalo', 'normal', 'carbon', 'sorpresa', 'robo', 'normal', 'cohete',
+  'estrella', 'duelo', 'regalo', 'doble', 'fiesta', 'carbon', 'normal', 'escudo',
+  'estrella', 'sorpresa', 'cambio', 'regalo', 'fiesta', 'carcel', 'robo', 'normal',
+  'estrella', 'carbon', 'duelo', 'regalo', 'fiesta', 'cohete', 'sorpresa', 'doble',
 ];
+/** Casillas que adelanta el cohete. */
+export const BOOST = 4;
 export const SAFE = (pos: number) => BOARD[pos] === 'estrella' || BOARD[pos] === 'salida';
 
 export type Phase =
   | 'lobby' | 'spin' | 'difficulty' | 'bet' | 'answer' | 'steal' | 'stealAnswer' | 'reveal'
-  | 'roll' | 'rolling' | 'moving' | 'landed' | 'pick'
-  | 'miniIntro' | 'miniAsk' | 'miniResult'
+  | 'roll' | 'rolling' | 'moving' | 'landed' | 'pick' | 'card'
+  | 'miniIntro' | 'miniShow' | 'miniAsk' | 'miniResult'
   | 'finalBet' | 'finalAsk' | 'finalResult'
   | 'tieIntro' | 'tieAsk' | 'tieResult' | 'podium';
 
 export interface PlayerView {
   id: string; name: string; photo: number; color: string;
   score: number; pos: number; connected: boolean;
-  shield: boolean; double: boolean; done: boolean;
+  shield: boolean; double: boolean; jail: boolean; done: boolean;
   /** Puesto en el ranking. Con los mismos puntos se comparte, salvo en el podio. */
   place: number;
   /** En el podio: por qué quedó por delante de alguien con sus mismos puntos. */
@@ -48,11 +50,27 @@ export interface TurnView {
 export type LandIcon = Square | 'pasos' | 'vuelta' | 'comer';
 export interface MoveView {
   dice: number[]; from: number; to: number; count: number;
-  back: boolean; again: boolean; text: string; icon: LandIcon; pick: 'robo' | 'cambio' | null;
+  /** Cuántas casillas avanza: los dados o el cohete. */
+  steps: number;
+  back: boolean; again: boolean; text: string; icon: LandIcon; pick: 'robo' | 'cambio' | 'duelo' | null;
+  card: CardView | null;
 }
-export type MiniKind = 'relampago' | 'probable';
+export type CardId = 'lluvia' | 'robin' | 'terremoto' | 'marea' | 'taxi' | 'escudos' | 'cumple' | 'invita' | 'bote' | 'fiesta';
+export interface CardView { id: CardId; title: string; text: string }
+
+export type MiniKind = 'relampago' | 'probable' | 'reflejos' | 'ojimetro' | 'bomba' | 'memoria' | 'minoria' | 'duelo';
 export interface MiniView {
   kind: MiniKind; round: number; total: number;
+  /** Saltó sola, sin que nadie cayera en la casilla. */
+  sudden: boolean;
+  /** Ojo vivo: lo que hay que recordar. */
+  grid: string[] | null;
+  /** A ojo: entre qué números se contesta y, al cerrar, la respuesta. */
+  range: { min: number; max: number; step: number; unit: string; answer: number | null } | null;
+  /** Bomba: quien la tiene. `step` cambia cada vez que pasa de manos o cambia la cuenta. */
+  holder: string | null; step: number;
+  /** Duelo: quienes se enfrentan y a quién apoya cada persona. */
+  duel: string[] | null; backs: Record<string, string> | null;
   question: QuestionView | null; prompt: string | null; mine: number | string | null;
   votes: Record<string, number | string> | null; winners: string[];
 }
@@ -65,7 +83,7 @@ export interface TieView {
   ids: string[]; round: number; total: number; question: QuestionView | null;
   mine: number | null; winner: string | null;
 }
-export interface Award { icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido'; title: string; id: string; detail: string }
+export interface Award { icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta'; title: string; id: string; detail: string }
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'cuba' | 'mundo' | 'mezcla';
@@ -80,6 +98,8 @@ export interface RoomView {
   /** Hay una TV mostrando la sala: los móviles enseñan solo lo suyo. */
   tv: boolean;
   hostId: string; canStart: boolean; me: string | null; minutes: number; pack: Pack; gameLeft: number;
+  /** Lo que se pierde en el tablero; se lo lleva quien complete la vuelta. */
+  pot: number;
   players: PlayerView[]; deltas: Delta[];
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
   awards: Award[] | null;

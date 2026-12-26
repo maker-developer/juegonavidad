@@ -20,7 +20,8 @@ function playAll(room: any, level: () => Difficulty, turns: number) {
   room.act(room.get(room.hostId), { type: 'start', minutes: 60 });
   for (let i = 0; i < 20000 && room.phase !== 'podium'; i++) {
     const q = room.tie?.question ?? room.final?.question ?? room.mini?.question ?? room.turn?.question;
-    if (q && q !== last) { last = q; out.push(q.text); }
+    // Las cuentas, los dilemas y ojo vivo no salen del banco: no llevan tema y pueden repetir el texto.
+    if (q && q !== last) { last = q; if (q.category) out.push(q.text); }
     // Si ese nivel ya se agotó, el botón no deja escogerlo y decide el reloj.
     if (room.phase === 'difficulty') room.act(room.get(room.turn.targetId), { type: 'difficulty', value: level() });
     if (room.phase !== 'bet' || room.turn.question === last) room.fire();

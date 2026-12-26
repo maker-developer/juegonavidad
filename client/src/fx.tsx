@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { REACTIONS, type RoomView } from '../../shared/types.ts';
 import { react, socket } from './net.ts';
-import { Avatar, byId, nameOf, Num } from './ui.tsx';
+import { Avatar, byId, nameOf, names, Num } from './ui.tsx';
 
 const FEST = ['#d6293e', '#f2b01e', '#0b8f63', '#2f6fde'];
 
@@ -13,12 +13,18 @@ export function Splash({ r }: { r: RoomView }) {
   if (r.phase === 'landed') {
     const eaten = hit('comido');
     const robbed = hit('le robaron');
-    if (eaten.length) s = { title: '¡Ñam!', text: `${nameOf(r, target)} se comió a ${eaten.map((id) => nameOf(r, id)).join(' y ')}`, ids: [target!, ...eaten], tone: 'red eat' };
+    if (eaten.length) s = { title: '¡Ñam!', text: `${nameOf(r, target)} se comió a ${names(r, eaten)}`, ids: [target!, ...eaten], tone: 'red eat' };
     else if (robbed.length) s = { title: '¡Manos arriba!', text: `${nameOf(r, target)} le robó 50 a ${nameOf(r, robbed[0])}`, ids: [target!, robbed[0]], tone: 'red' };
-    else if (hit('vuelta completa').length) s = { title: '¡Vuelta completa!', text: `+200 para ${nameOf(r, target)}`, ids: [target!], tone: 'green' };
+    else if (hit('vuelta completa').length) s = { title: '¡Vuelta completa!', text: `+200${hit('bote').length ? ' y el bote' : ''} para ${nameOf(r, target)}`, ids: [target!], tone: 'green' };
     else if (r.move?.back) s = { title: '¡Tres dobles!', text: `${nameOf(r, target)} vuelve a la salida`, ids: [target!], tone: 'dark' };
   } else if (r.phase === 'stealAnswer' && !r.me) {
     s = { title: '¡Robo!', text: `${nameOf(r, r.turn!.thiefId)} va por ella`, ids: [r.turn!.thiefId!], tone: 'dark' };
+  } else if (r.phase === 'miniIntro' && r.mini?.duel) {
+    s = { title: '¡Duelo!', text: r.mini.duel.map((id) => nameOf(r, id)).join(' contra '), ids: r.mini.duel, tone: 'dark' };
+  } else if (r.phase === 'miniIntro' && r.mini?.sudden) {
+    s = { title: '¡De repente…!', text: 'Minijuego para todos', ids: [], tone: 'violet' };
+  } else if (r.phase === 'miniResult' && r.mini?.kind === 'bomba') {
+    s = { title: '¡Bum!', text: `Le explotó a ${nameOf(r, r.mini.holder)}`, ids: [r.mini.holder!], tone: 'red boom' };
   } else if (r.phase === 'finalBet' && !r.me) {
     s = { title: '¡La gran final!', text: 'Todo puede cambiar', ids: [], tone: 'red' };
   } else if (r.phase === 'tieIntro') {
@@ -90,7 +96,7 @@ export function MyBar({ r }: { r: RoomView }) {
     <div className="mybar">
       <em>{me.place}.º</em>
       <Avatar r={r} p={me} />
-      <span>{me.name}{me.shield && <small>Escudo</small>}{me.double && <small>×2</small>}</span>
+      <span>{me.name}{me.shield && <small>Escudo</small>}{me.jail && <small>Cárcel</small>}{me.double && <small>×2</small>}</span>
       {gain !== 0 && <i key={`${r.phase}${r.turn?.n}${gain}`} className={gain < 0 ? 'neg' : ''}>{gain > 0 ? '+' : '−'}{Math.abs(gain)}</i>}
       <strong className={me.score < 0 ? 'neg' : ''}><Num value={me.score} /></strong>
     </div>

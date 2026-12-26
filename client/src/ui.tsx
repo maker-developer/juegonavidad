@@ -1,11 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowLeftRight, Bandage, Brain, Check, Flag, Footprints, Gift, House, PartyPopper, Shield, Sparkles, Star, Utensils, VenetianMask } from 'lucide-react';
-import { BOARD, type Award, type LandIcon, type PlayerView, type RoomView, type Square } from '../../shared/types.ts';
+import { Bandage, Brain, Check, Lock, PartyPopper, Shield, Sparkles, Utensils, VenetianMask } from 'lucide-react';
+import { BOARD, type Award, type LandIcon, type MiniKind, type PlayerView, type RoomView } from '../../shared/types.ts';
 import { serverNow } from './net.ts';
+import { ART, LABEL, MEANING } from './tiles.tsx';
 
 export const byId = (r: RoomView, id: string | null | undefined) => r.players.find((p) => p.id === id);
 export const nameOf = (r: RoomView, id: string | null | undefined) => byId(r, id)?.name ?? 'Alguien';
+/** «Ana, Leo y Papo». */
+export const names = (r: RoomView, ids: string[]) => ids.map((id) => nameOf(r, id)).join(', ').replace(/, ([^,]*)$/, ' y $1');
 export const ranked = (r: RoomView) => [...r.players].sort((a, b) => a.place - b.place);
+/** De quién es el momento: el turno o, en la bomba, quien la tiene. */
+const onTurn = (r: RoomView) => (r.mini ? r.mini.holder : r.turn?.targetId);
 export const fmt = (n: number) => String(n).replace('-', '−');
 
 /** Número que sube o baja contando hasta el nuevo valor. */
@@ -77,15 +82,15 @@ export function Ranking({ r, tv }: { r: RoomView; tv?: boolean }) {
     old.current = next;
   }, [order]);
   return (
-    <ol className={`ranking ${tv ? 'tall' : ''}`} ref={box} aria-label="Ranking">
+    <ol className={`ranking ${tv ? 'tall' : ''}`} ref={box} style={tv ? { fontSize: `${Math.min(2.7, 22 / list.length).toFixed(2)}vh` } : undefined} aria-label="Ranking">
       {list.map((p) => {
         const gain = r.deltas.filter((d) => d.id === p.id).reduce((n, d) => n + d.amount, 0);
         return (
           <li key={p.id} data-id={p.id}
-            className={`${p.id === r.me ? 'me' : ''} ${p.id === r.turn?.targetId && r.phase !== 'spin' ? 'turn' : ''} ${p.connected ? '' : 'gone'}`}>
+            className={`${p.id === r.me ? 'me' : ''} ${p.id === onTurn(r) && r.phase !== 'spin' ? 'turn' : ''} ${p.connected ? '' : 'gone'}`}>
             <em>{p.place}</em>
             <Avatar r={r} p={p} />
-            <span className="who">{p.name}{p.shield && <Shield aria-label="escudo" />}{p.double && <small>×2</small>}</span>
+            <span className="who">{p.name}{p.shield && <Shield aria-label="escudo" />}{p.jail && <Lock aria-label="en la cárcel" />}{p.double && <small>×2</small>}</span>
             <strong className={p.score < 0 ? 'neg' : ''}><Num value={p.score} /></strong>
             {gain !== 0 && <span key={`${r.phase}${r.turn?.n}${gain}`} className={`gain ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}
             {p.done && <span className="done" aria-label="listo"><Check /></span>}
@@ -96,26 +101,19 @@ export function Ranking({ r, tv }: { r: RoomView; tv?: boolean }) {
   );
 }
 
-const ICON: Record<LandIcon, ReactNode> = {
-  salida: <House />, normal: null, estrella: <Star />, regalo: <Gift />, carbon: <b>−50</b>,
-  escudo: <Shield />, robo: <VenetianMask />, doble: <b>×2</b>, cambio: <ArrowLeftRight />, fiesta: <PartyPopper />,
-  pasos: <Footprints />, vuelta: <Flag />, comer: <Utensils />,
-};
 export const AWARD: Record<Award['icon'], ReactNode> = {
-  acierto: <Brain />, robo: <VenetianMask />, adivino: <Sparkles />, comer: <Utensils />, comido: <Bandage />,
+  acierto: <Brain />, robo: <VenetianMask />, adivino: <Sparkles />, comer: <Utensils />, comido: <Bandage />, fiesta: <PartyPopper />,
 };
-export const LandMark = ({ icon }: { icon: LandIcon }) => <span className={`mark ${icon}`}>{ICON[icon]}</span>;
-const MEANING: [Square, string][] = [
-  ['salida', 'Salida: +200 al dar la vuelta'], ['estrella', 'Seguro: nadie te come'], ['regalo', 'Regalo: 50, 100 o 150'],
-  ['carbon', 'Carbón: −50'], ['escudo', 'Escudo: te protege una vez'], ['robo', 'Robas 50 a quien quieras'],
-  ['doble', 'Tu próxima pregunta vale doble'], ['cambio', 'Cambias de puesto con alguien'], ['fiesta', 'Minijuego: juegan todos'],
-];
-/** La casilla 0 está abajo a la izquierda y se avanza como el reloj. */
-function cell(i: number): [col: number, row: number] {
-  if (i < 7) return [0, 7 - i];
-  if (i < 14) return [i - 7, 0];
-  if (i < 21) return [7, i - 14];
-  return [28 - i, 7];
+/** Ficha grande con el dibujo de lo que pasó o del minijuego que empieza. */
+export const LandMark = ({ icon }: { icon: LandIcon | MiniKind }) => <span className={`mark ${icon}`}>{ART[icon]}</span>;
+
+/** El borde de la cuadrícula: la casilla 0 está abajo a la izquierda y se avanza como el reloj. */
+function ring(i: number, cols: number, rows: number): [col: number, row: number] {
+  const [up, across] = [rows - 1, cols - 1];
+  if (i < up) return [0, up - i];
+  if (i < up + across) return [i - up, 0];
+  if (i < 2 * up + across) return [across, i - up - across];
+  return [BOARD.length - i, up];
 }
 
 function useWalk(r: RoomView) {
@@ -137,36 +135,42 @@ function useWalk(r: RoomView) {
   return walk;
 }
 
-export function Board({ r, children }: { r: RoomView; children: ReactNode }) {
+/** En el móvil es cuadrado; en la TV (`wide`) rodea toda la pantalla y lleva el nombre de cada casilla. */
+export function Board({ r, children, wide }: { r: RoomView; children: ReactNode; wide?: boolean }) {
   const walk = useWalk(r);
-  const posOf = (p: PlayerView) => {
-    if (walk?.id === p.id) return walk.pos;
-    return p.pos;
-  };
+  const [cols, rows] = wide ? [11, 7] : [9, 9];
+  const posOf = (p: PlayerView) => (walk?.id === p.id ? walk.pos : p.pos);
   const crowd = new Map<number, string[]>();
   for (const p of r.players) crowd.set(posOf(p), [...(crowd.get(posOf(p)) ?? []), p.id]);
+  const hit = r.phase === 'landed' ? r.move?.to : null;
+  const quake = r.phase === 'card' && r.move?.card?.id === 'terremoto';
   return (
-    <div className="board">
+    <div className={`board ${wide ? 'wide' : ''} ${quake ? 'quake' : ''}`}>
       {BOARD.map((sq, i) => {
-        const [c, row] = cell(i);
+        const [c, row] = ring(i, cols, rows);
         return (
-          <div key={i} className={`cell ${sq} ${r.phase === 'landed' && r.move?.to === i ? 'hit' : ''}`} style={{ gridColumn: c + 1, gridRow: row + 1 }}>
-            {ICON[sq]}
+          <div key={i} className={`cell ${sq} ${hit === i ? 'hit' : ''} ${walk?.pos === i ? 'step' : ''}`} style={{ gridColumn: c + 1, gridRow: row + 1 }}>
+            {ART[sq]}{wide && LABEL[sq] && <small>{LABEL[sq]}</small>}
           </div>
         );
       })}
       <div className="center">{children}</div>
-      {r.players.map((p) => {
+      {r.phase !== 'lobby' && r.players.map((p) => {
         const here = crowd.get(posOf(p))!;
         const k = here.indexOf(p.id);
         const per = here.length === 1 ? 1 : here.length <= 4 ? 2 : here.length <= 9 ? 3 : 4;
-        const size = per === 1 ? 9 : 11 / per;
-        const [c, row] = cell(posOf(p));
-        const left = c * 12.5 + 6.25 + ((k % per) - (per - 1) / 2) * (11.5 / per) - size / 2;
-        const top = row * 12.5 + 6.25 + (Math.floor(k / per) - (Math.ceil(here.length / per) - 1) / 2) * (11.5 / per) - size / 2;
+        const size = per === 1 ? (wide ? 0.6 : 0.8) : 0.9 / per;
+        const [c, row] = ring(posOf(p), cols, rows);
+        // --u es el lado corto de una casilla.
+        const shift = (at: number, of: number) => `calc(var(--u) * ${(((at - (of - 1) / 2) * 0.92) / per - size / 2).toFixed(3)})`;
         return (
-          <div key={p.id} className={`token ${p.id === r.turn?.targetId ? 'active' : ''} ${walk?.id === p.id ? 'walking' : ''}`}
-            style={{ left: `${left}%`, top: `${top}%`, width: `${size}%`, height: `${size}%` }}>
+          <div key={p.id} className={`token ${p.id === onTurn(r) ? 'active' : ''} ${walk?.id === p.id ? 'walking' : ''} ${p.jail ? 'jailed' : ''}`}
+            style={{
+              // En la TV la ficha sube un poco para dejar leer el nombre de la casilla.
+              left: `${((c + 0.5) / cols) * 100}%`, top: `${((row + (wide ? 0.39 : 0.5)) / rows) * 100}%`,
+              marginLeft: shift(k % per, per), marginTop: shift(Math.floor(k / per), Math.ceil(here.length / per)),
+              width: `calc(var(--u) * ${size.toFixed(3)})`, height: `calc(var(--u) * ${size.toFixed(3)})`,
+            }}>
             <Avatar r={r} p={p} />
           </div>
         );
@@ -174,6 +178,9 @@ export function Board({ r, children }: { r: RoomView; children: ReactNode }) {
     </div>
   );
 }
+
+/** Lo acumulado en el tablero, que se lleva quien complete la vuelta. */
+export const Pot = ({ r }: { r: RoomView }) => (r.pot && !r.final ? <span className="pot">Bote <b><Num value={r.pot} /></b></span> : null);
 
 export function Rules() {
   return (
@@ -185,10 +192,12 @@ export function Rules() {
         <li>Le sale la pregunta y tiene 20 segundos. Si falla, el primero en pulsar puede robar: gana la mitad o pierde 50.</li>
         <li>Tira 2 dados si acertó y 1 si falló. Con dobles repite; al tercer doble vuelve a la salida.</li>
         <li>Si caes sobre alguien, te lo comes: le quitas 50 y vuelve a la salida.</li>
+        <li>Lo que se pierde en el tablero va al bote. Quien complete la vuelta gana 200 y se lo lleva.</li>
+        <li>De repente puede saltar un minijuego para todos, aunque nadie caiga en la casilla de fiesta.</li>
         <li>Se puede bajar de cero. Al final, todos apuestan en una última pregunta, y los tres primeros en acertar suman 15, 10 y 5 extra.</li>
         <li>Si hay empate en el primer lugar, muerte súbita: gana la primera respuesta correcta. En los demás puestos decide quién acertó, robó y apostó mejor.</li>
       </ol>
-      <ul>{MEANING.map(([s, t]) => <li key={s}><span className={`cell ${s}`}>{ICON[s]}</span>{t}</li>)}</ul>
+      <ul>{MEANING.map(([s, t]) => <li key={s}><span className={`cell ${s}`}>{ART[s]}</span>{t}</li>)}</ul>
     </details>
   );
 }

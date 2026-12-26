@@ -22,17 +22,26 @@ function tone(notes: number[], len = 0.12, type: OscillatorType = 'triangle', ga
     o.stop(t + len * 1.7);
   });
 }
+export const tick = () => tone([1050], 0.05, 'square', 0.04);
 export function play(r: RoomView) {
   switch (r.phase) {
     case 'spin': return tone(Array.from({ length: 22 }, (_, i) => 420 + (i % 2) * 90), 0.18, 'square', 0.03);
     case 'bet': return tone([392, 523]);
-    case 'answer': case 'miniAsk': case 'finalAsk': case 'tieAsk': return tone([523, 659, 784]);
+    case 'miniAsk': if (r.mini?.kind === 'reflejos') return tone([1568], 0.3); if (r.mini?.kind === 'bomba') return tone([880, 660], 0.06);
+    // falls through
+    case 'answer': case 'finalAsk': case 'tieAsk': return tone([523, 659, 784]);
     case 'steal': return tone([330, 262, 330, 262], 0.13, 'sawtooth', 0.08);
     case 'stealAnswer': return tone([880, 1175], 0.08);
     case 'reveal': return r.turn?.targetRight || r.turn?.thiefAnswer === r.turn?.question?.correct
       ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
     case 'rolling': return tone(Array.from({ length: 12 }, () => 180 + Math.random() * 200), 0.11, 'square', 0.05);
-    case 'landed': return r.move?.icon === 'carbon' || r.move?.icon === 'salida' ? tone([262, 196], 0.2) : tone([659, 880]);
+    case 'card': return tone([392, 494, 587, 784, 988], 0.1);
+    case 'miniShow': return r.mini?.duel ? tone([1200, 900, 1500], 0.07, 'square', 0.05) : tone([440], 0.2);
+    case 'miniResult': return r.mini?.kind === 'bomba' ? boom() : tone(r.mini?.winners.length ? [659, 784, 1047] : [311, 233], 0.12);
+    case 'landed':
+      if (r.move?.icon === 'cohete') return tone([262, 330, 392, 523, 659, 784, 1047, 1319], 0.07);
+      if (r.move?.icon === 'carcel') return tone([196, 147, 98], 0.18, 'square', 0.07);
+      return r.move?.icon === 'carbon' || r.move?.icon === 'salida' ? tone([262, 196], 0.2) : tone([659, 880]);
     case 'tieIntro': return tone([330, 330, 330, 262], 0.16, 'sawtooth', 0.08);
     case 'tieResult': return r.tie?.winner ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
     case 'miniIntro': case 'finalBet': return tone([523, 523, 659, 784, 659, 1047], 0.12);

@@ -1,18 +1,19 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { DIFF_NAME, POINTS, type Difficulty, type QuestionView, type RoomView } from '../../shared/types.ts';
+import { Mini, SurpriseCard } from './Minis.tsx';
 import { act } from './net.ts';
 import { treeFromGame } from './TreeControl.tsx';
-import { Dices, Gift, Trophy, Vote, Zap } from 'lucide-react';
+import { Dices, Gift, Trophy } from 'lucide-react';
 import { Avatar, AWARD, byId, Clock, Dice, fmt, LandMark, nameOf, ranked, Wheel } from './ui.tsx';
 
 const LETTER = ['A', 'B', 'C', 'D'];
 
-function Question({ q, pick, onPick, wrong, label }: {
+export function Question({ q, pick, onPick, wrong, label }: {
   q: QuestionView; pick?: number | null; onPick?: (i: number) => void; wrong?: number | null; label?: string;
 }) {
   return (
     <>
-      <p className="cat">{label ?? q.category}</p>
+      {label !== '' && <p className="cat">{label ?? q.category}</p>}
       <h2 className="question">{q.text}</h2>
       <div className="options">
         {q.options.map((o, i) => {
@@ -28,9 +29,9 @@ function Question({ q, pick, onPick, wrong, label }: {
   );
 }
 
-const People = ({ r, onPick, skipMe }: { r: RoomView; onPick: (id: string) => void; skipMe?: boolean }) => (
+export const People = ({ r, onPick, skipMe, online }: { r: RoomView; onPick: (id: string) => void; skipMe?: boolean; online?: boolean }) => (
   <div className="people">
-    {r.players.filter((p) => !skipMe || p.id !== r.me).map((p) => (
+    {r.players.filter((p) => (!skipMe || p.id !== r.me) && (!online || p.connected)).map((p) => (
       <button key={p.id} onClick={() => onPick(p.id)}><Avatar r={r} p={p} /><span>{p.name}</span></button>
     ))}
   </div>
@@ -89,6 +90,7 @@ export function Stage({ r }: { r: RoomView }) {
         <>
           {head(mine ? '¡Te toca a ti!' : `¡Le toca a ${target}!`)}
           {byId(r, t!.targetId)?.double && <p className="note">Esta pregunta le vale el doble</p>}
+          {byId(r, t!.targetId)?.jail && <p className="note">Está en la cárcel: si falla, no tira</p>}
           {mine ? (
             <div className="levels">
               {([1, 2, 3] as Difficulty[]).map((d) => (
@@ -192,56 +194,25 @@ export function Stage({ r }: { r: RoomView }) {
     case 'rolling':
       return <Dice values={m!.dice} rolling />;
     case 'moving':
-      return <><Dice values={m!.dice} rolling={false} /><p className="big">{target} avanza {m!.dice.reduce((a, b) => a + b, 0)}</p></>;
+      return <><Dice values={m!.dice} rolling={false} /><p className="big">{target} avanza {m!.steps}</p></>;
     case 'landed':
       return <><LandMark icon={m?.icon ?? 'pasos'} /><p className="big">{m?.text}</p></>;
     case 'pick':
       return (
         <>
           <p className="big">{mine
-            ? (m!.pick === 'robo' ? '¿A quién le robas 50?' : '¿Con quién cambias?')
+            ? { robo: '¿A quién le robas 50?', cambio: '¿Con quién cambias?', duelo: '¿A quién retas?' }[m!.pick!]
             : `${target} está escogiendo…`}</p>
-          {mine && <People r={r} skipMe onPick={(id) => act({ type: 'pick', id })} />}
+          {!mine && <LandMark icon={m!.pick!} />}
+          {mine && <People r={r} skipMe online={m!.pick === 'duelo'} onPick={(id) => act({ type: 'pick', id })} />}
           <Clock r={r} />
         </>
       );
 
-    case 'miniIntro': {
-      const [icon, title, how] = {
-        relampago: [<Zap />, 'Relámpago', '5 preguntas para todos. Mientras más rápido, más puntos.'],
-        probable: [<Vote />, '¿Quién es más probable que…?', 'Voten por alguien. Si votas con la mayoría, ganas 30.'],
-      }[g!.kind] as [ReactNode, string, string];
-      return <><span className="mark fiesta">{icon}</span><h2 className="question">{title}</h2><p>{how}</p></>;
-    }
-    case 'miniAsk':
-    case 'miniResult': {
-      const over = r.phase === 'miniResult';
-      const vote = (value: number | string) => act({ type: 'mini', value });
-      const open = !!r.me && g!.mine === null && !over;
-      if (g!.kind === 'relampago') {
-        return (
-          <>
-            <Question q={g!.question!} label={`Relámpago ${g!.round} de ${g!.total} · ${g!.question!.category}`} pick={g!.mine as number | null} onPick={open ? vote : undefined} />
-            {over ? <p className="note">{g!.winners.length ? `Acertaron: ${g!.winners.map((id) => nameOf(r, id)).join(', ')}` : 'Nadie acertó'}</p> : <Clock r={r} />}
-          </>
-        );
-      }
-      const count = (id: string) => Object.values(g!.votes ?? {}).filter((v) => v === id).length;
-      return (
-        <>
-          <p className="cat">Votación {g!.round} de {g!.total}</p>
-          <h2 className="question">¿Quién es más probable que {g!.prompt}?</h2>
-          {over ? (
-            <div className="people static">
-              {r.players.filter((p) => count(p.id)).sort((a, b) => count(b.id) - count(a.id)).map((p) => (
-                <div key={p.id} className={g!.winners.includes(p.id) ? 'win' : ''}><Avatar r={r} p={p} /><span>{p.name}</span><b>{count(p.id)}</b></div>
-              ))}
-            </div>
-          ) : open ? <People r={r} onPick={vote} /> : <p className="big">{r.me ? `Votaste por ${nameOf(r, String(g!.mine))}` : 'Voten en sus móviles'}</p>}
-          {!over && <Clock r={r} />}
-        </>
-      );
-    }
+    case 'card':
+      return <SurpriseCard r={r} />;
+    case 'miniIntro': case 'miniShow': case 'miniAsk': case 'miniResult':
+      return <Mini r={r} />;
 
     case 'finalBet':
       return (

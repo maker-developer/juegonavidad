@@ -1,0 +1,132 @@
+import type { CardView, Pack } from '../shared/types.ts';
+
+/** Lo que usan los minijuegos y las cartas sorpresa del tablero. */
+
+/** «¿Quién es más probable que…?» */
+const PROBABLE = [
+  'se quede dormido antes de las 12',
+  'repita plato tres veces esta noche',
+  'llegue tarde a su propia boda',
+  'se robe el último chicharrón',
+  'llore viendo una novela',
+  'se pierda con el GPS puesto',
+  'gaste todo el sueldo en un día',
+  'se haga famoso en TikTok',
+  'baile encima de la mesa',
+  'hable solo por la casa',
+  'deje a alguien en visto una semana',
+  'se cuele en una cola y se haga el bobo',
+  'cuente el mismo cuento por décima vez',
+  'se gane la lotería y pierda el boleto',
+  'sobreviva a un apocalipsis zombi',
+  'sea el primero en caer en un apocalipsis zombi',
+  'se ría en el peor momento',
+  'empiece la dieta el lunes y la deje el martes',
+  'pelee con el árbitro por la televisión',
+  'haga trampa en el dominó',
+  'se le queme el arroz',
+  'compre algo que no necesita porque estaba en oferta',
+  'se haga amigo de un desconocido en la guagua',
+  'mande un audio de diez minutos',
+  'regale algo que le regalaron a él o ella',
+  'se enamore en una semana',
+  'cante a toda voz sin saberse la letra',
+  'le hable a las matas',
+  'se vaya de la fiesta sin despedirse',
+  'sea el último en irse de la fiesta',
+  'olvide un cumpleaños importante',
+  'se crea el mejor cocinero de la familia',
+  'diga "ya estoy llegando" sin haber salido de la casa',
+  'le tenga miedo a una cucaracha voladora',
+  'termine siendo presidente de algo',
+  'se mude a vivir al campo',
+  'adopte cinco perros',
+  'se ponga a limpiar a las 6 de la mañana con música alta',
+  'invente una excusa increíble para no trabajar',
+  'gane este juego y lo recuerde todo el año',
+];
+
+/** Solo se entienden en Cuba: no salen cuando se juega con preguntas de todo el mundo. */
+const CUBANISMS = new Set([
+  'se robe el último chicharrón',
+  'se cuele en una cola y se haga el bobo',
+  'se haga amigo de un desconocido en la guagua',
+  'le hable a las matas',
+]);
+
+/** «Gana la minoría»: dos opciones y ninguna es la correcta. */
+const DILEMMAS: [string, string][] = [
+  ['Playa', 'Montaña'], ['Madrugar', 'Trasnochar'], ['Dulce', 'Salado'], ['Perro', 'Gato'], ['Café', 'Té'],
+  ['Viajar al pasado', 'Viajar al futuro'], ['Volar', 'Ser invisible'], ['Cocinar', 'Fregar'], ['Frío', 'Calor'],
+  ['Llamada', 'Mensaje'], ['Tener fama', 'Tener dinero'], ['Un mes sin móvil', 'Un mes sin dulces'],
+  ['Pizza', 'Hamburguesa'], ['Ir al cine', 'Ver una serie en casa'], ['Bailar', 'Cantar'], ['Ciudad', 'Campo'],
+  ['Ducha fría en invierno', 'Sopa caliente en verano'], ['Leer la mente', 'Ver el futuro'],
+  ['Llegar siempre temprano', 'Llegar siempre tarde'], ['Vivir sin música', 'Vivir sin películas'],
+  ['Hablar todos los idiomas', 'Tocar todos los instrumentos'], ['Avión', 'Barco'],
+  ['Fiesta grande', 'Cena con pocos'], ['Perder las llaves', 'Perder el móvil'], ['Desayuno', 'Cena'],
+];
+const DILEMMAS_CUBA: [string, string][] = [
+  ['Yuca con mojo', 'Tostones'], ['Casquitos de guayaba', 'Flan'], ['Dominó', 'Baraja'], ['Timba', 'Bolero'], ['Congrí', 'Arroz blanco y potaje'],
+];
+
+/** «A ojo»: gana quien más se acerque. Texto, respuesta, mínimo, máximo, paso y unidad. */
+export type Guess = [text: string, answer: number, min: number, max: number, step: number, unit: string];
+const GUESSES: Guess[] = [
+  ['¿En qué año se inauguró la Torre Eiffel?', 1889, 1800, 1950, 1, ''],
+  ['¿Cuántos metros mide la Torre Eiffel, contando la antena?', 330, 100, 600, 5, 'm'],
+  ['¿Cuántos metros de altura tiene el Everest?', 8849, 5000, 10000, 10, 'm'],
+  ['¿Cuántos países son miembros de la ONU?', 193, 50, 300, 1, 'países'],
+  ['¿En qué año salió a la venta el primer iPhone?', 2007, 1990, 2020, 1, ''],
+  ['¿En qué año se fundó Google?', 1998, 1980, 2015, 1, ''],
+  ['¿Cuántos años vivió Mozart?', 35, 20, 90, 1, 'años'],
+  ['¿Cuántos kilómetros hay de la Tierra a la Luna, en promedio?', 384400, 50000, 1000000, 5000, 'km'],
+  ['¿En qué año se estrenó la película "Titanic", de James Cameron?', 1997, 1975, 2015, 1, ''],
+  ['¿En qué año pisó la Luna una persona por primera vez?', 1969, 1940, 1999, 1, ''],
+  ['¿Cuántas constelaciones reconoce la astronomía?', 88, 10, 200, 1, 'constelaciones'],
+  ['¿Cuántos elementos tiene la tabla periódica?', 118, 50, 200, 1, 'elementos'],
+  ['¿Cuántos huesos hay en el cuello de una jirafa?', 7, 1, 30, 1, 'huesos'],
+  ['¿Cuántos días terrestres dura un año en Marte?', 687, 200, 1500, 1, 'días'],
+  ['¿A qué edad murió la reina Isabel II del Reino Unido?', 96, 60, 110, 1, 'años'],
+  ['¿En qué año cayó el Imperio romano de Occidente?', 476, 100, 1000, 1, ''],
+  ['¿Cuántas casillas tiene un tablero de ajedrez?', 64, 20, 144, 1, 'casillas'],
+  ['¿Cuántas fichas tiene un dominó que llega al doble seis?', 28, 10, 60, 1, 'fichas'],
+  ['¿En qué año nació YouTube?', 2005, 1990, 2020, 1, ''],
+  ['¿Cuántos años estuvo en pie el Muro de Berlín?', 28, 5, 60, 1, 'años'],
+  ['¿En qué año nació Albert Einstein?', 1879, 1800, 1920, 1, ''],
+  ['¿Cuánto suman todas las caras de un dado?', 21, 10, 40, 1, 'puntos'],
+  ['¿Cuántas letras tiene el alfabeto español?', 27, 20, 35, 1, 'letras'],
+  ['¿Cuántos metros mide la Estatua de la Libertad, contando el pedestal?', 93, 20, 250, 1, 'm'],
+  ['¿Cuántas horas tiene una semana?', 168, 50, 300, 1, 'horas'],
+];
+const GUESSES_CUBA: Guess[] = [
+  ['¿Cuántos metros de altura tiene el Pico Turquino?', 1974, 500, 4000, 2, 'm'],
+  ['¿En qué año nació José Martí?', 1853, 1800, 1900, 1, ''],
+  ['¿Cuántos años tenía José Martí cuando murió?', 42, 20, 90, 1, 'años'],
+  ['¿Cuántos kilómetros de largo tiene la isla de Cuba, más o menos?', 1250, 300, 3000, 10, 'km'],
+  ['¿En qué año nació Celia Cruz?', 1925, 1890, 1960, 1, ''],
+  ['¿En qué año salió el disco "Buena Vista Social Club"?', 1997, 1970, 2015, 1, ''],
+  ['¿En qué año abrió la heladería Coppelia de La Habana?', 1966, 1930, 1995, 1, ''],
+  ['¿En qué año abrió el cabaré Tropicana?', 1939, 1900, 1980, 1, ''],
+  ['¿A cuántas millas de Cuba está Cayo Hueso, según se dice siempre?', 90, 10, 300, 1, 'millas'],
+];
+
+export const prompts = (pack: Pack) => (pack === 'cuba' ? PROBABLE : PROBABLE.filter((x) => !CUBANISMS.has(x)));
+export const dilemmas = (pack: Pack) => (pack === 'mundo' ? DILEMMAS : [...DILEMMAS, ...DILEMMAS_CUBA]);
+export const guesses = (pack: Pack) => (pack === 'mundo' ? GUESSES : [...GUESSES, ...GUESSES_CUBA]);
+
+/** «Ojo vivo»: lo que hay que recordar. */
+export const SYMBOLS = ['🍎', '⭐', '🎲', '🐟', '🌙', '🔑', '🎈', '🍋'];
+
+/** Cartas de la casilla sorpresa. El efecto está en game.ts, con el mismo id. */
+export const CARDS: CardView[] = [
+  { id: 'lluvia', title: 'Lluvia de puntos', text: '+50 para todo el mundo' },
+  { id: 'robin', title: 'Robin Hood', text: 'Quien va primero le da 100 a quien va último' },
+  { id: 'terremoto', title: '¡Terremoto!', text: 'Todas las fichas cambian de lugar' },
+  { id: 'marea', title: 'Sube la marea', text: 'Los demás retroceden 3 casillas' },
+  { id: 'taxi', title: 'Pasa un taxi', text: 'Te lleva a la próxima casilla segura' },
+  { id: 'escudos', title: 'Escudos para todos', text: 'Cada persona queda protegida una vez' },
+  { id: 'cumple', title: 'Es tu cumpleaños', text: 'Cada persona te regala 20' },
+  { id: 'invita', title: 'Hoy invitas tú', text: 'Le das 20 a cada persona' },
+  { id: 'bote', title: '¡El bote!', text: 'Te llevas todo lo que haya acumulado' },
+  { id: 'fiesta', title: 'Fiesta sorpresa', text: 'Minijuego para todos, ahora mismo' },
+];
