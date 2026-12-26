@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Card } from '../../shared/types.ts';
+import { useSocial } from './aparte.ts';
+import { Face } from './Cara.tsx';
 import { useChat } from './chat.ts';
 import { Cotorra } from './Cotorra.tsx';
 import { ask, loadFriends, mustLogin, playWith, refresh, setMe as setAccount, statusOf, useAccount } from './cuenta.ts';
@@ -9,11 +11,10 @@ import { Backdrop } from './Fondo.tsx';
 import { Boleto, Camara, Fichas, Jugar, Mas, Tele } from './Iconos.tsx';
 import { Logo } from './Logo.tsx';
 import { goTo, Nav } from './Nav.tsx';
-import { enter, minutes, pack, profile } from './net.ts';
+import { enter, lastMe, minutes, pack, profile } from './net.ts';
 import { PickPack, PickTime, Step, useSteps } from './Pasos.tsx';
 import { shrink } from './photo.ts';
 import { Help } from './Reglas.tsx';
-import { Face, Login, PushTip } from './Social.tsx';
 import { tap } from './sound.ts';
 import './hogar.css';
 
@@ -51,10 +52,11 @@ function Friends() {
   const [calling, setCalling] = useState('');
   useEffect(() => {
     let live = true;
-    const load = () => void loadFriends().then((r) => { if (live && r.ok) setList(r.friends.filter((c: Card) => c.rel === 'amigo')); });
+    let again: ReturnType<typeof setTimeout>;
+    const load = () => void loadFriends().then((r) => { if (!live) return; if (r.ok) setList(r.friends.filter((c: Card) => c.rel === 'amigo')); else again = setTimeout(load, 3000); });
     load();
     const t = setInterval(() => { if (!document.hidden) load(); }, 60_000);
-    return () => { live = false; clearInterval(t); };
+    return () => { live = false; clearInterval(t); clearTimeout(again); };
     // Al volver de Amistades puede haber gente nueva.
   }, [version, !sheet]);
   if (!list) return <section className="gente" aria-hidden><h2>Juega con</h2><div>{[0, 1, 2, 3].map((i) => <span key={i} className="fantasma" />)}</div></section>;
@@ -74,6 +76,9 @@ function Friends() {
   );
 }
 
+/** El hueco de la tarjeta, con su medida de verdad: cuando llega el botón, nada salta. */
+const Hueco = ({ title }: { title: string }) => <div className="login hueca" aria-busy="true"><h2>{title}</h2><span className="google" /><small><i /><i /></small></div>;
+
 export function Home() {
   const [me, show] = useState(profile.get);
   const newPhoto = useRef(false);
@@ -85,13 +90,15 @@ export function Home() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { session, version, sheet } = useAccount();
+  const social = useSocial();
   const { view } = useChat();
   useEffect(() => { if (version) show(profile.get()); }, [version]);
-  const locked = !session || mustLogin(session);
+  const who = session ? session.me : lastMe;
+  const locked = session ? mustLogin(session) : !who;
   // Recién registrada, la persona pone su foto y su nombre antes de nada. Si venía a una sala, entra directo.
   const [ready, setReady] = useState(() => { try { return localStorage.getItem('listo'); } catch { return null; } });
   const [named, setNamed] = useState(!!me.name.trim());
-  const welcome = !locked && (session.me ? !!session.me.fresh && ready !== session.me.id : !named);
+  const welcome = !!session && !locked && (session.me ? !!session.me.fresh && ready !== session.me.id : !named);
 
   const go = async (event: 'crear' | 'unirse' | 'tv', c = code) => {
     if (busy) return;
@@ -121,6 +128,7 @@ export function Home() {
     if (!f) return;
     try { setMe({ ...me, photo: await shrink(f) }); newPhoto.current = true; setError(''); } catch { setError('No se pudo abrir esa foto. Prueba con otra.'); }
   };
+  const gate = code.length === 4 ? `Sala ${code}` : 'Entra para jugar';
   const oops = error && <p className="fallo" role="alert">{error}</p>;
   const my = me.photo || me.name ? <span className="avatar">{me.photo ? <img src={me.photo} alt="" /> : <b>{[...me.name][0]?.toUpperCase()}</b>}</span> : undefined;
 
@@ -145,8 +153,8 @@ export function Home() {
         <Backdrop tone="anil" bar={SUN} />
         <Escena face={my}><Logo live={fresh()} /></Escena>
         <div className="abajo">
-          {!session ? <p className="despierta"><i />Despertando el juego</p> : locked ? (
-            <><div className="card"><Login s={session} title={code.length === 4 ? `Sala ${code}` : 'Entra para jugar'} /></div>
+          {locked ? (
+            <><div className="card">{session && social ? <social.Login s={session} title={gate} /> : <Hueco title={gate} />}</div>
               <button className="suave" onClick={() => { setTv(true); setError(''); }}><Tele /> Esta pantalla es la TV</button></>
           ) : (
             <form className="card welcome" onSubmit={start}>
@@ -157,7 +165,7 @@ export function Home() {
               <input className="nombre" value={me.name} maxLength={14} autoComplete="off" placeholder="Tu nombre" aria-label="Tu nombre" onChange={(e) => { setMe({ ...me, name: e.target.value }); setError(''); }} />
               {oops}
               <button className="btn" disabled={busy}>{linkCode && code.length === 4 ? `Entrar a la sala ${code}` : 'Empezar'}</button>
-              {!session.me && <button type="button" className="suave" onClick={() => setTv(true)}><Tele /> Esta pantalla es la TV</button>}
+              {!session?.me && <button type="button" className="suave" onClick={() => setTv(true)}><Tele /> Esta pantalla es la TV</button>}
             </form>
           )}
           <p className="credit">Creado por Alejandro<small>© 2026 Alejandro. Todos los derechos reservados.</small></p>
@@ -168,7 +176,7 @@ export function Home() {
   // iPhone solo saca el teclado si se pide dentro del mismo toque.
   const typeCode = () => { tap(); flushSync(() => { setCode(''); setError(''); steps.go('codigo', true); }); document.querySelector<HTMLInputElement>('.clave input')?.focus({ preventScroll: true }); };
   return (
-    <main className={`hogar piel ${session.me ? 'connav' : ''}`} onScroll={(e) => e.currentTarget.scrollTo(0, 0)}>
+    <main className={`hogar piel ${who ? 'connav' : ''}`} onScroll={(e) => e.currentTarget.scrollTo(0, 0)}>
       <Backdrop tone="anil" bar={SUN} />
       <Escena face={my} corner={<Help light />}><Logo live={fresh()} /></Escena>
       <div className="abajo">
@@ -179,9 +187,9 @@ export function Home() {
             <button className="btn blanco teclado" onClick={typeCode}><Boleto />Código</button></div>
         )}
         {steps.step === 'inicio' && oops}
-        {session.me && <Friends />}
+        {who && <Friends />}
       </div>
-      <PushTip />
+      {social && <social.PushTip />}
       <Nav at={view ? 'chats' : sheet === 'amigos' || sheet === 'perfil' ? sheet : 'jugar'} />
       {steps.step === 'tema' && <Step key="tema" title="¿De qué jugamos?" way={steps.way} back={steps.back} at={1} of={2}><PickPack value={pack.get()} pick={() => steps.go('rato')} /></Step>}
       {steps.step === 'rato' && <Step key="rato" title="¿Cuánto rato?" way={steps.way} back={steps.back} at={2} of={2}><PickTime value={minutes.get()} busy={busy} pick={() => void go('crear')} />{oops}</Step>}

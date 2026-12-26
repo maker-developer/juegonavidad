@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { openSheet, useAccount } from './cuenta.ts';
 import { show, unreadCount, useChat } from './chat.ts';
 import { Dado, Fichas, Globo } from './Iconos.tsx';
-import { Face } from './Social.tsx';
+import { Face } from './Cara.tsx';
+import { lastMe } from './net.ts';
 import { tap } from './sound.ts';
 
 export type Place = 'jugar' | 'amigos' | 'chats' | 'perfil';
@@ -26,7 +27,8 @@ export function Nav({ at }: { at: Place }) {
     const f = requestAnimationFrame(() => { last = ORDER.indexOf(at); slide(last); });
     return () => cancelAnimationFrame(f);
   }, [at]);
-  if (!s?.me) return null;
+  const me = s ? s.me : lastMe;
+  if (!me) return null;
   const item = (p: Place, name: string, icon: ReactNode, n = 0) => (
     <button aria-current={at === p ? 'page' : undefined} onClick={() => { if (at !== p) tap(); goTo(p); }}><i>{icon}{n > 0 && <em aria-label={`${n} por ver`}>{n > 99 ? '99+' : n}</em>}</i>{name}</button>
   );
@@ -35,9 +37,9 @@ export function Nav({ at }: { at: Place }) {
       <div>
         <span className="luz" />
         {item('jugar', 'Jugar', <Dado />)}
-        {item('amigos', 'Amistades', <Fichas />, s.pending)}
+        {item('amigos', 'Amistades', <Fichas />, s?.pending)}
         {item('chats', 'Chats', <Globo />, unread)}
-        {item('perfil', 'Perfil', <Face c={{ ...s.me, frame: null }} />)}
+        {item('perfil', 'Perfil', <Face c={{ ...me, frame: null }} />)}
       </div>
     </nav>
   );

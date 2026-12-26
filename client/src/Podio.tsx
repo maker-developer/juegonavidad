@@ -9,7 +9,7 @@ import { Avion, Corona, Fichas, Listo, Mas, Trofeo } from './Iconos.tsx';
 import { AWARD, Crono, Medalla, Posiciones } from './IconosJuego.tsx';
 import { Clasif } from './Marcador.tsx';
 import { act } from './net.ts';
-import { Face } from './Social.tsx';
+import { Face } from './Cara.tsx';
 import { tap } from './sound.ts';
 import { Tarjeta } from './Tarjeta.tsx';
 import { calm } from './transicion.ts';

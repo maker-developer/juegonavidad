@@ -36,6 +36,11 @@ export const profile = {
   },
   set: (p: { name: string; photo: string | null }) => write('perfil', JSON.stringify(p)),
 };
+/** La última cuenta abierta aquí. Con ella se pinta el inicio al momento; si ya no es esa, el servidor lo dice enseguida. */
+export const lastMe = ((): { id: string; photo: number; name: string } | null => {
+  const [id, photo, ...name] = (read('cuenta') ?? '').split(':');
+  return id ? { id, photo: Number(photo) || 0, name: name.join(':') } : null;
+})();
 /** El tema de las preguntas que esta persona escogió la última vez: con ese se crean sus salas. */
 export const pack = {
   get: (): Pack => { const p = read('paquete') as Pack; return p && p in PACKS ? p : 'mundo'; },

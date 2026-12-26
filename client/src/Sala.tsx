@@ -11,7 +11,7 @@ import { Logo } from './Logo.tsx';
 import { act } from './net.ts';
 import { PickPack, PickTime, Step, useSteps } from './Pasos.tsx';
 import { Help } from './Reglas.tsx';
-import { Face } from './Social.tsx';
+import { Face } from './Cara.tsx';
 import { pop, tap } from './sound.ts';
 import { ifSure } from './sure.tsx';
 import ave from './ave.svg';

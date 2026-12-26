@@ -1,20 +1,31 @@
 import '@fontsource-variable/fredoka/index.css';
 import '@fontsource-variable/nunito/index.css';
 import '@fontsource/shrikhand/index.css';
+// Todos los estilos van juntos y en este orden: en una misma pantalla manda el que llega después. Lo que va aparte es el código.
 import './style.css';
 import './social.css';
 import './piel.css';
+import './hoja.css';
+import './dados.css';
+import './casillas.css';
+import './emociones.css';
+import './plena.css';
+import './piezas.css';
+import './chat.css';
+import './pasos.css';
+import './reglas.css';
+import './hogar.css';
 import { report, watchScreen } from './fallos.ts';
 import { Component, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { RoomView } from '../../shared/types.ts';
 import { Listo } from './Iconos.tsx';
-import { quit, useRoom } from './net.ts';
-import { boot, useAccount } from './cuenta.ts';
+import { lastMe, quit, useRoom } from './net.ts';
+import { boot } from './cuenta.ts';
+import { bringSocial, useSocial } from './aparte.ts';
 import { bootChat } from './chat.ts';
 import { Backdrop } from './Fondo.tsx';
 import { Home } from './Hogar.tsx';
-import { Social } from './Social.tsx';
 import { Sure } from './sure.tsx';
 import { morph } from './transicion.ts';
 import ave from './ave.svg';
@@ -58,11 +69,11 @@ function Signal({ online }: { online: boolean }) {
 
 function App() {
   const { room, online, restoring } = useRoom();
-  const { session } = useAccount();
-  // La entrada espera un momento a saber si ya hay una cuenta abierta: así no parpadea.
+  const social = useSocial();
+  // Al abrir, la conexión tarda un momento: eso todavía no es quedarse sin señal.
   const [patient, setPatient] = useState(!params.has('tv'));
   useEffect(() => { const t = setTimeout(() => setPatient(false), 4000); return () => clearTimeout(t); }, []);
-  const next: Screen = restoring && !room ? 'vuelve' : !room ? (!session && patient ? 'carga' : 'inicio') : room.phase === 'lobby' ? 'sala' : 'juego';
+  const next: Screen = restoring && !room ? 'vuelve' : !room ? 'inicio' : room.phase === 'lobby' ? 'sala' : 'juego';
   // La pantalla de ahora se queda como está hasta que la siguiente está lista para entrar.
   const [screen, setScreen] = useState<Screen>(ready(next) ? next : 'carga');
   const latest = useRef(next);
@@ -74,7 +85,7 @@ function App() {
     if (screen === next) return;
     let live = true;
     let t: ReturnType<typeof setTimeout>;
-    const turn = () => { if (live) morph(screen === 'carga' && next === 'inicio' ? 'nace' : 'cambia', () => { if (ready(latest.current)) setScreen(latest.current); }, 'rato'); };
+    const turn = () => { if (live) morph('cambia', () => { if (ready(latest.current)) setScreen(latest.current); }, 'rato'); };
     const load = () => void bring[next]!().then(turn, () => { if (live) t = setTimeout(load, 1500); });
     if (ready(next)) turn(); else load();
     return () => { live = false; clearTimeout(t); };
@@ -93,7 +104,7 @@ function App() {
     <>
       <Signal online={online || (!room && (restoring || patient))} />
       {Part && r ? <Part key={screen === 'sala' ? r.code : screen} r={r} /> : screen === 'inicio' ? <Home /> : screen === 'vuelve' ? <Boot text="Volviendo a la sala…" exit="Salir de esa sala" /> : <Boot />}
-      {!params.has('tv') && <Social r={room} />}
+      {social && <social.Social r={room} />}
       <Sure />
     </>
   );
@@ -140,12 +151,31 @@ document.body.append(probe);
 if (!probe.scrollHeight) { document.documentElement.classList.add('viejo'); void import('./viejo.css').catch(() => {}); }
 probe.remove();
 // Tras publicar una versión nueva, las piezas de la anterior ya no están: se vuelve a cargar la página una vez.
-addEventListener('vite:preloadError', (e) => {
+// Si lo que falla es la señal no se recarga, que se quedaría en blanco: la pieza se pide otra vez sola.
+addEventListener('vite:preloadError', () => {
   let last = 0;
-  try { last = Number(sessionStorage.getItem('piezas')); sessionStorage.setItem('piezas', String(Date.now())); } catch { return; }
-  if (Date.now() - last > 20_000) { e.preventDefault(); location.reload(); }
+  try { last = Number(sessionStorage.getItem('piezas')); } catch { return; }
+  if (Date.now() - last < 20_000) return;
+  void fetch('/salud', { cache: 'no-store' }).then((r) => {
+    if (!r.ok) return;
+    sessionStorage.setItem('piezas', String(Date.now()));
+    location.reload();
+  }, () => {});
 });
-// Se espera a las letras (un segundo como mucho) para que el nombre no cambie de forma a la vista.
-const letters = ['400 1em Shrikhand', '600 1em "Fredoka Variable"', '700 1em "Nunito Variable"'].map((f) => document.fonts?.load(f));
-void Promise.race([Promise.all(letters).catch(() => {}), new Promise((ok) => setTimeout(ok, 1000))])
-  .then(() => { createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>); setTimeout(() => { for (const get of Object.values(bring)) void get().catch(() => {}); }, 300); });
+// Se espera a las letras de los títulos (un segundo como mucho) para que el nombre no cambie de forma a la vista.
+const letters = ['400 1em Shrikhand', '600 1em "Fredoka Variable"'].map((f) => document.fonts?.load(f));
+/** Los estilos se bajan sin tapar la cotorra del arranque (ver vite.config.ts) y aquí se ponen. Sin ellos no se pinta nada: si la señal falla, se vuelven a pedir. */
+const dress = (l: HTMLLinkElement): Promise<void> => new Promise((ok) => {
+  l.onload = () => { if (l.sheet) ok(); };
+  l.onerror = () => setTimeout(() => { const next = l.cloneNode() as HTMLLinkElement; l.replaceWith(next); void dress(next).then(ok); }, 1500);
+  l.rel = 'stylesheet';
+});
+const styles = [...document.querySelectorAll<HTMLLinkElement>('link[data-estilos]')].map(dress);
+void Promise.all([...styles, Promise.race([Promise.all(letters).catch(() => {}), new Promise((ok) => setTimeout(ok, 1000))])]).then(() => {
+  const root = createRoot(document.getElementById('root')!);
+  // La cotorra del arranque, la que ya estaba pintada, se sienta a la mesa.
+  morph('nace', () => root.render(<Rescue><App /></Rescue>));
+  // Lo demás se trae mientras se mira el inicio. Quien aún no tiene cuenta necesita ya el botón de entrar.
+  if (!params.has('tv')) setTimeout(() => void bringSocial(), lastMe ? 250 : 0);
+  setTimeout(() => { void document.fonts?.load('700 1em "Nunito Variable"').catch(() => {}); for (const get of Object.values(bring)) void get().catch(() => {}); }, 600);
+});
