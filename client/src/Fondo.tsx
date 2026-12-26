@@ -45,7 +45,7 @@ export function busy(r: RoomView): boolean {
   switch (r.phase) {
     case 'difficulty': case 'roll': case 'pick': return mine;
     case 'answer': return mine && t!.answer === null;
-    case 'bet': return !!t!.question && t!.myBet === null;
+    case 'bet': return !!r.me && !mine && t!.myBet === null;
     case 'steal': return !mine;
     case 'stealAnswer': return t!.thiefId === r.me && t!.thiefAnswer === null;
     case 'miniShow': return g!.duel ? !g!.duel.includes(r.me!) && g!.mine === null : g!.kind === 'reflejos';

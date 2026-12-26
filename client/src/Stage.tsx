@@ -166,25 +166,19 @@ export function Stage({ r }: { r: RoomView }) {
     case 'bet': {
       const missing = r.players.filter((p) => p.connected && !p.done && p.id !== t!.targetId).length;
       const label = <>{t!.category}<b>{t!.worth}</b></>;
-      if (!t!.question) {
-        return (
-          <>
-            <Head r={r} id={t!.targetId} big>{mine ? 'Están apostando por ti' : `¿La sabrá ${target}?`}</Head>
-            <p className="tema suelto">{label}</p>
-            <Seats r={r} skip={t!.targetId} />
-            <p className="susurro">{missing === 1 ? 'Falta 1' : `Faltan ${missing}`}</p>
-          </>
-        );
-      }
+      const bets = !!r.me && !mine;
       return (
         <>
-          <Head r={r} id={t!.targetId}>¿La sabrá {target}?</Head>
-          <Question q={t!.question} label={label} />
-          <div className={`dupla ${t!.myBet !== null ? 'hecha' : ''}`}>
-            <button className="btn verde" aria-pressed={t!.myBet === true} onClick={() => { tap(); act({ type: 'bet', value: true }); }}><Listo />La sabe</button>
-            <button className="btn" aria-pressed={t!.myBet === false} onClick={() => { tap(); act({ type: 'bet', value: false }); }}><Cerrar />No la sabe</button>
-          </div>
-          {t!.myBet !== null && <Seats r={r} skip={t!.targetId} />}
+          <Head r={r} id={t!.targetId} big>{mine ? 'Están apostando por ti' : `¿La sabrá ${target}?`}</Head>
+          <p className="tema suelto">{label}</p>
+          {bets && (
+            <div className={`dupla ${t!.myBet !== null ? 'hecha' : ''}`}>
+              <button className="btn verde" aria-pressed={t!.myBet === true} onClick={() => { tap(); act({ type: 'bet', value: true }); }}><Listo />La sabe</button>
+              <button className="btn" aria-pressed={t!.myBet === false} onClick={() => { tap(); act({ type: 'bet', value: false }); }}><Cerrar />No la sabe</button>
+            </div>
+          )}
+          {(!bets || t!.myBet !== null) && <Seats r={r} skip={t!.targetId} />}
+          {!bets && <p className="susurro">{missing === 1 ? 'Falta 1' : `Faltan ${missing}`}</p>}
         </>
       );
     }

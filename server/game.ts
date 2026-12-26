@@ -1517,8 +1517,8 @@ export class Room implements Table {
 
     const past = !['spin', 'difficulty', 'bet', 'answer', 'steal', 'stealAnswer'].includes(this.phase);
     const settled = past || this.phase === 'steal' || this.phase === 'stealAnswer';
-    // Mientras apuestan, ni la TV ni quien va a responder reciben la pregunta.
-    const hidden = this.phase === 'bet' && (!me || me.id === t?.targetId);
+    // Se apuesta a ciegas, por el tema y los puntos: la pregunta le llega a todo el mundo a la vez, al abrirse la respuesta.
+    const hidden = this.phase === 'bet';
     const done = (p: Player) =>
       this.engine ? this.engine.done(p) : this.phase === 'bet' ? !!t?.bets.has(p.id)
         : this.phase === 'miniAsk' ? !!g?.votes.has(p.id)
