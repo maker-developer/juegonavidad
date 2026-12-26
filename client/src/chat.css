@@ -105,7 +105,7 @@
 @keyframes dotsy { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-5px); } }
 
 /* ───────── Leer sin perderse: lo nuevo, la cita y la foto que sube ───────── */
-.caja { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.flujo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .nuevos { display: flex; align-items: center; gap: 10px; margin: 14px 2px 6px; color: #a10f27; font-weight: 850; font-size: .84rem; } .nuevos::before, .nuevos::after { content: ''; flex: 1; height: 2px; border-radius: 2px; background: #d6293e59; }
 button.quote { width: calc(100% + 8px); text-align: left; } .chatapp .bubble button.quote { color: inherit; }
 .turno.aqui .bubble { animation: aqui 1.6s; } @keyframes aqui { 0%, 60% { box-shadow: 0 0 0 4px #ffc42e; } 100% { box-shadow: 0 0 0 4px #ffc42e00; } }
@@ -118,3 +118,4 @@ button.quote { width: calc(100% + 8px); text-align: left; } .chatapp .bubble but
 .dos .pane .atras, .dos .pane .cierra { display: none !important; } .dos .pane .chathead { padding-left: 18px; } .dos .chathead { min-height: 66px; box-sizing: border-box; }
 .lado .chathead { margin-right: -2px; } .dos .chatrow { cursor: pointer; } .dos .chatrow:hover { background: #f6f5fd; } .dos .chatrow.now { background: #e4e2f8; } .dos .bubble { max-width: min(68%, 460px); } .dos .composer { padding: 10px 14px; }
 .elige { margin: auto; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 24px; } .elige img { width: 132px; } .elige b { font: 600 1.4rem var(--display); } .elige p { color: #4d4968; font-weight: 650; }
+.vozbox { position: relative; display: block; } .vozbox .subida { left: 4px; right: 4px; bottom: -3px; height: 5px; }

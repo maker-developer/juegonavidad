@@ -32,10 +32,12 @@ ol, ul { list-style: none; padding: 0; }
 .avatar { display: inline-grid; place-items: center; width: 2.2em; height: 2.2em; border-radius: 50%; background: var(--c, #888); border: .13em solid var(--c, #888); overflow: hidden; flex: none; color: #fff; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
 .avatar b { font-family: var(--display); font-weight: 600; line-height: 1; }
+/* Marco de insignia: el aro tapa el borde de la foto y el adorno se sale de ella. */
+.framed { position: relative; overflow: visible; } .marco { position: absolute; left: 50%; top: 50%; width: 120%; height: 120%; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
 .avatar.off { filter: grayscale(1); opacity: .5; }
 
 /* Entrada y sala */
-.home, .lobby { max-width: 470px; margin: auto; padding: max(28px, env(safe-area-inset-top)) 18px 40px; display: grid; gap: 22px; }
+.home, .lobby { max-width: 470px; margin: auto; padding: max(28px, env(safe-area-inset-top)) 18px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .home header { display: grid; gap: 10px; }
 .candy { width: 58px; height: 58px; border-radius: 50%; border: 4px solid #fff; box-shadow: var(--shadow); background: repeating-conic-gradient(from 12deg, var(--red) 0 30deg, #fff 30deg 60deg); animation: turn 26s linear infinite; }
 .home h1 { font-size: clamp(2.5rem, 12vw, 3.3rem); letter-spacing: -.02em; }
@@ -180,10 +182,25 @@ input.code { font: 600 2rem var(--display) !important; letter-spacing: .3em; tex
 .slot .avatar { font-size: 1.45em; box-shadow: 0 0 0 3px #fff, 0 2px 6px #0004; }
 .slot.played .avatar { opacity: .35; }
 .pointer { position: absolute; top: -4px; left: 50%; margin-left: -13px; z-index: 1; border: 13px solid transparent; border-top: 25px solid var(--ink); border-bottom: 0; }
-.dice { display: flex; gap: .7em; }
-.die { width: 4em; height: 4em; background: #fff; border-radius: .9em; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: .55em; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line), 0 4px 12px #16243a24; }
-.die i { width: .7em; height: .7em; border-radius: 50%; background: var(--red); }
-.rolling .die { animation: shake .35s infinite linear; } .rolling .die + .die { animation-direction: reverse; }
+.dice { display: flex; justify-content: center; gap: 1.5em; padding: .9em 0 1.2em; perspective: 26em; }
+.die { position: relative; width: 4em; height: 4em; flex: none; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; }
+.shade { position: absolute; left: -8%; right: -8%; bottom: -.75em; height: 1.1em; border-radius: 50%; background: #1b154047; }
+.hop, .tilt, .cube, .cara { position: absolute; top: 0; left: 0; width: 100%; height: 100%; } .hop, .tilt, .cube { -webkit-transform-style: preserve-3d; transform-style: preserve-3d; }
+.tilt { transform: rotateX(-17deg) rotateY(19deg); } .die + .die .tilt { transform: rotateX(-15deg) rotateY(-21deg); }
+/* La cara de abajo hace de borde: así las esquinas redondas no dejan ver el fondo. */
+.cara { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; padding: .5em; border-radius: .34em; background: #cdc9ea; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.cara::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: .85em; background: linear-gradient(145deg, #fff 30%, #ecebf9); }
+.cara i { position: relative; width: .74em; height: .74em; border-radius: 50%; background: #1b1540; box-shadow: inset 0 .1em .12em #0006; } .cara.n1 i { width: 1.25em; height: 1.25em; background: #ff4b5f; }
+.cara.n2, .cara.n3, .cara.n4, .cara.n5 { background: #bcb7e0; } .cara.n5::before, .cara.n4::before { background: linear-gradient(145deg, #f4f3fd, #dddaf2); }
+.hand { touch-action: none; cursor: grab; padding: 0 1.6em; position: relative; z-index: 4; animation: rise .35s; } .hand .die { transform: translate(var(--dx), var(--dy)); }
+.hand .cube { animation: sway 1.9s infinite alternate ease-in-out; } .hand .die + .die .cube { animation-delay: -1.1s; }
+.hand.held { cursor: grabbing; } .hand.held .tilt { transform: rotateX(calc(var(--rx) - 17deg)) rotateY(calc(var(--ry) + 19deg)) scale(1.1); } .hand.held .shade { opacity: .3; }
+.hand.gone .die { transition: transform .16s ease-out; } .hand.gone .cube { animation: whirl .35s infinite linear; }
+@keyframes sway { from { margin-top: -.1em; } to { margin-top: .22em; } }
+@keyframes whirl { from { transform: rotateX(0) rotateY(0); } to { transform: rotateX(-360deg) rotateY(180deg); } }
+/* La tirada se ve entera desde que sale del dedo, y nada la recorta. */
+.stage.ph-rolling { animation: none; }
+.swipe { margin: 0 !important; font-size: .82em !important; }
 
 /* Tablero: losas de colores sobre un paño verde. --u es el lado corto de una casilla. */
 .board { --u: calc((100vw - 24px) / 9); position: relative; display: grid; grid-template: repeat(9, minmax(0, 1fr)) / repeat(9, minmax(0, 1fr)); aspect-ratio: 1; margin: 12px; background: var(--felt); border-radius: 16px; box-shadow: 0 0 0 4px var(--felt), 0 8px 22px #0b3b2e40; }
@@ -336,8 +353,6 @@ dialog::backdrop { background: #16243a99; }
 .option:nth-child(2) { animation-delay: .1s !important; } .option:nth-child(3) { animation-delay: .2s !important; } .option:nth-child(4) { animation-delay: .3s !important; }
 .option.right, .option.wrong { animation-delay: 0s !important; }
 .verdict.good { animation: pop .5s cubic-bezier(.2, 1.8, .4, 1); } .verdict.bad { animation: nope .5s; }
-.ph-rolling .dice { animation: throw .6s cubic-bezier(.2, .8, .3, 1.2); }
-.ph-moving .die { animation: pop .35s cubic-bezier(.2, 1.8, .4, 1); }
 .inbets { display: flex; flex-wrap: wrap; justify-content: center; gap: .3em; min-height: 2.6em; font-size: 1.15em; }
 .inbets .avatar { animation: pop .45s cubic-bezier(.2, 1.8, .4, 1); }
 .burst { position: fixed; left: 50%; top: 45%; z-index: 9; pointer-events: none; }
@@ -390,7 +405,6 @@ dialog::backdrop { background: #16243a99; }
 @keyframes flash { 0%, 40% { background: #fff; } }
 @keyframes quake { 25% { transform: translate(-7px, 4px) rotate(-.4deg); } 75% { transform: translate(7px, -4px) rotate(.4deg); } }
 @keyframes nope { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
-@keyframes throw { from { transform: translate(-60%, 90%) rotate(-50deg) scale(.4); opacity: 0; } }
 @keyframes burst { 0% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), calc(var(--y) + 12vmin)) rotate(var(--r)); opacity: 0; } }
 @keyframes band { 0% { transform: translateX(-130vw) rotate(-4deg); } 14%, 82% { transform: rotate(-4deg); } 100% { transform: translateX(130vw) rotate(-4deg); } }
 @keyframes gulp { to { transform: translateX(-110%) scale(0) rotate(-120deg); } }
@@ -403,7 +417,6 @@ dialog::backdrop { background: #16243a99; }
 @keyframes pop { from { transform: scale(.5); opacity: 0; } }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
 @keyframes throb { to { transform: scale(1.03); } }
-@keyframes shake { 25% { transform: rotate(90deg) translateY(-6px); } 50% { transform: rotate(180deg); } 75% { transform: rotate(270deg) translateY(6px); } to { transform: rotate(360deg); } }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .confetti, .snow, .burst, .splash { display: none; } }
 

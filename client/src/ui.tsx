@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Bandage, BookOpen, Brain, Check, Lock, PartyPopper, Shield, Sparkles, Utensils, VenetianMask } from 'lucide-react';
 import { BOARD, type Award, type LandIcon, type MiniKind, type PlayerView, type RoomView } from '../../shared/types.ts';
+import { FRAMES } from './marcos.ts';
 import { serverNow } from './net.ts';
 import { ART, LABEL, MEANING } from './tiles.tsx';
 
@@ -41,11 +42,15 @@ export function Num({ value }: { value: number }) {
   return <>{fmt(shown)}</>;
 }
 
+/** El borde de la foto, según la insignia que lleva. */
+export const Frame = ({ id }: { id: string | null | undefined }) => (id && FRAMES[id] ? <svg className="marco" viewBox="0 0 120 120" aria-hidden dangerouslySetInnerHTML={{ __html: FRAMES[id] }} /> : null);
+
 export function Avatar({ r, p, className = '' }: { r: RoomView; p: PlayerView | undefined; className?: string }) {
   if (!p) return <span className={`avatar ${className}`}>?</span>;
   return (
-    <span className={`avatar ${className} ${p.connected ? '' : 'off'}`} style={{ '--c': p.color } as CSSProperties}>
+    <span className={`avatar ${className} ${p.connected ? '' : 'off'} ${p.frame ? 'framed' : ''}`} style={{ '--c': p.color } as CSSProperties}>
       {p.photo ? <img src={`/foto/${r.code}/${p.id}?v=${p.photo}`} alt="" /> : <b>{[...p.name][0]?.toUpperCase()}</b>}
+      <Frame id={p.frame} />
     </span>
   );
 }
@@ -215,23 +220,6 @@ export function Rules() {
       </ol>
       <ul>{MEANING.map(([s, t]) => <li key={s}><span className={`cell ${s}`}>{ART[s]}</span>{t}</li>)}</ul>
     </details>
-  );
-}
-
-const PIPS: Record<number, number[]> = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-export function Dice({ values, rolling }: { values: number[]; rolling: boolean }) {
-  const [face, setFace] = useState(values);
-  useEffect(() => {
-    if (!rolling) return setFace(values);
-    const t = setInterval(() => setFace(values.map(() => 1 + Math.floor(Math.random() * 6))), 90);
-    return () => clearInterval(t);
-  }, [rolling, values.join()]);
-  return (
-    <div className={`dice ${rolling ? 'rolling' : ''}`} aria-label={rolling ? 'Tirando' : `Dados: ${values.join(' y ')}`}>
-      {face.map((v, i) => (
-        <div key={i} className="die">{PIPS[v].map((n) => <i key={n} style={{ gridArea: `${Math.ceil(n / 3)} / ${((n - 1) % 3) + 1}` }} />)}</div>
-      ))}
-    </div>
   );
 }
 

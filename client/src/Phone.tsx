@@ -211,11 +211,11 @@ export function Phone({ r, stage, status, menu, cheer }: { r: RoomView; stage: R
     <main className={`phone ${isDark(tone) ? 'dark' : 'light'} ${r.tv ? 'remote' : 'solo'} ${taps ? 'taps' : ''} ${r.paused !== null ? 'still' : ''}`}>
       <Backdrop tone={tone} rays={tone === 'mango' && mine && r.phase === 'difficulty'} />
       <header className="top">
-        <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} /><span className="tools"><ChatButton room write />{menu}</span></div>
+        <div className={`bar${r.pot && !r.final ? ' haspot' : ''}`}><span>{r.code}</span><span>{status}</span><Pot r={r} /><span className="tools"><ChatButton room write />{menu}</span></div>
         {r.tv ? <MyBar r={r} /> : <Ranking r={r} />}
         <Passed r={r} />
       </header>
-      {board ? <div className="scene"><Board r={r}>{stage}</Board></div> : <Fit className="scene" steps>{stage}</Fit>}
+      {board ? <div className="scene"><Board r={r}>{stage}</Board></div> : <Fit className={`scene ${r.phase === 'roll' || r.phase === 'rolling' ? 'open' : ''}`} steps>{stage}</Fit>}
       {!taps && <footer>{!r.tv && !(r.phase === 'bet' && !mine) && <Parrot r={r} />}<ReactionBar /></footer>}
       {cheer}
       {!r.tv && <><Splash r={r} /><Reactions r={r} /></>}

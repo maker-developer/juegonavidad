@@ -54,7 +54,7 @@ export interface Player {
   /** Temas que ya le tocaron en esta partida. */
   themes: string[];
   /** Su cuenta, si entró con una. */
-  user: { id: string; alias: string } | null;
+  user: { id: string; alias: string; frame?: string | null } | null;
   log: Log;
 }
 /** Detalle de la partida para las estadísticas de su cuenta. */
@@ -100,7 +100,7 @@ const EDGES: [string, (p: Player) => number][] = [
   ['más preguntas robadas', (p) => p.stats.steals],
   ['más apuestas ganadas', (p) => p.stats.betsWon],
   ['se comió a más gente', (p) => p.stats.eats],
-  ['lo comieron menos veces', (p) => -p.stats.eaten],
+  ['le comieron menos fichas', (p) => -p.stats.eaten],
 ];
 const byEdges = (a: Player, b: Player) => {
   for (const [, value] of EDGES) if (value(a) !== value(b)) return value(b) - value(a);
@@ -152,7 +152,7 @@ export class Room {
   private deck: CardView[] = [];
   private pot = 0;
   /** Sigue de una partida a otra mientras dure la sala. */
-  private best: Records = { answer: null, reflex: null };
+  best: Records = { answer: null, reflex: null };
   /** Turnos seguidos sin minijuego: mientras más pasan, más fácil es que salte uno solo. */
   private calm = 0;
   private usedPrompts = new Set<string>();
@@ -238,10 +238,10 @@ export class Room {
   /** Le toca responder y los demás ya ven su pregunta. */
   onTheSpot(id: string) { return (this.phase === 'bet' || this.phase === 'answer') && this.turn?.targetId === id; }
 
-  link(p: Player, user: { id: string; alias: string }) {
+  link(p: Player, user: { id: string; alias: string; frame?: string | null }) {
     if (p.user?.id === user.id && p.user.alias === user.alias) return;
     if ((p.user && p.user.id !== user.id) || this.players.some((x) => x !== p && x.user?.id === user.id)) return;
-    p.user = { id: user.id, alias: user.alias };
+    p.user = { id: user.id, alias: user.alias, frame: user.frame ?? null };
     if (this.saved) {
       // La copia guardada es la del último turno completo: solo se le añade la cuenta.
       this.saved = { ...this.saved, players: this.saved.players.map((x) => (x.id === p.id ? { ...x, user: p.user } : x)) };
@@ -251,6 +251,14 @@ export class Room {
   unlink(userId: string) {
     for (const p of this.players) if (p.user?.id === userId) p.user = null;
     if (this.saved) this.saved = { ...this.saved, players: this.saved.players.map((x) => (x.user?.id === userId ? { ...x, user: null } : x)) };
+    this.changed();
+  }
+
+  /** Cambió el marco de su foto. */
+  reframe(userId: string, frame: string | null) {
+    const p = this.players.find((x) => x.user?.id === userId);
+    if (!p || (p.user!.frame ?? null) === frame) return;
+    p.user = { ...p.user!, frame };
     this.changed();
   }
 
@@ -1153,7 +1161,7 @@ export class Room {
       ...best('adivino', 'Adivino', (p) => p.stats.betsWon, (p) => `${p.stats.betsWon} de ${p.stats.bets} apuestas`),
       ...best('comer', 'Tragón', (p) => p.stats.eats, (p) => `se comió a ${p.stats.eats}`),
       ...best('fiesta', 'Alma de la fiesta', (p) => p.stats.party, (p) => `${p.stats.party} puntos en minijuegos`),
-      ...best('comido', 'El más salado', (p) => p.stats.eaten, (p) => `lo comieron ${p.stats.eaten} ${p.stats.eaten === 1 ? 'vez' : 'veces'}`),
+      ...best('comido', 'Con la sal encima', (p) => p.stats.eaten, (p) => `le comieron la ficha ${p.stats.eaten} ${p.stats.eaten === 1 ? 'vez' : 'veces'}`),
     ];
   }
 
@@ -1443,7 +1451,7 @@ export class Room {
       pot: this.pot, best: this.best, robots: this.players.some((p) => p.bot),
       gameLeft: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, alias: p.user?.alias ?? null, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,
+        id: p.id, name: p.name, alias: p.user?.alias ?? null, frame: p.user?.frame ?? null, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,
         connected: p.connected, shield: p.shield, double: p.double, jail: p.jail, done: done(p),
         place: rank.get(p.id)!.place, edge: rank.get(p.id)!.edge,
       })),

@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
-import type { Card, Notice, Session } from '../../shared/types.ts';
+import type { Card, Notice, Session, Trophy } from '../../shared/types.ts';
+import { report } from './fallos.ts';
 import { enter, profile, seat, socket } from './net.ts';
 import { pop } from './sound.ts';
 
 /** Lo que muestra la hoja de cuenta: la pestaña o el alias de alguien por agregar. */
 export type Sheet = null | 'amigos' | 'perfil' | 'entrar';
-interface State { session: Session | null; sheet: Sheet; notice: Notice | null; toast: string; version: number; presence: Record<string, Card['status']> }
-let state: State = { session: null, sheet: null, notice: null, toast: '', version: 0, presence: {} };
+interface State { session: Session | null; sheet: Sheet; notice: Notice | null; toast: string; version: number; presence: Record<string, Card['status']>; earned: Trophy[] }
+let state: State = { session: null, sheet: null, notice: null, toast: '', version: 0, presence: {}, earned: [] };
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
 export const useAccount = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => state);
@@ -16,8 +17,14 @@ let clear: ReturnType<typeof setTimeout>;
 export const toast = (text: string) => { set({ toast: text }); clearTimeout(clear); clear = setTimeout(() => set({ toast: '' }), 2800); };
 
 type Answer = { ok: boolean; error?: string } & Record<string, any>;
-export async function ask(event: string, data: object = {}): Promise<Answer> {
-  try { return await socket.timeout(10_000).emitWithAck(event, data); } catch { return { ok: false, error: 'No hay conexión. Prueba otra vez.' }; }
+export async function ask(event: string, data: object = {}, wait = 10_000): Promise<Answer> {
+  const t0 = Date.now();
+  const online = socket.connected;
+  try { return await socket.timeout(wait).emitWithAck(event, data); } catch {
+    // Con conexión y la pantalla a la vista, el silencio es un fallo del servidor y no de la señal.
+    if (online && socket.connected && !document.hidden && Date.now() - t0 < wait + 2000) report(new Error(`sin respuesta a ${event}`));
+    return { ok: false, error: 'No hay conexión. Prueba otra vez.' };
+  }
 }
 
 /** Quién está en línea llega solo, sin preguntar. Lo último que dijo el servidor manda sobre la lista. */
@@ -66,6 +73,7 @@ export const refresh = async () => {
 export const mustLogin = (s: Session | null) => !!s?.on && !s.me && (s.google || s.mail);
 export const setMe = (me: Session['me']) => { set({ session: { ...state.session!, me }, version: state.version + 1 }); remember(me); };
 export const seen = () => set({ notice: null });
+export const praised = () => { if (state.earned.length) set({ earned: [] }); };
 
 /** Tras entrar o salir, la conexión tiene que volver a presentarse. */
 export const reconnect = () => { socket.disconnect().connect(); };
@@ -152,6 +160,7 @@ export function boot() {
   socket.on('amistades', () => { set({ version: state.version + 1 }); void refresh(); });
   // Sin conexión no llegan esos avisos: al volver se piden las listas otra vez.
   socket.on('disconnect', () => socket.once('connect', () => set({ version: state.version + 1 })));
+  socket.on('insignias', (won: Trophy[]) => { set({ earned: won }); void refresh(); });
   socket.on('aviso', (notice: Notice) => {
     set({ notice, version: state.version + 1 });
     if (!document.hidden) pop();

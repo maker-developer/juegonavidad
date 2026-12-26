@@ -4,9 +4,10 @@ import { STICKERS, type ChatEvent, type ChatMessage, type ChatRow, type RoomMess
 import { ask, clearNotes, goToRoom, openSheet, toast } from './cuenta.ts';
 import { enter, profile, seat, socket } from './net.ts';
 import { pop } from './sound.ts';
+import type { Clip } from './voz.ts';
 
 /** Un mensaje que todavía no confirma el servidor. */
-export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string; /** De 0 a 1, mientras sube la foto. */ sent?: number };
+export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string; audio?: Blob; src?: string; /** De 0 a 1, mientras sube la foto o la voz. */ sent?: number };
 export interface Talk { list: ChatMessage[]; mine: Draft[]; more: boolean; ready: boolean }
 /** `sala`: el chat de la partida. Lo demás es el id de una conversación. */
 export type View = null | { kind: 'lista' } | { kind: 'sala' } | { kind: 'grupo'; chat?: string } | { kind: 'chat'; id: string } | { kind: 'info'; id: string };
@@ -30,8 +31,8 @@ function write() {
   clearTimeout(saving); saving = undefined;
   if (!myId) return;
   const { sala: _, ...texts } = drafts;
-  // Una foto pesa demasiado para guardarla aquí, y una invitación vieja ya no sirve.
-  const unsent = Object.values(state.talks).flatMap((t) => t.mine).filter((d) => d.kind === 'texto' || d.kind === 'sticker');
+  // Una foto o una nota de voz pesan demasiado para guardarlas aquí, y una invitación vieja ya no sirve.
+  const unsent = Object.values(state.talks).flatMap((t) => t.mine).filter((d) => d.kind === 'texto' || d.kind === 'sticker' || d.kind === 'encuesta');
   try { if (unsent.length || Object.keys(texts).length) localStorage.setItem(box(), JSON.stringify({ texts, unsent })); else localStorage.removeItem(box()); } catch { /* modo privado o sin sitio */ }
 }
 function keep() { saving ??= setTimeout(write, 250); }
@@ -73,7 +74,7 @@ export const unreadCount = (s: State) => (s.rows ?? []).filter((r) => r.unread &
 
 export function preview(m: { kind: ChatMessage['kind']; body: string; deleted?: boolean }): string {
   if (m.deleted) return 'Mensaje borrado';
-  return m.kind === 'foto' ? '📷 Foto' : m.kind === 'sticker' ? `🦜 ${STICKERS[m.body as StickerId]?.text ?? 'Sticker'}` : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.body;
+  return m.kind === 'foto' ? '📷 Foto' : m.kind === 'sticker' ? `🦜 ${STICKERS[m.body as StickerId]?.text ?? 'Sticker'}` : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.kind === 'voz' ? '🎤 Nota de voz' : m.kind === 'encuesta' ? `📊 ${m.body}` : m.kind === 'cronica' ? `🦜 ${m.body}` : m.body;
 }
 
 export async function loadRows() {
@@ -140,10 +141,12 @@ export async function talkTo(id: string) {
   if (r.ok) show({ kind: 'chat', id: r.chat }); else toast(r.error!);
 }
 
-type Send = { kind: 'texto' | 'sticker' | 'invitacion' | 'foto'; body: string; photo?: string; w?: number; h?: number; reply?: ChatMessage | null };
+type Send = { kind: 'texto' | 'sticker' | 'invitacion' | 'foto' | 'voz' | 'encuesta'; body: string; photo?: string; w?: number; h?: number; reply?: ChatMessage | null; clip?: Clip; options?: string[] };
 export function send(chat: string, m: Send) {
   const d: Draft = {
     id: 0, chat, from: myId, name: '', kind: m.kind, body: m.body, at: Date.now(), deleted: false, reactions: [], w: m.w, h: m.h, photo: m.photo,
+    ...(m.clip ? { audio: m.clip.audio, src: URL.createObjectURL(m.clip.audio), voice: { ms: m.clip.ms, wave: m.clip.wave } } : {}),
+    ...(m.options ? { poll: { options: m.options, votes: m.options.map(() => []) } } : {}),
     ...(m.kind === 'invitacion' ? { open: true } : {}),
     reply: m.reply ? { id: m.reply.id, from: m.reply.from, name: m.reply.name, kind: m.reply.kind, body: m.reply.body, deleted: m.reply.deleted } : null,
     key: Math.random().toString(36).slice(2) + Date.now().toString(36),
@@ -154,26 +157,27 @@ export function send(chat: string, m: Send) {
 export async function post(d: Draft): Promise<boolean> {
   const mark = (failed?: string) => patch(d.chat, { mine: talkOf(d.chat).mine.map((x) => (x.key === d.key ? { ...x, failed } : x)) });
   mark();
-  const r = d.photo ? await upload(d) : await ask('chat:enviar', { chat: d.chat, kind: d.kind, body: d.body, reply: d.reply?.id, key: d.key });
+  const r = d.photo || d.audio ? await upload(d) : await ask('chat:enviar', { chat: d.chat, kind: d.kind, body: d.body, reply: d.reply?.id, key: d.key, ...(d.poll ? { options: d.poll.options } : {}) });
   if (!r.ok) { mark(r.error); return false; }
   arrive(r.message);
+  if (d.src) setTimeout(() => URL.revokeObjectURL(d.src!), 90_000);
   return true;
 }
-/** Las fotos van aparte: con mala señal tardan más de lo que aguanta la conexión de la partida, y así se ve cuánto falta. */
+/** Las fotos y la voz van aparte: con mala señal tardan más de lo que aguanta la conexión de la partida, y así se ve cuánto falta. */
 function upload(d: Draft): Promise<{ ok: boolean; error?: string; message?: any }> {
   return new Promise((done) => {
-    const [head, data] = d.photo!.split(',');
+    const [head, data] = d.photo?.split(',') ?? [];
     const x = new XMLHttpRequest();
-    const q = new URLSearchParams({ chat: d.chat, key: d.key, w: String(d.w ?? ''), h: String(d.h ?? ''), ...(d.reply ? { reply: String(d.reply.id) } : {}) });
-    x.open('POST', `/api/chat-foto?${q}`);
-    x.setRequestHeader('Content-Type', /^data:([^;]+)/.exec(head)![1]);
+    const q = new URLSearchParams({ chat: d.chat, key: d.key, w: String(d.w ?? ''), h: String(d.h ?? ''), ...(d.reply ? { reply: String(d.reply.id) } : {}), ...(d.voice ? { ms: String(d.voice.ms), wave: d.voice.wave.join('.') } : {}) });
+    x.open('POST', `/api/chat-archivo?${q}`);
+    x.setRequestHeader('Content-Type', d.audio ? 'audio/webm' : /^data:([^;]+)/.exec(head)![1]);
     x.timeout = 180_000;
     const step = (sent: number) => patch(d.chat, { mine: talkOf(d.chat).mine.map((m) => (m.key === d.key ? { ...m, sent } : m)) });
     x.upload.onprogress = (e) => { if (e.lengthComputable) step(e.loaded / e.total); };
-    x.onload = () => { let r: any = null; try { r = JSON.parse(x.responseText); } catch { /* no era del juego */ } done(r?.ok ? r : { ok: false, error: r?.error ?? 'No se pudo enviar esa foto' }); };
+    x.onload = () => { let r: any = null; try { r = JSON.parse(x.responseText); } catch { /* no era del juego */ } done(r?.ok ? r : { ok: false, error: r?.error ?? d.audio ? 'No se pudo enviar esa nota de voz' : 'No se pudo enviar esa foto' }); };
     x.onerror = x.ontimeout = () => done({ ok: false, error: OFFLINE });
     step(0);
-    x.send(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+    x.send(d.audio ?? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
   });
 }
 export const discard = (d: Draft) => patch(d.chat, { mine: talkOf(d.chat).mine.filter((x) => x.key !== d.key) });
@@ -203,7 +207,7 @@ const swap = (m: ChatMessage) => {
   const row = state.rows?.find((r) => r.id === m.chat);
   if (row?.last?.id === m.id) upsert({ ...row, last: m });
 };
-export async function change(event: 'chat:reaccion' | 'chat:borrar', data: object) {
+export async function change(event: 'chat:reaccion' | 'chat:borrar' | 'chat:votar', data: object) {
   const r = await ask(event, data);
   if (r.ok) swap(r.message); else toast(r.error!);
 }

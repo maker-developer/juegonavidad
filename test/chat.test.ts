@@ -158,7 +158,7 @@ test('foto por HTTP: con cuenta, una sola vez aunque se repita, y le llega a las
   await befriend(ada, bel);
   const { chat } = await ada.ask('chat:con', { id: bel.me.id });
   const put = async (cookie: string, key: string, type = 'image/jpeg') => {
-    const r = await fetch(`${url}/api/chat-foto?${new URLSearchParams({ chat, key, w: '640', h: '480' })}`, { method: 'POST', headers: { 'Content-Type': type, cookie }, body: Buffer.from('una foto') });
+    const r = await fetch(`${url}/api/chat-archivo?${new URLSearchParams({ chat, key, w: '640', h: '480' })}`, { method: 'POST', headers: { 'Content-Type': type, cookie }, body: Buffer.from('una foto') });
     return { status: r.status, ...(await r.json() as any) };
   };
   assert.equal((await put('', 'f1')).status, 401);
@@ -169,6 +169,11 @@ test('foto por HTTP: con cuenta, una sola vez aunque se repita, y le llega a las
   await soon();
   assert.equal(bel.events.filter((e) => e.kind === 'mensaje').length, 1);
   assert.equal(await (await fetch(`${url}/chat-foto/${one.message.id}`, { headers: { cookie: bel.cookie } })).text(), 'una foto');
+  // La voz va por el mismo sitio, y se mira que lo sea.
+  const voz = (body: Buffer<ArrayBuffer>, key: string) => fetch(`${url}/api/chat-archivo?${new URLSearchParams({ chat, key, ms: '2400', wave: '1.5.31.9' })}`, { method: 'POST', headers: { 'Content-Type': 'audio/webm', cookie: ada.cookie }, body }).then((r) => r.json() as any);
+  const clip = await voz(Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(500, 7)]), 'v1');
+  assert.deepEqual([clip.ok, clip.message.kind, clip.message.voice], [true, 'voz', { ms: 2400, wave: [1, 5, 31, 9] }]);
+  assert.equal((await voz(Buffer.alloc(500, 60), 'v2')).ok, false, 'no es audio');
 });
 
 test('mandar un mensaje hace pocas consultas', async () => {

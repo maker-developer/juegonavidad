@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, Image as ImageIcon, LogOut, MessageCircle, Pencil, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, UserPlus, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Gamepad2, LogOut, MessageCircle, Mic, Pencil, Plus, Reply, Search, SendHorizontal, Smile, Trash2, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import { CHAT_REACTIONS, STICKERS, type Card, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
 import { fold, match } from '../../shared/buscar.ts';
 import { ask, toast, useAccount } from './cuenta.ts';
 import { change, discard, drafts, forgetTalks, hidePeek, joinFrom, loadOlder, loadRows, playHere, post, preview, sayInRoom, send, setDraft, setMuted, show, talkOf, talkTo, unreadCount, useChat, type Draft } from './chat.ts';
 import { socket } from './net.ts';
+import { GroupBoard, MoreTray, Parrot, PollCard, PollForm, Recorder, StoryCard, VoiceNote } from './Piezas.tsx';
 import { shrinkTo } from './photo.ts';
 import { Face } from './Social.tsx';
 import { ifSure } from './sure.tsx';
@@ -13,6 +14,7 @@ import { cutLink } from './links.ts';
 import { tint } from './tint.ts';
 import { busy } from './Phone.tsx';
 import { Avatar } from './ui.tsx';
+import { canRecord, hushVoice, type Clip } from './voz.ts';
 import './chat.css';
 import ave from './ave.svg';
 import feliz from './ave-feliz.svg';
@@ -65,15 +67,20 @@ function Bubble({ m, c, me, first, onMenu, onPhoto, onQuote }: { m: ChatMessage 
     onPointerUp: () => clearTimeout(hold.current), onPointerMove: () => clearTimeout(hold.current), onPointerCancel: () => clearTimeout(hold.current),
     onContextMenu: (e: { preventDefault(): void }) => { if (canMenu) { e.preventDefault(); clearTimeout(hold.current); onMenu(); } },
   };
+  const subida = draft && (m.kind === 'foto' || m.kind === 'voz') && !draft.failed && <span className="subida" role="progressbar" aria-label={m.kind === 'voz' ? 'Enviando la nota de voz' : 'Enviando la foto'} aria-valuenow={Math.round((draft.sent ?? 0) * 100)}><i style={{ transform: `scaleX(${Math.max(.04, draft.sent ?? 0)})` }} /></span>;
+  const loose = m.kind === 'foto' || m.kind === 'voz' || m.kind === 'encuesta' || m.kind === 'cronica';
   const kind = m.deleted ? 'borrado' : m.kind === 'texto' && !m.reply && onlyEmoji(m.body) ? 'emoji' : m.kind;
   return (
     <div className={`msg ${mine ? 'mine' : ''} ${first ? 'first' : ''} k-${kind} ${draft ? 'draft' : ''} ${draft?.failed ? 'failed' : ''}`} {...press}>
-      {c.kind === 'grupo' && !mine && <span className="side">{first && <Face c={{ id: m.from, name: m.name, photo: c.members.find((x) => x.id === m.from)?.photo ?? 0 }} />}</span>}
+      {c.kind === 'grupo' && !mine && <span className="side">{!first ? null : m.from === '' ? <Parrot /> : <Face c={{ ...(c.members.find((x) => x.id === m.from) ?? { id: m.from, name: m.name, photo: 0 }), status: undefined }} />}</span>}
       <div className="bubble">
-        {c.kind === 'grupo' && !mine && first && <b className="by" style={{ color: m.kind === 'invitacion' ? undefined : tint(m.from)[2] }}>{m.name}</b>}
+        {c.kind === 'grupo' && !mine && first && <b className="by" style={{ color: m.kind === 'invitacion' || !m.from ? undefined : tint(m.from)[2] }}>{m.name}</b>}
         {m.reply && !m.deleted && <button className="quote" aria-label={`Ir al mensaje de ${m.reply.from === me ? 'ti' : m.reply.name}`} onClick={() => onQuote(m.reply!.id)}><b>{m.reply.from === me ? 'Tú' : m.reply.name}</b>{preview(m.reply)}</button>}
         {m.deleted ? <em>Mensaje borrado</em>
-          : m.kind === 'foto' ? <button className="shot" aria-label="Ver la foto" onClick={() => onPhoto(src)}><img src={src} alt={`Foto de ${mine ? 'ti' : m.name}`} loading="lazy" style={{ aspectRatio: `${m.w ?? 4} / ${m.h ?? 3}` }} />{draft && !draft.failed && <span className="subida" role="progressbar" aria-label="Enviando la foto" aria-valuenow={Math.round((draft.sent ?? 0) * 100)}><i style={{ transform: `scaleX(${Math.max(.04, draft.sent ?? 0)})` }} /></span>}</button>
+          : m.kind === 'foto' ? <button className="shot" aria-label="Ver la foto" onClick={() => onPhoto(src)}><img src={src} alt={`Foto de ${mine ? 'ti' : m.name}`} loading="lazy" style={{ aspectRatio: `${m.w ?? 4} / ${m.h ?? 3}` }} />{subida}</button>
+            : m.kind === 'voz' && m.voice ? <span className="vozbox"><VoiceNote id={m.key ?? String(m.id)} src={draft?.src ?? `/chat-voz/${m.id}`} voice={m.voice} />{subida}</span>
+            : m.kind === 'encuesta' && m.poll ? <PollCard m={m as ChatMessage} c={c} me={me} vote={(option) => void change('chat:votar', { id: m.id, option })} />
+            : m.kind === 'cronica' && m.story ? <StoryCard story={m.story} c={c} table={() => show({ kind: 'info', id: c.id })} play={() => void playHere(c.id)} />
             : m.kind === 'sticker' ? <button aria-label="Opciones del mensaje" onClick={onMenu} disabled={!canMenu}><Sticker id={m.body} /></button>
               : m.kind === 'invitacion' ? (
                 <div className="invcard"><img src={feliz} alt="" /><div><b>{mine ? 'Invitaste a jugar' : `${m.name} invita a jugar`}</b><span>Sala {m.body}</span>
@@ -82,7 +89,7 @@ function Bubble({ m, c, me, first, onMenu, onPhoto, onQuote }: { m: ChatMessage 
         <span className="meta">{clock(m.at)}{mine && !m.deleted && (draft ? <Clock aria-label="Enviando" /> : readBy ? <><CheckCheck aria-label="Visto" className="seen" />{c.kind === 'grupo' && readBy}</> : <Check aria-label="Enviado" />)}</span>
         {m.reactions.length > 0 && <button className="hearts" aria-label="Reacciones" onClick={onMenu}>{m.reactions.map((r) => <span key={r.emoji} className={r.by.includes(me) ? 'on' : ''}>{r.emoji}{r.by.length > 1 && <small>{r.by.length}</small>}</span>)}</button>}
       </div>
-      {m.kind === 'foto' && canMenu && <button className="dots" aria-label="Opciones de la foto" onClick={onMenu}><Ellipsis /></button>}
+      {loose && canMenu && <button className="dots" aria-label="Opciones del mensaje" onClick={onMenu}><Ellipsis /></button>}
       {draft?.failed && <p className="retry">{draft.failed} <button onClick={() => void post(draft)}>Reintentar</button><button onClick={() => discard(draft)}>Quitar</button></p>}
     </div>
   );
@@ -93,11 +100,13 @@ function Stickers({ pick }: { pick: (id: string) => void }) {
 }
 
 /** Donde se escribe. Sirve para las conversaciones y para la sala. */
-function Composer({ id, onText, onSticker, onPhoto, reply, noReply, onType, disabled, max }: {
-  id: string; onText: (t: string) => void; onSticker: (id: string) => void; onPhoto?: (f: File) => void; reply?: ChatMessage | null; noReply?: () => void; onType?: () => void; disabled?: string; max: number;
+function Composer({ id, onText, onSticker, onPhoto, onPoll, onVoice, reply, noReply, onType, disabled, max }: {
+  id: string; onText: (t: string) => void; onSticker: (id: string) => void; onPhoto?: (f: File) => void; onPoll?: () => void; onVoice?: (c: Clip) => void; reply?: ChatMessage | null; noReply?: () => void; onType?: () => void; disabled?: string; max: number;
 }) {
   const [text, setText] = useState(drafts[id] ?? '');
-  const [tray, setTray] = useState(false);
+  const [tray, setTray] = useState<'' | 'stickers' | 'mas'>('');
+  const [taping, setTaping] = useState(false);
+  const swap = (t: 'stickers' | 'mas') => { setTray(tray === t ? '' : t); if (tray !== t) ref.current?.blur(); };
   const ref = useRef<HTMLTextAreaElement>(null);
   const typed = useRef(0);
   // Al abrirse, la hoja todavía no se ve y la caja mide cero: se vuelve a medir cuando ya está en pantalla.
@@ -118,15 +127,17 @@ function Composer({ id, onText, onSticker, onPhoto, reply, noReply, onType, disa
   return (
     <div className="composer">
       {reply && <div className="replying"><span><b>Respondes a {reply.name}</b>{preview(reply)}</span><button aria-label="No responder" onClick={noReply}><X /></button></div>}
-      <form onSubmit={go}>
-        {onPhoto && <label className="tool"><ImageIcon /><input type="file" accept="image/*" aria-label="Mandar una foto" onChange={(e) => { const f = e.target.files?.[0]; if (f) onPhoto(f); e.target.value = ''; }} /></label>}
-        <button type="button" className="tool" aria-label="Stickers" aria-expanded={tray} onClick={() => { setTray(!tray); if (!tray) ref.current?.blur(); }}>{tray ? <X /> : <Smile />}</button>
-        <textarea ref={ref} rows={1} value={text} maxLength={max} placeholder="Mensaje" aria-label="Mensaje" enterKeyHint="send" onFocus={() => setTray(false)}
+      {taping ? <Recorder close={() => setTaping(false)} done={(c) => { setTaping(false); onVoice?.(c); }} /> : <form onSubmit={go}>
+        {onPhoto && <button type="button" className={`tool plus ${tray === 'mas' ? 'on' : ''}`} aria-label="Foto o encuesta" aria-expanded={tray === 'mas'} onClick={() => swap('mas')}><Plus /></button>}
+        <button type="button" className="tool" aria-label="Stickers" aria-expanded={tray === 'stickers'} onClick={() => swap('stickers')}>{tray === 'stickers' ? <X /> : <Smile />}</button>
+        <textarea ref={ref} rows={1} value={text} maxLength={max} placeholder="Mensaje" aria-label="Mensaje" enterKeyHint="send" onFocus={() => setTray('')}
           onChange={(e) => { setText(e.target.value); setDraft(id, e.target.value); if (onType && e.target.value && Date.now() - typed.current > 3000) { typed.current = Date.now(); onType(); } }}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) go(e); }} />
-        <button className="sendbtn" aria-label="Enviar" disabled={!text.trim()} onPointerDown={(e) => e.preventDefault()}><SendHorizontal /></button>
-      </form>
-      {tray && <Stickers pick={(s) => { onSticker(s); setTray(false); }} />}
+        {onVoice && canRecord() && !text.trim() ? <button type="button" className="sendbtn mic" aria-label="Grabar una nota de voz" onClick={() => { setTray(''); ref.current?.blur(); setTaping(true); }}><Mic /></button>
+          : <button className="sendbtn" aria-label="Enviar" disabled={!text.trim()} onPointerDown={(e) => e.preventDefault()}><SendHorizontal /></button>}
+      </form>}
+      {tray === 'stickers' && <Stickers pick={(s) => { onSticker(s); setTray(''); }} />}
+      {tray === 'mas' && <MoreTray photo={(f) => { setTray(''); onPhoto!(f); }} poll={onPoll && (() => { setTray(''); onPoll(); })} />}
     </div>
   );
 }
@@ -189,6 +200,8 @@ function Conversation({ id, me }: { id: string; me: string }) {
       setHit(mid);
     });
   };
+  const [polling, setPolling] = useState(false);
+  useEffect(() => hushVoice, []);
   const top = (body: ReactNode) => <header className="chathead"><button className="atras" aria-label="Volver a los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button>{body}</header>;
   if (!c || !t.ready) return <>{top(<b className="grow">{c?.name ?? ''}</b>)}<p className="empty mid">Cargando…</p></>;
   const others = c.members.filter((m) => m.id !== me);
@@ -206,7 +219,7 @@ function Conversation({ id, me }: { id: string; me: string }) {
         <button className="who2" onClick={() => show({ kind: 'info', id })}><ChatFace c={c} me={me} /><span><b>{c.name}</b><small className={writing.length ? 'typing' : ''}>{status}</small></span></button>
         {c.can && <button className="playbtn" onClick={() => void playHere(id)}><Gamepad2 /> Jugar</button>}
       </>)}
-      <div className="caja" ref={box}><Scroller last={last ? last.id || (last as Draft).key : 0} own={last?.from === me} onTop={() => void loadOlder(id)}>
+      <div className="flujo" ref={box}><Scroller last={last ? last.id || (last as Draft).key : 0} own={last?.from === me} onTop={() => void loadOlder(id)}>
         {t.more && <p className="nota">Cargando lo anterior…</p>}
         {!all.length && <div className="hello"><img src={feliz} alt="" /><p>{c.kind === 'dm' ? `Salúdale a ${c.name}.` : 'Escriban lo primero.'}</p><button onClick={() => void send(id, { kind: 'sticker', body: 'bola' })}><Sticker id="bola" /></button></div>}
         {all.map((m, i) => {
@@ -226,7 +239,9 @@ function Conversation({ id, me }: { id: string; me: string }) {
       <Composer key={id} id={id} max={1000} reply={reply} noReply={() => setReply(null)} disabled={c.can ? undefined : 'Para escribirle tienen que estar en sus amistades'}
         onType={() => socket.emit('chat:escribe', { chat: id }, () => {})}
         onText={(body) => { void send(id, { kind: 'texto', body, reply }); setReply(null); }}
-        onSticker={(body) => { void send(id, { kind: 'sticker', body, reply }); setReply(null); }} onPhoto={(f) => void sendPhoto(f)} />
+        onSticker={(body) => { void send(id, { kind: 'sticker', body, reply }); setReply(null); }} onPhoto={(f) => void sendPhoto(f)}
+        onPoll={() => setPolling(true)} onVoice={(clip) => { void send(id, { kind: 'voz', body: '', clip, reply }); setReply(null); }} />
+      {polling && <PollForm close={() => setPolling(false)} send={(q, options) => { setPolling(false); void send(id, { kind: 'encuesta', body: q, options, reply }); setReply(null); }} />}
       {menu && (
         <div className="msgmenu" role="dialog" aria-label="Opciones del mensaje" onClick={(e) => e.target === e.currentTarget && setMenu(null)}>
           <div>
@@ -235,6 +250,7 @@ function Conversation({ id, me }: { id: string; me: string }) {
               return <button key={e} className={on ? 'on' : ''} onClick={() => { void change('chat:reaccion', { id: menu.id, emoji: on ? null : e }); setMenu(null); }}>{e}</button>;
             })}</div>
             {menu.reactions.length > 0 && <p className="whor">{menu.reactions.map((r) => `${r.emoji} ${r.by.map((x) => (x === me ? 'Tú' : c.members.find((m) => m.id === x)?.name ?? 'Alguien')).join(', ')}`).join('   ')}</p>}
+            {menu.poll?.votes.some((v) => v.length > 0) && <p className="whor">{menu.poll.options.map((o, i) => menu.poll!.votes[i].length > 0 && <span key={i}><b>{o}:</b> {menu.poll!.votes[i].map((x) => (x === me ? 'Tú' : c.members.find((m) => m.id === x)?.name ?? 'Alguien')).join(', ')}</span>)}</p>}
             {c.can && <button onClick={() => { setReply(menu); setMenu(null); }}><Reply /> Responder</button>}
             {menu.kind === 'texto' && <button onClick={() => { void navigator.clipboard?.writeText(menu.body).then(() => toast('Copiado'), () => {}); setMenu(null); }}><Copy /> Copiar</button>}
             {menu.from === me && <button className="bad" onClick={() => { const { id } = menu; ifSure('¿Borrar este mensaje para todos?', 'Borrar', true, () => change('chat:borrar', { id })); setMenu(null); }}><Trash2 /> Borrar para todos</button>}
@@ -269,7 +285,7 @@ function List({ me, r }: { me: string; r: RoomView | null }) {
           return (
             <button key={c.id} className={`chatrow ${c.unread ? 'new' : ''} ${c.id === now ? 'now' : ''}`} aria-current={c.id === now || undefined} onClick={() => show({ kind: 'chat', id: c.id })}>
               <ChatFace c={c} me={me} />
-              <span><b>{c.name}{c.muted && <BellOff aria-label="Silenciado" />}</b><small className={w.length ? 'typing' : ''}>{w.length ? 'escribiendo…' : c.last ? `${c.last.kind === 'nota' ? '' : c.last.from === me ? 'Tú: ' : c.kind === 'grupo' ? `${c.last.name}: ` : ''}${preview(c.last)}` : 'Sin mensajes'}</small></span>
+              <span><b>{c.name}{c.muted && <BellOff aria-label="Silenciado" />}</b><small className={w.length ? 'typing' : ''}>{w.length ? 'escribiendo…' : c.last ? `${c.last.kind === 'nota' || c.last.kind === 'cronica' ? '' : c.last.from === me ? 'Tú: ' : c.kind === 'grupo' ? `${c.last.name}: ` : ''}${preview(c.last)}` : 'Sin mensajes'}</small></span>
               <i>{c.last && <time>{when(c.last.at)}</time>}{c.unread > 0 && <em className={c.muted ? 'quiet' : ''}>{c.unread > 99 ? '99+' : c.unread}</em>}</i>
             </button>
           );
@@ -332,6 +348,8 @@ function Info({ c, me }: { c: ChatRow; me: string }) {
           {edit ? <form onSubmit={(e) => { e.preventDefault(); void run('chat:editar', { name }, () => setEdit(false)); }}><input value={name} maxLength={30} aria-label="Nombre del grupo" autoFocus onChange={(e) => setName(e.target.value)} /><button className="mini go">Guardar</button></form>
             : <h2>{c.name}{group && <button aria-label="Cambiar el nombre" onClick={() => { setName(c.name); setEdit(true); }}><Pencil /></button>}</h2>}
         </div>
+        {group && <GroupBoard c={c} me={me} />}
+        <h3>Ajustes</h3>
         <button className="row" onClick={() => setMuted(c.id, !c.muted)}>{c.muted ? <><Bell /> Activar los avisos</> : <><BellOff /> Silenciar los avisos</>}</button>
         {group && <>
           <button className="row" onClick={() => show({ kind: 'grupo', chat: c.id })}><Plus /> Agregar gente</button>

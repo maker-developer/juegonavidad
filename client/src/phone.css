@@ -11,7 +11,7 @@
 .phone .bar, .phone .menubtn { color: var(--on); }
 .phone .pot { background: #ffc42e; color: #1b1540; } .phone.light .pot { background: #fff; }
 .phone > .scene { flex: 1; min-height: 0; display: flex; padding: 4px 14px 10px; overflow: auto; scrollbar-width: none; }
-.phone > .scene > * { margin: auto; }
+.phone > .scene > * { margin: auto; } .phone > .scene.open { overflow: visible; position: relative; z-index: 3; }
 .phone footer { flex: none; padding: 0 12px calc(8px + env(safe-area-inset-bottom)); }
 
 /* Ranking: una tira de fotos que se cruzan */
@@ -88,7 +88,6 @@
 .phone .either .on { outline-color: #fff; }
 .phone .reflex { height: 52vh; border-radius: 34px; box-shadow: 0 8px 0 var(--deep); font-family: 'Shrikhand', var(--display); font-weight: 400; background: #1b1540; } .phone .reflex.go { background: #0a9c5c; color: #fff; box-shadow: 0 0 0 7px #fff, 0 14px 0 var(--deep); }
 .phone .mark { border-radius: 1.3em; box-shadow: 0 .3em 0 var(--deep), inset 0 .1em 0 #ffffff59; } .phone .mark.estrella { background: #fff; }
-.phone .die { box-shadow: 0 5px 0 #1b154061, inset 0 -4px 0 #1b154014; } .phone .die i { background: #1b1540; }
 .phone .flip .front, .phone .flip .back { box-shadow: 0 .5em 0 var(--deep); } .phone .flip .front { color: #1b1540; }
 
 /* Ruleta */
@@ -99,6 +98,8 @@
 /* Tablero de losas */
 .phone .board { --u: min(calc((min(100vw, 560px) - 22px) / 9), calc((100vh - 286px) / 9)); width: calc(var(--u) * 9); height: calc(var(--u) * 9); flex: none; margin: auto; aspect-ratio: auto; background: none; box-shadow: none; animation: board .35s cubic-bezier(.2, 1.2, .4, 1); }
 @supports (height: 100dvh) { .phone .board { --u: min(calc((min(100vw, 560px) - 22px) / 9), calc((100dvh - 286px) / 9)); } }
+/* Dentro del tablero hay poco alto: el turno y el dado van más juntos. */
+.phone .center .ph-roll .turnhead { font-size: 1.22em; } .phone .center .ph-roll > .dice { font-size: .8em; padding: .5em 0 .4em; }
 .phone .center { background: #1b154038; margin: 6px; border-radius: 22px; overflow: visible; padding: 8px; } .phone.light .center { background: #ffffff59; }
 .cell { --a: #ffffff66; --q: #0002; }
 .phone .cell, .fan .cell { padding: 4px; border-radius: 22%; box-shadow: inset 0 1.5px 0 #ffffff66, 0 2px 0 #1b15404d;
@@ -193,3 +194,4 @@ dialog { white-space: normal; }
 i.extra { font-style: normal; }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 800px) { .phone .bar:has(.pot) .extra { display: none; } }
 @media (orientation: landscape) and (max-width: 600px) { .phone .bar .extra { display: none; } }
+@media (max-width: 350px) { .phone .bar { gap: 8px; } .phone .haspot .extra { display: none; } }

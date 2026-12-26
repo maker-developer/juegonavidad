@@ -2,11 +2,12 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import express, { type Express, type Request, type Response } from 'express';
 import type { Server, Socket } from 'socket.io';
 import webpush from 'web-push';
-import type { Account, Card, Notice, Relation, Session, Stats, Trophy } from '../shared/types.ts';
+import { FRAME_RANK, type Account, type Card, type Notice, type Relation, type Session, type Stats, type Trophy } from '../shared/types.ts';
 import { fold, match } from '../shared/buscar.ts';
 import { Chat } from './chat.ts';
 import type { Db } from './db.ts';
 import type { Player, Room } from './game.ts';
+import { tell } from './tabla.ts';
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 180;
@@ -23,6 +24,7 @@ const cleanMail = (v: unknown) => { const m = text(v, 200).toLowerCase(); return
 
 interface Row {
   id: string; alias: string; name: string; photo_v: number; email: string | null; findable: boolean; created_at: Date | string;
+  frame: string | null; frame_auto: boolean;
 }
 export interface Mail { send(to: string, code: string): Promise<void> }
 interface Options {
@@ -87,6 +89,7 @@ export class Accounts {
       this.db.query('delete from sessions where expires_at < now()'), this.db.query('delete from mail_codes where expires_at < now()'),
     ]).catch((err) => console.error('limpieza', err.message));
     void sweep();
+    void this.frameAll();
     setInterval(sweep, DAY).unref();
   }
 
@@ -106,7 +109,7 @@ export class Accounts {
     if (!token) return null;
     const [u] = await this.db.query<Row>(
       `update users set seen_at = now() from sessions s where s.hash = $1 and s.expires_at > now() and users.id = s.user_id
-       returning users.id, alias, name, photo_v, email, findable, created_at`, [sha(token)]);
+       returning users.id, alias, name, photo_v, email, findable, created_at, frame, frame_auto`, [sha(token)]);
     return u ?? null;
   }
 
@@ -151,6 +154,18 @@ export class Accounts {
       res.send(Buffer.from(u.photo));
     }));
 
+    app.get('/chat-voz/:id', safe(async (req, res) => {
+      const me = await this.fromCookie(req);
+      const p = me && await this.chat.picture(me.id, Number(req.params.id));
+      if (!p || !p.type.startsWith('audio/')) return res.status(404).end();
+      res.set({ 'Content-Type': p.type, 'Cache-Control': 'private, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes' });
+      // El iPhone pide el sonido por trozos y no lo toca si no se los dan.
+      const part = req.range(p.data.length);
+      if (part === -1) return res.status(416).set('Content-Range', `bytes */${p.data.length}`).end();
+      if (!part || part === -2 || part.type !== 'bytes' || part.length !== 1) return res.send(p.data);
+      const { start, end } = part[0];
+      res.status(206).set('Content-Range', `bytes ${start}-${end}/${p.data.length}`).send(p.data.subarray(start, end + 1));
+    }));
     app.get('/chat-foto/:id', safe(async (req, res) => {
       const me = await this.fromCookie(req);
       const p = me && await this.chat.picture(me.id, Number(req.params.id));
@@ -159,11 +174,11 @@ export class Accounts {
       res.send(p.data);
     }));
 
-    app.post('/api/chat-foto', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '400kb' }), safe(async (req, res) => {
+    app.post('/api/chat-archivo', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp', 'audio/webm'], limit: '1mb' }), safe(async (req, res) => {
       const me = await this.fromCookie(req);
       if (!me) return res.status(401).json({ ok: false, error: 'Entra con tu cuenta' });
-      if (!Buffer.isBuffer(req.body)) return res.status(400).json({ ok: false, error: 'No se pudo enviar esa foto' });
-      res.json({ ok: true, ...(await this.chat.upload(me, req.query, `data:${req.get('content-type')};base64,${req.body.toString('base64')}`)) });
+      if (!Buffer.isBuffer(req.body)) return res.status(400).json({ ok: false, error: 'No se pudo enviar' });
+      res.json({ ok: true, ...(await this.chat.upload(me, req.query, req.get('content-type')!.split(';')[0], req.body)) });
     }));
 
     const g = this.opt.google;
@@ -275,20 +290,55 @@ export class Accounts {
     if (!rows.length) return;
     for (const r of rows) done.add(`${gameId}:${r[1]}`);
     const game = [gameId, room.pack, room.minutes, room.players.length];
+    const story = tell(room);
+    const [code, users] = [room.code, room.players.flatMap((p) => (p.user ? [p.user.id] : []))];
+    let had: Map<string, Trophy[]> | null = null;
     const save = async (tries: number): Promise<void> => {
       try {
+        if (!had) { had = new Map(); for (const r of rows) had.set(r[1] as string, await this.won(r[1] as string)); }
         await this.db.query('insert into games (id, pack, minutes, players) values ($1, $2, $3, $4) on conflict do nothing', game);
         for (const r of rows) {
           await this.db.query(
             `insert into results select $1::text, u.id, $3::int, $4::int, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::jsonb, $12::jsonb
              from users u where u.id = $2 on conflict do nothing`, r);
         }
+        for (const [id, before] of had) await this.earn(id, before);
+        if (story) await this.chat.chronicle({ id: gameId, code, at: Date.now() }, users, story);
       } catch (err) {
         console.error('resultado', (err as Error).message);
         if (tries > 1) { await new Promise((ok) => setTimeout(ok, 5000)); return save(tries - 1); }
       }
     };
     void save(4);
+  }
+
+  // ───────── Insignias ─────────
+
+  private async won(id: string) { return (await this.stats(id)).trophies.filter((t) => t.won); }
+  /** Pone al día el marco de su foto y, si acaba de ganar insignias, se lo dice. */
+  private async earn(id: string, before: Trophy[]) {
+    const now = await this.won(id);
+    await this.reframe(id, now);
+    const fresh = now.filter((t) => !before.some((x) => x.id === t.id));
+    if (fresh.length) for (const s of this.live.get(id) ?? []) s.emit('insignias', fresh);
+  }
+  private async reframe(id: string, won: Trophy[]): Promise<Row | null> {
+    const best = FRAME_RANK.find((t) => won.some((w) => w.id === t)) ?? null;
+    // Un marco escogido se respeta mientras la insignia siga siendo suya.
+    const [u] = await this.db.query<Row>(
+      `update users set frame = case when frame_auto then $2 when frame = any($3) then frame end where id = $1
+       returning id, alias, name, photo_v, email, findable, created_at, frame, frame_auto`, [id, best, won.map((w) => w.id)]);
+    if (u) {
+      for (const room of this.opt.rooms()) room.reframe(id, u.frame);
+      for (const s of this.live.get(id) ?? []) void this.who.get(s)?.then((x) => { if (x) x.frame = u.frame; });
+    }
+    return u ?? null;
+  }
+  /** Quien ya había jugado antes de que existieran los marcos también recibe el suyo. */
+  private async frameAll() {
+    try {
+      for (const u of await this.db.query(`select id from users where frame is null and frame_auto and exists (select 1 from results where user_id = users.id) limit 2000`)) await this.reframe(u.id, await this.won(u.id));
+    } catch (err) { console.error('marcos', (err as Error).message); }
   }
 
   // ───────── Amigos ─────────
@@ -303,7 +353,7 @@ export class Accounts {
     }
     return 'libre';
   }
-  private static card = (u: any, rel: Relation): Card => ({ id: u.id, alias: u.alias, name: u.name, photo: u.photo_v, rel });
+  private static card = (u: any, rel: Relation): Card => ({ id: u.id, alias: u.alias, name: u.name, photo: u.photo_v, frame: u.frame ?? null, rel });
   private static rel = (me: string, f: { state: string | null; by_id: string | null } | undefined): Relation =>
     !f?.state || f.state === 'bloqueo' ? null : f.state === 'amigos' ? 'amigo' : f.by_id === me ? 'enviada' : 'recibida';
   private static pair = (x: string, y: string) => (x < y ? [x, y] : [y, x]);
@@ -345,7 +395,7 @@ export class Accounts {
 
   private async friends(me: string): Promise<Card[]> {
     const rows = await this.db.query(
-      `select u.id, u.alias, u.name, u.photo_v, f.state, f.by_id from friends f join users u on u.id = case when f.a = $1 then f.b else f.a end
+      `select u.id, u.alias, u.name, u.photo_v, u.frame, f.state, f.by_id from friends f join users u on u.id = case when f.a = $1 then f.b else f.a end
        where (f.a = $1 or f.b = $1) and f.state <> 'bloqueo' order by lower(u.name)`, [me]);
     const duels = await this.db.query(
       `select b.user_id id, count(*) filter (where a.place < b.place)::int won, count(*) filter (where a.place > b.place)::int lost
@@ -365,7 +415,7 @@ export class Accounts {
       `with mias as (select case when a = $1 then b else a end id from friends where (a = $1 or b = $1) and state = 'amigos'),
        juntos as (select b.user_id id, count(*)::int n from results a join results b on b.game_id = a.game_id and b.user_id <> a.user_id where a.user_id = $1 group by b.user_id),
        comun as (select case when f.a = m.id then f.b else f.a end id, count(*)::int n from friends f join mias m on m.id in (f.a, f.b) where f.state = 'amigos' group by 1)
-       select u.id, u.alias, u.name, u.photo_v, f.state, f.by_id, coalesce(j.n, 0) games, coalesce(c.n, 0) mutual
+       select u.id, u.alias, u.name, u.photo_v, u.frame, f.state, f.by_id, coalesce(j.n, 0) games, coalesce(c.n, 0) mutual
        from users u left join friends f on f.a = least(u.id, $1) and f.b = greatest(u.id, $1) left join juntos j on j.id = u.id left join comun c on c.id = u.id
        where u.id <> $1 and (u.findable or f.state = 'amigos') and coalesce(f.state, '') <> 'bloqueo' and ${where}`, [me, ...params]);
   }
@@ -397,7 +447,7 @@ export class Accounts {
   }
   /** Por el QR, el enlace o la sala: alias exacto, aunque no salga en la búsqueda. */
   private async byAlias(me: string, alias: string): Promise<Card | null> {
-    const [u] = await this.db.query('select id, alias, name, photo_v from users where lower(alias) = $1 and id <> $2', [alias.toLowerCase(), me]);
+    const [u] = await this.db.query('select id, alias, name, photo_v, frame from users where lower(alias) = $1 and id <> $2', [alias.toLowerCase(), me]);
     if (!u) return null;
     const f = await this.between(me, u.id);
     return f?.state === 'bloqueo' ? null : Accounts.card(u, Accounts.rel(me, f));
@@ -521,7 +571,7 @@ export class Accounts {
   // ───────── Perfil ─────────
 
   private view(u: Row): Account {
-    return { id: u.id, alias: u.alias, name: u.name, photo: u.photo_v, email: u.email, findable: u.findable, fresh: Date.now() - +new Date(u.created_at) < 5 * 60_000 };
+    return { id: u.id, alias: u.alias, name: u.name, photo: u.photo_v, email: u.email, findable: u.findable, frame: u.frame, autoFrame: u.frame_auto, fresh: Date.now() - +new Date(u.created_at) < 5 * 60_000 };
   }
   private async stats(id: string): Promise<Stats> {
     const [[t], [topic], [victim], [social]] = await Promise.all([
@@ -570,7 +620,7 @@ export class Accounts {
       if (typeof reply !== 'function') return;
       try {
         const u = await auth;
-        const [me] = u ? await this.db.query<Row>('select id, alias, name, photo_v, email, findable, created_at from users where id = $1', [u.id]) : [];
+        const [me] = u ? await this.db.query<Row>('select id, alias, name, photo_v, email, findable, created_at, frame, frame_auto from users where id = $1', [u.id]) : [];
         if (!me) return reply({ ok: false, error: 'Entra con tu cuenta' });
         if (!this.limit.ok(`todo:${me.id}`, 240, 60_000)) return reply({ ok: false, error: 'Vas muy rápido. Espera un momento.' });
         reply({ ok: true, ...(await fn(me, data && typeof data === 'object' ? data : {})) });
@@ -585,7 +635,7 @@ export class Accounts {
       const out: Session = { on: true, google: !!this.opt.google, mail: !!this.opt.mail, me: null, pending: 0, unread: 0, vapid: this.vapid?.publicKey ?? null };
       try {
         const u = await auth;
-        const [me] = u ? await this.db.query<Row>('select id, alias, name, photo_v, email, findable, created_at from users where id = $1', [u.id]) : [];
+        const [me] = u ? await this.db.query<Row>('select id, alias, name, photo_v, email, findable, created_at, frame, frame_auto from users where id = $1', [u.id]) : [];
         if (me) {
           out.me = this.view(me);
           Object.assign(out, await this.waiting(me.id));
@@ -602,18 +652,28 @@ export class Accounts {
         if (RESERVED.has(alias)) return { ok: false, error: 'Ese alias no se puede usar' };
         if ((await this.db.query('select 1 from users where lower(alias) = $1 and id <> $2', [alias, me.id])).length) return { ok: false, error: 'Ese alias ya es de otra persona' };
       }
+      if (d.frame !== undefined) {
+        const won = await this.won(me.id);
+        const id = text(d.frame, 20);
+        if (id && id !== 'auto' && !won.some((t) => t.id === id)) return { ok: false, error: 'Todavía no tienes esa insignia' };
+        await this.db.query('update users set frame_auto = $2, frame = $3 where id = $1', [me.id, id === 'auto', id === 'auto' ? null : id || null]);
+        await this.reframe(me.id, won);
+      }
       const photo = d.photo ? this.opt.photo(d.photo) : null;
       if (d.photo && !photo) return { ok: false, error: 'No se pudo guardar esa foto' };
       const [u] = await this.db.query<Row>(
         `update users set name = $2, alias = $3, findable = $4, photo = coalesce($5, photo), photo_type = coalesce($6, photo_type), photo_v = photo_v + $7
-         where id = $1 returning id, alias, name, photo_v, email, findable, created_at`,
+         where id = $1 returning id, alias, name, photo_v, email, findable, created_at, frame, frame_auto`,
         [me.id, name, alias, typeof d.findable === 'boolean' ? d.findable : me.findable, photo?.data ?? null, photo?.type ?? null, photo ? 1 : 0]);
       return { me: this.view(u) };
     });
     on('cuenta:datos', async (me, d) => {
       const id = text(d.id, 20) || me.id;
       if (id !== me.id && (await this.between(me.id, id))?.state !== 'amigos') return { ok: false, error: 'Solo se ven las estadísticas de tus amistades' };
-      return { stats: await this.stats(id) };
+      const stats = await this.stats(id);
+      // Al ver su perfil se pone al día el marco: la de las amistades no depende de jugar.
+      const u = id === me.id ? await this.reframe(id, stats.trophies.filter((t) => t.won)) : null;
+      return { stats, ...(u ? { me: this.view(u) } : {}) };
     });
     on('cuenta:borrar', async (me) => {
       const known = (await this.db.query('select case when a = $1 then b else a end id from friends where a = $1 or b = $1', [me.id])).map((f) => f.id);
@@ -633,7 +693,7 @@ export class Accounts {
     });
     on('amigos:cambiar', async (me, d) => this.friendship(me, text(d.op, 12), text(d.id, 20), s));
     on('amigos:bloqueados', async (me) => ({
-      blocked: (await this.db.query(`select u.id, u.alias, u.name, u.photo_v from friends f join users u on u.id = case when f.a = $1 then f.b else f.a end
+      blocked: (await this.db.query(`select u.id, u.alias, u.name, u.photo_v, u.frame from friends f join users u on u.id = case when f.a = $1 then f.b else f.a end
         where (f.a = $1 or f.b = $1) and f.state = 'bloqueo' and f.by_id = $1 order by lower(u.name)`, [me.id])).map((u) => Accounts.card(u, null)),
     }));
     on('amigos:invitar', async (me, d) => {

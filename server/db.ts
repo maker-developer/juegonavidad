@@ -58,6 +58,23 @@ create table if not exists chat_reactions (
   at timestamptz not null default now(), primary key (message_id, user_id)
 );
 create index if not exists chat_reactions_user on chat_reactions (user_id);
+-- frame: la insignia que bordea la foto. Mientras frame_auto sea cierto, es la mejor que tenga.
+alter table users add column if not exists frame text;
+alter table users add column if not exists frame_auto boolean not null default true;
+-- data: lo propio de cada clase de mensaje. La crónica no tiene remitente.
+alter table messages add column if not exists data jsonb;
+alter table messages alter column user_id drop not null;
+create unique index if not exists messages_cronica on messages (chat_id, key) where user_id is null;
+create table if not exists poll_votes (
+  message_id int not null references messages on delete cascade, user_id text not null references users on delete cascade, option int not null,
+  at timestamptz not null default now(), primary key (message_id, user_id)
+);
+create index if not exists poll_votes_user on poll_votes (user_id);
+-- Fallos en los aparatos, sin decir de quién: uno por clase de fallo, con las veces que pasó.
+create table if not exists faults (
+  id text primary key, message text not null, stack text not null, screen text not null, device text not null, build text not null,
+  times int not null default 1, first_at timestamptz not null default now(), last_at timestamptz not null default now()
+);
 `;
 
 export async function openDb(url: string | undefined): Promise<Db | null> {
