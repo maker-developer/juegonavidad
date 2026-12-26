@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Check, CheckCheck, Clock, Cop
 import { CHAT_REACTIONS, EDIT_MS, STICKERS, type Card, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
 import { fold, match } from '../../shared/buscar.ts';
 import { parts, typingAt, withNames } from '../../shared/menciones.ts';
-import { ask, toast, useAccount } from './cuenta.ts';
+import { ask, loadFriends, statusOf, toast, useAccount } from './cuenta.ts';
 import { change, discard, drafts, fix, forgetTalks, hidePeek, joinFrom, loadBack, loadOlder, loadRows, playHere, post, preview, sayInRoom, send, setDraft, setMuted, setPinned, show, talkOf, talkTo, unreadCount, useChat, type Draft } from './chat.ts';
 import { socket } from './net.ts';
 import { GroupBoard, MoreTray, Parrot, PollCard, PollForm, Recorder, StoryCard, VoiceNote } from './Piezas.tsx';
@@ -363,12 +363,22 @@ function Conversation({ id, me }: { id: string; me: string }) {
   );
 }
 
+/** Las amistades al momento: se vuelven a pedir cuando cambia alguna, y quién está en línea se mueve solo. */
+function useFriends(): Card[] | null {
+  const { version, presence } = useAccount();
+  const [list, setList] = useState<Card[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadFriends().then((x) => { if (live) setList((was) => (x.ok ? x.friends.filter((f: Card) => f.rel === 'amigo') : was ?? [])); });
+    return () => { live = false; };
+  }, [version]);
+  return list && list.map((f) => ({ ...f, status: statusOf(presence, f) }));
+}
 function List({ me, r }: { me: string; r: RoomView | null }) {
   const { rows, typing, roomNew, room, view } = useChat();
   const now = view && 'id' in view ? view.id : '';
-  const [friends, setFriends] = useState<Card[]>([]);
+  const friends = useFriends() ?? [];
   const [q, setQ] = useState('');
-  useEffect(() => { void ask('amigos').then((x) => x.ok && setFriends(x.friends.filter((f: Card) => f.rel === 'amigo'))); }, []);
   const like = fold(q);
   const said = useFound(q);
   const [pick, setPick] = useState('');
@@ -408,11 +418,10 @@ function List({ me, r }: { me: string; r: RoomView | null }) {
 
 /** Para crear un grupo, o para agregar gente a uno. */
 function GroupForm({ c }: { c?: ChatRow }) {
-  const [friends, setFriends] = useState<Card[] | null>(null);
+  const friends = useFriends()?.filter((f) => !c?.members.some((m) => m.id === f.id));
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { void ask('amigos').then((x) => setFriends(x.ok ? x.friends.filter((f: Card) => f.rel === 'amigo' && !c?.members.some((m) => m.id === f.id)) : [])); }, []);
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
