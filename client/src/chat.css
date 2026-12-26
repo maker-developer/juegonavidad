@@ -103,3 +103,19 @@
 .lobby { padding-top: calc(72px + env(safe-area-inset-top)); }
 @keyframes bub { from { transform: scale(.85); opacity: 0; } }
 @keyframes dotsy { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-5px); } }
+
+/* ───────── Leer sin perderse: lo nuevo, la cita y la foto que sube ───────── */
+.flujo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.nuevos { display: flex; align-items: center; gap: 10px; margin: 14px 2px 6px; color: #a10f27; font-weight: 850; font-size: .84rem; } .nuevos::before, .nuevos::after { content: ''; flex: 1; height: 2px; border-radius: 2px; background: #d6293e59; }
+button.quote { width: calc(100% + 8px); text-align: left; } .chatapp .bubble button.quote { color: inherit; }
+.turno.aqui .bubble { animation: aqui 1.6s; } @keyframes aqui { 0%, 60% { box-shadow: 0 0 0 4px #ffc42e; } 100% { box-shadow: 0 0 0 4px #ffc42e00; } }
+.shot { position: relative; } .subida { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 7px; border-radius: 7px; background: #1b1540a6; overflow: hidden; } .subida i { display: block; height: 100%; border-radius: 7px; background: #ffc42e; transform-origin: 0 50%; transition: transform .25s; }
+.listbody .friend { flex-wrap: wrap; } .queHago { flex: 1 0 100% !important; display: grid; gap: 6px; padding: 2px 0 10px; }
+
+/* Con pantalla ancha: la lista a un lado y la conversación al otro. */
+.chatapp.dos { top: 0; bottom: 0; margin: auto; width: 94vw; max-width: 1120px; height: 92vh; max-height: 860px; border-radius: 28px; box-shadow: 0 24px 60px #0e0a2666; } .chatapp.dos::backdrop { background: #1b1540b3; }
+.chatapp.dos[open] { flex-direction: row; } .lado { flex: none; width: 360px; display: flex; flex-direction: column; min-height: 0; border-right: 2px solid #e6e5f2; }
+.dos .pane .atras, .dos .pane .cierra { display: none !important; } .dos .pane .chathead { padding-left: 18px; } .dos .chathead { min-height: 66px; box-sizing: border-box; }
+.lado .chathead { margin-right: -2px; } .dos .chatrow { cursor: pointer; } .dos .chatrow:hover { background: #f6f5fd; } .dos .chatrow.now { background: #e4e2f8; } .dos .bubble { max-width: min(68%, 460px); } .dos .composer { padding: 10px 14px; }
+.elige { margin: auto; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 24px; } .elige img { width: 132px; } .elige b { font: 600 1.4rem var(--display); } .elige p { color: #4d4968; font-weight: 650; }
+.vozbox { position: relative; display: block; } .vozbox .subida { left: 4px; right: 4px; bottom: -3px; height: 5px; }

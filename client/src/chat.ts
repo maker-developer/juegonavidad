@@ -7,7 +7,7 @@ import { pop } from './sound.ts';
 import type { Clip } from './voz.ts';
 
 /** Un mensaje que todavía no confirma el servidor. */
-export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string; audio?: Blob; src?: string };
+export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string; audio?: Blob; src?: string; /** De 0 a 1, mientras sube la foto o la voz. */ sent?: number };
 export interface Talk { list: ChatMessage[]; mine: Draft[]; more: boolean; ready: boolean }
 /** `sala`: el chat de la partida. Lo demás es el id de una conversación. */
 export type View = null | { kind: 'lista' } | { kind: 'sala' } | { kind: 'grupo'; chat?: string } | { kind: 'chat'; id: string } | { kind: 'info'; id: string };
@@ -20,10 +20,51 @@ const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
 export const useChat = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => state);
 export const chatState = () => state;
+const OFFLINE = 'No hay conexión. Prueba otra vez.';
+
+// Lo escrito a medias y lo que no salió se guardan en este aparato: recargar o cerrar no los pierde.
 export const drafts: Record<string, string> = {};
+export const setDraft = (id: string, text: string) => { if (text) drafts[id] = text; else delete drafts[id]; keep(); };
+let saving: ReturnType<typeof setTimeout> | undefined;
+const box = () => `chat:${myId}`;
+function write() {
+  clearTimeout(saving); saving = undefined;
+  if (!myId) return;
+  const { sala: _, ...texts } = drafts;
+  // Una foto o una nota de voz pesan demasiado para guardarlas aquí, y una invitación vieja ya no sirve.
+  const unsent = Object.values(state.talks).flatMap((t) => t.mine).filter((d) => d.kind === 'texto' || d.kind === 'sticker' || d.kind === 'encuesta');
+  try { if (unsent.length || Object.keys(texts).length) localStorage.setItem(box(), JSON.stringify({ texts, unsent })); else localStorage.removeItem(box()); } catch { /* modo privado o sin sitio */ }
+}
+function keep() { saving ??= setTimeout(write, 250); }
+/** Al cerrar sesión no queda nada escrito para quien use el aparato después. */
+export function forgetDrafts() {
+  clearTimeout(saving); saving = undefined;
+  try { localStorage.removeItem(box()); } catch { /* modo privado */ }
+  for (const id of Object.keys(drafts)) delete drafts[id];
+  set({ talks: {} });
+}
+function restore() {
+  let saved: { texts?: Record<string, string>; unsent?: Draft[] } = {};
+  try { saved = JSON.parse(localStorage.getItem(box()) ?? '{}'); } catch { /* dañado o modo privado */ }
+  Object.assign(drafts, saved.texts);
+  for (const d of saved.unsent ?? []) {
+    // Lo de hace rato no sale solo: puede que ya no venga a cuento.
+    const recent = Date.now() - d.at < 3_600_000;
+    patch(d.chat, { mine: [...talkOf(d.chat).mine, { ...d, failed: recent ? OFFLINE : 'Se quedó sin enviar.' }] });
+  }
+  resend();
+}
+/** Lo que se quedó sin mandar por falta de señal sale al volver. */
+function resend() { for (const t of Object.values(state.talks)) for (const d of t.mine) if (d.failed === OFFLINE) void post(d); }
 const EMPTY: Talk = { list: [], mine: [], more: false, ready: false };
 export const talkOf = (id: string) => state.talks[id] ?? EMPTY;
-const patch = (id: string, t: Partial<Talk>) => set({ talks: { ...state.talks, [id]: { ...talkOf(id), ...t } } });
+const patch = (id: string, t: Partial<Talk>) => { set({ talks: { ...state.talks, [id]: { ...talkOf(id), ...t } } }); if (t.mine) keep(); };
+/** Al bloquear o desbloquear cambia lo que se ve en los grupos: lo guardado se vuelve a pedir. */
+export function forgetTalks() {
+  const open = state.view && 'id' in state.view ? state.view.id : '';
+  set({ talks: Object.fromEntries(Object.entries(state.talks).filter(([, t]) => t.mine.length).map(([id, t]) => [id, { ...EMPTY, mine: t.mine }])) });
+  if (open) void loadTalk(open);
+}
 
 let myId = '';
 /** La conversación que pidió un aviso, hasta saber quién entró. */
@@ -56,14 +97,20 @@ export async function loadTalk(id: string) {
   upsert(r.chat);
   read(id);
 }
-const older = new Set<string>();
-export async function loadOlder(id: string) {
+const older = new Map<string, Promise<void>>();
+/** Si ya se está pidiendo, espera a esa misma respuesta. */
+export function loadOlder(id: string): Promise<void> {
+  const now = older.get(id);
+  if (now) return now;
+  const p = askOlder(id).finally(() => older.delete(id));
+  older.set(id, p);
+  return p;
+}
+async function askOlder(id: string) {
   const t = talkOf(id);
-  if (!t.more || older.has(id) || !t.list.length) return;
-  older.add(id);
+  if (!t.more || !t.list.length) return;
   const r = await ask('chat:abrir', { chat: id, before: t.list[0].id });
-  older.delete(id);
-  if (r.ok) { const now = talkOf(id); patch(id, { more: r.more, list: [...r.messages.filter((m: ChatMessage) => m.id < now.list[0].id), ...now.list] }); }
+  if (r.ok && talkOf(id).list.length) { const now = talkOf(id); patch(id, { more: r.more, list: [...r.messages.filter((m: ChatMessage) => m.id < now.list[0].id), ...now.list] }); }
 }
 function upsert(row: ChatRow) {
   const rest = (state.rows ?? []).filter((r) => r.id !== row.id);
@@ -110,15 +157,28 @@ export function send(chat: string, m: Send) {
 export async function post(d: Draft): Promise<boolean> {
   const mark = (failed?: string) => patch(d.chat, { mine: talkOf(d.chat).mine.map((x) => (x.key === d.key ? { ...x, failed } : x)) });
   mark();
-  // La foto y la voz pesan: con mala señal necesitan más tiempo.
-  const r = await ask('chat:enviar', {
-    chat: d.chat, kind: d.kind, body: d.body, photo: d.photo, w: d.w, h: d.h, reply: d.reply?.id, key: d.key,
-    ...(d.audio ? { audio: await d.audio.arrayBuffer(), ...d.voice } : {}), ...(d.poll ? { options: d.poll.options } : {}),
-  }, d.photo || d.audio ? 30_000 : undefined);
+  const r = d.photo || d.audio ? await upload(d) : await ask('chat:enviar', { chat: d.chat, kind: d.kind, body: d.body, reply: d.reply?.id, key: d.key, ...(d.poll ? { options: d.poll.options } : {}) });
   if (!r.ok) { mark(r.error); return false; }
   arrive(r.message);
   if (d.src) setTimeout(() => URL.revokeObjectURL(d.src!), 90_000);
   return true;
+}
+/** Las fotos y la voz van aparte: con mala señal tardan más de lo que aguanta la conexión de la partida, y así se ve cuánto falta. */
+function upload(d: Draft): Promise<{ ok: boolean; error?: string; message?: any }> {
+  return new Promise((done) => {
+    const [head, data] = d.photo?.split(',') ?? [];
+    const x = new XMLHttpRequest();
+    const q = new URLSearchParams({ chat: d.chat, key: d.key, w: String(d.w ?? ''), h: String(d.h ?? ''), ...(d.reply ? { reply: String(d.reply.id) } : {}), ...(d.voice ? { ms: String(d.voice.ms), wave: d.voice.wave.join('.') } : {}) });
+    x.open('POST', `/api/chat-archivo?${q}`);
+    x.setRequestHeader('Content-Type', d.audio ? 'audio/webm' : /^data:([^;]+)/.exec(head)![1]);
+    x.timeout = 180_000;
+    const step = (sent: number) => patch(d.chat, { mine: talkOf(d.chat).mine.map((m) => (m.key === d.key ? { ...m, sent } : m)) });
+    x.upload.onprogress = (e) => { if (e.lengthComputable) step(e.loaded / e.total); };
+    x.onload = () => { let r: any = null; try { r = JSON.parse(x.responseText); } catch { /* no era del juego */ } done(r?.ok ? r : { ok: false, error: r?.error ?? (d.audio ? 'No se pudo enviar esa nota de voz' : 'No se pudo enviar esa foto') }); };
+    x.onerror = x.ontimeout = () => done({ ok: false, error: OFFLINE });
+    step(0);
+    x.send(d.audio ?? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+  });
 }
 export const discard = (d: Draft) => patch(d.chat, { mine: talkOf(d.chat).mine.filter((x) => x.key !== d.key) });
 
@@ -187,9 +247,12 @@ export const hidePeek = () => set({ peek: null });
 
 export function setMyId(id: string) {
   if (id === myId) return;
+  write();
+  for (const k of Object.keys(drafts)) if (k !== 'sala') delete drafts[k];
   myId = id;
   set({ rows: null, talks: {}, typing: {}, peek: null, ...(state.view && state.view.kind !== 'sala' && !id ? { view: null } : {}) });
   if (!id) return;
+  restore();
   void loadRows();
   if (wanted) { show({ kind: 'chat', id: wanted }); wanted = ''; }
 }
@@ -215,6 +278,12 @@ export function bootChat() {
       });
     }
   });
+  socket.on('presencia', (p: { id: string; status: ChatRow['members'][0]['status'] }) => {
+    if (state.rows?.some((r) => r.members.some((m) => m.id === p.id))) set({ rows: state.rows.map((r) => ({ ...r, members: r.members.map((m) => (m.id === p.id ? { ...m, status: p.status } : m)) })) });
+  });
+  // También si el cambio se hizo en otro de sus aparatos.
+  socket.on('amistades', forgetTalks);
+  addEventListener('pagehide', write);
   socket.on('sala:chats', (list: RoomMessage[]) => set({ room: list, roomNew: 0 }));
   socket.on('sala:chat', (m: RoomMessage) => {
     const open = state.view?.kind === 'sala';
@@ -226,8 +295,7 @@ export function bootChat() {
     if (!myId) return;
     void loadRows();
     if (state.view?.kind === 'chat') void loadTalk(state.view.id);
-    // Lo que se quedó sin mandar por falta de señal sale al volver.
-    for (const t of Object.values(state.talks)) for (const d of t.mine) if (d.failed?.startsWith('No hay conexión')) void post(d);
+    resend();
   });
-  document.addEventListener('visibilitychange', () => { seen(); if (!document.hidden && state.view?.kind === 'chat') read(state.view.id); });
+  document.addEventListener('visibilitychange', () => { seen(); if (document.hidden) write(); if (!document.hidden && state.view?.kind === 'chat') read(state.view.id); });
 }

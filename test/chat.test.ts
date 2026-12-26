@@ -44,6 +44,8 @@ const post = (path: string, body: object, cookie = '') => fetch(url + path, { me
 const session = (r: Response) => r.headers.getSetCookie().find((c) => c.startsWith('sesion='))?.split(';')[0] ?? '';
 async function login(name: string) {
   const email = `${name.toLowerCase()}@prueba.test`;
+  // Aquí entran más personas desde una misma dirección de las que se permiten en una hora.
+  (accounts as any).limit.hits.delete([...(accounts as any).limit.hits.keys()].find((k: string) => k.startsWith('ip:')));
   assert.equal((await post('/api/codigo', { email })).status, 200);
   const r = await post('/api/entrar', { email, code: mails.get(email), name });
   assert.equal(r.status, 200);
@@ -114,6 +116,76 @@ test('chat privado: solo entre amistades, en vivo, sin repetidos y con lo no le�
   [row] = (await ana.ask('chats')).chats;
   assert.equal(row.can, false);
   assert.equal((await ana.ask('chat:abrir', { chat })).messages.length, 2);
+});
+
+test('bloquear vale también en los grupos: ni mensajes, ni avisos, ni citas, ni «escribiendo»', async () => {
+  const [duo, pep, lol] = [await login('Duo'), await login('Pep'), await login('Lol')];
+  await befriend(duo, pep); await befriend(duo, lol);
+  const { chat } = await duo.ask('chat:grupo', { name: 'Fiesta', people: [pep.me.id, lol.me.id] });
+  const before = await say(pep, chat, 'antes del bloqueo');
+  assert.equal((await lol.ask('avisos', { endpoint: 'https://fcm.googleapis.com/lol', keys: { p256dh: 'x', auth: 'y' } })).ok, true);
+  await lol.ask('amigos:cambiar', { op: 'bloquear', id: pep.me.id });
+  await soon();
+  lol.events.length = pep.events.length = pushed.length = 0;
+  lol.s.emit('visible', false);
+  await pep.ask('chat:escribe', { chat });
+  const hidden = await say(pep, chat, 'no me leas');
+  await soon();
+  assert.deepEqual([lol.events, pushed.length], [[], 0], 'ni en vivo ni al teléfono');
+  const row = async (u: User) => ((await u.ask('chats')).chats as ChatRow[]).find((c) => c.id === chat)!;
+  assert.deepEqual([(await row(lol)).unread, (await row(lol)).last!.kind], [0, 'nota'], 'no cuenta ni sale en la lista');
+  assert.equal(((await lol.ask('cuenta')) as Session).unread, 0);
+  // Lo de las demás personas llega, sin lo que venga de quien bloqueó.
+  await say(duo, chat, 'miren esto', { reply: hidden.id });
+  await pep.ask('chat:reaccion', { id: hidden.id + 1, emoji: '🔥' });
+  await soon();
+  const got = lol.events.filter((e) => e.kind === 'mensaje' || e.kind === 'cambio').map((e) => (e as { message: ChatMessage }).message);
+  assert.deepEqual(got.map((m) => [m.body, m.reply, m.reactions]), [['miren esto', null, []], ['miren esto', null, []]]);
+  assert.equal(pushed.length, 1);
+  const read = async (u: User) => ((await u.ask('chat:abrir', { chat })).messages as ChatMessage[]).filter((m) => m.kind !== 'nota').map((m) => m.body);
+  assert.deepEqual(await read(lol), ['miren esto']);
+  assert.deepEqual(await read(pep), ['antes del bloqueo', 'no me leas', 'miren esto'], 'quien está bloqueado no nota nada');
+  assert.equal((await row(pep)).members.some((m) => m.blocked), false);
+  assert.equal((await row(lol)).members.find((m) => m.id === pep.me.id)!.blocked, true);
+  await lol.ask('amigos:cambiar', { op: 'desbloquear', id: pep.me.id });
+  assert.equal((await read(lol)).length, 3, 'al desbloquear vuelve todo');
+  assert.ok(before.id);
+  await db.query('delete from pushes');
+});
+
+test('foto por HTTP: con cuenta, una sola vez aunque se repita, y le llega a las demás personas', async () => {
+  const [ada, bel, cam] = [await login('Ada'), await login('Bel'), await login('Cam')];
+  await befriend(ada, bel);
+  const { chat } = await ada.ask('chat:con', { id: bel.me.id });
+  const put = async (cookie: string, key: string, type = 'image/jpeg') => {
+    const r = await fetch(`${url}/api/chat-archivo?${new URLSearchParams({ chat, key, w: '640', h: '480' })}`, { method: 'POST', headers: { 'Content-Type': type, cookie }, body: Buffer.from('una foto') });
+    return { status: r.status, ...(await r.json() as any) };
+  };
+  assert.equal((await put('', 'f1')).status, 401);
+  assert.equal((await put(cam.cookie, 'f1')).ok, false, 'no está en la conversación');
+  assert.equal((await put(ada.cookie, 'f1', 'text/html')).ok, false);
+  const one = await put(ada.cookie, 'f1'), two = await put(ada.cookie, 'f1');
+  assert.deepEqual([one.ok, one.message.kind, one.message.w, two.message.id], [true, 'foto', 640, one.message.id]);
+  await soon();
+  assert.equal(bel.events.filter((e) => e.kind === 'mensaje').length, 1);
+  assert.equal(await (await fetch(`${url}/chat-foto/${one.message.id}`, { headers: { cookie: bel.cookie } })).text(), 'una foto');
+  // La voz va por el mismo sitio, y se mira que lo sea.
+  const voz = (body: Buffer<ArrayBuffer>, key: string) => fetch(`${url}/api/chat-archivo?${new URLSearchParams({ chat, key, ms: '2400', wave: '1.5.31.9' })}`, { method: 'POST', headers: { 'Content-Type': 'audio/webm', cookie: ada.cookie }, body }).then((r) => r.json() as any);
+  const clip = await voz(Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(500, 7)]), 'v1');
+  assert.deepEqual([clip.ok, clip.message.kind, clip.message.voice], [true, 'voz', { ms: 2400, wave: [1, 5, 31, 9] }]);
+  assert.equal((await voz(Buffer.alloc(500, 60), 'v2')).ok, false, 'no es audio');
+});
+
+test('mandar un mensaje hace pocas consultas', async () => {
+  const [gil, hugo] = [await login('Gil'), await login('Hugo')];
+  await befriend(gil, hugo);
+  const { chat } = await gil.ask('chat:con', { id: hugo.me.id });
+  await soon();
+  const real = db.query; let n = 0;
+  db.query = ((t: string, p?: unknown[]) => { n++; return real(t, p); }) as typeof db.query;
+  try { await say(gil, chat, 'hola'); } finally { db.query = real; }
+  assert.ok(n <= 5, `fueron ${n}`);
+  assert.equal(((await gil.ask('chat:abrir', { chat })).chat as ChatRow).members.find((m) => m.id === gil.me.id)!.read > 0, true, 'lo propio queda leído');
 });
 
 test('fotos, stickers, reacciones y borrar', async () => {
