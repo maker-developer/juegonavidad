@@ -2,15 +2,17 @@ import '@fontsource-variable/fredoka/index.css';
 import '@fontsource-variable/nunito/index.css';
 import '@fontsource/shrikhand/index.css';
 import './style.css';
+import './phone.css';
 import { Component, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Ban, Camera, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { Ban, Camera, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import { PACKS, type Pack, type RoomView } from '../../shared/types.ts';
-import { Burst, MyBar, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
+import { Burst, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
 import { act, enter, profile, quit, useRoom } from './net.ts';
+import { Backdrop, Fit, Phone } from './Phone.tsx';
 import { shrink } from './photo.ts';
-import { play, setSound, soundOn } from './sound.ts';
+import { nextSound, play, soundMode } from './sound.ts';
 import { Podium, Stage } from './Stage.tsx';
 import ave from './ave.svg';
 import { ART } from './tiles.tsx';
@@ -46,6 +48,7 @@ function Home() {
   };
   return (
     <main className="home">
+      <Backdrop tone="mango" />
       <header>
         <h1><Brand /></h1>
         <div className="fan" aria-hidden>{(['regalo', 'cohete', 'sorpresa', 'estrella', 'fiesta'] as const).map((k) => <span key={k} className={`cell ${k}`}>{ART[k]}</span>)}</div>
@@ -141,6 +144,7 @@ function Lobby({ r }: { r: RoomView }) {
   }
   return (
     <main className="lobby">
+      <Backdrop tone="anil" />
       <Invite r={r} />
       {crowd}
       {host ? (
@@ -161,7 +165,7 @@ function Lobby({ r }: { r: RoomView }) {
 
 function Menu({ r }: { r: RoomView }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [sound, set] = useState(soundOn());
+  const [sound, set] = useState(soundMode());
   const host = r.me === r.hostId;
   const go = (fn: () => void) => () => { fn(); ref.current?.close(); };
   const annul = ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
@@ -172,7 +176,7 @@ function Menu({ r }: { r: RoomView }) {
       <dialog ref={ref} onClick={(e) => e.target === ref.current && ref.current?.close()}>
         <div className="menu">
           <h3>Sala {r.code}</h3>
-          <button onClick={() => { setSound(!sound); set(!sound); }}>{sound ? <><Volume2 /> Sonido activado</> : <><VolumeX /> Activar sonido</>}</button>
+          <button onClick={() => set(nextSound(!r.me))}>{sound === 'todo' ? <><Volume2 /> Sonido: todo</> : sound === 'mio' && r.me ? <><Volume1 /> Sonido: solo lo tuyo</> : <><VolumeX /> {r.me ? 'Sonido: apagado' : 'Activar sonido'}</>}</button>
           {!r.me && <button onClick={go(() => void document.documentElement.requestFullscreen?.())}><Maximize /> Pantalla completa</button>}
           {host && (
             <>
@@ -194,28 +198,12 @@ function Menu({ r }: { r: RoomView }) {
   );
 }
 
-const ON_BOARD = ['roll', 'rolling', 'moving', 'landed', 'pick', 'card'];
-
-/** En la TV no se puede desplazar: si una pregunta larga no cabe, se achica la letra hasta que quepa. */
-function Fit({ children }: { children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const room = box.current!;
-    const stage = room.firstElementChild as HTMLElement;
-    stage.style.fontSize = '';
-    let size = parseFloat(getComputedStyle(stage).fontSize);
-    for (let i = 0; i < 12 && stage.offsetHeight > room.clientHeight; i++) stage.style.fontSize = `${(size *= 0.94)}px`;
-  });
-  return <div className="show" ref={box}>{children}</div>;
-}
-
 function Game({ r }: { r: RoomView }) {
   const tv = !r.me;
   const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.mini?.step}-${r.tie?.round}-${r.final?.question?.text}`;
   useEffect(() => {
     play(r);
-    // Lo que hay que tocar siempre queda a la vista, aunque la pantalla anterior estuviera desplazada.
-    if (r.tv || document.querySelector('.stage button:not([disabled])')) scrollTo(0, 0);
+    scrollTo(0, 0);
   }, [key]);
   useEffect(() => { scrollTo(0, 0); }, []);
   const left = Math.max(0, Math.ceil(r.gameLeft / 60000));
@@ -225,7 +213,7 @@ function Game({ r }: { r: RoomView }) {
     : r.phase === 'tieResult' && r.tie?.winner ? <Burst key="empate" /> : null;
   const stage = <div className={`stage ph-${r.phase}`} key={key}><Stage r={r} /></div>;
 
-  if (r.phase === 'podium') return <main className={`end ${tv ? 'tv' : ''}`}><Podium r={r} /><Menu r={r} />{tv ? <Reactions r={r} /> : r.tv && <ReactionBar />}</main>;
+  if (r.phase === 'podium') return <main className={`end ${tv ? 'tv' : 'mine'}`}>{!tv && <Backdrop tone="mango" />}<Podium r={r} /><Menu r={r} />{(tv || !r.tv) && <Reactions r={r} />}{!tv && <ReactionBar />}</main>;
   if (tv) {
     return (
       <main className="tvgame">
@@ -243,36 +231,7 @@ function Game({ r }: { r: RoomView }) {
       </main>
     );
   }
-  if (r.tv) {
-    // Los emojis se quitan cuando hay botones que tocar, para no taparlos en móviles pequeños.
-    const busy = ['bet', 'steal', 'miniShow', 'miniAsk', 'finalBet', 'finalAsk'].includes(r.phase)
-      || (t?.targetId === r.me && ['answer', 'pick'].includes(r.phase)) || (t?.thiefId === r.me && r.phase === 'stealAnswer')
-      || (r.phase === 'tieAsk' && r.tie!.ids.includes(r.me!));
-    return (
-      <main className="game remote">
-        <header className="top">
-          <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} /><Menu r={r} /></div>
-          <MyBar r={r} />
-        </header>
-        <section className="card play">{stage}</section>
-        {cheer}
-        {!busy && <ReactionBar />}
-      </main>
-    );
-  }
-  const onBoard = ON_BOARD.includes(r.phase);
-  return (
-    <main className="game">
-      <header className="top">
-        <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} /><Menu r={r} /></div>
-        <Ranking r={r} />
-      </header>
-      {!onBoard && <section className="card play">{stage}</section>}
-      <Board r={r}>{onBoard ? stage : <div className="idle">{r.turn && !r.mini ? <>Turno de<b>{r.phase === 'spin' ? '…' : nameOf(r, r.turn.targetId)}</b></> : <b>{r.tie ? '¡Desempate!' : '¡Juegan todos!'}</b>}</div>}</Board>
-      {cheer}
-      <Splash r={r} />
-    </main>
-  );
+  return <Phone r={r} stage={stage} status={status} menu={<Menu r={r} />} cheer={cheer} />;
 }
 
 function App() {

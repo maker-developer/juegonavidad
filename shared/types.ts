@@ -45,6 +45,8 @@ export interface TurnView {
   question: QuestionView | null;
   answer: number | null; thiefId: string | null; thiefAnswer: number | null;
   bets: Record<string, boolean> | null; myBet: boolean | null; targetRight: boolean | null;
+  /** Lo que tardó en responder quien contestó por última vez, en milisegundos. */
+  ms: number | null;
 }
 /** Lo que pasó al caer; el navegador lo dibuja como icono. */
 export type LandIcon = Square | 'pasos' | 'vuelta' | 'comer';
@@ -85,6 +87,10 @@ export interface TieView {
 }
 export interface Award { icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta'; title: string; id: string; detail: string }
 
+/** Lo más rápido de la noche; `n` es el turno en que se logró. */
+export interface Best { id: string; ms: number; n: number }
+export interface Records { answer: Best | null; reflex: Best | null }
+
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'cuba' | 'mundo' | 'mezcla';
 export const PACKS: Record<Pack, { name: string; about: string }> = {
@@ -100,7 +106,7 @@ export interface RoomView {
   hostId: string; canStart: boolean; me: string | null; minutes: number; pack: Pack; gameLeft: number;
   /** Lo que se pierde en el tablero; se lo lleva quien complete la vuelta. */
   pot: number;
-  players: PlayerView[]; deltas: Delta[];
+  players: PlayerView[]; deltas: Delta[]; best: Records;
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
   awards: Award[] | null;
 }

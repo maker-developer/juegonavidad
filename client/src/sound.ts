@@ -1,11 +1,37 @@
 import type { RoomView } from '../../shared/types.ts';
 
 let ctx: AudioContext | null = null;
+type Mode = 'nada' | 'mio' | 'todo';
+/** En el móvil empieza en «mio»: suena solo cuando te toca, para no tener nueve teléfonos pitando a la vez. */
+let mode: Mode = 'mio';
+try { mode = (localStorage.getItem('sonido') as Mode | null) ?? 'mio'; } catch { /* modo privado */ }
 let on = false;
-export const soundOn = () => on;
-export function setSound(value: boolean) {
-  on = value;
-  if (on) { ctx ??= new AudioContext(); void ctx.resume(); tone([523, 784], 0.09); }
+export const soundMode = () => mode;
+const wake = () => {
+  try { ctx ??= new AudioContext(); if (ctx.state !== 'running') void ctx.resume(); } catch { /* sin sonido */ }
+};
+// El navegador solo deja sonar después de un toque.
+addEventListener('pointerdown', () => { if (mode !== 'nada') wake(); });
+export function nextSound(tv: boolean): Mode {
+  mode = tv ? (mode === 'todo' ? 'nada' : 'todo') : mode === 'mio' ? 'todo' : mode === 'todo' ? 'nada' : 'mio';
+  try { localStorage.setItem('sonido', mode); } catch { /* modo privado */ }
+  if (mode !== 'nada') { wake(); on = true; tone([523, 784], 0.09); }
+  on = mode === 'todo';
+  return mode;
+}
+/** Lo que está pasando es cosa de este móvil. */
+function personal(r: RoomView): boolean {
+  const t = r.turn;
+  const mine = !!r.me && t?.targetId === r.me;
+  switch (r.phase) {
+    case 'difficulty': case 'answer': case 'roll': return mine;
+    case 'stealAnswer': return t?.thiefId === r.me;
+    case 'reveal': return mine || t?.thiefId === r.me;
+    case 'miniAsk': return r.mini?.holder ? r.mini.holder === r.me : !r.mini?.duel || r.mini.duel.includes(r.me!);
+    case 'tieAsk': return !!r.tie?.ids.includes(r.me!);
+    case 'finalAsk': case 'podium': return true;
+    default: return false;
+  }
 }
 function tone(notes: number[], len = 0.12, type: OscillatorType = 'triangle', gain = 0.16) {
   if (!on || !ctx) return;
@@ -23,9 +49,13 @@ function tone(notes: number[], len = 0.12, type: OscillatorType = 'triangle', ga
   });
 }
 export const tick = () => tone([1050], 0.05, 'square', 0.04);
+/** Redoble mientras se decide si acertó. */
+export const drum = () => tone(Array.from({ length: 11 }, () => 130), 0.08, 'square', 0.05);
 export function play(r: RoomView) {
+  on = mode === 'todo' || (mode === 'mio' && !!r.me && personal(r));
   switch (r.phase) {
     case 'spin': return tone(Array.from({ length: 22 }, (_, i) => 420 + (i % 2) * 90), 0.18, 'square', 0.03);
+    case 'difficulty': return r.me && r.turn?.targetId === r.me ? tone([523, 659, 784, 1047, 784, 1047], 0.1, 'triangle', 0.24) : undefined;
     case 'bet': return tone([392, 523]);
     case 'miniAsk': if (r.mini?.kind === 'reflejos') return tone([1568], 0.3); if (r.mini?.kind === 'bomba') return tone([880, 660], 0.06);
     // falls through

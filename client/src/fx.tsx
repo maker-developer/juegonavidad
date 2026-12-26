@@ -62,7 +62,7 @@ export const Snow = () => (
 
 interface Float { key: number; id: string; emoji: string; x: number }
 let count = 0;
-/** Las reacciones de los móviles suben flotando por la TV. */
+/** Las reacciones de los móviles suben flotando, en la TV o, si no hay, en cada móvil. */
 export function Reactions({ r }: { r: RoomView }) {
   const [list, setList] = useState<Float[]>([]);
   useEffect(() => {
@@ -80,7 +80,7 @@ export function Reactions({ r }: { r: RoomView }) {
 export function ReactionBar() {
   const [hot, setHot] = useState('');
   return (
-    <div className="reactions" role="group" aria-label="Reacciones que salen en la TV">
+    <div className="reactions" role="group" aria-label="Reacciones">
       {REACTIONS.map((e) => (
         <button key={e} className={hot === e ? 'sent' : ''} onAnimationEnd={() => setHot('')} onClick={() => { react(e); setHot(e); }}>{e}</button>
       ))}

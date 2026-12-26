@@ -21,6 +21,8 @@ function until(room: R, phase: string) {
   assert.equal(room.phase, phase);
 }
 
+const settle = (room: InstanceType<typeof Room>) => (room as any).fire();
+
 test('mientras apuestan, la pregunta no le llega a quien responde ni a la TV, y la respuesta a nadie', () => {
   const room = sala(4);
   room.act(room.players[0], { type: 'start', minutes: 30 });
@@ -50,7 +52,12 @@ test('acierto: puntos para quien responde y +20 para quien apostó bien; se resp
   room.act(a, { type: 'answer', value: correct(room) });
   assert.equal(room.phase, 'answer', 'solo responde quien tiene el turno');
   room.act(target, { type: 'answer', value: correct(room) });
+  // Un instante de suspenso: se ve lo que marcó, pero no si acertó, y ya no puede cambiarlo.
+  assert.deepEqual([room.phase, room.view(a.id).turn!.answer, room.view(a.id).turn!.question!.correct, target.score], ['answer', correct(room), null, 300]);
+  room.act(target, { type: 'answer', value: (correct(room) + 1) % 4 });
+  settle(room);
   assert.equal(room.phase, 'reveal');
+  assert.equal(room.view(a.id).best.answer?.id, target.id);
   assert.deepEqual([target.score, a.score, b.score], [600, 320, 300]);
   room.destroy();
 });
@@ -67,6 +74,7 @@ test('robo: gana la mitad o pierde 50, y anular lo deja todo como estaba', () =>
   until(room, 'answer');
   const wrong = (correct(room) + 1) % 4;
   room.act(target, { type: 'answer', value: wrong });
+  settle(room);
   assert.equal(room.phase, 'steal');
   room.act(target, { type: 'buzz' });
   assert.equal(room.phase, 'steal', 'no puede robarse a sí mismo');
@@ -74,15 +82,21 @@ test('robo: gana la mitad o pierde 50, y anular lo deja todo como estaba', () =>
   room.act(b, { type: 'buzz' });
   assert.equal(room.view(null).turn!.thiefId, a.id);
   room.act(a, { type: 'answer', value: (correct(room) + 2) % 4 });
+  settle(room);
   assert.equal(a.score, -40, 'se puede bajar de cero');
   room.act(host, { type: 'annul' });
   assert.equal(room.phase, 'bet');
   assert.deepEqual([a.score, target.stats.asked], [10, 0]);
   until(room, 'answer');
   room.act(target, { type: 'answer', value: (correct(room) + 1) % 4 });
+  settle(room);
   room.act(b, { type: 'buzz' });
   room.act(b, { type: 'answer', value: correct(room) });
+  settle(room);
   assert.equal(b.score, 400);
+  assert.equal(room.view(null).best.answer?.id, b.id);
+  room.act(host, { type: 'annul' });
+  assert.equal(room.view(null).best.answer, null, 'anular también borra el récord');
   room.destroy();
 });
 

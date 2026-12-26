@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CardId, MiniKind, MiniView, RoomView } from '../../shared/types.ts';
 import { act } from './net.ts';
 import { tick } from './sound.ts';
-import { People, Question } from './Stage.tsx';
+import { People, Question, Seats } from './Stage.tsx';
 import { ART } from './tiles.tsx';
 import { Avatar, byId, Clock, LandMark, nameOf, names } from './ui.tsx';
 
@@ -153,10 +153,10 @@ export function Mini({ r }: { r: RoomView }) {
       return (
         <>
           <p className="cat">Votación {g.round} de {g.total}</p>
-          <h2 className="question">¿Quién es más probable que {g.prompt}?</h2>
+          <h2 className="question prompt">¿Quién es más probable que {g.prompt}?</h2>
           {over ? <Score r={r} rows={r.players.filter((p) => count(p.id)).sort((a, b) => count(b.id) - count(a.id))
             .map((p) => ({ id: p.id, text: String(count(p.id)), win: g.winners.includes(p.id) }))} />
-            : open ? <People r={r} onPick={vote} /> : <p className="big">{r.me ? `Votaste por ${nameOf(r, String(g.mine))}` : 'Voten en sus móviles'}</p>}
+            : open ? <People r={r} onPick={vote} /> : <><p className="big">{r.me ? `Votaste por ${nameOf(r, String(g.mine))}` : 'Voten en sus móviles'}</p>{r.me && <Seats r={r} />}</>}
           {!over && <Clock r={r} />}
         </>
       );
@@ -179,7 +179,7 @@ export function Mini({ r }: { r: RoomView }) {
             })}
           </div>
           {over ? <p className="big">{g.winners.length ? `Gana la minoría: +40 para ${names(r, g.winners)}` : 'Sin minoría: no gana nadie'}</p>
-            : <>{g.mine !== null && <p>A ver qué escogió el resto…</p>}<Clock r={r} /></>}
+            : <>{g.mine !== null && <Seats r={r} />}<Clock r={r} /></>}
         </>
       );
 
@@ -207,7 +207,7 @@ export function Mini({ r }: { r: RoomView }) {
       return (
         <>
           <p className="cat">{label}</p>
-          <h2 className="question">{g.prompt}</h2>
+          <h2 className="question prompt">{g.prompt}</h2>
           {over ? (
             <>
               <p className="answer">{num(g.range!.answer!)} <small>{g.range!.unit}</small></p>
@@ -216,7 +216,7 @@ export function Mini({ r }: { r: RoomView }) {
             </>
           ) : (
             <>
-              {open ? <Guess g={g} /> : <p className="big">{r.me ? `Dijiste ${num(Number(g.mine))}` : 'Pongan su número en el móvil'}</p>}
+              {open ? <Guess g={g} /> : <><p className="big">{r.me ? `Dijiste ${num(Number(g.mine))}` : 'Pongan su número en el móvil'}</p>{r.me && <Seats r={r} />}</>}
               <Clock r={r} />
             </>
           )}

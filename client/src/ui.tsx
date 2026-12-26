@@ -66,6 +66,15 @@ export function Ranking({ r, tv }: { r: RoomView; tv?: boolean }) {
   const box = useRef<HTMLOListElement>(null);
   const old = useRef(new Map<string, { x: number; y: number }>());
   const order = list.map((p) => p.id).join();
+  // En el móvil no caben todos si son muchos: la tira se corre sola hasta quien importa ahora.
+  const focus = onTurn(r) && r.phase !== 'spin' ? onTurn(r) : r.me;
+  useEffect(() => {
+    const ol = box.current;
+    const li = ol && ([...ol.children] as HTMLElement[]).find((x) => x.dataset.id === focus);
+    if (tv || !li) return;
+    const left = li.offsetLeft - (ol!.clientWidth - li.offsetWidth) / 2;
+    ol!.scrollTo({ left, behavior: 'smooth' });
+  }, [order, focus]);
   useLayoutEffect(() => {
     const next = new Map<string, { x: number; y: number }>();
     for (const el of box.current?.children ?? []) {
@@ -82,7 +91,7 @@ export function Ranking({ r, tv }: { r: RoomView; tv?: boolean }) {
     old.current = next;
   }, [order]);
   return (
-    <ol className={`ranking ${tv ? 'tall' : ''}`} ref={box} style={tv ? { fontSize: `${Math.min(2.7, 22 / list.length).toFixed(2)}vh` } : undefined} aria-label="Ranking">
+    <ol className={`ranking ${tv ? 'tall' : ''}`} ref={box} style={tv ? { fontSize: `${Math.min(2.7, 22 / list.length).toFixed(2)}vh` } : { '--n': Math.min(7, list.length) } as CSSProperties} aria-label="Ranking">
       {list.map((p) => {
         const gain = r.deltas.filter((d) => d.id === p.id).reduce((n, d) => n + d.amount, 0);
         return (
@@ -219,7 +228,7 @@ export function Dice({ values, rolling }: { values: number[]; rolling: boolean }
   );
 }
 
-export function Wheel({ r }: { r: RoomView }) {
+export function Wheel({ r, children }: { r: RoomView; children?: ReactNode }) {
   const t = r.turn!;
   const ids = t.wheel;
   const seg = 360 / ids.length;
@@ -236,11 +245,13 @@ export function Wheel({ r }: { r: RoomView }) {
     return () => a.cancel();
   }, [t.n]);
   // Caramelo de menta: rojo y blanco, con un gajo verde si son impares.
-  const tone = (i: number) => (ids.length % 2 && i === ids.length - 1 ? '#0b8f63' : i % 2 ? '#fff' : '#d6293e');
+  // En el móvil, los colores de Sabichoso y la cotorra en el centro.
+  const vivid = ['#ff6675', '#ffc42e', '#2f6bff', '#2cc67c'];
+  const tone = (i: number) => (r.me ? vivid[ids.length % 4 === 1 && i === ids.length - 1 ? 1 : i % 4] : ids.length % 2 && i === ids.length - 1 ? '#0b8f63' : i % 2 ? '#fff' : '#d6293e');
   const colors = ids.map((_, i) => `${tone(i)} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
   return (
     <div className="wheel">
-      <div className="pointer" />
+      <div className="pointer" />{children}
       <div className="disc" ref={disc} style={{ background: `conic-gradient(${colors})` }}>
         {ids.map((id, i) => (
           <div key={id} className={`slot ${t.pool.includes(id) ? '' : 'played'}`} style={{ transform: `rotate(${(i + 0.5) * seg}deg)` }}>
