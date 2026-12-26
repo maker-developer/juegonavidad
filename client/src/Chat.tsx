@@ -12,7 +12,7 @@ import { Face } from './Social.tsx';
 import { ifSure } from './sure.tsx';
 import { cutLink } from './links.ts';
 import { tint } from './tint.ts';
-import { busy } from './Phone.tsx';
+import { busy } from './Fondo.tsx';
 import { Avatar } from './ui.tsx';
 import { canRecord, hushVoice, type Clip } from './voz.ts';
 import './chat.css';

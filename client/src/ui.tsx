@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Bandage, BookOpen, Brain, Check, Lock, PartyPopper, Shield, Sparkles, Utensils, VenetianMask } from 'lucide-react';
+import { Bandage, BookOpen, Brain, Check, Coins, Dices, LoaderPinwheel, Lock, PartyPopper, Shield, Sparkles, Swords, ThumbsUp, Timer, Trophy, Utensils, VenetianMask, Zap } from 'lucide-react';
 import { BOARD, type Award, type LandIcon, type MiniKind, type PlayerView, type RoomView } from '../../shared/types.ts';
 import { FRAMES } from './marcos.ts';
 import { serverNow } from './net.ts';
@@ -203,24 +203,25 @@ export function Board({ r, children, wide }: { r: RoomView; children: ReactNode;
 /** Lo acumulado en el tablero, que se lleva quien complete la vuelta. */
 export const Pot = ({ r }: { r: RoomView }) => (r.pot && !r.final ? <span className="pot">Bote <b><Num value={r.pot} /></b></span> : null);
 
-export function Rules() {
-  return (
-    <details className="rules">
-      <summary><BookOpen /> Reglas y casillas</summary>
-      <ol>
-        <li>La ruleta elige a alguien, que escoge la dificultad: 100, 200 o 300 puntos.</li>
-        <li>Los demás ven la pregunta y apuestan si la sabe o no (+20 si aciertan). ¡Sin decirla en voz alta!</li>
-        <li>Le sale la pregunta y tiene 20 segundos. Si falla, el primero en pulsar puede robar: gana la mitad o pierde 50.</li>
-        <li>Tira 2 dados si acertó y 1 si falló. Con dobles repite; al tercer doble vuelve a la salida.</li>
-        <li>Si caes sobre alguien, te lo comes: le quitas 50 y vuelve a la salida.</li>
-        <li>Lo que se pierde en el tablero va al bote. Quien complete la vuelta gana 200 y se lo lleva.</li>
-        <li>De repente puede saltar un minijuego para todos, aunque nadie caiga en la casilla de fiesta.</li>
-        <li>Se puede bajar de cero. Al final, todos apuestan en una última pregunta, y los tres primeros en acertar suman 15, 10 y 5 extra.</li>
-        <li>Si hay empate en el primer lugar, muerte súbita: gana la primera respuesta correcta. En los demás puestos decide quién acertó, robó y apostó mejor.</li>
-      </ol>
+const STEPS: [ReactNode, string, string][] = [
+  [<LoaderPinwheel />, 'Ruleta', 'Elige a quién le toca. Esa persona escoge 100, 200 o 300.'],
+  [<ThumbsUp />, 'Apuesta', 'Los demás dicen si la sabe. Quien acierta gana 20.'],
+  [<Zap />, 'Robo', 'Si falla, responde el primero en pulsar: gana la mitad o pierde 50.'],
+  [<Dices />, 'Dados', 'Dos si acertó, uno si falló. Con dobles repite; al tercero vuelve a la salida.'],
+  [<Swords />, 'Comer', 'Cae sobre alguien, le quita 50 y lo manda a la salida.'],
+  [<Coins />, 'Bote', 'Quien completa la vuelta gana 200 y todo lo perdido en el tablero.'],
+  [<Trophy />, 'Final', 'Todos apuestan en la última. Las tres primeras correctas suman 15, 10 y 5.'],
+  [<Timer />, 'Empate', 'Muerte súbita por el primer lugar.'],
+];
+/** Para consultar, no para leer antes de jugar. */
+export function Rules({ open }: { open?: boolean }) {
+  const body = (
+    <>
+      <ol>{STEPS.map(([icon, t, d]) => <li key={t}><i>{icon}</i><p><b>{t}</b>{d}</p></li>)}</ol>
       <ul>{MEANING.map(([s, t]) => <li key={s}><span className={`cell ${s}`}>{ART[s]}</span>{t}</li>)}</ul>
-    </details>
+    </>
   );
+  return open ? <div className="rules">{body}</div> : <details className="rules"><summary><BookOpen /> Cómo se juega</summary>{body}</details>;
 }
 
 export function Wheel({ r, children }: { r: RoomView; children?: ReactNode }) {

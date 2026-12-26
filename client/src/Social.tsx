@@ -6,7 +6,7 @@ import { ChatApp, ChatButton, Peek } from './Chat.tsx';
 import { forgetDrafts, forgetTalks, setMyId, show, unreadCount, useChat } from './chat.ts';
 import { Friends } from './Friends.tsx';
 import { profile, seat } from './net.ts';
-import { busy as mustPlay } from './Phone.tsx';
+import { busy as mustPlay } from './Fondo.tsx';
 import { shrink } from './photo.ts';
 import { setSound, soundOn } from './sound.ts';
 import { tint } from './tint.ts';

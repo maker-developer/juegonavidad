@@ -120,7 +120,7 @@ export interface RoomView {
 export const REACTIONS = ['😂', '👏', '🔥', '😱', '🤡', '❤️'];
 
 export type Action =
-  | { type: 'start'; minutes: number; pack?: Pack }
+  | { type: 'start'; minutes: number; pack?: Pack } | { type: 'setup'; minutes?: number; pack?: Pack }
   | { type: 'difficulty'; value: Difficulty }
   | { type: 'bet'; value: boolean }
   | { type: 'answer'; value: number }

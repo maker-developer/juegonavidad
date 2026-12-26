@@ -1349,14 +1349,23 @@ export class Room {
     }
   }
 
+  /** Tema y duración que escogió quien creó la sala. Lo que no valga se queda como estaba. */
+  setup(minutes: unknown, pack: unknown) {
+    if ([15, 30, 45, 60].includes(minutes as number)) this.minutes = minutes as number;
+    // Una app sin selector no manda paquete: sigue el que tenía la sala.
+    if (typeof pack === 'string' && Object.hasOwn(BANK, pack)) this.pack = pack as Pack;
+  }
+
   private hostAct(a: Action): boolean {
     switch (a.type) {
       case 'start':
         if (this.phase === 'lobby' && this.canStart()) {
-          // Una app sin selector no manda paquete: sigue el que tenía la sala.
-          if (a.pack && Object.hasOwn(BANK, a.pack)) this.pack = a.pack;
-          this.startGame([15, 30, 45, 60].includes(a.minutes) ? a.minutes : 45);
+          this.setup(a.minutes, a.pack);
+          this.startGame(this.minutes);
         }
+        return true;
+      case 'setup':
+        if (this.phase === 'lobby') { this.setup(a.minutes, a.pack); this.changed(); }
         return true;
       case 'pause':
         if (this.pausedLeft !== null) this.resume();
