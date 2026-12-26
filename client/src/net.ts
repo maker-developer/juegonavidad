@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import type { Action, RoomView } from '../../shared/types.ts';
+import { PACKS, type Action, type Pack, type RoomView } from '../../shared/types.ts';
 import { tell } from './sure.tsx';
 
 export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000, timeout: 8000 });
@@ -36,6 +36,15 @@ export const profile = {
   },
   set: (p: { name: string; photo: string | null }) => write('perfil', JSON.stringify(p)),
 };
+/** El tema de las preguntas que esta persona escogió la última vez: con ese se crean sus salas. */
+export const pack = {
+  get: (): Pack => { const p = read('paquete') as Pack; return p && p in PACKS ? p : 'cuba'; },
+  set: (p: Pack) => write('paquete', p),
+};
+export const minutes = {
+  get: (): number => { const m = Number(read('minutos')); return [15, 30, 45, 60].includes(m) ? m : 45; },
+  set: (m: number) => write('minutos', String(m)),
+};
 const used = (): string[] => { try { return JSON.parse(read('usadas') ?? '[]'); } catch { return []; } };
 socket.on('respaldo', (copy: string) => write('respaldo', copy));
 socket.on('disconnect', (why) => { if (why === 'io server disconnect') socket.connect(); });
@@ -45,7 +54,7 @@ type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error
 export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
-      ...data, ...(event === 'crear' ? {} : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
+      ...data, ...(event === 'crear' ? { pack: pack.get(), minutes: minutes.get() } : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
     });
     if (leaving) return r;
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });

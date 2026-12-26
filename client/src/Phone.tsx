@@ -4,12 +4,11 @@ import type { RoomView } from '../../shared/types.ts';
 import normal from './ave.svg';
 import happy from './ave-feliz.svg';
 import sad from './ave-mal.svg';
+import { Backdrop, busy, type Tone } from './Fondo.tsx';
 import { MyBar, ReactionBar, Reactions, Splash } from './fx.tsx';
 import { Avatar, Board, byId, nameOf, Pot, Ranking } from './ui.tsx';
 
 /** Cada momento tiene su color, igual que en la app: se nota lo que pasa sin leer. */
-const TONES = { anil: '#2b2a8c', mango: '#ffc42e', guayaba: '#ff6675', palma: '#2cc67c', cielo: '#2f6bff', uva: '#7a4df0' };
-export type Tone = keyof typeof TONES;
 
 const stolen = (r: RoomView) => !!r.turn?.thiefId && r.turn.thiefAnswer === r.turn.question?.correct;
 export function toneOf(r: RoomView): Tone {
@@ -36,19 +35,6 @@ export function toneOf(r: RoomView): Tone {
 }
 export const isDark = (t: Tone) => t === 'anil' || t === 'uva' || t === 'cielo';
 
-/** Fondo de losa: el color nuevo estalla desde el centro encima del anterior. */
-export function Backdrop({ tone, rays }: { tone: Tone; rays?: boolean }) {
-  const [[under, over], set] = useState<[Tone, Tone]>([tone, tone]);
-  if (over !== tone) set([over, tone]);
-  useEffect(() => {
-    const meta = document.querySelector('meta[name=theme-color]');
-    const was = meta?.getAttribute('content') ?? '';
-    meta?.setAttribute('content', TONES[tone]);
-    document.documentElement.style.background = TONES[tone];
-    return () => { meta?.setAttribute('content', was); document.documentElement.style.background = ''; };
-  }, [tone]);
-  return <div className="backdrop" style={{ background: TONES[under] }} aria-hidden><i key={over} style={{ background: TONES[over] }} />{rays && <u />}<s /></div>;
-}
 
 /**
  * Nada se desplaza. Si algo no cabe, se va cediendo por orden de importancia: primero el aire,
@@ -178,25 +164,6 @@ function Passed({ r }: { r: RoomView }) {
   );
 }
 
-/** ¿Tiene algo que tocar? Entonces la cotorra y los emojis dejan todo el sitio a los botones. */
-export function busy(r: RoomView): boolean {
-  const t = r.turn;
-  const g = r.mini;
-  const mine = t?.targetId === r.me;
-  switch (r.phase) {
-    case 'difficulty': case 'roll': case 'pick': return mine;
-    case 'answer': return mine && t!.answer === null;
-    case 'bet': return !!t!.question && t!.myBet === null;
-    case 'steal': return !mine;
-    case 'stealAnswer': return t!.thiefId === r.me && t!.thiefAnswer === null;
-    case 'miniShow': return g!.duel ? !g!.duel.includes(r.me!) && g!.mine === null : g!.kind === 'reflejos';
-    case 'miniAsk': return g!.kind === 'reflejos' || (g!.mine === null && (g!.holder ? g!.holder === r.me : !g!.duel || g!.duel.includes(r.me!)));
-    case 'finalBet': return r.final!.myBet === null;
-    case 'finalAsk': return r.final!.mine === null;
-    case 'tieAsk': return r.tie!.ids.includes(r.me!) && r.tie!.mine === null;
-    default: return false;
-  }
-}
 
 const ON_BOARD = ['roll', 'rolling', 'moving', 'landed', 'pick', 'card'];
 

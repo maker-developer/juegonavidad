@@ -116,7 +116,7 @@ function Row({ c, now, enter }: { c: Card; now: boolean; enter: (c: Card) => voi
   );
 }
 
-export function Friends({ me, over }: { me: Account; over: ReactNode }) {
+export function Friends({ me, over, room }: { me: Account; over: ReactNode; room: boolean }) {
   const { version, notice, presence, sub } = useAccount();
   const wide = useWide();
   const [list, setList] = useState<Card[] | null>(null);
@@ -181,7 +181,7 @@ export function Friends({ me, over }: { me: Account; over: ReactNode }) {
   const rows = (l: Card[]) => <ul>{l.map((c) => <Row key={c.id} c={c} now={wide && c.id === sub} enter={enter} />)}</ul>;
   const lista = (
     <>
-      <Head title="Amistades" close={close}>{(!wide || open) && <button className="mini" aria-label="Agregar" onClick={add}><UserPlus /><span>Agregar</span></button>}</Head>
+      <Head title="Amistades" close={room ? close : undefined}>{(!wide || open) && <button className="mini" aria-label="Agregar" onClick={add}><UserPlus /><span>Agregar</span></button>}</Head>
       <div className="adentro lista" ref={body}>
         {mine.length > 9 && <label className="search"><Search /><input type="search" value={q} maxLength={24} placeholder="Buscar" aria-label="Buscar en tus amistades" autoComplete="off" onChange={(e) => setQ(e.target.value)} />{q && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setQ('')}><X /></button>}</label>}
         {asks.length > 0 && <section className="piden"><h3>Quieren agregarte</h3>{asks.map((c) => (
@@ -200,7 +200,7 @@ export function Friends({ me, over }: { me: Account; over: ReactNode }) {
   const pane = open ? <Friend key={open.id} c={open} me={me} back={wide ? undefined : home} change={(c, op, done) => void change(c, op, done)} />
     : wide || sub === 'agregar' ? <div className="pane"><Add me={me} first={first} sent={sent} cancel={cancel} changed={() => void load()} back={wide ? undefined : home} /></div> : null;
   return (
-    <Screen label="Amistades" name="amistades" tone={CORAL} two={wide} back={() => (sub ? home() : close())} over={over}>
+    <Screen label="Amistades" name="amistades" tone={CORAL} bar={!wide && open ? tint(open.id)[0] : undefined} two={wide} nav={!room && (wide || !sub) && 'amigos'} back={() => (sub ? home() : close())} over={over}>
       {wide ? <><nav className="lado" aria-label="Tus amistades">{lista}</nav>{pane}</> : pane ?? <div className="pane">{lista}</div>}
     </Screen>
   );

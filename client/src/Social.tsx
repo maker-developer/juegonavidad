@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { BellRing, Check, ChevronRight, Download, Share2, UserPlus, Users, X } from 'lucide-react';
+import { BellRing, Check, UserPlus, Users, X } from 'lucide-react';
 import type { Card, RoomView, Session } from '../../shared/types.ts';
-import { ask, badge, canInstall, canPush, goToRoom, install, installed, invite, isIOS, loadFriends, openSheet, praised, pushOn, reconnect, seen, setMe, setPush, sheetNow, statusOf, toast, useAccount } from './cuenta.ts';
-import { ChatApp, ChatButton, Peek } from './Chat.tsx';
+import { ask, badge, canPush, goToRoom, invite, loadFriends, openSheet, praised, pushOn, reconnect, seen, setMe, setPush, sheetNow, statusOf, toast, useAccount } from './cuenta.ts';
+import { ChatApp, Peek } from './Chat.tsx';
 import { setMyId, show, unreadCount, useChat, viewNow } from './chat.ts';
 import { Face } from './Cara.tsx';
 import { Friends } from './Friends.tsx';
 import { profile } from './net.ts';
 import { Profile, Toggle } from './Perfil.tsx';
-import { busy as mustPlay } from './Phone.tsx';
+import { busy as mustPlay } from './Fondo.tsx';
 import { Screen, useBrowserBack } from './Plena.tsx';
 import { sure } from './sure.tsx';
 import './piezas.css';
@@ -60,18 +60,6 @@ export function Login({ s, why, title = 'Tu cuenta' }: { s: Session; why?: strin
         </form>
       )}
       <small>Al entrar aceptas la <a href="/privacidad.html">política de privacidad</a> y confirmas que tienes 13 años o más.</small>
-    </div>
-  );
-}
-
-export function InstallTip() {
-  useAccount();
-  const [help, setHelp] = useState(false);
-  if (installed() || (!canInstall() && !isIOS)) return null;
-  return (
-    <div className="installtip">
-      <button onClick={() => (canInstall() ? void install() : setHelp(!help))}><Download /><span>Instalar Sabichoso</span><ChevronRight /></button>
-      {help && <p>Toca <b>Compartir</b> <Share2 /> en Safari y luego <b>Añadir a pantalla de inicio</b>.</p>}
     </div>
   );
 }
@@ -146,19 +134,7 @@ export function Social({ r }: { r: RoomView | null }) {
   if (view) return <ChatApp r={r}>{over}</ChatApp>;
   if (!sheet || !s?.on) return over;
   if (!s.me) return <Enter s={s} over={over} />;
-  return sheet === 'amigos' ? <Friends key={s.me.id} me={s.me} over={over} /> : <Profile key={s.me.id} me={s.me} over={over} />;
-}
-
-export function AccountButton() {
-  const { session: s } = useAccount();
-  if (!s?.me) return null;
-  return (
-    <div className="acct">
-      <ChatButton />
-      <button onClick={() => openSheet('amigos')}><Users /> Amistades{s.pending > 0 && <em>{s.pending}</em>}</button>
-      <button className="facebtn" aria-label="Tu perfil" onClick={() => openSheet('perfil')}><Face c={s.me} /></button>
-    </div>
-  );
+  return sheet === 'amigos' ? <Friends key={s.me.id} me={s.me} over={over} room={!!r} /> : <Profile key={s.me.id} me={s.me} over={over} room={!!r} />;
 }
 
 export function InviteFriends({ r }: { r: RoomView }) {

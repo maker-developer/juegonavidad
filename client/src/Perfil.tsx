@@ -87,7 +87,7 @@ function Prefs({ me, back, go }: { me: Account; back: () => void; go: (sub: stri
   return (
     <>
       <Head title="Ajustes" back={back} />
-      <div className="adentro ajustes">
+      <div className="adentro prefs">
         <div>
           <Toggle on={sound} set={(v) => setSoundOn(setSound(v))}>{sound ? <Volume2 /> : <VolumeX />} Sonido</Toggle>
           {(canPush() || isIOS) && <Toggle on={push} disabled={!canPush() || denied} set={(v) => { setPushOn(v); void setPush(v).then(setPushOn); }}><Bell /><span>Avisos{denied ? <small>Bloqueados en tu navegador</small> : !canPush() && <small>Instala primero la app</small>}</span></Toggle>}
@@ -127,7 +127,7 @@ function Blocked({ back }: { back: () => void }) {
   );
 }
 
-export function Profile({ me, over }: { me: Account; over: ReactNode }) {
+export function Profile({ me, over, room }: { me: Account; over: ReactNode; room: boolean }) {
   const { sub } = useAccount();
   const wide = useWide();
   const { st, error } = useStats(me.id);
@@ -149,11 +149,12 @@ export function Profile({ me, over }: { me: Account; over: ReactNode }) {
       <button className="lapiz" aria-current={wide && sub === 'editar' ? 'page' : undefined} onClick={() => go('editar')}><Pencil /> Editar</button>
     </header>
   );
-  const bar = <Bar title={me.name} scroll={body} left={<button aria-label="Ajustes" aria-current={wide && !!sub && sub !== 'editar' ? 'page' : undefined} onClick={() => go('ajustes')}><Settings /></button>} right={<button aria-label="Cerrar" onClick={close}><X /></button>} />;
+  const gear = <button aria-label="Ajustes" aria-current={wide && !!sub && sub !== 'editar' ? 'page' : undefined} onClick={() => go('ajustes')}><Settings /></button>;
+  const bar = <Bar title={me.name} scroll={body} left={room && gear} right={room ? <button aria-label="Cerrar" onClick={close}><X /></button> : gear} />;
   const rest = st ? <><Bests st={st} /><Shelf st={st} me={me} wear={wear} /></> : error && <p className="empty">{error}</p>;
   const inner = sub === 'editar' ? <Edit me={me} back={() => go('')} /> : sub === 'ajustes' ? <Prefs me={me} back={() => go('')} go={go} /> : sub === 'bloqueados' ? <Blocked back={() => go('ajustes')} /> : null;
   return (
-    <Screen label="Tu perfil" name="perfil" tone={tint(me.id) as unknown as [string, string]} two={wide} back={step} over={over}>
+    <Screen label="Tu perfil" name="perfil" tone={tint(me.id) as unknown as [string, string]} two={wide} nav={!room && (wide || !sub) && 'perfil'} back={step} over={over}>
       {wide ? (
         <><section className="lado">{bar}{hero}<Figures st={st} /></section><div className="pane">{inner ?? <div className="adentro">{rest}</div>}</div></>
       ) : <div className="pane">{inner ?? <>{bar}<div className="rueda" ref={body}>{hero}<div className="adentro"><Figures st={st} />{rest}</div></div></>}</div>}

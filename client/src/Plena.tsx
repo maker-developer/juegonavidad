@@ -3,15 +3,19 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { flushSync } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
 import { backdrop, closeTop, useLayer } from './layers.ts';
+import { Nav, type Place } from './Nav.tsx';
 import './plena.css';
 
 /** Hay sitio para la lista y lo abierto a la vez. */
 export const useWide = () => useSyncExternalStore((f) => { addEventListener('resize', f); return () => removeEventListener('resize', f); }, () => innerWidth >= 760 && innerHeight >= 480);
 
-export function useModal(ref: RefObject<HTMLDialogElement | null>) {
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** `still`: se llegó por la barra de abajo. Ella no se mueve; aparece solo lo de encima. */
+export function useModal(ref: RefObject<HTMLDialogElement | null>, still = false) {
   useEffect(() => {
     const d = ref.current!;
     d.showModal();
+    if (still && !calm()) for (const x of d.querySelectorAll(':scope > .pane, :scope > .lado')) x.animate?.([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.2, .8, .3, 1)' });
     document.documentElement.classList.add('locked');
     // Con el teclado abierto, ocupa solo lo que se ve.
     const v = window.visualViewport;
@@ -21,20 +25,32 @@ export function useModal(ref: RefObject<HTMLDialogElement | null>) {
     return () => { document.documentElement.classList.remove('locked'); v?.removeEventListener('resize', fit); v?.removeEventListener('scroll', fit); };
   }, []);
 }
+/** La barra del teléfono, del color de la cabecera. */
+export function useBarTone(color: string | null) {
+  useEffect(() => {
+    const meta = document.querySelector('meta[name=theme-color]');
+    if (!meta || !color) return;
+    const was = meta.getAttribute('content')!;
+    meta.setAttribute('content', color);
+    return () => { if (meta.getAttribute('content') === color) meta.setAttribute('content', was); };
+  }, [color]);
+}
 /** Escape y «atrás» del teléfono: un paso, no todo. */
 export const steps = (ref: RefObject<HTMLDialogElement | null>) => ({
   onCancel: (e: React.SyntheticEvent) => { if (e.target === e.currentTarget) { e.preventDefault(); closeTop(); } },
   onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Escape' && !e.nativeEvent.isComposing && (e.target as Element).closest('dialog') === ref.current) { e.preventDefault(); closeTop(); } },
 });
 
-/** Una pantalla completa. `tone` es el fondo de su cabecera y la letra que va encima. */
-export function Screen({ label, name, tone, two, back, children, over }: { label: string; name: string; tone: readonly [string, string]; two?: boolean; back: () => void; children: ReactNode; over?: ReactNode }) {
+/** Una pantalla completa. `tone` es el fondo de su cabecera y la letra que va encima; `bar`, el de la barra del teléfono si es otro. Con `nav`, lleva abajo la barra de las cuatro pantallas. */
+export function Screen({ label, name, tone, bar = tone[0], two, nav, back, children, over }: { label: string; name: string; tone: readonly [string, string]; bar?: string; two?: boolean; nav?: Place | false; back: () => void; children: ReactNode; over?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useModal(ref);
+  const [still] = useState(!!nav);
+  useModal(ref, still);
+  useBarTone(bar);
   // El foco empieza en la pantalla, no en su primer botón: quien usa teclado lo encuentra igual con el tabulador.
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   useLayer(true, back, true);
-  return <dialog ref={ref} tabIndex={-1} className={`sheet plena ${name} ${two ? 'dos' : ''}`} aria-label={label} style={{ '--tono': tone[0], '--letra': tone[1] } as CSSProperties} onClose={back} {...steps(ref)}>{children}{over}</dialog>;
+  return <dialog ref={ref} tabIndex={-1} className={`sheet plena ${name} ${two ? 'dos' : ''} ${nav ? 'con' : ''} ${still ? 'quieta' : ''}`} aria-label={label} style={{ '--tono': tone[0], '--letra': tone[1] } as CSSProperties} onClose={back} {...steps(ref)}>{children}{nav && <Nav at={nav} />}{over}</dialog>;
 }
 
 /** La cabecera. Con `back`, flecha y título pequeño; con `close`, título grande y equis. */
@@ -76,7 +92,6 @@ export function Lift({ label, close, children }: { label: string; close: () => v
   return <div className="msgmenu" role="dialog" aria-label={label} {...backdrop(close)}><div ref={box}>{children}</div></div>;
 }
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const named = (el: Element | null | undefined, v: string) => (el as HTMLElement | null | undefined)?.style.setProperty('view-transition-name', v);
 /**
  * Pasa a otra pantalla: entra por la derecha al avanzar y por la izquierda al volver. Con `from` y `to`, la foto viaja de un sitio al otro.

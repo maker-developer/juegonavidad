@@ -12,7 +12,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** De dónde salen los dados, en píxeles: donde los soltó el dedo. Sin tirada propia entran desde abajo. */
 let toss: { x: number; y: number } | null = null;
 
-function Cube({ value, fly, i }: { value: number; fly?: boolean; i: number }) {
+export function Cube({ value, fly, i, quiet }: { value: number; fly?: boolean; i: number; quiet?: boolean }) {
   const hop = useRef<HTMLSpanElement>(null);
   const cube = useRef<HTMLSpanElement>(null);
   const shade = useRef<HTMLSpanElement>(null);
@@ -37,7 +37,7 @@ function Cube({ value, fly, i }: { value: number; fly?: boolean; i: number }) {
         { transform: 'scale(.7)', opacity: 0.45, offset: 0.6 }, { transform: 'scale(1)', opacity: 1, offset: 0.74 }, { transform: 'scale(1)', opacity: 1 },
       ], { duration: ms, fill: 'backwards' }),
     ];
-    const hits = [0.46, 0.74, 0.9].map((k, n) => setTimeout(() => clack(0.3 / (n + 1)), ms * k));
+    const hits = quiet ? [] : [0.46, 0.74, 0.9].map((k, n) => setTimeout(() => clack(0.3 / (n + 1)), ms * k));
     return () => { run.forEach((a) => a.cancel()); hits.forEach(clearTimeout); };
   }, [fly]);
   return (

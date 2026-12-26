@@ -13,11 +13,12 @@ import { shrinkTo } from './photo.ts';
 import { Face } from './Cara.tsx';
 import { Finder, Gallery, Hit, PhotoSheet, RowMenu, useFound } from './Hojas.tsx';
 import { backdrop, heldOpen, useLayer } from './layers.ts';
-import { steps, useModal, useWide } from './Plena.tsx';
+import { Nav } from './Nav.tsx';
+import { steps, useBarTone, useModal, useWide } from './Plena.tsx';
 import { ifSure } from './sure.tsx';
 import { cutLink } from './links.ts';
 import { tint } from './tint.ts';
-import { busy } from './Phone.tsx';
+import { busy } from './Fondo.tsx';
 import { Avatar } from './ui.tsx';
 import { canRecord, hushVoice, type Clip } from './voz.ts';
 import './chat.css';
@@ -389,7 +390,7 @@ function List({ me, r }: { me: string; r: RoomView | null }) {
   const rest = friends.filter((f) => !known.has(f.id) && (!like || match(like, f) >= 0));
   return (
     <>
-      <header className="chathead huge"><h2>Chats</h2><button className="mini go" onClick={() => show({ kind: 'grupo' })}><Plus /> Grupo</button><button aria-label="Cerrar" onClick={quit}><X /></button></header>
+      <header className="chathead huge"><h2>Chats</h2><button className="mini go" onClick={() => show({ kind: 'grupo' })}><Plus /> Grupo</button>{r && <button aria-label="Cerrar" onClick={quit}><X /></button>}</header>
       <div className="listbody">
         <label className="search"><Search /><input value={q} maxLength={60} placeholder="Personas o mensajes" aria-label="Buscar personas o mensajes" enterKeyHint="search" onChange={(e) => setQ(e.target.value)} />{q && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setQ('')}><X /></button>}</label>
         {r && <button className="chatrow roomrow" onClick={() => show({ kind: 'sala' })}><img src={ave} alt="" /><span><b>Sala {r.code}</b><small>{room.at(-1) ? `${room.at(-1)!.name}: ${preview(room.at(-1)!)}` : 'Con todos los que están jugando'}</small></span>{roomNew > 0 && <em>{roomNew}</em>}</button>}
@@ -525,7 +526,13 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
   const ref = useRef<HTMLDialogElement>(null);
   const wide = useWide();
   const me = session?.me?.id ?? '';
-  useModal(ref);
+  // Jugando, el chat ocupa solo la parte de abajo y la partida se sigue viendo.
+  const dock = view?.kind === 'sala' && playing(r);
+  const two = wide && !dock && !!me;
+  const nav = !r && !!me && (two || view?.kind === 'lista');
+  const [still] = useState(nav);
+  useModal(ref, still);
+  useBarTone(dock ? null : '#2b2a8c');
   // Las amistades entran y salen: su estado se pone al día mientras el chat está abierto.
   useEffect(() => { if (me) { const t = setInterval(() => { if (!document.hidden) void loadRows(); }, 60_000); return () => clearInterval(t); } }, [me]);
   /** Un paso atrás: de la ficha a la conversación, de ahí a la lista y al final se cierra. */
@@ -536,13 +543,10 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
     else leaveTalk();
   }, true);
   if (!view) return null;
-  // Jugando, el chat ocupa solo la parte de abajo y la partida se sigue viendo.
-  const dock = view.kind === 'sala' && playing(r);
-  const two = wide && !dock && !!me;
   const waiting = !!r && r.paused === null && busy(r);
   const c = 'id' in view ? rows?.find((x) => x.id === view.id) : view.kind === 'grupo' ? rows?.find((x) => x.id === view.chat) : undefined;
   return (
-    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''} ${two ? 'dos' : ''}`} onClick={(e) => { if (dock && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} {...steps(ref)}>
+    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''} ${two ? 'dos' : ''} ${nav ? 'con' : ''} ${still ? 'quieta' : ''}`} onClick={(e) => { if (dock && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} {...steps(ref)}>
       {two && <nav className="lado" aria-label="Chats"><List me={me} r={r} /></nav>}
       <div className="pane">
       {waiting && <button className="backgame" onClick={quit}>El juego te espera <b>Volver</b></button>}
@@ -554,6 +558,7 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
               : view.kind === 'buscar' ? (c ? <Finder key={c.id} c={c} me={me} when={when} /> : null)
                 : <Conversation key={view.id} id={view.id} me={me} />}
       </div>
+      {nav && <Nav at="chats" />}
       {children}
     </dialog>
   );

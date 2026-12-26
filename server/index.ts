@@ -85,6 +85,8 @@ async function openAccounts(wait = 5000): Promise<void> {
   }
 }
 
+// Lo de /assets lleva su huella en el nombre: si cambia, cambia el nombre. Se guarda para siempre.
+app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, maxAge: '1y', index: false }), (_req, res) => { res.status(404).end(); });
 app.use(express.static(DIST));
 app.use((_req, res) => { res.sendFile(path.join(DIST, 'index.html')); });
 
@@ -264,6 +266,7 @@ io.on('connection', (s) => {
     if (!name) return reply({ ok: false, error: 'Escribe tu nombre' });
     const room = new Room(newCode(), broadcast);
     if (Array.isArray(d.used)) room.sawBefore(d.used.slice(0, 2000));
+    room.setup(d.minutes, d.pack);
     rooms.set(room.code, room);
     const p = room.join(name, parsePhoto(d.photo));
     enter(s, room, p);

@@ -1,0 +1,81 @@
+/* Inicio, entrada y barra de abajo. */
+.hogar { --k: min(2.56vw, 1.32vh, 15px); min-height: 100vh; min-height: 100dvh; color: #fff; display: flex; flex-direction: column; overflow-x: hidden; }
+.hogar.connav { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.hogar .btn { --b: #ff6675; background: var(--b); color: #1b1540; border-radius: 20px; min-height: 56px; box-shadow: 0 5px 0 #0e0a2680, inset 0 -5px 0 #1b154024, inset 0 2px 0 #ffffff66; margin-bottom: 5px; transition: transform .08s, box-shadow .08s; }
+.hogar .btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 0 0 #0e0a2680, inset 0 -2px 0 #1b154024; filter: none; } .hogar .btn:disabled { opacity: .75; }
+.hogar .btn.jugar { min-height: 72px; font-size: 1.7rem; border-radius: 26px; } .btn.jugar svg { width: .95em; height: .95em; }
+.salir { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 12px; } .hogar .btn.teclado { --b: #fff; flex-direction: column; gap: 3px; font-size: .95rem; padding: 6px; border-radius: 26px; } .teclado svg { width: 27px; height: 27px; }
+.suave { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 16px; color: #fff; font: 600 1.06rem var(--display); background: #ffffff1f; justify-self: center; } .suave:active { background: #ffffff38; }
+.abajo { position: relative; z-index: 2; width: 100%; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0 18px 22px; } .abajo form { display: grid; gap: 14px; }
+.fallo { text-align: center; font-weight: 750; background: #ffe0e4; color: #a10f27; border-radius: 14px; padding: 10px 14px; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* La mesa */
+.hogar .backdrop s { opacity: .55; }
+.escena { position: relative; flex: none; font-size: var(--k); height: 38.6em; }
+.pared { position: absolute; left: 50%; bottom: 13.9em; width: max(150vw, 1100px); height: 120vh; margin-left: calc(max(150vw, 1100px) / -2); border-radius: 0 0 50% 50% / 0 0 7em 7em; background: radial-gradient(circle at 50% calc(100% - 15em), #ffe48f 0, #ffcf4d 17em, #ffc42e 32em); overflow: hidden; box-shadow: 0 .9em 0 #1b154059; }
+.pared::before { content: ''; position: absolute; left: 50%; bottom: -45em; width: 120em; height: 120em; margin-left: -60em; background: repeating-conic-gradient(#ffffff3b 0 9deg, transparent 9deg 18deg); border-radius: 50%; -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); animation: turn 90s linear infinite; }
+.rotulo { position: absolute; z-index: 1; left: 0; right: 0; top: calc(max(1.6em, env(safe-area-inset-top)) / 6.6 + .1em); text-align: center; font: 400 6.6em/1 'Shrikhand', var(--display); color: #1b1540; }
+.mesa { position: absolute; left: 50%; top: 23.6em; width: 0; height: 0; -webkit-perspective: 82em; perspective: 82em; }
+.plato { position: absolute; left: -22.4em; top: -22.4em; width: 44.8em; height: 44.8em; border-radius: 50%; transform: rotateX(57deg); background: radial-gradient(circle, #3c39ad 0 12.6em, #1b1540 12.7em 13.1em, #fff 13.2em); box-shadow: 0 2.6em 0 #c9c5ef, 0 5.4em 0 #1b154066; }
+.aro { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: transform .29s cubic-bezier(.4, .1, .3, 1); will-change: transform; }
+.puesto { position: absolute; left: 50%; top: 50%; width: 0; height: 0; } .puesto .cell { position: absolute; left: -3.2em; top: -3.6em; width: 6.4em; height: 7.2em; margin: 0; padding: .7em .5em 1em; border-radius: 1.2em; box-shadow: inset 0 -.45em 0 #0003, inset 0 .2em 0 #ffffff66; }
+.puesto .aqui { animation: pisa .4s 3 alternate; } @keyframes pisa { to { filter: brightness(1.25); box-shadow: inset 0 -.45em 0 #0003, 0 0 0 .5em #ffc42e; } }
+.puesto .cell.normal { --t: #4644b4; background: #4644b4; }
+.hueco { position: absolute; left: 50%; top: 50%; width: 17em; height: 17em; margin: -8.5em 0 0 -8.5em; border-radius: 50%; background: #0e0a26; box-shadow: 0 0 0 .7em #ff6675; }
+.cotorra { position: absolute; left: -8.1em; top: -14.6em; width: 16.2em; height: 18.6em; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 26% 26%; } .cotorra img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transform-origin: 50% 100%; animation: respira 2.6s infinite alternate ease-in-out; }
+.cotorra.salta img { animation: salta .5s cubic-bezier(.2, 1.6, .4, 1); } @keyframes respira { to { transform: scale(1.012, .982); } } @keyframes salta { 0% { transform: translateY(2.4em) scale(1.06, .9); } }
+.dado .die { display: block; } .dado { position: absolute; left: 11.4em; top: -1.6em; font-size: .92em; -webkit-perspective: 26em; perspective: 26em; }
+.ficha3d { position: absolute; left: -2.9em; top: 4.6em; width: 5.8em; } .ficha3d .avatar { position: relative; z-index: 1; display: grid; width: 5.8em; height: 5.8em; border: .42em solid #fff; background: #2f6bff; box-shadow: 0 .5em 0 #1b154033; } .ficha3d .avatar b { font-size: 2.7em; }
+.ficha3d > i { display: block; width: 4.6em; height: 1.9em; margin: -.5em auto 0; border-radius: 50%; background: #1b154066; }
+.ayuda { position: absolute; z-index: 3; right: max(14px, calc(50vw - 246px)); top: calc(var(--k) * 10.6 + env(safe-area-inset-top)); width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; color: #1b1540; background: #ffffff8c; } .ayuda svg { width: 27px; height: 27px; }
+
+.connav ~ .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+.clave { display: grid; gap: 18px; padding-top: min(5vh, 44px); } .clave .huecos b { height: min(24vw, 116px); font-size: 3.2rem; border-radius: 22px; }
+/* El aviso flota sobre la barra: no empuja nada. */
+.hogar .pushtip { position: fixed; z-index: 5; left: 12px; right: 12px; bottom: calc(88px + env(safe-area-inset-bottom)); max-width: 496px; margin: auto; background: #fff; color: #1b1540; box-shadow: 0 6px 0 #0e0a2680; animation: rise .4s 1.2s both; }
+
+/* Con quién */
+.gente { margin: 4px -18px 0; min-width: 0; } .gente h2 { font: 600 1.1rem var(--display); padding: 0 18px 8px; }
+.gente > div { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px 14px 6px; -webkit-overflow-scrolling: touch; } .gente > div::-webkit-scrollbar { display: none; }
+.gente button { flex: none; width: 76px; display: grid; justify-items: center; gap: 6px; color: #fff; } .gente button b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .9rem; } .gente button:active { transform: scale(.94); }
+.gente .avatar { font-size: 1.62rem; width: 60px; height: 60px; border: 3px solid #ffffff40; } .gente .libre .avatar { border-color: #2cc67c; } .gente .jugando .avatar { border-color: #ffc42e; } .gente .fuera .face { opacity: .62; }
+.gente .mas i { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; border: 3px dashed #ffffff66; } .gente .mas svg { width: 26px; height: 26px; } .fantasma { flex: none; width: 60px; height: 60px; margin: 0 8px 26px; border-radius: 50%; background: #ffffff1a; }
+
+/* Código */
+.huecos { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .huecos input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; z-index: 1; }
+.huecos b { height: 74px; border-radius: 18px; display: grid; place-items: center; background: #fff; color: #1b1540; font: 400 2.5rem/1 'Shrikhand', var(--display); box-shadow: inset 0 -5px 0 #1b15401a; } .huecos input:focus ~ .toca { box-shadow: 0 0 0 4px #ffc42e; }
+
+/* Entrada, foto y nombre */
+.puerta .card { background: #fff; color: #1b1540; border-radius: 28px; box-shadow: 0 7px 0 #0e0a2666; } .puerta .escena { height: 38em; } .puerta .abajo > h2 { display: flex; justify-content: center; align-items: center; gap: 10px; font: 600 1.3rem var(--display); }
+.puerta .credit { color: #fff; } .puerta .credit small { color: #cfcdf2; } .despierta { display: grid; justify-items: center; gap: 16px; padding: 26px 0; font: 600 1.15rem var(--display); } .despierta i { width: 34px; height: 34px; border-radius: 50%; border: 5px solid #ffffff40; border-top-color: #ffc42e; animation: turn .8s linear infinite; }
+.hogar .welcome { justify-items: center; text-align: center; padding-top: 0; margin-top: 46px; } .hogar .welcome .photo { width: 116px; height: 116px; margin-top: -52px; border: 5px solid #fff; box-shadow: 0 5px 0 #1b154033; background: #e6e5f8; } .hogar .welcome .photo svg { width: 38px; height: 38px; }
+.nombre { width: 100%; text-align: center; font: 600 1.5rem var(--display); color: #1b1540; background: #efeffb; border: 0; border-radius: 18px; padding: 14px; } .nombre::placeholder { color: #6d6990; } .hogar .welcome .suave { color: #1b1540; background: #efeffb; }
+
+/* Reglas */
+.reglas { width: 100%; max-width: 520px; height: 100%; max-height: none; margin: 0 auto; border: 0; border-radius: 0; padding: 0; background: #fff; color: #1b1540; } .reglas[open] { display: flex; flex-direction: column; } .reglas::backdrop { background: #1b1540cc; }
+.reglas header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: max(14px, env(safe-area-inset-top)) 12px 10px 20px; } .reglas h2 { font: 400 1.9rem 'Shrikhand', var(--display); } .reglas header button { width: 48px; height: 48px; display: grid; place-items: center; } .reglas .rules { flex: 1; overflow: auto; padding: 4px 20px calc(26px + env(safe-area-inset-bottom)); }
+.rules ol { list-style: none; padding: 4px 0 20px; display: grid; gap: 14px; } .rules ol li { display: flex; gap: 12px; align-items: flex-start; } .rules ol i { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: #2b2a8c; color: #fff; } .rules ol p { font-weight: 600; line-height: 1.35; } .rules ol b { display: block; font: 600 1.1rem var(--display); }
+
+/* Barra de abajo */
+.nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 6px max(8px, calc(50vw - 252px)) calc(6px + env(safe-area-inset-bottom)); background: #1b1540; }
+.nav button { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 4px 0; color: #c9c6ef; font-weight: 750; font-size: .8rem; } .nav button > i { position: relative; width: 58px; height: 34px; border-radius: 17px; display: grid; place-items: center; transition: background .2s, color .2s; } .nav svg { width: 25px; height: 25px; }
+.nav [aria-current] { color: #fff; } .nav [aria-current] > i { background: #ffc42e; color: #1b1540; } .nav .avatar { font-size: .82rem; width: 28px; height: 28px; border-width: 0; }
+.nav em { position: absolute; top: -3px; right: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ff6675; color: #1b1540; font-style: normal; font-weight: 850; font-size: .76rem; display: grid; place-items: center; box-shadow: 0 0 0 3px #1b1540; }
+
+/* Con sitio a lo ancho, la mesa a un lado y lo demás al otro */
+@media (min-width: 900px) and (min-height: 481px), (min-width: 620px) and (max-height: 480px) {
+  .hogar { --k: min(1.3vw, 1.9vh); flex-direction: row; align-items: center; height: 100vh; height: 100dvh; overflow: hidden; }
+  .hogar .escena { flex: 1.25; height: 38.6em; margin: 0; }
+  .hogar .pared { left: auto; right: 0; margin: 0; width: 70vw; height: 180vh; bottom: calc(19.3em - 90vh); border-radius: 0 50% 50% 0 / 0 50% 50% 0; box-shadow: .9em 0 0 #1b154059; background: radial-gradient(circle at calc(100% - 30vw) 52%, #ffe48f 0, #ffcf4d 17em, #ffc42e 34em); }
+  .hogar .pared::before { left: auto; right: calc(30vw - 60em); margin: 0; bottom: calc(90vh - 60em); }
+  .hogar .plato { box-shadow: 0 2.6em 0 #c9c5ef, 0 5em 0 #b9820066; }
+  .hogar .abajo { flex: 1; width: auto; max-width: 460px; margin: 0 5vw 0 3vw; max-height: 100%; overflow-y: auto; scrollbar-width: none; padding: 20px 18px; }
+  .ayuda { right: 7vw; }
+}
+@media (min-width: 620px) and (max-height: 480px) {
+  .hogar { --k: min(1.12vw, 2.2vh); } .hogar.connav { padding-bottom: calc(50px + env(safe-area-inset-bottom)); }
+  .hogar .btn.jugar { min-height: 60px; font-size: 1.4rem; } .nav button { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 0; } .nav { padding-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .pared::before, .cotorra img { animation: none; } .aro { transition: none; } }

@@ -1,11 +1,5 @@
 /* Cuenta y amistades */
-.acct { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(14px, calc(50vw - 221px)); display: flex; gap: 8px; align-items: center; z-index: 2; }
-.home { position: relative; } .home .acct { right: 16px; }
-.acct button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 99px; background: #fff; color: #1b1540; font-weight: 800; font-size: .95rem; box-shadow: 0 3px 0 #1b154033; }
-.acct button:active { transform: translateY(3px); box-shadow: none; } .acct .facebtn { padding: 0; background: none; box-shadow: none; } .acct .facebtn .avatar { font-size: 1.16rem; border: 3px solid #fff; box-shadow: 0 3px 0 #1b154033; }
-.acct em { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d6293e; color: #fff; font-style: normal; font-size: .78rem; display: inline-grid; place-items: center; }
-.home:has(.acct) { padding-top: max(66px, calc(54px + env(safe-area-inset-top))); }
-.face { position: relative; display: inline-grid; flex: none; } .face > i { position: absolute; right: -1px; bottom: -1px; width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid #fff; background: #17a05d; } .face > i.jugando { background: #ff9f0a; }
+.face { position: relative; display: inline-grid; flex: none; font-style: normal; } /* La inicial mide siempre lo mismo respecto a su círculo, esté donde esté. */ .face .avatar > b { font: 600 1em/1 var(--display) !important; overflow: visible !important; } .face > i { position: absolute; right: -1px; bottom: -1px; width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid #fff; background: #17a05d; } .face > i.jugando { background: #ff9f0a; }
 
 .locked, .locked body { overflow: hidden; }
 .plena .btn, .notice .btn, .after .btn { --b: #ff6675; background: var(--b); color: #1b1540; border-radius: 16px; min-height: 48px; box-shadow: 0 4px 0 #1b154040, inset 0 2px 0 #ffffff59; margin-bottom: 4px; } .plena .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
@@ -19,8 +13,7 @@
 .or { display: flex; align-items: center; gap: 12px; color: #5a5675; } .or::before, .or::after { content: ''; flex: 1; height: 1px; background: #d9d8e8; }
 
 .pic { position: relative; display: inline-grid; cursor: pointer; } .pic > span:not(.face) { position: absolute; right: -2px; bottom: -2px; width: 34px; height: 34px; border-radius: 50%; background: #1b1540; color: #fff; display: grid; place-items: center; border: 3px solid #fff; } .pic input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .pic:focus-within { outline: 3px solid #2f6bff; border-radius: 50%; }
-.toggle, .row, .installtip > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 14px; border-radius: 15px; background: #f5f5fc; font-weight: 750; text-align: left; } .toggle span { flex: 1; display: flex; gap: 10px; align-items: center; } .toggle i { width: 50px; height: 30px; border-radius: 15px; background: #a9a7c0; position: relative; flex: none; transition: background .2s; } .toggle i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; } .toggle[aria-checked=true] i { background: #128a50; } .toggle[aria-checked=true] i::after { transform: translateX(20px); }
-.installtip > button span { flex: 1; } .installtip p { padding: 10px 14px 0; } .home .installtip > button { background: #fff; color: #1b1540; border-radius: 20px; } .home .installtip p { color: #1b1540; }
+.toggle, .row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 14px; border-radius: 15px; background: #f5f5fc; font-weight: 750; text-align: left; } .toggle span { flex: 1; display: flex; gap: 10px; align-items: center; } .toggle i { width: 50px; height: 30px; border-radius: 15px; background: #a9a7c0; position: relative; flex: none; transition: background .2s; } .toggle i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; } .toggle[aria-checked=true] i { background: #128a50; } .toggle[aria-checked=true] i::after { transform: translateX(20px); }
 
 .search { position: relative; display: block; } .search > .lucide { position: absolute; left: 14px; top: 15px; color: #5a5675; } .search input { padding: 12px 46px 12px 42px !important; border-radius: 16px !important; } .search button { position: absolute; right: 4px; top: 4px; width: 42px; height: 42px; display: grid; place-items: center; }
 .friend { display: flex; align-items: center; gap: 10px; min-height: 60px; } .friend > div, .friend .open > div { flex: 1; min-width: 0; } .friend b, .friend small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; } .friend small { color: #5a5675; font-weight: 650; } .friend .avatar { font-size: 1.25rem; } .friend .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; padding: 6px 0; }
@@ -43,8 +36,6 @@
 
 /* ───────── Repaso: simetría e iconos ───────── */
 .lucide { flex: none; stroke-width: 2.25; }
-.acct > button { height: 46px; } .acct .chatbtn, .acct .facebtn { width: 46px; min-width: 46px; padding: 0; justify-content: center; display: grid; place-items: center; }
-.acct .chatbtn svg { width: 22px; height: 22px; } .acct .facebtn .avatar { width: 46px; height: 46px; }
 
 .toggle > span > span { display: block; } .toggle small { display: block; color: #5a5675; font-weight: 650; font-size: .86rem; line-height: 1.25; } .toggle > span { min-width: 0; padding: 8px 0; }
 .menu > .toggle { padding: 0 14px; min-height: 48px; } .menu > .toggle > span { padding: 0; }
@@ -70,4 +61,4 @@ mark { background: #ffe19a; color: inherit; border-radius: 4px; box-shadow: 0 0 
 ::view-transition-group(cara) { animation-duration: .28s; animation-timing-function: cubic-bezier(.2, .9, .3, 1); } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 
 /* Tamaños de iconos en botones y filas; lo que se apila no se encoge. */
-.mini svg, .toggle svg, .row svg, .installtip svg, .plena .duo .btn svg { width: 21px; height: 21px; } .menu { grid-auto-rows: max-content; }
+.mini svg, .toggle svg, .row svg, .plena .duo .btn svg { width: 21px; height: 21px; } .menu { grid-auto-rows: max-content; }
