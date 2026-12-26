@@ -53,12 +53,18 @@ export interface Player {
   stats: { asked: number; right: number; steals: number; bets: number; betsWon: number; eats: number; eaten: number; party: number };
   /** Temas que ya le tocaron en esta partida. */
   themes: string[];
+  /** Su cuenta, si entró con una. */
+  user: { id: string; alias: string } | null;
+  log: Log;
 }
+/** Detalle de la partida para las estadísticas de su cuenta. */
+export interface Log { topics: Record<string, [number, number]>; victims: Record<string, number>; fast: number | null; reflex: number | null }
+const freshLog = (): Log => ({ topics: {}, victims: {}, fast: null, reflex: null });
 
 /** Lo necesario para reconstruir la sala si el servidor se reinicia. */
 export interface Snapshot {
   at: number; code: string; stage: 'sala' | 'juego' | 'podio'; hostId: string; minutes: number; pack?: Pack; left: number;
-  turnCount: number; lastTarget: string; used: string[]; seen: [string, number][]; usedPrompts: string[]; pot?: number; best?: Records;
+  turnCount: number; lastTarget: string; used: string[]; seen: [string, number][]; usedPrompts: string[]; pot?: number; best?: Records; gameId?: string;
   champion: Champion | null;
   players: Omit<Player, 'photo' | 'photoV' | 'connected'>[];
 }
@@ -138,6 +144,8 @@ export class Room {
   private turn: Turn | null = null;
   private turnCount = 0;
   private lastTarget = '';
+  /** Cambia en cada partida: la revancha es otra. */
+  gameId = '';
   private move: MoveView | null = null;
   private mini: Mini | null = null;
   private miniQueue: MiniKind[] = [];
@@ -166,13 +174,13 @@ export class Room {
     // Si alguien entra a mitad de turno, ese turno se repetiría al recuperar.
     const open = this.turn && !this.final && ['spin', 'difficulty', 'bet', 'answer', 'steal', 'stealAnswer'].includes(this.phase);
     this.saved = {
-      at: Date.now(), code: this.code, hostId: this.hostId, minutes: this.minutes, pack: this.pack, pot: this.pot, best: this.best,
+      at: Date.now(), code: this.code, hostId: this.hostId, minutes: this.minutes, pack: this.pack, pot: this.pot, best: this.best, gameId: this.gameId,
       stage: this.phase === 'lobby' ? 'sala' : this.phase === 'podium' ? 'podio' : 'juego',
       left: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       turnCount: this.turnCount, lastTarget: this.lastTarget,
       used: [...this.used], seen: [...this.seen], usedPrompts: [...this.usedPrompts], champion: this.champion,
       players: this.players.map(({ photo, photoV, connected, ...p }) => ({
-        ...p, stats: { ...p.stats }, themes: [...p.themes], turns: open && p.id === this.turn!.targetId ? p.turns - 1 : p.turns,
+        ...p, stats: { ...p.stats }, log: structuredClone(p.log), themes: [...p.themes], turns: open && p.id === this.turn!.targetId ? p.turns - 1 : p.turns,
       })),
     };
   }
@@ -182,8 +190,8 @@ export class Room {
     Object.assign(room, {
       hostId: s.hostId, minutes: s.minutes, pack: s.pack ?? 'cuba', turnCount: s.turnCount, lastTarget: s.lastTarget,
       pot: s.pot ?? 0, used: new Set(s.used), seen: new Map(s.seen ?? []), usedPrompts: new Set(s.usedPrompts), saved: s,
-      champion: s.champion ?? null, best: s.best ?? { answer: null, reflex: null },
-      players: s.players.map((p) => ({ ...p, stats: { ...freshStats(), ...p.stats }, jail: !!p.jail, themes: p.themes ?? [], photo: null, photoV: 0, connected: p.bot })),
+      champion: s.champion ?? null, best: s.best ?? { answer: null, reflex: null }, gameId: s.gameId ?? randomUUID(),
+      players: s.players.map((p) => ({ ...p, stats: { ...freshStats(), ...p.stats }, jail: !!p.jail, themes: p.themes ?? [], user: p.user ?? null, log: p.log ?? freshLog(), photo: null, photoV: 0, connected: p.bot })),
     });
     if (s.stage === 'podio') room.phase = 'podium';
     if (s.stage === 'juego') {
@@ -215,7 +223,7 @@ export class Room {
     const p: Player = {
       id: randomUUID().slice(0, 8), token: randomUUID(), name, photo, photoV: photo ? 1 : 0,
       color: COLORS.find((c) => !taken.has(c)) ?? COLORS[0],
-      connected: true, bot: false, pos: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [],
+      connected: true, bot: false, pos: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [], user: null, log: freshLog(),
       score: inGame && this.players.length ? Math.min(...this.players.map((x) => x.score)) : START_SCORE,
       turns: inGame ? this.minTurns() : 0,
     };
@@ -224,6 +232,23 @@ export class Room {
     this.save();
     this.changed();
     return p;
+  }
+
+  /** Une el puesto a una cuenta. Una cuenta ocupa un solo puesto. */
+  link(p: Player, user: { id: string; alias: string }) {
+    if (p.user?.id === user.id && p.user.alias === user.alias) return;
+    if ((p.user && p.user.id !== user.id) || this.players.some((x) => x !== p && x.user?.id === user.id)) return;
+    p.user = { id: user.id, alias: user.alias };
+    if (this.saved) {
+      // La copia guardada es la del último turno completo: solo se le añade la cuenta.
+      this.saved = { ...this.saved, players: this.saved.players.map((x) => (x.id === p.id ? { ...x, user: p.user } : x)) };
+    }
+    this.changed();
+  }
+  unlink(userId: string) {
+    for (const p of this.players) if (p.user?.id === userId) p.user = null;
+    if (this.saved) this.saved = { ...this.saved, players: this.saved.players.map((x) => (x.user?.id === userId ? { ...x, user: null } : x)) };
+    this.changed();
   }
 
   setConnected(p: Player, on: boolean) {
@@ -413,8 +438,9 @@ export class Room {
     // Las de la partida anterior pasan a ser preguntas ya vistas.
     this.sawBefore(this.used);
     this.used.clear();
+    this.gameId = randomUUID();
     for (const p of this.players) {
-      Object.assign(p, { score: START_SCORE, pos: 0, turns: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [] });
+      Object.assign(p, { score: START_SCORE, pos: 0, turns: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [], log: freshLog() });
     }
     this.startTurn();
   }
@@ -467,7 +493,7 @@ export class Room {
     t.answer = t.thiefAnswer = t.thiefId = t.right = t.ms = null;
     this.deltas = [];
     // Para poder anular la pregunta y dejarlo todo como estaba.
-    const before = this.players.map((p) => ({ p, score: p.score, double: p.double, stats: { ...p.stats } }));
+    const before = this.players.map((p) => ({ p, score: p.score, double: p.double, stats: { ...p.stats }, log: structuredClone(p.log) }));
     const best = this.best;
     t.undo = () => { before.forEach(({ p, ...s }) => Object.assign(p, s)); this.best = best; };
     this.go('bet', T.bet, () => this.openAnswer());
@@ -484,6 +510,8 @@ export class Room {
     this.go(this.phase, T.suspense, next);
   }
   private beat(kind: keyof Records, p: Player | undefined, ms: number | null, n: number) {
+    const own = kind === 'answer' ? 'fast' : 'reflex';
+    if (p && ms !== null) p.log[own] = Math.min(p.log[own] ?? Infinity, ms);
     const old = this.best[kind];
     if (p && ms !== null && !p.bot && (!old || ms < old.ms)) this.best = { ...this.best, [kind]: { id: p.id, ms, n } };
   }
@@ -494,6 +522,9 @@ export class Room {
     t.answer = value;
     t.right = value === t.question!.answer;
     target.stats.asked++;
+    const topic = (target.log.topics[t.question!.category] ??= [0, 0]);
+    topic[1]++;
+    if (t.right) topic[0]++;
     target.double = false;
     for (const [id, bet] of t.bets) {
       const p = this.get(id);
@@ -521,6 +552,8 @@ export class Room {
     if (thief) {
       if (value === t.question!.answer) {
         thief.stats.steals++;
+        const victim = this.get(t.targetId)?.name;
+        if (victim) thief.log.victims[victim] = (thief.log.victims[victim] ?? 0) + 1;
         this.add(thief, POINTS[t.difficulty!] / 2, 'robo');
         this.beat('answer', thief, t.ms, t.n);
       } else {
@@ -970,7 +1003,7 @@ export class Room {
         const fast = [...g.votes].filter(([, v]) => Number(v.value) >= 0).sort((x, y) => Number(x[1].value) - Number(y[1].value));
         g.winners = fast.slice(0, 3).map(([id]) => id);
         g.winners.forEach((id, i) => prize(id, [50, 30, 15][i], 'reflejos'));
-        for (const [id, v] of fast.slice(0, 1)) this.beat('reflex', this.get(id), Number(v.value), this.turnCount);
+        for (const [id, v] of fast) this.beat('reflex', this.get(id), Number(v.value), this.turnCount);
         for (const [id, v] of g.votes) if (Number(v.value) < 0) prize(id, -20, 'se adelantó');
         break;
       }
@@ -1079,7 +1112,7 @@ export class Room {
   }
 
   /** Durante la partida, los mismos puntos comparten puesto; en el podio se aplican los desempates. */
-  private standings(): { p: Player; place: number; edge: string | null }[] {
+  standings(): { p: Player; place: number; edge: string | null }[] {
     const over = this.phase === 'podium';
     const top = (p: Player) => (over && p.id === this.champion?.id ? 1 : 0);
     const compare = (a: Player, b: Player) => b.score - a.score || (over ? top(b) - top(a) || byEdges(a, b) : 0);
@@ -1404,10 +1437,10 @@ export class Room {
     return {
       code: this.code, now: Date.now(), phase: this.phase, endsAt: secret ? 0 : this.endsAt, total: secret ? 0 : this.total * SCALE,
       paused: this.pausedLeft, tv: this.tvs > 0, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, minutes: this.minutes, pack: this.pack,
-      pot: this.pot, best: this.best,
+      pot: this.pot, best: this.best, robots: this.players.some((p) => p.bot),
       gameLeft: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,
+        id: p.id, name: p.name, alias: p.user?.alias ?? null, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,
         connected: p.connected, shield: p.shield, double: p.double, jail: p.jail, done: done(p),
         place: rank.get(p.id)!.place, edge: rank.get(p.id)!.edge,
       })),

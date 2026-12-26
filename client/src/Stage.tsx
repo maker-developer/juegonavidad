@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { DIFF_NAME, POINTS, type Difficulty, type QuestionView, type RoomView } from '../../shared/types.ts';
 import { Mini, SurpriseCard } from './Minis.tsx';
 import { act } from './net.ts';
@@ -295,7 +295,7 @@ export function Stage({ r }: { r: RoomView }) {
   }
 }
 
-export function Podium({ r }: { r: RoomView }) {
+export function Podium({ r, children }: { r: RoomView; children?: ReactNode }) {
   const list = ranked(r);
   const top = [list[1], list[0], list[2]];
   return (
@@ -327,6 +327,7 @@ export function Podium({ r }: { r: RoomView }) {
           {byId(r, r.best.reflex?.id) && <span className="record"><Timer />Mejores reflejos: {nameOf(r, r.best.reflex!.id)}, {secs(r.best.reflex!.ms)}</span>}
         </p>
       )}
+      {children}
       {r.me === r.hostId && <button className="btn again" onClick={() => act({ type: 'again' })}>Jugar otra vez</button>}
     </div>
   );

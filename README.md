@@ -41,6 +41,7 @@ dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
 - `client/`: React + Vite. Solo pinta el estado que recibe.
 - Las partidas viven en memoria, y cada aparato guarda una copia cifrada. Si el servidor se reinicia, la primera
   persona que vuelve trae la copia y la partida sigue; se repite como mucho el turno en curso. La clave es `BACKUP_KEY`.
+- Las cuentas son opcionales: sin `DATABASE_URL` no salen y el juego funciona igual.
 - Las preguntas no se repiten en una partida. Cada móvil recuerda las que ya vio, y salen antes las que nadie de la sala conoce.
 - Empate en el primer lugar: hasta 3 preguntas de muerte súbita; si nadie acierta, deciden los aciertos, robos,
   apuestas y fichas comidas, y en último caso la suerte.
@@ -50,3 +51,16 @@ dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
 
 La pantalla para la entrega de regalos ya no tiene acceso desde la web: `/?arbol` abre el inicio normal. El código sigue guardado en
 `server/tree.ts`, `client/src/TreeControl.tsx`, `TreeScene.tsx`, `TreeIntro.tsx`, `treeArt.tsx`, `rain.ts` y `sparks.ts` por si hiciera falta otra vez.
+
+## Cuentas, amistades e invitaciones
+
+Se activan con variables de entorno en el servidor:
+
+| Variable | Para qué |
+|---|---|
+| `DATABASE_URL` | Postgres. Con `memoria` se prueba en local sin instalar nada: los códigos salen en la consola y todo se borra al cerrar. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entrar con Google. La dirección de vuelta autorizada es `https://<dominio>/entrar/google/vuelta`. |
+| `RESEND_API_KEY`, `MAIL_FROM` | Entrar con un código por correo. Necesita un dominio propio verificado en Resend. |
+| `PUBLIC_URL` | La dirección pública, si no es la que da Render. |
+
+Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.

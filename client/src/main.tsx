@@ -3,6 +3,7 @@ import '@fontsource-variable/nunito/index.css';
 import '@fontsource/shrikhand/index.css';
 import './style.css';
 import './phone.css';
+import './social.css';
 import { Component, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Ban, Camera, Crown, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react';
@@ -10,6 +11,8 @@ import QRCode from 'qrcode';
 import { PACKS, type Pack, type RoomView } from '../../shared/types.ts';
 import { Burst, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
 import { act, enter, profile, quit, useRoom } from './net.ts';
+import { ask, boot, setMe as setAccount, useAccount } from './cuenta.ts';
+import { AccountButton, AfterGame, InstallTip, InviteFriends, Social } from './Social.tsx';
 import { Backdrop, Fit, Phone } from './Phone.tsx';
 import { shrink } from './photo.ts';
 import { nextSound, play, soundMode } from './sound.ts';
@@ -25,16 +28,24 @@ const linkCode = (params.get('sala') ?? '').toUpperCase().slice(0, 4);
 const Brand = () => <><img className="ave" src={ave} alt="" /><span className="brand">Sabichoso</span></>;
 
 function Home() {
-  const [me, setMe] = useState(profile.get);
+  const [me, show] = useState(profile.get);
+  const newPhoto = useRef(false);
+  /** Se recuerda al momento, por si va a entrar con su cuenta antes de jugar. */
+  const setMe = (p: typeof me) => { show(p); profile.set(p); };
   const [code, setCode] = useState(linkCode);
   const [mode, setMode] = useState<'unirse' | 'crear' | 'tv'>(params.has('tv') ? 'tv' : linkCode ? 'unirse' : 'crear');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const { session, version } = useAccount();
+  useEffect(() => { if (version) show(profile.get()); }, [version]);
+  // Tocó «Entrar» en una invitación: pasa directo si ya sabemos su nombre.
+  useEffect(() => { if (params.has('ya')) { history.replaceState(null, '', '/'); if (me.name) void go(); } }, []);
+  const submit = (e: FormEvent) => { e.preventDefault(); void go(); };
+  const go = async () => {
     if (mode !== 'tv') {
       if (!me.name.trim()) return setError('Escribe tu nombre');
-      profile.set(me);
+      // Con cuenta, el nombre y la foto son los mismos en todas partes.
+      if (session?.me && (session.me.name !== me.name.trim() || newPhoto.current)) void ask('cuenta:guardar', { name: me.name, ...(newPhoto.current ? { photo: me.photo } : {}) }).then((r) => r.ok && setAccount(r.me));
     }
     if (mode !== 'crear' && code.length !== 4) return setError('El código tiene 4 letras');
     setBusy(true);
@@ -44,11 +55,12 @@ function Home() {
   };
   const photo = async (f?: File) => {
     if (!f) return;
-    try { setMe({ ...me, photo: await shrink(f) }); setError(''); } catch { setError('No se pudo abrir esa foto. Prueba con otra.'); }
+    try { setMe({ ...me, photo: await shrink(f) }); newPhoto.current = true; setError(''); } catch { setError('No se pudo abrir esa foto. Prueba con otra.'); }
   };
   return (
     <main className="home">
       <Backdrop tone="mango" />
+      <AccountButton />
       <header>
         <h1><Brand /></h1>
         <div className="fan" aria-hidden>{(['regalo', 'cohete', 'sorpresa', 'estrella', 'fiesta'] as const).map((k) => <span key={k} className={`cell ${k}`}>{ART[k]}</span>)}</div>
@@ -80,6 +92,7 @@ function Home() {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : mode === 'crear' ? 'Crear la sala' : mode === 'tv' ? 'Mostrar en la TV' : 'Entrar a jugar'}</button>
       </form>
+      <InstallTip />
       <Rules />
     </main>
   );
@@ -147,6 +160,7 @@ function Lobby({ r }: { r: RoomView }) {
       <Backdrop tone="anil" />
       <Invite r={r} />
       {crowd}
+      <InviteFriends r={r} />
       {host ? (
         <section className="card">
           <h3>¿De qué son las preguntas?</h3>
@@ -213,7 +227,7 @@ function Game({ r }: { r: RoomView }) {
     : r.phase === 'tieResult' && r.tie?.winner ? <Burst key="empate" /> : null;
   const stage = <div className={`stage ph-${r.phase}`} key={key}><Stage r={r} /></div>;
 
-  if (r.phase === 'podium') return <main className={`end ${tv ? 'tv' : 'mine'}`}>{!tv && <Backdrop tone="mango" />}<Podium r={r} /><Menu r={r} />{(tv || !r.tv) && <Reactions r={r} />}{!tv && <ReactionBar />}</main>;
+  if (r.phase === 'podium') return <main className={`end ${tv ? 'tv' : 'mine'}`}>{!tv && <Backdrop tone="mango" />}<Podium r={r}>{!tv && <AfterGame r={r} />}</Podium><Menu r={r} />{(tv || !r.tv) && <Reactions r={r} />}{!tv && <ReactionBar />}</main>;
   if (tv) {
     return (
       <main className="tvgame">
@@ -250,6 +264,7 @@ function App() {
       {!online && !restoring && <div className="offline" role="status">Conectando…</div>}
       {room?.paused != null && <div className="paused" role="status">Partida en pausa</div>}
       {restoring && !room ? <div className="loading"><p>Entrando…</p><button className="btn small" onClick={quit}>Salir de esa sala</button></div> : !room ? <Home /> : room.phase === 'lobby' ? <Lobby key={room.code} r={room} /> : <Game r={room} />}
+      {!params.has('tv') && <Social r={room} />}
     </>
   );
 }
@@ -270,4 +285,5 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
 }
 
+if (!params.has('tv')) boot();
 createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>);

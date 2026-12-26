@@ -30,6 +30,8 @@ export interface PlayerView {
   shield: boolean; double: boolean; jail: boolean; done: boolean;
   /** Puesto en el ranking. Con los mismos puntos se comparte, salvo en el podio. */
   place: number;
+  /** Su cuenta, si entró con una. */
+  alias: string | null;
   /** En el podio: por qué quedó por delante de alguien con sus mismos puntos. */
   edge: string | null;
 }
@@ -107,6 +109,8 @@ export interface RoomView {
   /** Lo que se pierde en el tablero; se lo lleva quien complete la vuelta. */
   pot: number;
   players: PlayerView[]; deltas: Delta[]; best: Records;
+  /** Partida de prueba: no cuenta para las cuentas. */
+  robots: boolean;
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
   awards: Award[] | null;
 }
@@ -139,3 +143,25 @@ export type TreeScene = 'portada' | 'presenta' | 'arbol';
 export const TREE_MAX = 14;
 export const TREE_FX = ['confeti', 'fuegos', 'corazones', 'estrellas', 'lluvia'] as const;
 export type TreeFx = (typeof TREE_FX)[number];
+
+// ───────── Cuentas y amigos ─────────
+
+export interface Account { id: string; alias: string; name: string; photo: number; email: string | null; findable: boolean; fresh: boolean }
+export type Relation = 'amigo' | 'enviada' | 'recibida' | null;
+/** Lo que cualquiera puede ver de otra persona. */
+export interface Card {
+  id: string; alias: string; name: string; photo: number; rel: Relation;
+  status?: 'libre' | 'jugando' | 'fuera';
+  /** Partidas en las que quedaste por delante y por detrás. */
+  duel?: [number, number];
+}
+export interface Trophy { id: string; name: string; how: string; won: boolean }
+export interface Stats {
+  games: number; wins: number; podiums: number; asked: number; right: number; steals: number; betsWon: number;
+  fast: number | null; reflex: number | null;
+  topic: { name: string; right: number; asked: number } | null;
+  victim: { name: string; times: number } | null;
+  trophies: Trophy[];
+}
+export interface Session { on: boolean; google: boolean; mail: boolean; me: Account | null; pending: number; vapid: string | null }
+export type Notice = { kind: 'invitacion'; from: Card; code: string } | { kind: 'solicitud' | 'aceptada'; from: Card };

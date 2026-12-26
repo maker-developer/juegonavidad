@@ -8,6 +8,8 @@ import { Server, type Socket } from 'socket.io';
 import { MAX_PLAYERS, Room, type Player, type Snapshot } from './game.ts';
 import { REACTIONS, type Action } from '../shared/types.ts';
 import { Trees } from './tree.ts';
+import { Accounts, mailer } from './cuentas.ts';
+import { openDb } from './db.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(import.meta.dirname, '../dist');
@@ -17,6 +19,7 @@ const ROOM_TTL = 3 * 60 * 60 * 1000;
 
 const rooms = new Map<string, Room>();
 const app = express();
+app.set('trust proxy', 1);
 const http = createServer(app);
 const io = new Server(http, { maxHttpBufferSize: 600_000, pingInterval: 10_000, pingTimeout: 12_000 });
 
@@ -51,6 +54,31 @@ const trees = new Trees(io, app, {
     }
   },
 });
+// Las cuentas son un extra: si la base de datos falla, se juega igual que siempre.
+let accounts: Accounts | null = null;
+const cuentas = express();
+app.use((req, res, next) => (accounts ? cuentas(req, res, next) : next()));
+async function openAccounts(wait = 5000): Promise<void> {
+  try {
+    const db = await openDb(process.env.DATABASE_URL);
+    if (!db) return;
+    const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = process.env;
+    const next = new Accounts(db, io, {
+      photo: parsePhoto, room: (code) => rooms.get(code), rooms: () => rooms.values(), mail: mailer(process.env),
+      google: id && secret ? { id, secret } : null, base: process.env.PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL,
+    });
+    await next.start();
+    cuentas.set('trust proxy', 1);
+    next.routes(cuentas);
+    accounts = next;
+    for (const s of io.sockets.sockets.values()) next.attach(s);
+    console.log('👤 Cuentas listas');
+  } catch (err) {
+    console.error('cuentas', (err as Error).message);
+    setTimeout(() => void openAccounts(Math.min(wait * 2, 300_000)), wait).unref();
+  }
+}
+
 app.use(express.static(DIST));
 app.use((_req, res) => { res.sendFile(path.join(DIST, 'index.html')); });
 
@@ -101,6 +129,7 @@ const lastSaved = new WeakMap<Room, Snapshot>();
 const lastUsed = new WeakMap<Room, number>();
 
 function broadcast(room: Room) {
+  accounts?.record(room);
   const ids = io.sockets.adapter.rooms.get(room.code);
   if (!ids) return;
   if (room.saved && lastSaved.get(room) !== room.saved) {
@@ -146,6 +175,7 @@ function enter(s: Socket, room: Room, player: Player | null) {
   leave(s);
   s.data = { code: room.code, playerId: player?.id ?? null };
   s.join(room.code);
+  if (player) accounts?.link(s, room, player);
   if (player) room.setConnected(player, true);
   else room.setTv(true);
   if (room.saved) s.emit('respaldo', seal(room.saved));
@@ -225,6 +255,8 @@ io.on('connection', (s) => {
     reply({ ok: true, code: room.code });
   });
 
+  if (accounts) accounts.attach(s);
+  else s.on('cuenta', (_d: unknown, reply: unknown) => { if (!accounts && typeof reply === 'function') reply({ on: false }); });
   trees.attach(s, on as Parameters<Trees['attach']>[1]);
 
   on('tv', (d, reply) => {
@@ -283,8 +315,9 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => pr
 process.on('unhandledRejection', (err) => console.error('promesa sin atender', err));
 process.on('uncaughtException', (err) => console.error('error inesperado', err));
 
+void openAccounts();
 http.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🎄 Juego listo en http://localhost:${PORT}`);
+  console.log(`\n🦜 Juego listo en http://localhost:${PORT}`);
   const lan = lanUrl();
   if (lan) console.log(`📱 Desde los móviles en el mismo wifi: ${lan}\n`);
 });
