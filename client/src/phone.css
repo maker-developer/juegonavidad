@@ -2,7 +2,7 @@
 .backdrop { position: fixed; inset: 0; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; overflow: hidden; }
 .backdrop i, .backdrop s, .backdrop u { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .backdrop i { animation: burstin .36s cubic-bezier(.3, .1, .2, 1) both; }
-.backdrop s { background: radial-gradient(circle, transparent 0 13px, #ffffff1c 14px 22px, transparent 23px 36px, #ffffff1c 37px 45px, transparent 46px 58px, #ffffff1c 59px 66px, transparent 67px) -30px -40px / 134px 134px; }
+.backdrop s { background: var(--losa) 50% 50% / 132px; opacity: .1; } .backdrop::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: radial-gradient(110% 60% at 50% 0, #ffffff3d, #fff0 74%), linear-gradient(#0e0a2600 45%, #0e0a2645); }
 .backdrop u { top: -50vh; right: -50vh; bottom: -50vh; left: -50vh; background: repeating-conic-gradient(#ffffff55 0 10deg, transparent 10deg 20deg); animation: turn 24s linear infinite; }
 
 .phone { --deep: #1b154057; --ink: #1b1540; max-width: 560px; height: 100vh; height: 100dvh; margin: auto; display: flex; flex-direction: column; overflow: hidden; color: var(--on); }

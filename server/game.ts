@@ -121,7 +121,7 @@ export class Room {
   hostId = '';
   phase: Phase = 'lobby';
   minutes = 45;
-  pack: Pack = 'cuba';
+  pack: Pack = 'mundo';
   touched = Date.now();
   /** Preguntas de esta partida: no se repiten. */
   used = new Set<string>();

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Bandage, BookOpen, Brain, Check, Coins, Dices, LoaderPinwheel, Lock, PartyPopper, Shield, Sparkles, Swords, ThumbsUp, Timer, Trophy, Utensils, VenetianMask, Zap } from 'lucide-react';
+import { Bandage, Brain, Check, Lock, PartyPopper, Shield, Sparkles, Utensils, VenetianMask } from 'lucide-react';
 import { BOARD, type Award, type LandIcon, type MiniKind, type PlayerView, type RoomView } from '../../shared/types.ts';
 import { FRAMES } from './marcos.ts';
 import { serverNow } from './net.ts';
@@ -203,26 +203,6 @@ export function Board({ r, children, wide }: { r: RoomView; children: ReactNode;
 /** Lo acumulado en el tablero, que se lleva quien complete la vuelta. */
 export const Pot = ({ r }: { r: RoomView }) => (r.pot && !r.final ? <span className="pot">Bote <b><Num value={r.pot} /></b></span> : null);
 
-const STEPS: [ReactNode, string, string][] = [
-  [<LoaderPinwheel />, 'Ruleta', 'Elige a quién le toca. Esa persona escoge 100, 200 o 300.'],
-  [<ThumbsUp />, 'Apuesta', 'Los demás dicen si la sabe. Quien acierta gana 20.'],
-  [<Zap />, 'Robo', 'Si falla, responde el primero en pulsar: gana la mitad o pierde 50.'],
-  [<Dices />, 'Dados', 'Dos si acertó, uno si falló. Con dobles repite; al tercero vuelve a la salida.'],
-  [<Swords />, 'Comer', 'Cae sobre alguien, le quita 50 y lo manda a la salida.'],
-  [<Coins />, 'Bote', 'Quien completa la vuelta gana 200 y todo lo perdido en el tablero.'],
-  [<Trophy />, 'Final', 'Todos apuestan en la última. Las tres primeras correctas suman 15, 10 y 5.'],
-  [<Timer />, 'Empate', 'Muerte súbita por el primer lugar.'],
-];
-/** Para consultar, no para leer antes de jugar. */
-export function Rules({ open }: { open?: boolean }) {
-  const body = (
-    <>
-      <ol>{STEPS.map(([icon, t, d]) => <li key={t}><i>{icon}</i><p><b>{t}</b>{d}</p></li>)}</ol>
-      <ul>{MEANING.map(([s, t]) => <li key={s}><span className={`cell ${s}`}>{ART[s]}</span>{t}</li>)}</ul>
-    </>
-  );
-  return open ? <div className="rules">{body}</div> : <details className="rules"><summary><BookOpen /> Cómo se juega</summary>{body}</details>;
-}
 
 export function Wheel({ r, children }: { r: RoomView; children?: ReactNode }) {
   const t = r.turn!;

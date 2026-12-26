@@ -67,6 +67,20 @@ export function clack(gain = 0.3) {
   s.connect(f).connect(g).connect(ctx.destination);
   s.start();
 }
+/** Un toque en los menús: suena a madera y, en Android, se siente en el dedo. */
+export function tap(gain = 0.13) {
+  navigator.vibrate?.(8);
+  if (!enabled || !ctx) return;
+  const [o, g, t] = [ctx.createOscillator(), ctx.createGain(), ctx.currentTime];
+  o.type = 'sine';
+  o.frequency.setValueAtTime(680, t);
+  o.frequency.exponentialRampToValueAtTime(240, t + 0.06);
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  o.connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + 0.11);
+}
 export const tick = () => tone([1050], 0.05, 'square', 0.04);
 /** Redoble mientras se decide si acertó. */
 export const drum = () => tone(Array.from({ length: 11 }, () => 130), 0.08, 'square', 0.05);

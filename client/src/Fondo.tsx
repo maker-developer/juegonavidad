@@ -5,16 +5,16 @@ const TONES = { anil: '#2b2a8c', mango: '#ffc42e', guayaba: '#ff6675', palma: '#
 export type Tone = keyof typeof TONES;
 
 /** El color de cada momento llena la pantalla desde el centro. */
-export function Backdrop({ tone, rays, bar = tone }: { tone: Tone; rays?: boolean; /** Color de la barra del teléfono, si arriba no se ve el del fondo. */ bar?: Tone }) {
+export function Backdrop({ tone, rays, bar = TONES[tone] }: { tone: Tone; rays?: boolean; /** Color de la barra del teléfono, si arriba no se ve el del fondo. */ bar?: string }) {
   const [[under, over], set] = useState<[Tone, Tone]>([tone, tone]);
   if (over !== tone) set([over, tone]);
   useEffect(() => {
     const meta = document.querySelector('meta[name=theme-color]');
     const was = meta?.getAttribute('content') ?? '';
-    meta?.setAttribute('content', TONES[bar]);
+    meta?.setAttribute('content', bar);
     document.documentElement.style.background = TONES[tone];
     return () => { meta?.setAttribute('content', was); document.documentElement.style.background = ''; };
-  }, [tone]);
+  }, [tone, bar]);
   return <div className="backdrop" style={{ background: TONES[under] }} aria-hidden><i key={over} style={{ background: TONES[over] }} />{rays && <u />}<s /></div>;
 }
 

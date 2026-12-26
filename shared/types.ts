@@ -97,9 +97,11 @@ export interface Records { answer: Best | null; reflex: Best | null }
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'cuba' | 'mundo' | 'mezcla';
+/** Lo que se elige antes de empezar. */
+export interface Settings { minutes?: number; pack?: Pack }
 export const PACKS: Record<Pack, { name: string; about: string }> = {
-  cuba: { name: 'Cuba', about: 'Cubanía, historia, música y pelota' },
   mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
+  cuba: { name: 'Cuba', about: 'Historia, música, comida y deporte' },
   mezcla: { name: 'Mezcla', about: 'Un poco de cada paquete' },
 };
 
@@ -120,7 +122,7 @@ export interface RoomView {
 export const REACTIONS = ['😂', '👏', '🔥', '😱', '🤡', '❤️'];
 
 export type Action =
-  | { type: 'start'; minutes: number; pack?: Pack } | { type: 'setup'; minutes?: number; pack?: Pack }
+  | { type: 'start'; minutes: number; pack?: Pack } | ({ type: 'setup' } & Settings)
   | { type: 'difficulty'; value: Difficulty }
   | { type: 'bet'; value: boolean }
   | { type: 'answer'; value: number }
@@ -183,9 +185,9 @@ export const GROUP_MAX = 30;
 export const CHAT_REACTIONS = ['❤️', '😂', '👏', '🔥', '😱', '😢'];
 /** La cotorra en tres poses, cada una con su frase. */
 export const STICKERS = {
-  bola: { pose: 'normal', text: '¿Qué bolá?', color: '#2cc67c' },
+  bola: { pose: 'normal', text: '¿Qué tal?', color: '#2cc67c' },
   gane: { pose: 'feliz', text: '¡Te gané!', color: '#ffc42e' },
-  juega: { pose: 'feliz', text: '¡Dale, juega!', color: '#ff6675' },
+  juega: { pose: 'feliz', text: '¡Vamos, juega!', color: '#ff6675' },
   voy: { pose: 'normal', text: 'Voy a ti', color: '#7fb2ff' },
   robo: { pose: 'mal', text: '¡Me robaste!', color: '#c9b3ff' },
   madre: { pose: 'mal', text: '¡Ay, mi madre!', color: '#ffc42e' },

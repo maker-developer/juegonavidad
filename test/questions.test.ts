@@ -102,7 +102,7 @@ test('el paquete lo elige quien crea la sala, y sin selector o con uno inventado
   };
   assert.equal(start({ pack: 'mundo' }), 'mundo');
   assert.equal(start({ pack: 'mezcla' }), 'mezcla');
-  for (const pack of [undefined, 'toString', 7, null]) assert.equal(start({ pack }), 'cuba');
+  for (const pack of [undefined, 'toString', 7, null]) assert.equal(start({ pack }), 'mundo');
 });
 
 test('los temas varían: nunca dos seguidos iguales y la misma persona rara vez repite', () => {

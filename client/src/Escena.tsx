@@ -1,40 +1,51 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LandIcon } from '../../shared/types.ts';
+import { Cotorra, type Mood } from './Cotorra.tsx';
 import { Cube } from './Dice.tsx';
+import { pop, tap } from './sound.ts';
 import { ART } from './tiles.tsx';
-import ave from './ave.svg';
-import feliz from './ave-feliz.svg';
-import mal from './ave-mal.svg';
+import { calm } from './transicion.ts';
 
 const RING: LandIcon[] = ['salida', 'normal', 'estrella', 'robo', 'normal', 'cohete', 'sorpresa', 'normal', 'regalo', 'carbon', 'fiesta', 'normal', 'doble', 'duelo', 'normal', 'escudo'];
-const GOOD: LandIcon[] = ['estrella', 'cohete', 'sorpresa', 'regalo', 'fiesta', 'doble', 'escudo', 'salida'];
-const BAD: LandIcon[] = ['robo', 'carbon'];
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GOOD: LandIcon[] = ['estrella', 'cohete', 'sorpresa', 'regalo', 'fiesta', 'doble', 'escudo'];
+const BAD: LandIcon[] = ['robo', 'carbon', 'duelo'];
+const SLICE = 360 / RING.length;
 
-/** La mesa del juego, viva: se tira el dado, la ficha avanza y la cotorra reacciona. Enseña de qué va sin una palabra. */
-export function Escena({ face, children }: { face?: ReactNode; children?: ReactNode }) {
+/** La mesa del juego, viva: se tira el dado, la ficha avanza y la cotorra reacciona. Enseña de qué va sin una palabra. Se puede tocar. */
+export function Escena({ face, corner, children }: { face?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
   const [step, setStep] = useState(0);
   const [die, setDie] = useState(5);
-  const [rolling, setRolling] = useState(false);
-  const [rest, setRest] = useState(true);
+  const [act, setAct] = useState<'quieta' | 'dado' | 'anda'>('quieta');
+  const [mine, setMine] = useState(false);
+  const [tickle, setTickle] = useState(0);
+  const [glance, setGlance] = useState<[number, number]>([0, 0.3]);
   const pawn = useRef<HTMLDivElement>(null);
+  const bird = useRef<HTMLDivElement>(null);
+  const hurry = useRef<() => void>(() => {});
   useEffect(() => {
     if (calm()) return;
     let live = true;
     let t: ReturnType<typeof setTimeout>;
     const wait = (ms: number) => new Promise<void>((ok) => { t = setTimeout(ok, ms); });
+    /** Una espera que se corta si alguien toca el dado. */
+    const rest = (ms: number) => new Promise<boolean>((ok) => {
+      t = setTimeout(() => ok(false), ms);
+      hurry.current = () => { clearTimeout(t); hurry.current = () => {}; ok(true); };
+    });
     void (async () => {
-      await wait(1200);
+      let hand = await rest(1300);
       while (live) {
         // Nada se mueve detrás de otra pantalla.
-        if (document.hidden || document.querySelector('dialog[open]')) { await wait(800); continue; }
+        if (document.hidden || document.querySelector('dialog[open], .paso, .chatapp')) { await wait(700); continue; }
         const n = 1 + Math.floor(Math.random() * 6);
-        setRest(false); setDie(n); setRolling(true);
+        setMine(hand); setDie(n); setAct('dado');
         await wait(1500);
-        if (live) setRolling(false);
-        for (let i = 0; i < n && live; i++) { setStep((s) => s + 1); await wait(310); }
-        if (live) setRest(true);
-        await wait(2700);
+        if (live) setAct('anda');
+        for (let i = 0; i < n && live; i++) { setStep((s) => s + 1); await wait(300); }
+        if (!live) return;
+        setAct('quieta'); setGlance([0, 0.3]);
+        hand = await rest(1500);
+        if (!hand) { setGlance([Math.random() * 1.6 - 0.8, Math.random() * 0.7 - 0.2]); hand = await rest(1500); }
       }
     })();
     return () => { live = false; clearTimeout(t); };
@@ -42,25 +53,44 @@ export function Escena({ face, children }: { face?: ReactNode; children?: ReactN
   useLayoutEffect(() => {
     if (!step) return;
     pawn.current?.animate?.([
-      { transform: 'translateY(0) scale(1.08, .92)' }, { transform: 'translateY(-2.5em) scale(.96, 1.05)', offset: 0.45, easing: 'cubic-bezier(.5,0,.9,.6)' },
-      { transform: 'translateY(0) scale(1.1, .88)', offset: 0.88 }, { transform: 'none' },
-    ], { duration: 290, easing: 'cubic-bezier(.1,.6,.4,1)' });
+      { transform: 'translateY(0) scale(1.08, .9)' }, { transform: 'translateY(-2.7em) scale(.95, 1.07)', offset: 0.45, easing: 'cubic-bezier(.5,0,.9,.6)' },
+      { transform: 'translateY(0) scale(1.12, .86)', offset: 0.86 }, { transform: 'none' },
+    ], { duration: 285, easing: 'cubic-bezier(.1,.6,.4,1)' });
   }, [step]);
+  useEffect(() => {
+    if (!tickle) return;
+    const t = setTimeout(() => setTickle(0), 900);
+    return () => clearTimeout(t);
+  }, [tickle]);
   const here = step % RING.length;
   const on = RING[here];
-  const mood = !rest || !step ? ave : GOOD.includes(on) ? feliz : BAD.includes(on) ? mal : ave;
+  const landed = act === 'quieta' && step > 0;
+  const mood: Mood = tickle ? 'feliz' : !landed ? 'pilla' : GOOD.includes(on) ? 'feliz' : BAD.includes(on) ? 'susto' : 'pilla';
+  useEffect(() => {
+    if (mood !== 'pilla' || tickle) bird.current?.animate?.([{ transform: 'none' }, { transform: 'translateY(1.4em) scale(1.07, .88)', offset: 0.2 }, { transform: 'translateY(-1.5em) scale(.95, 1.08)', offset: 0.5 }, { transform: 'scale(1.03, .97)', offset: 0.8 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' });
+  }, [mood, tickle]);
+  const look: [number, number] = act === 'dado' ? [1, 0.35] : act === 'anda' ? [0, 1] : glance;
   return (
-    <div className="escena">
-      <div className="pared" aria-hidden />
-      {children}
+    <div className="escena"><div className="vista"><div className="eje">
+      <div className="pared" aria-hidden><i /></div>
       <div className="mesa" aria-hidden>
-        <div className="plato"><div className="aro" style={{ transform: `rotate(${(-360 / RING.length) * step}deg)` }}>
-          {RING.map((k, i) => <span key={i} className="puesto" style={{ transform: `rotate(${(360 / RING.length) * i}deg) translateY(17.6em)` }}><span className={`cell ${k} ${rest && step > 0 && i === here ? 'aqui' : ''}`}>{ART[k]}</span></span>)}
+        <i className="penumbra" />
+        <div className="plato"><div className="aro" style={{ transform: `rotate(${-SLICE * step}deg)` }}>
+          {RING.map((k, i) => <span key={i} className="puesto" style={{ transform: `rotate(${SLICE * i}deg) translateY(17.4em)` }}><span className={`cell ${k} ${landed && i === here ? 'aqui' : ''}`}>{ART[k]}</span></span>)}
+          {RING.map((_, i) => <b key={i} style={{ transform: `rotate(${SLICE * (i + 0.5)}deg) translateY(21.75em)` }} />)}
         </div><i className="hueco" /></div>
-        <div className={`cotorra ${mood === ave ? '' : 'salta'}`} key={mood}><img src={mood} alt="" /></div>
-        <div className="dado"><Cube value={die} fly={rolling} i={1} quiet /></div>
-        <div className="ficha3d" ref={pawn}>{face ?? <span className="avatar"><b>?</b></span>}<i /></div>
+        <div className="percha" ref={bird} onPointerDown={() => { pop(); setTickle((n) => n + 1); }}><Cotorra mood={mood} look={look} /></div>
+        <div className="dado" onPointerDown={() => { tap(); hurry.current(); }}><Cube value={die} fly={act === 'dado'} i={1} quiet={!mine} /></div>
+        <div className="ficha3d">
+          <i />
+          <div ref={pawn}>
+            <svg viewBox="0 0 60 46" focusable="false"><path d="M30 0C26 13 12 19 9 32 7.500 40.500 18 45 30 45s22.500-4.500 21-13C48 19 34 13 30 0z" fill="#ff6675" /><path d="M30 0c4 13 18 19 21 32 1.500 8.500-9 13-21 13 9-6 8-29 0-45z" fill="#d93a55" /><path d="M14.500 32c1.800-5.500 5-9 8.500-12.500" fill="none" stroke="#ffc2c8" strokeWidth="3.200" strokeLinecap="round" /></svg>
+            {face ?? <span className="avatar"><b>?</b></span>}
+          </div>
+        </div>
+        {landed && GOOD.includes(on) && <span className="chispas" key={step}>{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--a': `${i * 40 + 12}deg`, '--c': ['#ffc42e', '#fff', '#ff6675'][i % 3] } as CSSProperties} />)}</span>}
       </div>
-    </div>
+      {children}
+    </div>{corner}</div></div>
   );
 }

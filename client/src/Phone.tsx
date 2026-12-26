@@ -83,7 +83,7 @@ function line(r: RoomView): [Face, string] | null {
   const one = (face: Face, ...list: string[]): [Face, string] => [face, list[n % list.length]];
   switch (r.phase) {
     case 'spin': return one('normal', 'Gira, gira… ¿a quién le toca?', '¡Agárrense, que viene!', 'Que no me toque a mí…');
-    case 'difficulty': return one('normal', `${who}, coge la de 300 si te atreves`, `A ver qué escoge ${who}…`, '¿La fácil o la que duele?');
+    case 'difficulty': return one('normal', `${who}, ¿te atreves con la de 300?`, `A ver qué escoge ${who}…`, '¿La fácil o la que duele?');
     case 'bet': return mine ? one('normal', 'Respira. Están apostando por ti', 'Hay quien confía en ti. Y hay quien no', 'Yo también aposté, pero no digo a qué')
       : one('normal', '¡Sin soplar, que los oigo!', `Mírale la cara a ${who} y decide`, 'Yo ya aposté');
     case 'answer':
@@ -92,10 +92,10 @@ function line(r: RoomView): [Face, string] | null {
     case 'steal': return one('mal', '¡Ay! ¿Quién la quiere?', 'Se le escapó. ¡Corran!', '¡A robar se ha dicho!');
     case 'stealAnswer': return t!.thiefAnswer !== null ? ['normal', '¿Será…?'] : one('normal', '¡Qué mano más rápida!', 'Ojo, que si falla paga');
     case 'reveal':
-      if (t!.targetRight) return one('feliz', '¡Eso es saber!', '¡Qué clase de cerebro!', 'Casi me gana a mí');
-      if (stolen(r)) return one('feliz', '¡Se la quitó en la cara!', '¡Robo limpio!', 'Ahí sí que no perdonó');
+      if (t!.targetRight) return one('feliz', '¡Eso es saber!', '¡Vaya cerebro!', 'Casi me gana a mí');
+      if (stolen(r)) return one('feliz', '¡Se la quitó de las manos!', '¡Robo limpio!', 'Ahí sí que no perdonó');
       return one('mal', 'Esa sí la sabía yo…', 'Nadie. Qué dolor', 'Hay que repasar, mi gente');
-    case 'roll': return one('normal', `¡Dale, ${who}, tira!`, 'Que salgan dobles', 'Sopla los dados primero');
+    case 'roll': return one('normal', `¡Vamos, ${who}, tira!`, 'Que salgan dobles', 'Sopla los dados primero');
     case 'rolling': return one('normal', '¡Ruedan los dados!', '¡Doble, doble, doble!');
     case 'moving': return ['normal', `Cuenten conmigo: ${m!.steps}`];
     case 'landed':
@@ -103,8 +103,8 @@ function line(r: RoomView): [Face, string] | null {
         case 'carbon': return one('mal', 'Eso va para el bote', 'Duele, pero se pasa');
         case 'carcel': return ['mal', '¡A la sombra!'];
         case 'salida': return ['mal', 'De vuelta al principio…'];
-        case 'comer': return one('feliz', '¡Buen provecho!', 'Se lo comió con papa y todo');
-        case 'robo': case 'cambio': return one('feliz', 'Qué cara más dura', 'Eso no se hace… o sí');
+        case 'comer': return one('feliz', '¡Buen provecho!', 'Se lo comió de un bocado');
+        case 'robo': case 'cambio': return one('feliz', '¡Qué atrevimiento!', 'Eso no se hace… o sí');
         case 'cohete': return ['feliz', '¡Despegamos!'];
         case 'vuelta': case 'regalo': case 'doble': case 'escudo': return one('feliz', '¡Así se juega!', '¡Suerte de campeonato!');
         default: return one('normal', 'Por aquí todo tranquilo', 'Sigan, sigan…');

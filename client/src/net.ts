@@ -38,7 +38,7 @@ export const profile = {
 };
 /** El tema de las preguntas que esta persona escogió la última vez: con ese se crean sus salas. */
 export const pack = {
-  get: (): Pack => { const p = read('paquete') as Pack; return p && p in PACKS ? p : 'cuba'; },
+  get: (): Pack => { const p = read('paquete') as Pack; return p && p in PACKS ? p : 'mundo'; },
   set: (p: Pack) => write('paquete', p),
 };
 export const minutes = {

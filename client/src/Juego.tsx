@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Ban, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, UserMinus, Volume2, VolumeX, X } from 'lucide-react';
+import { Ban, BookOpen, Flag, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, UserMinus, Volume2, VolumeX, X } from 'lucide-react';
 import type { RoomView } from '../../shared/types.ts';
 import { ChatButton } from './Chat.tsx';
 import { Backdrop } from './Fondo.tsx';
@@ -8,10 +8,11 @@ import { act, quit } from './net.ts';
 import { Fit, Phone } from './Phone.tsx';
 import { AfterGame, Toggle } from './Social.tsx';
 import { play, setSound, soundOn } from './sound.ts';
+import { Help } from './Reglas.tsx';
 import { Podium, Stage } from './Stage.tsx';
 import { ifSure } from './sure.tsx';
 import { ShareResult } from './Tarjeta.tsx';
-import { Board, Pot, Ranking, Rules } from './ui.tsx';
+import { Board, Pot, Ranking } from './ui.tsx';
 
 export const leave = () => ifSure('¿Salir de la sala?', 'Salir', true, () => quit());
 
@@ -41,7 +42,7 @@ export function Menu({ r }: { r: RoomView }) {
               </details>
             </>
           )}
-          <Rules />
+          <Help><BookOpen /> Cómo se juega</Help>
           <button onClick={() => (r.me ? leave() : quit())}><LogOut /> Salir de la sala</button>
           <button className="btn small" onClick={() => ref.current?.close()}>Cerrar</button>
         </div>

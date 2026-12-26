@@ -1,10 +1,15 @@
-import { Gamepad2, MessageCircle, Users } from 'lucide-react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { openSheet, useAccount } from './cuenta.ts';
 import { show, unreadCount, useChat } from './chat.ts';
+import { Dado, Fichas, Globo } from './Iconos.tsx';
 import { Face } from './Social.tsx';
-import './hogar.css';
+import { tap } from './sound.ts';
 
 export type Place = 'jugar' | 'amigos' | 'chats' | 'perfil';
+const ORDER: Place[] = ['jugar', 'amigos', 'chats', 'perfil'];
+/** Dónde quedó la losa: cada pantalla pone su barra, y la losa sigue desde ahí como si fuera la misma. */
+let last = 0;
+
 /** Ir a una de las cuatro pantallas: cierra la que esté abierta y abre esa. */
 export function goTo(p: Place) {
   if (p !== 'chats') show(null);
@@ -16,16 +21,24 @@ export function goTo(p: Place) {
 export function Nav({ at }: { at: Place }) {
   const { session: s } = useAccount();
   const unread = unreadCount(useChat());
+  const [i, slide] = useState(last);
+  useEffect(() => {
+    const f = requestAnimationFrame(() => { last = ORDER.indexOf(at); slide(last); });
+    return () => cancelAnimationFrame(f);
+  }, [at]);
   if (!s?.me) return null;
-  const item = (p: Place, name: string, icon: React.ReactNode, n = 0) => (
-    <button aria-current={at === p ? 'page' : undefined} onClick={() => goTo(p)}><i>{icon}{n > 0 && <em aria-label={`${n} por ver`}>{n > 99 ? '99+' : n}</em>}</i>{name}</button>
+  const item = (p: Place, name: string, icon: ReactNode, n = 0) => (
+    <button aria-current={at === p ? 'page' : undefined} onClick={() => { if (at !== p) tap(); goTo(p); }}><i>{icon}{n > 0 && <em aria-label={`${n} por ver`}>{n > 99 ? '99+' : n}</em>}</i>{name}</button>
   );
   return (
-    <nav className="nav" aria-label="Pantallas">
-      {item('jugar', 'Jugar', <Gamepad2 />)}
-      {item('amigos', 'Amistades', <Users />, s.pending)}
-      {item('chats', 'Chats', <MessageCircle />, unread)}
-      {item('perfil', 'Perfil', <Face c={{ ...s.me, frame: null }} />)}
+    <nav className="nav" aria-label="Pantallas" style={{ '--i': i } as CSSProperties}>
+      <div>
+        <span className="luz" />
+        {item('jugar', 'Jugar', <Dado />)}
+        {item('amigos', 'Amistades', <Fichas />, s.pending)}
+        {item('chats', 'Chats', <Globo />, unread)}
+        {item('perfil', 'Perfil', <Face c={{ ...s.me, frame: null }} />)}
+      </div>
     </nav>
   );
 }

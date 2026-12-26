@@ -29,10 +29,12 @@ export const ART: Record<LandIcon | Exclude<MiniKind, 'duelo'>, ReactNode> = {
       <circle cx="24" cy="20" r="3" fill={GOLD} />
     </Svg>
   ),
+  // Una losa hidráulica.
   normal: (
     <Svg>
-      <circle cx="24" cy="24" r="11" fill={W} stroke="#e8c9ce" strokeWidth="1.5" />
-      {[0, 60, 120, 180, 240, 300].map((a) => <path key={a} d="M24 24Q24.5 16 31 15.5A11 11 0 0 1 34 20Q28 19 24 24z" fill="#ec8d99" transform={`rotate(${a} 24 24)`} />)}
+      <path d="M0 0h13A13 13 0 0 1 0 13zM48 0v13A13 13 0 0 1 35 0zM48 48H35a13 13 0 0 1 13-13zM0 48V35a13 13 0 0 1 13 13z" fill="#6f6ce6" />
+      <path d="M24 5c3.400 10 8.600 15.400 19 19-10.400 3.600-15.600 9-19 19-3.400-10-8.600-15.400-19-19 10.400-3.600 15.600-9 19-19z" fill="#8f8cf5" />
+      <path d="M24 14.500c2 5 4.500 7.500 9.500 9.500-5 2-7.500 4.500-9.500 9.500-2-5-4.500-7.500-9.500-9.500 5-2 7.500-4.500 9.500-9.500z" fill="#3a38a6" /><circle cx="24" cy="24" r="2.600" fill="#dcdafd" />
     </Svg>
   ),
   estrella: (

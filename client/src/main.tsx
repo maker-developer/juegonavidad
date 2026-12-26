@@ -4,9 +4,11 @@ import '@fontsource/shrikhand/index.css';
 import './style.css';
 import './phone.css';
 import './social.css';
+import './piel.css';
 import { report, watchScreen } from './fallos.ts';
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Component, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { RoomView } from '../../shared/types.ts';
 import { Check, Pause } from 'lucide-react';
 import { act, quit, useRoom } from './net.ts';
 import { boot, useAccount } from './cuenta.ts';
@@ -15,13 +17,17 @@ import { Backdrop } from './Fondo.tsx';
 import { Home } from './Hogar.tsx';
 import { Social } from './Social.tsx';
 import { Sure } from './sure.tsx';
+import { morph } from './transicion.ts';
 import ave from './ave.svg';
 
-// La sala y el juego van aparte: el inicio abre antes, y ellos se van trayendo mientras tanto.
-const loadRoom = () => import('./Sala.tsx');
-const loadGame = () => import('./Juego.tsx');
-const Lobby = lazy(() => loadRoom().then((m) => ({ default: m.Lobby })));
-const Game = lazy(() => loadGame().then((m) => ({ default: m.Game })));
+type Screen = 'carga' | 'vuelve' | 'inicio' | 'sala' | 'juego';
+/** La sala y el juego van aparte: el inicio abre antes, y ellos se van trayendo mientras tanto. */
+const parts: Partial<Record<Screen, ComponentType<{ r: RoomView }>>> = {};
+const bring: Partial<Record<Screen, () => Promise<void>>> = {
+  sala: () => import('./Sala.tsx').then((m) => { parts.sala = m.Lobby; }),
+  juego: () => import('./Juego.tsx').then((m) => { parts.juego = m.Game; }),
+};
+const ready = (s: Screen) => !bring[s] || !!parts[s];
 
 const params = new URLSearchParams(location.search);
 /** Pantalla de arranque: la misma que pinta el navegador antes de cargar nada. */
@@ -57,6 +63,24 @@ function App() {
   // La entrada espera un momento a saber si ya hay una cuenta abierta: así no parpadea.
   const [patient, setPatient] = useState(!params.has('tv'));
   useEffect(() => { const t = setTimeout(() => setPatient(false), 4000); return () => clearTimeout(t); }, []);
+  const next: Screen = restoring && !room ? 'vuelve' : !room ? (!session && patient ? 'carga' : 'inicio') : room.phase === 'lobby' ? 'sala' : 'juego';
+  // La pantalla de ahora se queda como está hasta que la siguiente está lista para entrar.
+  const [screen, setScreen] = useState<Screen>(ready(next) ? next : 'carga');
+  const latest = useRef(next);
+  latest.current = next;
+  const kept = useRef(room);
+  if (screen === next) kept.current = room;
+  const r = kept.current;
+  useEffect(() => {
+    if (screen === next) return;
+    let live = true;
+    let t: ReturnType<typeof setTimeout>;
+    const turn = () => { if (live) morph(screen === 'carga' && next === 'inicio' ? 'nace' : 'cambia', () => { if (ready(latest.current)) setScreen(latest.current); }, 'rato'); };
+    const load = () => void bring[next]!().then(turn, () => { if (live) t = setTimeout(load, 1500); });
+    if (ready(next)) turn(); else load();
+    return () => { live = false; clearTimeout(t); };
+  }, [screen, next]);
+  const Part = parts[screen];
   // La pantalla no se apaga mientras se juega.
   useEffect(() => {
     if (!room) return;
@@ -70,7 +94,7 @@ function App() {
     <>
       <Signal online={online || (!room && (restoring || patient))} />
       {room?.paused != null && <div className="paused" role="status"><Pause /> Partida en pausa{room.me === room.hostId && <button onClick={() => act({ type: 'pause' })}>Seguir</button>}</div>}
-      <Suspense fallback={<Boot />}>{restoring && !room ? <Boot text="Volviendo a la sala…" exit="Salir de esa sala" /> : !room && !session && patient ? <Boot /> : !room ? <Home /> : room.phase === 'lobby' ? <Lobby key={room.code} r={room} /> : <Game r={room} />}</Suspense>
+      {Part && r ? <Part key={screen === 'sala' ? r.code : screen} r={r} /> : screen === 'inicio' ? <Home /> : screen === 'vuelve' ? <Boot text="Volviendo a la sala…" exit="Salir de esa sala" /> : <Boot />}
       {!params.has('tv') && <Social r={room} />}
       <Sure />
     </>
@@ -119,4 +143,4 @@ addEventListener('vite:preloadError', (e) => {
 // Se espera a las letras (un segundo como mucho) para que el nombre no cambie de forma a la vista.
 const letters = ['400 1em Shrikhand', '600 1em "Fredoka Variable"', '700 1em "Nunito Variable"'].map((f) => document.fonts?.load(f));
 void Promise.race([Promise.all(letters).catch(() => {}), new Promise((ok) => setTimeout(ok, 1000))])
-  .then(() => { createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>); setTimeout(() => { void loadRoom().catch(() => {}); void loadGame().catch(() => {}); }, 300); });
+  .then(() => { createRoot(document.getElementById('root')!).render(<Rescue><App /></Rescue>); setTimeout(() => { for (const get of Object.values(bring)) void get().catch(() => {}); }, 300); });

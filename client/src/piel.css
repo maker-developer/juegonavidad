@@ -1,0 +1,63 @@
+/* Piel de Sabichoso: luz, relieve, muelles y cambios de pantalla. La comparten todas las pantallas. */
+:root {
+  --noche: #17113a; --tinta: #1b1540; --sombra: #0e0a26;
+  --muelle: cubic-bezier(.25, 1.35, .45, 1); --bote: cubic-bezier(.2, 1.8, .4, 1); --suave: cubic-bezier(.3, .05, .1, 1);
+  --losa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='%23fff' fill-rule='evenodd'%3E%3Cpath d='M60 12c5 24 18 38 42 48-24 10-37 24-42 48-5-24-18-38-42-48 24-10 37-24 42-48zm0 27c-4 10-10 16-21 21 11 5 17 11 21 21 4-10 10-16 21-21-11-5-17-11-21-21z'/%3E%3Cpath d='M0 0h32A32 32 0 0 1 0 32zm0 15A15 15 0 0 0 15 0H8a8 8 0 0 1-8 8zM120 0v32A32 32 0 0 1 88 0zm-15 0a15 15 0 0 0 15 15V8a8 8 0 0 1-8-8zM120 120H88a32 32 0 0 1 32-32zm0-15a15 15 0 0 0-15 15h7a8 8 0 0 1 8-8zM0 120V88a32 32 0 0 1 32 32zm15 0A15 15 0 0 0 0 105v7a8 8 0 0 1 8 8z'/%3E%3C/svg%3E");
+}
+/* Muelles de verdad donde el navegador los sabe hacer. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --muelle: linear(0, .055, .187, .355, .529, .689, .823, .927, 1.002, 1.049, 1.075, 1.083, 1.08, 1.07, 1.057, 1.042, 1.028, 1.017, 1.007, 1.001, .996, .994, .993, .993, .994, .995, .996, .997, 1);
+    --bote: linear(0, .074, .258, .492, .729, .936, 1.091, 1.188, 1.23, 1.228, 1.194, 1.143, 1.086, 1.034, .993, .964, .949, .946, .951, .961, .974, .987, .998, 1.006, 1.011, 1.013, 1.012, 1.01, 1.007, 1.004, 1.001, .999, .998, .997, .997, .997, 1);
+  }
+}
+.ico { display: block; flex: none; width: 1.5em; height: 1.5em; }
+
+/* Botones con canto: se hunden de verdad. */
+.piel .btn { --luz: #ff8a90; --cara: #fb4b61; --canto: #b0233d; --letra: #fff; position: relative; display: flex; align-items: center; justify-content: center; gap: .5em; width: 100%; min-height: 56px; margin: 0 0 6px; padding: 0 20px 3px; border-radius: 20px; color: var(--letra); font: 700 1.2rem/1.1 var(--display); text-shadow: 0 1.5px 0 var(--canto); background: linear-gradient(var(--luz), var(--cara) 64%); box-shadow: inset 0 2px 0 #ffffff80, inset 0 0 0 1.5px #ffffff24, 0 6px 0 var(--canto), 0 13px 16px -5px #0e0a2699; transition: transform .09s, box-shadow .09s; }
+.piel .btn:active:not(:disabled) { transform: translateY(5px); box-shadow: inset 0 2px 0 #ffffff59, inset 0 0 0 1.5px #ffffff24, 0 1px 0 var(--canto), 0 3px 6px -3px #0e0a2699; filter: none; }
+.piel .btn.blanco { --luz: #fff; --cara: #e8e5fb; --canto: #a39cd6; --letra: #1b1540; text-shadow: none; }
+.piel .btn.mango { --luz: #ffdc78; --cara: #ffb822; --canto: #c57d05; --letra: #1b1540; text-shadow: none; }
+.piel .btn:disabled { --luz: #6664b4; --cara: #54529f; --canto: #3a3879; --letra: #d9d7f7; text-shadow: none; opacity: 1; } .piel .btn .ico { width: 1.35em; height: 1.35em; }
+.piel .btn.grande { min-height: 74px; padding-bottom: 4px; border-radius: 26px; font-size: 1.85rem; letter-spacing: .01em; } .piel .btn.grande .ico { width: .84em; height: .84em; filter: drop-shadow(0 2px 0 var(--canto)); }
+/* Un reflejo que pasa por el botón principal. */
+.brilla::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: linear-gradient(105deg, #fff0 42%, #ffffff73 50%, #fff0 58%) 0 0 / 250% 100% no-repeat; animation: reflejo 5.2s 1.6s infinite; } @keyframes reflejo { 0% { background-position: 130% 0; } 22%, 100% { background-position: -40% 0; } }
+.redondo, .piel .chatbtn { position: relative; flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(#ffffff42, #ffffff21); box-shadow: inset 0 1.5px 0 #ffffff66, 0 4px 0 #0e0a2657; transition: transform .09s, box-shadow .09s; } .redondo > .ico, .piel .chatbtn svg { width: 23px; height: 23px; }
+.redondo:active, .piel .chatbtn:active { transform: translateY(3px); box-shadow: inset 0 1.5px 0 #ffffff40, 0 1px 0 #0e0a2657; } .redondo.claro { color: var(--tinta); background: linear-gradient(#fff, #f0edfd); box-shadow: inset 0 1.5px 0 #fff, 0 4px 0 #c98407; } .redondo.claro:active { box-shadow: 0 1px 0 #c98407; }
+
+/* La barra de abajo: una losa se levanta debajo de donde estás. */
+.nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; padding: 0 8px env(safe-area-inset-bottom); background: linear-gradient(#2c2366, var(--noche) 78px); border-radius: 26px 26px 0 0; box-shadow: inset 0 2px 0 #ffffff30, 0 -8px 26px #0e0a2673; }
+.nav > div { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 76px; max-width: 480px; margin: auto; }
+.nav .luz { position: absolute; left: 0; top: -15px; bottom: 7px; width: 25%; transform: translateX(calc(var(--i) * 100%)); transition: transform .55s var(--muelle); }
+.nav .luz::before { content: ''; position: absolute; top: 0; right: 3px; bottom: 0; left: 3px; border-radius: 24px; background: linear-gradient(#6663ee, #3b38b6 72%); box-shadow: inset 0 2px 0 #ffffff73, inset 0 0 0 1.5px #ffffff1f, inset 0 -5px 0 #26247f, 0 8px 16px #0e0a2699; }
+.nav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 0 0 14px; color: #bfbaf0; font: 600 .82rem/1.1 var(--display); transition: color .2s; } .nav button::before { content: ''; position: absolute; top: -8px; right: 0; bottom: 0; left: 0; }
+.nav i { position: relative; display: block; width: 50px; height: 50px; margin-top: -20px; transform: translateY(8px) scale(.68); transform-origin: 50% 100%; transition: transform .5s var(--muelle); } .nav .ico { width: 100%; height: 100%; }
+.nav [aria-current] { color: #fff; } .nav [aria-current] i { transform: none; } .nav button:active i { transform: translateY(9px) scale(.6); transition-duration: .1s; } .nav [aria-current]:active i { transform: scale(.94); }
+.nav .avatar { width: 46px; height: 46px; margin: 2px; font-size: 1.25rem; border: 3.500px solid #fff; } .nav .face { display: block; } .nav .face > i, .nav .face .framepic { display: none; }
+.nav em { position: absolute; top: -5px; right: -9px; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; background: linear-gradient(#ff6b78, #ee2f4a); color: #fff; font: 700 .98rem var(--display); display: grid; place-items: center; box-shadow: 0 0 0 3.500px #211a4d; animation: brota .5s var(--bote); }
+@keyframes brota { from { transform: scale(0); } }
+/* Cada icono se mueve a su manera al llegar. */
+.nav [aria-current] .rueda { transform-origin: 24px 24px; animation: rueda .75s var(--muelle); } @keyframes rueda { from { transform: rotate(-300deg) scale(.7); } }
+.nav [aria-current] .f1 { transform-origin: 16px 44px; animation: saltito .5s .06s; } .nav [aria-current] .f2 { transform-origin: 33px 42px; animation: saltito .5s .18s; } @keyframes saltito { 0%, 100% { transform: none; } 18% { transform: scale(1.1, .86); } 48% { transform: translateY(-9px) scale(.95, 1.07); } 82% { transform: scale(1.08, .9); } }
+.nav [aria-current] .habla { transform-origin: 14px 40px; animation: habla .6s var(--muelle); } @keyframes habla { from { transform: scale(.4) rotate(-22deg); } } .nav [aria-current] .p1 { animation: habla2 .5s .2s; } .nav [aria-current] .p2 { animation: habla2 .5s .3s; } .nav [aria-current] .p3 { animation: habla2 .5s .4s; } @keyframes habla2 { 50% { transform: translateY(-4px); } }
+.nav [aria-current] .avatar { animation: guino .6s var(--muelle); } @keyframes guino { from { transform: scale(.55) rotate(24deg); } }
+@media (min-width: 620px) and (max-height: 480px) { .nav > div { height: 58px; } .nav .luz { top: -9px; bottom: 5px; } .nav .luz::before { border-radius: 18px; } .nav button { flex-direction: row; justify-content: center; align-items: center; padding: 0 0 6px; } .nav i { margin: -8px -4px -8px -8px; transform: scale(.62); } .nav [aria-current] i { transform: scale(.8); } }
+
+/* Avisos */
+.toast { background: linear-gradient(#2c2366, var(--noche)); border-radius: 18px; box-shadow: inset 0 2px 0 #ffffff30, 0 10px 26px #0e0a2699; animation: asoma .5s var(--muelle); } @keyframes asoma { from { transform: translateY(26px) scale(.9); opacity: 0; } }
+
+/* Cambios de pantalla. Donde el navegador no sabe, la pantalla nueva entra con su propia animación. */
+::view-transition { pointer-events: none; }
+html[data-vt]::view-transition-group(*) { animation-duration: .44s; animation-timing-function: var(--suave); }
+html[data-vt]::view-transition-old(root), html[data-vt]::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
+html[data-vt=abre]::view-transition-new(root) { animation: .5s var(--suave) both vtabre; } html[data-vt=cierra]::view-transition-old(root) { z-index: 1; animation: .4s cubic-bezier(.5, .1, .6, 1) both vtcierra; }
+html[data-vt=va]::view-transition-old(root) { animation: .42s var(--suave) both vtsale; } html[data-vt=va]::view-transition-new(root) { animation: .42s var(--suave) both vtentra; }
+html[data-vt=vuelve]::view-transition-old(root) { z-index: 1; animation: .38s var(--suave) both vtfuera; } html[data-vt=vuelve]::view-transition-new(root) { animation: .38s var(--suave) both vtregresa; }
+html[data-vt=cambia]::view-transition-old(root) { animation: .3s both vtborra; } html[data-vt=cambia]::view-transition-new(root) { animation: .44s var(--suave) both vtpinta; }
+@keyframes vtabre { from { clip-path: circle(0 at var(--vx) var(--vy)); } to { clip-path: circle(150vmax at var(--vx) var(--vy)); } } @keyframes vtcierra { from { clip-path: circle(120vmax at var(--vx) var(--vy)); } to { clip-path: circle(0 at var(--vx) var(--vy)); } }
+@keyframes vtsale { to { transform: translateX(-24%); filter: brightness(.7); } } @keyframes vtentra { from { transform: translateX(100%); } } @keyframes vtfuera { to { transform: translateX(100%); } } @keyframes vtregresa { from { transform: translateX(-24%); filter: brightness(.7); } }
+@keyframes vtborra { to { opacity: 0; } } @keyframes vtpinta { from { opacity: 0; transform: scale(1.05); } }
+html[data-vt=va] .paso > header, html[data-vt=vuelve] .paso > header { view-transition-name: cabeza; }
+html[data-vt=nace]::view-transition-old(root) { animation: .3s both vtborra; } html[data-vt=nace]::view-transition-new(root) { animation: .5s both vtaparece; } @keyframes vtaparece { from { opacity: 0; } }
+html[data-vt=nace] .boot img, html[data-vt=nace] .percha { view-transition-name: cotorra; } html[data-vt=nace]::view-transition-group(cotorra) { animation-duration: .6s; animation-timing-function: var(--muelle); }
+@media (prefers-reduced-motion: reduce) { .brilla::after { display: none; } .nav .luz, .nav i { transition: none; } .nav [aria-current] * { animation: none !important; } }
