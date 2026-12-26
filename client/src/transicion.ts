@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom';
 
-/** abre y cierra: un círculo desde donde se tocó. va y vuelve: la siguiente pantalla empuja a la anterior. cambia: una se funde en la otra. nace: la cotorra del arranque se sienta a la mesa. */
-export type Way = 'abre' | 'cierra' | 'va' | 'vuelve' | 'cambia' | 'nace';
+/** abre y cierra: un círculo desde donde se tocó. va y vuelve: la siguiente pantalla empuja a la anterior. cambia: una se funde en la otra. */
+export type Way = 'abre' | 'cierra' | 'va' | 'vuelve' | 'cambia';
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let at: [number, number] = [innerWidth / 2, innerHeight / 2];

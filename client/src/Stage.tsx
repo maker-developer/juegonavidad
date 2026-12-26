@@ -225,7 +225,7 @@ export function Stage({ r }: { r: RoomView }) {
 
     case 'roll': {
       const n = t!.targetRight ? 2 : 1;
-      if (mine) return <><h2 className="titular">{m!.count > 0 ? '¡Dobles! Otra vez' : 'Tira los dados'}</h2><Ahead r={r} dice={n} /><Throw count={n} /></>;
+      if (mine) return <><h2 className="titular">{m!.count > 0 ? '¡Dobles! Otra vez' : n > 1 ? 'Tira los dados' : 'Tira el dado'}</h2><Ahead r={r} dice={n} /><Throw count={n} /></>;
       return <><Head r={r} id={t!.targetId} big>{m!.count > 0 ? '¡Dobles! Otra vez' : `Tira ${target}`}</Head><Dice values={n === 2 ? [5, 6] : [6]} /></>;
     }
     case 'rolling':

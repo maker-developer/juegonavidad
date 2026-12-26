@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { warmCup } from './cubilete.ts';
 import type { RoomView } from '../../shared/types.ts';
 import { Fit, Phone, toneOf } from './Phone.tsx';
 import { Backdrop, isDark, TONES } from './Fondo.tsx';
@@ -44,6 +45,7 @@ const EnPausa = ({ r }: { r: RoomView }) => (
 );
 
 export function Game({ r }: { r: RoomView }) {
+  useEffect(() => { void warmCup(); }, []);
   const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.mini?.step}-${r.tie?.round}-${r.final?.question?.text}`;
   useEffect(() => {
     play(r);

@@ -67,6 +67,4 @@ html[data-vt=cambia]::view-transition-old(root) { animation: .3s both vtborra; }
 @keyframes vtsale { to { transform: translateX(-24%); filter: brightness(.7); } } @keyframes vtentra { from { transform: translateX(100%); } } @keyframes vtfuera { to { transform: translateX(100%); } } @keyframes vtregresa { from { transform: translateX(-24%); filter: brightness(.7); } }
 @keyframes vtborra { to { opacity: 0; } } @keyframes vtpinta { from { opacity: 0; transform: scale(1.05); } }
 html[data-vt=va] .paso > header, html[data-vt=vuelve] .paso > header { view-transition-name: cabeza; }
-html[data-vt=nace]::view-transition-old(root) { animation: .3s both vtborra; } html[data-vt=nace]::view-transition-new(root) { animation: .5s both vtaparece; } @keyframes vtaparece { from { opacity: 0; } }
-html[data-vt=nace] .boot img, html[data-vt=nace] .percha { view-transition-name: cotorra; } html[data-vt=nace]::view-transition-group(cotorra) { animation-duration: .6s; animation-timing-function: var(--muelle); }
 @media (prefers-reduced-motion: reduce) { .brilla::after { display: none; } .nav .luz, .nav i { transition: none; } .nav [aria-current] * { animation: none !important; } }

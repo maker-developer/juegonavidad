@@ -87,8 +87,8 @@ function line(r: RoomView): [Mood, string] | null {
       if (t!.targetRight) return one('feliz', '¡Eso es saber!', '¡Vaya cerebro!', 'Casi me gana a mí');
       if (stolen(r)) return one('feliz', '¡Se la quitó de las manos!', '¡Robo limpio!', '¡No perdonó!');
       return one('susto', 'Esa me la sabía yo…', '¡Qué dolor!', 'Hay que repasar');
-    case 'roll': return one('pilla', `¡Vamos, ${who}!`, 'Que salgan dobles', 'Sopla los dados');
-    case 'rolling': return one('feliz', '¡Ruedan los dados!', '¡Doble, doble, doble!');
+    case 'roll': return t!.targetRight ? one('pilla', `¡Vamos, ${who}!`, 'Que salgan dobles', 'Sopla los dados') : one('pilla', `¡Vamos, ${who}!`, 'Que salga un seis', 'Sopla el dado');
+    case 'rolling': return m!.dice.length > 1 ? one('feliz', '¡Ruedan los dados!', '¡Doble, doble, doble!') : one('feliz', '¡Rueda el dado!', '¡Un seis, un seis!');
     case 'moving': return ['pilla', m!.steps === 1 ? '¡Una casilla!' : `¡${m!.steps} casillas!`];
     case 'landed':
       switch (m?.icon) {

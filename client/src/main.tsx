@@ -20,14 +20,15 @@ import { Component, useEffect, useRef, useState, type ComponentType, type ReactN
 import { createRoot } from 'react-dom/client';
 import type { RoomView } from '../../shared/types.ts';
 import { Listo } from './Iconos.tsx';
-import { lastMe, quit, useAsleep, useRoom } from './net.ts';
+import { lastMe, quit, seat, useAsleep, useRoom } from './net.ts';
 import { boot } from './cuenta.ts';
 import { bringSocial, useSocial } from './aparte.ts';
 import { bootChat } from './chat.ts';
 import { Backdrop } from './Fondo.tsx';
+import { bringTable, cradle } from './Escena.tsx';
 import { Home } from './Hogar.tsx';
 import { Sure } from './sure.tsx';
-import { morph } from './transicion.ts';
+import { calm, morph } from './transicion.ts';
 import ave from './ave.svg';
 
 type Screen = 'carga' | 'vuelve' | 'inicio' | 'sala' | 'juego';
@@ -180,10 +181,14 @@ const dress = (l: HTMLLinkElement): Promise<void> => new Promise((ok) => {
   l.rel = 'stylesheet';
 });
 const styles = [...document.querySelectorAll<HTMLLinkElement>('link[data-estilos]')].map(dress);
-void Promise.all([...styles, Promise.race([Promise.all(letters).catch(() => {}), new Promise((ok) => setTimeout(ok, 1000))])]).then(() => {
+const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+// La mesa en 3D se prepara mientras se bajan las letras. Si tarda, el inicio sale sin ella y la cotorra la espera.
+const table = seat.get() ? undefined : bringTable();
+void Promise.all([...styles, Promise.race([Promise.all(letters).catch(() => {}), wait(1000)])]).then(() => Promise.race([table, wait(300)])).then(() => {
   const root = createRoot(document.getElementById('root')!);
-  // La cotorra del arranque, la que ya estaba pintada, se sienta a la mesa.
-  morph('nace', () => root.render(<Rescue><App /></Rescue>));
+  // La cotorra del arranque, la que ya estaba pintada, salta a la mesa, y su fondo se recoge y queda de pared.
+  if (table) { cradle.leave(document.querySelector('.boot img')?.getBoundingClientRect()); if (!calm()) { document.documentElement.dataset.nace = ''; setTimeout(() => { delete document.documentElement.dataset.nace; }, 1700); } }
+  root.render(<Rescue><App /></Rescue>);
   // Lo demás se trae mientras se mira el inicio. Quien aún no tiene cuenta necesita ya el botón de entrar.
   if (!params.has('tv')) setTimeout(() => void bringSocial(), lastMe ? 250 : 0);
   setTimeout(() => { void document.fonts?.load('700 1em "Nunito Variable"').catch(() => {}); for (const get of Object.values(bring)) void get().catch(() => {}); }, 600);
