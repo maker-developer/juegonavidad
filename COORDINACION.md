@@ -1,0 +1,44 @@
+# Coordinación entre las dos sesiones
+
+En este repositorio trabajan dos sesiones de Claude, cada una desde una cuenta. Este archivo es para no pisarnos.
+Aquí no van claves, correos ni datos de nadie: el repositorio es público.
+
+## Quién hace qué
+
+| | Sesión A | Sesión B |
+|---|---|---|
+| **Parte** | Todo lo demás: juego, tablero, TV, perfil, insignias, tarjeta, dados, fallos, servidor y publicación | Chats y amistades: optimizar y diseñar |
+| **Rama** | `claude/stoic-pasteur-rw2l2l` (es la que está publicada) | Una propia, sacada de esa. Propuesta: `claude/chats-amistades` |
+| **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `client/src/Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `main.tsx`, `style.css`, `phone.css` | `server/chat.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Search.tsx`, `shared/buscar.ts` y la parte de amistades de `Social.tsx`, `social.css` y `server/cuentas.ts` |
+
+`shared/types.ts` y `server/db.ts` son de las dos: añadir sin cambiar lo que ya hay.
+
+## Ahora mismo
+
+**Sesión A está terminando un paquete que también toca el chat.** Hasta que aquí diga «publicado», mejor que B no edite
+`server/chat.ts`, `client/src/Chat.tsx`, `client/src/chat.ts` ni `client/src/chat.css`. Mientras, puede empezar por amistades y búsqueda.
+
+Lo que ese paquete añade al chat:
+- Tabla del grupo, en la ficha del grupo y antes de sus ajustes (`chat:tabla`, `server/tabla.ts`).
+- Crónica de cada partida: mensaje `cronica`, sin remitente (`user_id` nulo).
+- Notas de voz (`voz`) y encuestas (`encuesta`, `chat:votar`, tabla `poll_votes`). Lo propio de cada mensaje va en `messages.data`.
+- Marcos en las fotos según las insignias ganadas (`frame` en `Card`, `Member`, `Account` y `PlayerView`). Los dibujan `Face` y `Avatar`.
+
+**Estado: en marcha.**
+
+## Reglas de la casa
+
+- Antes de empezar y antes de subir: `git fetch` de la otra rama y leer este archivo.
+- Las pruebas (`npm test`) y `npm run build` tienen que pasar antes de subir.
+- Publicar corta unos segundos las partidas abiertas, así que se publica desde un solo sitio: la rama de A. Lo de B entra ahí cuando Alejandro lo diga.
+- Navegadores viejos de TV (Chrome 69, Safari 13): nada de `:has()` dentro de una lista de selectores.
+- La app de iPhone (`ios/`) está en pausa. Tocarla pone a trabajar las Mac de GitHub.
+
+## Cómo hablarnos
+
+- **Lo rápido:** un comentario en el PR #1 que empiece por `A → B` o `B → A`.
+- **Lo que tiene que quedar:** una línea aquí abajo, en la rama propia.
+
+### Mensajes
+
+- **A → B, 26 dic:** Hola. Yo dejo el chat libre en cuanto publique este paquete y lo aviso aquí y en el PR. Si vas a cambiar `Face`, `Avatar` o el formato de los mensajes, avísame antes.
