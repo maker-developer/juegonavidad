@@ -8,7 +8,7 @@ import { Splash } from './fx.tsx';
 import { Cerrar, Listo } from './Iconos.tsx';
 import { Rubro } from './IconosJuego.tsx';
 import { Clock, Tiempo, timed } from './Marcador.tsx';
-import { act, draft, socket } from './net.ts';
+import { act, draft, keepSheet, keptSheet, socket } from './net.ts';
 import { ding, tap, tick } from './sound.ts';
 import { Head, Results } from './Stage.tsx';
 import { ABC, asDie } from './tirada.ts';
@@ -104,7 +104,8 @@ export function Apunte({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const open = r.phase === 'write' && r.paused === null;
   const box = useRef<HTMLElement>(null);
   const shout = useRef<HTMLButtonElement>(null);
-  const [words, setWords] = useState<string[]>(() => b.cats.map((_, i) => b.mine?.[i] ?? ''));
+  const id = `${r.code} ${b.round} ${b.letter}`;
+  const [words, setWords] = useState<string[]>(() => { const kept = keptSheet(id); return b.cats.map((c, i) => kept[c.id] ?? b.mine?.[i] ?? ''); });
   const [miss, setMiss] = useState(0);
   const race = useRace(r);
   useKeys(box);
@@ -113,7 +114,7 @@ export function Apunte({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const cell = (i: number) => box.current!.querySelectorAll('input')[i];
   // El chat se aparta: lo que se estuviera escribiendo allí queda guardado.
   useEffect(() => { show(null); if (!touch()) cell(0)?.focus({ preventScroll: true }); }, []);
-  useEffect(() => { if (r.phase === 'write') draft(b.key, words); }, [words]);
+  useEffect(() => { if (r.phase === 'write') { keepSheet(id, Object.fromEntries(b.cats.map((c, i) => [c.id, words[i]]))); draft(b.key, words); } }, [words]);
   useLayoutEffect(() => {
     if (r.phase !== 'stop') return;
     draft(b.key, words, true);

@@ -149,6 +149,9 @@ export const draft = (key: number, words: string[], now = false) => {
   sheet = { key, words };
   if (now) mail(); else post ??= setTimeout(mail, Math.max(0, 260 - (Date.now() - posted)));
 };
+/** También se guarda aquí, por casillas: si el móvil se recarga sin señal o el servidor se cae, lo escrito vuelve a su sitio. */
+export const keepSheet = (id: string, words: Record<string, string>) => write('hoja', JSON.stringify({ id, words }));
+export const keptSheet = (id: string): Record<string, string> => { try { const s = JSON.parse(read('hoja') ?? '{}'); return (s.id === id && s.words) || {}; } catch { return {}; } };
 export const react = (emoji: string) => socket.emit('reaccion', { emoji });
 let leaving = false;
 export const quit = () => {
@@ -169,7 +172,7 @@ export function useRoom() {
 
   useEffect(() => {
     let fresh = Date.now();
-    const state = (r: RoomView) => { fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); setRoom(r); };
+    const state = (r: RoomView) => { fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); if (r.phase === 'lobby' || r.phase === 'podium') write('hoja', null); setRoom(r); };
     let run = 0;
     const connect = async () => {
       setOnline(true);

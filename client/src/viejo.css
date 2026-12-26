@@ -1,11 +1,12 @@
 /* Navegadores de antes de 2020 (muchas Smart TV): no separan con gap en flex ni admiten un botón en cuadrícula. Solo se descarga ahí; la clase la pone main.tsx. */
 .viejo .redondo, .viejo .chatbtn, .viejo .ajuste button, .viejo .emojis button, .viejo .puestos .libre { display: flex; align-items: center; justify-content: center; }
-.viejo .btn > .ico, .viejo .suave > .ico, .viejo .tiempo .ico, .viejo .tema > .ico, .viejo .ficha > .cell, .viejo .signal > *, .viejo .paso-a > :first-child, .viejo .espera > :first-child { margin-right: .45em; }
+.viejo .btn > .ico, .viejo .suave > .ico, .viejo .tiempo .ico, .viejo .tema > .ico, .viejo .ficha > .cell, .viejo .ficha > .ico, .viejo .ficha > .avatar, .viejo .signal > *, .viejo .paso-a > :first-child, .viejo .espera > :first-child { margin-right: .45em; }
 .viejo .redondo + .redondo, .viejo .puntos > * + *, .viejo .sala > header > * + * { margin-left: 8px; }
 .viejo .puerta .abajo > h2 .ico, .viejo .sola > :first-child { margin-right: 11px; } .viejo .eleccion button > .arte { margin-right: 8px; }
 
 .viejo .opcion { display: flex; align-items: center; } .viejo .opcion b { flex: none; } .viejo .opcion span { flex: 1; min-width: 0; margin: 0 .4em; }
 .viejo .opcion > i { flex: none; width: 2em; height: auto; } .viejo .tvgame .opcion > i { width: 1.7em; } .viejo [data-fit~=cols] .cortas .opcion > i { width: .4em; } .viejo [data-fit~=cols] .cortas .bien > i, .viejo [data-fit~=cols] .cortas .mal > i { width: 1.4em; } .viejo .numeros .opcion > i, .viejo .numeros .opcion b { display: none; }
+.viejo .palabra { display: flex; align-items: center; } .viejo .palabra > * { flex: none; } .viejo .palabra > b { flex: 1; min-width: 0; margin: 0 .4em; }
 .viejo .nivel { display: flex; flex-direction: column; align-items: center; justify-content: center; } .viejo .nivel span { margin-top: .25em; }
 
 .viejo .cabeza > * + * { margin-left: .65em; } .viejo .cabeza.grande > * + * { margin: .5em 0 0; }

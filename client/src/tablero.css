@@ -18,5 +18,7 @@
 .ancho::before { top: -.8vh; right: -.8vh; bottom: -.4vh; left: -.8vh; border-radius: 3.4vh; box-shadow: 0 1vh 0 #a59de2; }
 .ancho > .cell { margin: .32vh; padding: .8vh .5vh 1.5vh; border-radius: 2.1vh; box-shadow: inset 0 -.85vh 0 #0000003d, inset 0 .4vh 0 #ffffff80; } .ancho > .cell small { font: 600 2.4vh/1.1 var(--display); white-space: nowrap; }
 .ancho .centro { grid-area: 2 / 2 / 7 / 11; margin: .7vh; padding: 0; border-radius: 2.6vh; font-size: 2.6vh; overflow: hidden; grid-template: minmax(0, 1fr) / minmax(0, 1.9fr) minmax(0, 1fr); place-items: stretch; }
+/* Los Chromium de 2020 (muchas teles) recortan con el paño lo que se monta encima mientras la barra del reloj se desliza: desaparecían las fichas. Ahí la barra va a pasos. */
+@supports not (aspect-ratio: 1) { .ancho .reloj i { transition: none; } }
 .ancho .peon .avatar { border-width: .42vh; }
 @media (prefers-reduced-motion: reduce) { .tablero, .tablero .llego, .tiembla, .anda .avatar { animation: none; } }
