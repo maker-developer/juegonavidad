@@ -29,7 +29,9 @@ extension Sala {
         case .steal: .guayaba
         case .stealAnswer: turn?.thiefId == me ? .mango : .guayaba
         case .reveal: turn?.targetRight == true || turn?.robada == true ? .palma : .anil
-        case .miniIntro, .miniAsk, .miniResult: .cielo
+        case .miniIntro, .miniShow: .cielo
+        case .miniAsk: conBomba && mini?.holder == me ? .guayaba : .cielo
+        case .miniResult: mini?.kind == .bomba ? .guayaba : .cielo
         case .finalBet, .finalAsk, .finalResult, .podium: .mango
         case .tieIntro, .tieAsk, .tieResult: .guayaba
         default: .anil

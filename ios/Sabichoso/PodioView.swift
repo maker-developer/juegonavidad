@@ -6,7 +6,7 @@ struct PodioView: View {
     @State private var visto = 0
     @State private var saliendo = false
 
-    private static let iconos = ["acierto": "brain.head.profile", "robo": "theatermasks.fill", "adivino": "sparkles", "comer": "fork.knife", "comido": "bandage.fill"]
+    private static let iconos = ["acierto": "brain.head.profile", "robo": "theatermasks.fill", "adivino": "sparkles", "comer": "fork.knife", "comido": "bandage.fill", "fiesta": "party.popper.fill"]
 
     var body: some View {
         let o = sala.orden

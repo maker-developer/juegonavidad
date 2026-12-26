@@ -18,7 +18,7 @@ SIMCTL_CHILD_SABICHOSO_AUTO=$4 SIMCTL_CHILD_SABICHOSO_URL=http://localhost:3000 
   xcrun simctl launch --console-pty "$UDID" app.sabichoso.juego > "$3/consola.txt" 2>&1 &
 # Más abajo, cada captura tiene 8 segundos: a veces se atascan y se perderían las demás pantallas.
 hechas=0; n=0; gente=
-for _ in $(seq 1 1900); do
+for _ in $(seq 1 2700); do
   if [ "$4" = gente ] && [ -z "$gente" ]; then
     codigo=$(grep '^CODIGO' "$3/consola.txt" | tr -d '\r' | cut -d' ' -f2)
     if [ -n "$codigo" ]; then gente=1; npx tsx ios/pruebas/gente.mts "$codigo" > "$3/gente.txt" 2>&1 & fi

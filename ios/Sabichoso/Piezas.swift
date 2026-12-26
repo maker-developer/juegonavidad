@@ -106,6 +106,7 @@ struct Clasificacion: View {
 
     @ViewBuilder private func insignia(_ j: Jugador) -> some View {
         if j.done { Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(Color.tinta, Color.palma).font(.system(size: 19, weight: .bold)) }
+        else if j.jail == true { Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.white).padding(4).background(Circle().fill(Color.tinta)) }
         else if j.double { Text("×2").font(.redonda(.caption2, .heavy)).foregroundStyle(Color.tinta).padding(3).background(Circle().fill(Color.naranja)) }
         else if j.shield { Image(systemName: "shield.fill").font(.system(size: 13)).foregroundStyle(.white).padding(4).background(Circle().fill(Color.cielo)) }
     }

@@ -45,12 +45,21 @@ final class Sonido {
         nodo.play()
     }
 
+    /// La mecha de la bomba.
+    func tic() { notas([1400], 0.03, .cuadrada, 0.04) }
+
     func tocar(_ r: Sala) {
         let bien: [Double] = [523, 659, 784, 1047], mal: [Double] = [311, 233, 175]
         switch r.phase {
         case .spin: notas((0..<22).map { 420 + Double($0 % 2) * 90 }, 0.18, .cuadrada, 0.05)
         case .bet: notas([392, 523])
+        case .miniAsk where r.mini?.kind == .reflejos: notas([1568], 0.3)
+        case .miniAsk where r.mini?.kind == .bomba: notas([880, 660], 0.06)
         case .answer, .miniAsk, .finalAsk, .tieAsk: notas([523, 659, 784])
+        case .card: notas([392, 523, 659, 988], 0.12)
+        case .miniShow: r.mini?.duel != nil ? notas([1200, 900, 1500], 0.07, .cuadrada, 0.06) : notas([440], 0.2)
+        case .miniResult:
+            if r.mini?.kind == .bomba { notas([140, 90, 60], 0.28, .sierra, 0.4) } else { notas(r.mini?.winners.isEmpty == false ? [659, 784, 1047] : [311, 233], 0.12) }
         case .steal: notas([330, 262, 330, 262], 0.13, .sierra, 0.12)
         case .stealAnswer: notas([880, 1175], 0.08)
         case .reveal: r.turn?.targetRight == true || r.turn?.robada == true ? notas(bien, 0.11) : notas(mal, 0.2)

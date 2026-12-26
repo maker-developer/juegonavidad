@@ -124,7 +124,7 @@ final class Juego {
             let antes = sala
             withAnimation(.spring(duration: 0.45, bounce: 0.2)) { sala = s }
             volviendo = false
-            if antes?.clave != s.clave || antes?.phase != s.phase { Sonido.uno.tocar(s) }
+            if antes?.clave != s.clave || antes?.mini?.holder != s.mini?.holder { Sonido.uno.tocar(s) }
         case .respaldo(let copia): guardado.set(copia, forKey: "respaldo")
         case .usadas(let ids):
             let nuevas = usadas + ids.filter { !Set(usadas).contains($0) }

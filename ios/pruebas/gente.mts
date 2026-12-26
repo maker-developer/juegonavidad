@@ -41,7 +41,7 @@ NOMBRES.forEach((name, i) => setTimeout(() => {
   const azar = () => Math.floor(Math.random() * 4);
   let ultima = '';
   s.on('estado', (r: any) => {
-    const clave = `${r.phase}${r.turn?.n}${r.move?.count}${r.mini?.round}${r.tie?.round}`;
+    const clave = `${r.phase}${r.turn?.n}${r.move?.count}${r.mini?.round}${r.mini?.step}${r.tie?.round}`;
     if (clave === ultima) return;
     ultima = clave;
     const mio = r.turn?.targetId === r.me, otros = r.players.filter((p: any) => p.id !== r.me);
@@ -54,7 +54,20 @@ NOMBRES.forEach((name, i) => setTimeout(() => {
     if (r.phase === 'stealAnswer' && r.turn.thiefId === r.me) act({ type: 'answer', value: azar() });
     if (r.phase === 'roll' && mio) act({ type: 'roll' });
     if (r.phase === 'pick' && mio) act({ type: 'pick', id: otro });
-    if (r.phase === 'miniAsk') act({ type: 'mini', value: r.mini.kind === 'relampago' ? azar() : otro });
+    const g = r.mini;
+    if (r.phase === 'miniShow' && g.duel && !g.duel.includes(r.me)) act({ type: 'mini', value: g.duel[i % 2] });
+    if (r.phase === 'miniAsk') {
+      if (g.kind === 'probable') act({ type: 'mini', value: otro });
+      else if (g.kind === 'minoria') act({ type: 'mini', value: i % 3 ? 0 : 1 });
+      else if (g.kind === 'ojimetro') act({ type: 'mini', value: g.range.min + Math.floor(Math.random() * ((g.range.max - g.range.min) / g.range.step)) * g.range.step });
+      else if (g.kind === 'reflejos') setTimeout(() => s.emit('accion', { type: 'mini', value: 220 + i * 40 }), 220 + i * 40);
+      else if (g.kind !== 'bomba' && (!g.duel || g.duel.includes(r.me))) act({ type: 'mini', value: azar() });
+      else if (g.holder === r.me) {
+        const [a, op, b] = g.question.text.split(' ');
+        const bien = op === '+' ? +a + +b : op === '−' ? +a - +b : +a * +b;
+        act({ type: 'mini', value: g.question.options.indexOf(String(bien)) });
+      }
+    }
     if (r.phase === 'finalBet') act({ type: 'finalBet', value: 100 });
     if (r.phase === 'finalAsk') act({ type: 'finalAnswer', value: azar() });
     if (r.phase === 'tieAsk' && r.tie.ids.includes(r.me)) act({ type: 'tieAnswer', value: azar() });

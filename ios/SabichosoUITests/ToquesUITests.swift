@@ -49,9 +49,9 @@ final class ToquesUITests: XCTestCase {
 
         // Se toca lo que vaya saliendo: el primer turno es propio y en el siguiente se apuesta por otra persona.
         var hechos: Set<String> = []
-        let botones = ["La sabe", "Media", "A: ", "¡Robar!", "¡Tirar!"]
-        let necesarios: Set<String> = ["Media", "A: ", "¡Tirar!", "La sabe"]
-        let tope = Date().addingTimeInterval(170)
+        let botones = ["¡YA!", "La sabe", "Media", "A: ", "¡Robar!", "¡Tirar!", "Digo"]
+        let necesarios: Set<String> = ["Media", "A: ", "¡Tirar!", "La sabe", "¡YA!", "Digo"]
+        let tope = Date().addingTimeInterval(260)
         while Date() < tope, !necesarios.isSubset(of: hechos) {
             for b in botones {
                 let e = que(app, b)

@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: robots, telefono: iPhone 17 Pro }
-          - { modo: gente, telefono: iPhone SE (3rd generation) }
+          - { modo: robots, telefono: iPhone 17 Pro, extras: 'carta,carcel,reto,reflejos,memoria,ojimetro' }
+          - { modo: gente, telefono: iPhone SE (3rd generation), extras: 'carta,bomba,minoria,probable,relampago,ojimetro,reto' }
     name: probar (${{ matrix.modo }})
     runs-on: macos-latest
     timeout-minutes: 25
@@ -29,7 +29,7 @@ jobs:
       - name: Jugar una partida
         run: |
           npm ci --no-audit --no-fund --loglevel=error
-          TIME_SCALE=0.6 PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
+          EXTRAS=${{ matrix.extras }} TIME_SCALE=0.6 PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
           APP=dd/Build/Products/Debug-iphonesimulator/Sabichoso.app
           ios/recorrido.sh "${{ matrix.telefono }}" "$APP" salida/partida ${{ matrix.modo }}
       - name: Dejar las capturas en un borrador de release
@@ -49,7 +49,7 @@ jobs:
         run: |
           mkdir -p salida/partida
           npm ci --no-audit --no-fund --loglevel=error
-          PRIMERO=1 PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
+          PRIMERO=1 EXTRAS=reflejos,ojimetro PORT=3000 npx tsx ios/pruebas/servidor.mts > salida/servidor.txt 2>&1 &
           set -o pipefail
           xcodebuild test -project ios/Sabichoso.xcodeproj -scheme Sabichoso -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -derivedDataPath dd -resultBundlePath toques.xcresult 2>&1 | tee salida/partida/consola.txt | grep -E "error:|\\*\\* |Test Case" | sed -E 's#.*/(ToquesUITests.swift:[0-9]+): error: (.*)#::error::\1 \2#'
       - name: Dejar el resultado en el borrador de release

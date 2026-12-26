@@ -2,11 +2,19 @@ import SwiftUI
 
 /// Losa hidráulica: cada casilla tiene su dibujo y sus colores.
 struct Losa: View {
-    let casilla: Casilla
+    var casilla: Casilla = .fiesta
+    /// En vez de una casilla, el dibujo de un minijuego.
+    var mini: TipoMini?
     enum Dibujo { case cuartos, rombo, petalos, molino }
 
     private var arte: (Dibujo, Color, Color, Color) {
-        switch casilla {
+        switch mini {
+        case .bomba, .reflejos: return (.molino, .guayaba, .mango, .naranja)
+        case .memoria, .ojimetro: return (.cuartos, .palma, .white, .mango)
+        case .minoria, .probable: return (.rombo, .uva, Color(hex: 0xC6AEFF), .mango)
+        default: break
+        }
+        return switch casilla {
         case .salida, .vuelta: (.petalos, .palma, .white, .mango)
         case .estrella: (.rombo, .white, .cielo, .mango)
         case .regalo: (.cuartos, .guayaba, .white, .mango)
@@ -16,6 +24,10 @@ struct Losa: View {
         case .doble: (.petalos, .naranja, .mango, .white)
         case .cambio: (.cuartos, Color(hex: 0x12B5C4), .white, .tinta)
         case .fiesta: (.molino, .mango, .guayaba, .palma)
+        case .sorpresa: (.rombo, Color(hex: 0xE0459B), .mango, .white)
+        case .cohete: (.petalos, .cielo, Color(hex: 0x9CC2FF), .guayaba)
+        case .duelo: (.molino, Color(hex: 0xC22B52), .mango, .tinta)
+        case .carcel: (.cuartos, Color(hex: 0x57528A), .tinta, Color(hex: 0xC9C7EE))
         case .normal, .pasos: (.cuartos, Color(hex: 0x4644B4), Color(hex: 0x5C5AD0), Color(hex: 0x7A78EA))
         }
     }
@@ -27,9 +39,9 @@ struct Losa: View {
             ZStack {
                 Canvas { c, t in Self.pintar(&c, t.width, dibujo, base, a, b) }
                     .clipShape(RoundedRectangle(cornerRadius: l * 0.16, style: .continuous))
-                if casilla != .normal {
-                    Circle().fill(.white).frame(width: l * 0.62)
-                    Simbolo(casilla: casilla).frame(width: l * 0.62, height: l * 0.62).font(.system(size: l * 0.31, weight: .heavy, design: .rounded))
+                if casilla != .normal || mini != nil {
+                    Circle().fill(.white).frame(width: l * 0.66)
+                    Simbolo(casilla: casilla, mini: mini).frame(width: l * 0.62, height: l * 0.62).font(.system(size: l * 0.31, weight: .heavy, design: .rounded))
                 }
             }
             .frame(width: l, height: l)
@@ -81,8 +93,33 @@ struct Losa: View {
 
 struct Simbolo: View {
     let casilla: Casilla
+    var mini: TipoMini?
     var body: some View {
+        if let mini { minijuego(mini) } else { deCasilla }
+    }
+
+    private func dibujo(_ nombre: String) -> some View { Image(nombre).resizable().scaledToFit().padding(.horizontal, 1).scaleEffect(0.82) }
+
+    @ViewBuilder private func minijuego(_ m: TipoMini) -> some View {
+        switch m {
+        case .bomba: dibujo("losa-bomba")
+        case .duelo: dibujo("losa-duelo")
+        case .relampago: Image(systemName: "bolt.fill").foregroundStyle(Color.naranja)
+        case .probable: Image(systemName: "hand.point.up.left.fill").foregroundStyle(Color.uva)
+        case .reflejos: Image(systemName: "stopwatch.fill").foregroundStyle(Color(hex: 0xD93450))
+        case .ojimetro: Image(systemName: "scope").foregroundStyle(Color(hex: 0x0E7E49))
+        case .memoria: Image(systemName: "eye.fill").foregroundStyle(Color(hex: 0x0E7E49))
+        case .minoria: Image(systemName: "scalemass.fill").foregroundStyle(Color.uva)
+        case .otro: Image(systemName: "party.popper.fill").foregroundStyle(Color(hex: 0xD93450))
+        }
+    }
+
+    @ViewBuilder private var deCasilla: some View {
         switch casilla {
+        case .sorpresa: Text("?").scaleEffect(1.35).foregroundStyle(Color(hex: 0xC22B7F))
+        case .cohete: dibujo("losa-cohete")
+        case .duelo: dibujo("losa-duelo")
+        case .carcel: dibujo("losa-carcel")
         case .carbon: Text("−50").minimumScaleFactor(0.5).foregroundStyle(Color.tinta)
         case .doble: Text("×2").foregroundStyle(Color(hex: 0xC25A00))
         case .salida: Image(systemName: "house.fill").foregroundStyle(Color(hex: 0x0E7E49))
@@ -105,34 +142,43 @@ struct TableroView<Centro: View>: View {
     @ViewBuilder let centro: Centro
     /// La ficha que está caminando y por qué casilla va.
     @State private var paso: Paso?
+    @State private var temblor = 0.0
+    @Environment(\.accessibilityReduceMotion) private var calma
     struct Paso: Equatable { let id: String, pos: Int }
 
     var body: some View {
         GeometryReader { g in
-            let c = g.size.width / 8
+            let c = g.size.width / 9
             ZStack {
                 RoundedRectangle(cornerRadius: c * 0.35, style: .continuous).fill(Color.tinta.opacity(0.35))
-                    .frame(width: c * 5.8, height: c * 5.8)
+                    .frame(width: c * 6.85, height: c * 6.85)
                 ForEach(0..<RECORRIDO.count, id: \.self) { i in
                     let cae = sala.phase == .landed && sala.move?.to == i
                     Losa(casilla: RECORRIDO[i])
-                        .frame(width: c - 3, height: c - 3)
+                        .frame(width: c - 2.5, height: c - 2.5)
                         .scaleEffect(cae ? 1.18 : 1)
                         .animation(.spring(duration: 0.4, bounce: 0.6), value: cae)
                         .position(punto(i, c))
                         .zIndex(cae ? 1 : 0)
                 }
-                centro.frame(width: c * 5.4, height: c * 5.4)
+                centro.frame(width: c * 6.5, height: c * 6.5)
                 ForEach(sala.players) { j in ficha(j, c) }
             }
             .frame(width: g.size.width, height: g.size.width)
+            .modifier(Temblor(t: temblor))
         }
         .aspectRatio(1, contentMode: .fit)
-        .task(id: sala.clave) { await caminar() }
+        .task(id: sala.clave) {
+            if sala.phase == .card, sala.move?.card?.id == "terremoto", !calma {
+                temblor = 0
+                withAnimation(.linear(duration: 1.3).delay(1)) { temblor = 1 }
+            }
+            await caminar()
+        }
     }
 
     private func punto(_ i: Int, _ c: CGFloat) -> CGPoint {
-        let (col, fila): (Int, Int) = i < 7 ? (0, 7 - i) : i < 14 ? (i - 7, 0) : i < 21 ? (7, i - 14) : (28 - i, 7)
+        let (col, fila): (Int, Int) = i < 8 ? (0, 8 - i) : i < 16 ? (i - 8, 0) : i < 24 ? (8, i - 16) : (32 - i, 8)
         return CGPoint(x: (CGFloat(col) + 0.5) * c, y: (CGFloat(fila) + 0.5) * c)
     }
 
@@ -152,7 +198,8 @@ struct TableroView<Centro: View>: View {
         let dx = (CGFloat(k % porFila) - CGFloat(porFila - 1) / 2) * hueco
         let dy = (CGFloat(k / porFila) - CGFloat(filas - 1) / 2) * hueco
         let turno = sala.turn?.targetId == j.id
-        return Cara(sala: sala, jugador: j, lado: porFila == 1 ? c * 0.78 : hueco * 0.98)
+        return Cara(sala: sala, jugador: j, lado: porFila == 1 ? c * 0.82 : hueco * 0.98)
+            .overlay { if j.jail == true { Image("losa-carcel").resizable().padding(porFila == 1 ? 2 : 1).opacity(0.75) } }
             .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
             .scaleEffect(turno && porFila == 1 ? 1.12 : 1)
             .position(x: p.x + dx, y: p.y + dy)
@@ -162,7 +209,7 @@ struct TableroView<Centro: View>: View {
 
     private func caminar() async {
         guard sala.phase == .moving, let m = sala.move, let id = sala.turn?.targetId else { paso = nil; return }
-        let pasos = (m.to - m.from + RECORRIDO.count) % RECORRIDO.count
+        let pasos = m.steps ?? (m.to - m.from + RECORRIDO.count) % RECORRIDO.count
         let cada = min(230, sala.total / Double(pasos + 2))
         paso = Paso(id: id, pos: m.from)
         for n in 1...max(1, pasos) {

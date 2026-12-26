@@ -54,10 +54,16 @@ struct Banda: View {
             if !comidos.isEmpty { return Datos(titulo: "¡Ñam!", texto: "\(sala.nombre(yo)) se comió a \(comidos.map(sala.nombre).joined(separator: " y "))", ids: [yo] + comidos, color: .guayaba) }
             if let r = robados.first { return Datos(titulo: "¡Manos arriba!", texto: "\(sala.nombre(yo)) le robó 50 a \(sala.nombre(r))", ids: [yo, r], color: .naranja) }
             if !quienes("vuelta completa").isEmpty { return Datos(titulo: "¡Vuelta completa!", texto: "+200 para \(sala.nombre(yo))", ids: [yo], color: .palma) }
+            if !quienes("bote").isEmpty { return Datos(titulo: "¡El bote!", texto: "Se lo lleva \(sala.nombre(yo))", ids: [yo], color: .mango) }
             if sala.move?.back == true { return Datos(titulo: "¡Tres dobles!", texto: "\(sala.nombre(yo)) vuelve a la salida", ids: [yo], color: .guayaba) }
             return nil
         // A quien roba no se le tapa la pregunta: tiene pocos segundos.
         case .stealAnswer where sala.turn?.thiefId != sala.me: return Datos(titulo: "¡Robo!", texto: "\(sala.nombre(sala.turn?.thiefId)) va por ella", ids: [sala.turn?.thiefId ?? ""], color: .mango)
+        case .miniIntro:
+            if let d = sala.mini?.duel { return Datos(titulo: "¡Duelo!", texto: d.map(sala.nombre).joined(separator: " contra "), ids: d, color: .guayaba) }
+            return sala.mini?.sudden == true ? Datos(titulo: "¡De repente…!", texto: "Juegan todos: \(sala.mini?.kind.nombre ?? "")", ids: [], color: .mango) : nil
+        case .miniResult where sala.mini?.kind == .bomba:
+            return Datos(titulo: "¡Bum!", texto: "Le explotó a \(sala.nombre(sala.mini?.holder))", ids: [sala.mini?.holder ?? ""], color: .naranja)
         default: return nil
         }
     }
@@ -83,7 +89,7 @@ struct Banda: View {
             visible = false
             guard datos != nil else { return }
             withAnimation(.spring(duration: 0.45, bounce: 0.25)) { visible = true }
-            try? await Task.sleep(for: .milliseconds(sala.phase == .stealAnswer ? 1200 : 1900))
+            try? await Task.sleep(for: .milliseconds(sala.phase == .landed ? 1900 : 1200))
             withAnimation(.easeIn(duration: 0.25)) { visible = false }
         }
     }

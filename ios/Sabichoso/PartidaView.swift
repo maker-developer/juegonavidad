@@ -17,6 +17,9 @@ struct PartidaView: View {
                     Spacer(minLength: 0)
                     TableroView(sala: sala) { CentroView(sala: sala).id(sala.clave).transition(.scale(scale: 0.85).combined(with: .opacity)) }.padding(.horizontal, 8)
                     Spacer(minLength: 0)
+                } else if sala.reflejando {
+                    // Fuera de todo lo que se desliza: ahí el toque llega con retraso.
+                    ReflejosView(sala: sala).padding(.horizontal, 16).id("reflejos-\(sala.mini?.round ?? 0)").transition(.opacity)
                 } else {
                     ViewThatFits(in: .vertical) {
                         FaseView(sala: sala).padding(.horizontal, 16).frame(maxHeight: .infinity)
@@ -38,9 +41,12 @@ struct PartidaView: View {
             case .reveal: acierto ? .success : .error
             case .landed: .impact(weight: .heavy)
             case .steal: .impact(weight: .medium)
+            case .card: .impact(weight: .heavy)
+            case .miniResult: sala.mini?.kind == .bomba ? (sala.mini?.holder == sala.me ? .error : .impact(weight: .heavy)) : nil
             default: nil
             }
         }
+        .sensoryFeedback(trigger: sala.mini?.holder) { _, h in sala.conBomba && h == sala.me ? .warning : nil }
     }
 
     private var barra: some View {
@@ -48,8 +54,12 @@ struct PartidaView: View {
         let texto = sala.tie != nil ? "Desempate" : sala.final != nil ? "Gran final" : faltan > 0 ? "Quedan \(faltan) min" : "Últimos turnos"
         return HStack {
             Text(sala.code).font(.redonda(.subheadline, .heavy)).padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(sala.sobre.opacity(0.14))).accessibilityLabel("Sala \(sala.code)")
+            if let bote = sala.pot, bote > 0, sala.final == nil {
+                Text("Bote \(bote)").font(.redonda(.subheadline, .heavy)).monospacedDigit().contentTransition(.numericText(value: Double(bote))).foregroundStyle(Color.tinta)
+                    .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(sala.tono == .mango ? .white : Color.mango)).transition(.scale)
+            }
             Spacer()
-            Text(texto).font(.redonda(.subheadline, .bold))
+            Text(texto).font(.redonda(.subheadline, .bold)).lineLimit(1).minimumScaleFactor(0.8)
             Spacer()
             Button { menu = true } label: { Image(systemName: "line.3.horizontal").font(.headline.weight(.heavy)).frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel("Menú")
         }
@@ -119,13 +129,16 @@ struct ReglasLista: View {
         ("Se puede robar", "Si falla, la roba quien pulse primero: gana la mitad o pierde 50."),
         ("Se tiran los dados", "2 si acertó y 1 si falló. Con dobles se repite, y al tercer doble se vuelve a la salida."),
         ("¡Ñam!", "Si caes encima de alguien, te lo comes: le quitas 50 y vuelve a la salida."),
+        ("De repente…", "Si hace rato que no juegan todos, salta un minijuego sin avisar: reflejos, la bomba, ojo vivo…"),
         ("La gran final", "Todos apuestan sus puntos en una última pregunta. Los tres primeros en acertar suman 15, 10 y 5 extra."),
         ("Si hay empate", "Muerte súbita por el primer lugar: gana la primera respuesta correcta."),
     ]
     private let casillas: [(Casilla, String)] = [
-        (.salida, "Salida: +200 al dar la vuelta"), (.estrella, "Seguro: aquí nadie te come"), (.regalo, "Regalo: 50, 100 o 150 puntos"),
-        (.carbon, "Pierdes 50 puntos"), (.escudo, "Escudo: te protege una vez"), (.robo, "Le robas 50 a quien quieras"),
+        (.salida, "Salida: al dar la vuelta ganas 200 y te llevas el bote"), (.estrella, "Seguro: aquí nadie te come"), (.regalo, "Regalo: 50, 100 o 150 puntos"),
+        (.carbon, "Pierdes 50, que van al bote"), (.escudo, "Escudo: te protege una vez"), (.robo, "Le robas 50 a quien quieras"),
         (.doble, "Tu próxima pregunta vale el doble"), (.cambio, "Cambias de puesto con alguien"), (.fiesta, "Minijuego: juegan todos"),
+        (.sorpresa, "Sorpresa: una carta que puede cambiarlo todo"), (.cohete, "Cohete: avanzas 4 casillas más"),
+        (.duelo, "Duelo: retas a alguien por 100 puntos"), (.carcel, "Cárcel: si fallas tu próxima pregunta, no tiras"),
     ]
     var body: some View {
         List {
