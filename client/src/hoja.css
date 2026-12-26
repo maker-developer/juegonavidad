@@ -1,0 +1,26 @@
+/* La hoja que sube desde abajo. En pantallas anchas, una tarjeta en el centro. */
+.cajon { width: 100%; max-width: 480px; max-height: 88vh; max-height: 88dvh; margin: auto auto 0; padding: 0; border-radius: 34px 34px 0 0; color: #fff; background: linear-gradient(#4340bd, #232277); box-shadow: inset 0 2.5px 0 #ffffff4d; overflow: auto; white-space: normal; }
+.cajon[open] { animation: levanta .5s var(--muelle); } .cajon::backdrop { background: #0e0a26b3; } @keyframes levanta { from { transform: translateY(70%); opacity: 0; } }
+.cajon > div { display: grid; gap: 18px; padding: 16px 18px calc(24px + env(safe-area-inset-bottom)); }
+.cajon header { display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; align-items: center; gap: 10px; } .cajon h2 { text-align: center; font: 400 1.65rem/1.15 'Shrikhand', var(--display); text-shadow: 0 2.5px 0 #0e0a264d; }
+@media (min-width: 620px) { .cajon { margin: auto; border-radius: 34px; } .cajon > div { padding-bottom: 24px; } }
+
+/* Losas del menú */
+.losas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .losas.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.losas > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; height: 100px; padding: 0 2px 4px; border-radius: 22px; color: #fff; font: 600 .95rem/1.1 var(--display); background: linear-gradient(#6d6af0, #4744c9 72%); box-shadow: inset 0 2px 0 #ffffff66, inset 0 -5px 0 #2f2c9c, 0 5px 0 #0e0a2666; transition: transform .09s, box-shadow .09s, filter .2s; }
+.losas > button:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 2px 0 #ffffff40, inset 0 -3px 0 #2f2c9c, 0 1px 0 #0e0a2666; } .losas .ico { width: 42px; height: 42px; }
+.losas > button:disabled { filter: saturate(.35) brightness(.72); } .losas .verde { background: linear-gradient(#4fd699, #17a05f 72%); box-shadow: inset 0 2px 0 #ffffff80, inset 0 -5px 0 #07633a, 0 5px 0 #0e0a2666; }
+.cajon .clavesala { max-width: 300px; justify-self: center; } .cajon .clavesala b { height: 62px; font-size: 2.15rem; border-radius: 17px; }
+
+/* El ranking completo */
+.clasif { display: grid; gap: 7px; } .clasif li { display: grid; grid-template-columns: 30px auto minmax(0, 1fr) auto auto; align-items: center; gap: 11px; height: 54px; padding: 0 16px 0 10px; border-radius: 18px; background: linear-gradient(#ffffff2b, #ffffff17); box-shadow: inset 0 1.5px 0 #ffffff47; }
+.clasif em { font: 600 1.15rem var(--display); text-align: center; color: #cfcbf5; } .clasif li:first-child em { color: #ffc42e; } .clasif .avatar { font-size: 1.05rem; border: 2.5px solid #fff; } .clasif b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.1rem var(--display); } .clasif strong { font: 600 1.25rem var(--display); font-variant-numeric: tabular-nums; } .clasif .neg { color: #ffb3bc; } .clasif .lejos { opacity: .55; }
+.clasif .yo { color: #1b1540; background: linear-gradient(#ffdc78, #ffb822); box-shadow: inset 0 2px 0 #ffffff99, 0 4px 0 #0e0a2659; } .clasif .yo em { color: inherit; } .clasif .yo .neg { color: #a10f27; }
+@media (max-height: 620px) { .clasif li { height: 42px; } .clasif { gap: 5px; } .clasif .avatar { font-size: .85rem; } .losas > button { height: 82px; } .losas .ico { width: 34px; height: 34px; } .cajon > div { gap: 13px; padding-top: 12px; } .cajon .clavesala b { height: 50px; font-size: 1.75rem; } }
+
+/* «¿Seguro?»: una pregunta y dos botones iguales */
+.sure { max-width: 380px; width: 90vw; margin: auto; border-radius: 34px; } .sure > div { gap: 22px; padding: 28px 20px 20px; text-align: center; } .cajon.sure h2 { font: 600 1.42rem/1.25 var(--display); text-shadow: none; } .sure .par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* En pausa */
+.en-pausa { position: fixed; z-index: 8; left: 50%; top: 50%; width: 270px; transform: translate(-50%, -50%); display: grid; justify-items: center; grid-gap: 12px; padding: 26px 22px 20px; border-radius: 34px; color: #fff; background: linear-gradient(#4340bd, #232277); box-shadow: inset 0 2.5px 0 #ffffff4d, 0 0 0 4px #fff, 0 12px 0 2px #0e0a2680, 0 26px 40px #0e0a26b3; animation: detiene .5s var(--muelle); } .en-pausa > .ico { width: 72px; height: 72px; } .en-pausa b { font: 400 1.9rem/1.1 'Shrikhand', var(--display); } .en-pausa .btn { margin-top: 6px; } @keyframes detiene { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+.tvgame ~ .en-pausa { width: 52vh; grid-gap: 2vh; padding: 4vh; border-radius: 5vh; } .tvgame ~ .en-pausa > .ico { width: 14vh; height: 14vh; } .tvgame ~ .en-pausa b { font-size: 6.4vh; }

@@ -1,0 +1,22 @@
+/* El tablero: la misma mesa del inicio, con sus losas alrededor y un paño hundido en el centro. --u es el lado corto de una casilla. */
+.tablero { position: relative; flex: none; display: grid; grid-template: repeat(9, minmax(0, 1fr)) / repeat(9, minmax(0, 1fr)); width: calc(var(--u) * 9); height: calc(var(--u) * 9); margin: auto; font-size: var(--u); animation: posa .5s var(--muelle); }
+.tablero::before { content: ''; position: absolute; top: -.22em; right: -.22em; bottom: -.22em; left: -.22em; border-radius: .56em; background: linear-gradient(#fff, #dcd7f8); box-shadow: 0 .11em 0 #b7b0ea, 0 .2em 0 #8f87d6, 0 .5em .7em #0e0a2680; }
+@keyframes posa { from { transform: scale(.84); opacity: 0; } }
+.tablero > .cell { position: relative; margin: .032em; padding: .1em .1em .15em; border-radius: .25em; box-shadow: inset 0 -.09em 0 #0000003d, inset 0 .045em 0 #ffffff80; }
+.tablero .llego { z-index: 1; animation: llego .42s 3 alternate; } .tablero .pisada { filter: brightness(1.2); } @keyframes llego { to { transform: scale(1.16); box-shadow: inset 0 -.09em 0 #0000003d, 0 0 0 .1em #ffc42e; } }
+.centro { position: relative; grid-area: 2 / 2 / 9 / 9; margin: .13em; padding: 8px; border-radius: .42em; display: grid; place-items: center; min-width: 0; min-height: 0; font-size: 1rem; background: linear-gradient(#232273, #3633a8); box-shadow: inset 0 5px 0 #0e0a2666, inset 0 -2px 0 #ffffff33; }
+.centro .stage { font-size: 14px; gap: .7em; color: #fff; --relieve: #0e0a2673; --hondo: #0e0a2673; }
+.tiembla { animation: tiembla .16s 9 .7s; } @keyframes tiembla { 25% { transform: translate(-7px, 4px) rotate(-.4deg); } 75% { transform: translate(7px, -4px) rotate(.4deg); } }
+
+/* Las fichas son las fotos */
+.peon { position: absolute; z-index: 2; pointer-events: none; transition: left .24s, top .24s, width .2s, height .2s, margin .2s; } .peon .avatar { width: 100%; height: 100%; font-size: 1em; border: 2px solid #fff; border-width: max(2px, .13em); box-shadow: 0 .16em 0 #0e0a2666, 0 .3em .3em #0e0a2659; }
+.activo { z-index: 3; } .activo .avatar { border-color: #ffc42e; box-shadow: 0 0 0 .1em #1b1540, 0 .22em 0 .06em #0e0a2680; } .anda .avatar { animation: salta .24s infinite; } @keyframes salta { 45% { transform: translateY(-44%) scale(1.06, 1.1); } 92% { transform: scale(1.08, .92); } }
+.preso::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; border: .14em solid #1b1540; background: repeating-linear-gradient(90deg, #1b1540 0 9%, #0000 9% 30%); }
+
+/* En la TV rodea toda la pantalla y cada casilla lleva su nombre */
+.tablero.ancho { grid-template: repeat(7, minmax(0, 1fr)) / repeat(11, minmax(0, 1fr)); width: 100%; height: 100%; animation: none; }
+.ancho::before { top: -.8vh; right: -.8vh; bottom: -.4vh; left: -.8vh; border-radius: 3.4vh; box-shadow: 0 1vh 0 #a59de2; }
+.ancho > .cell { margin: .32vh; padding: .8vh .5vh 1.5vh; border-radius: 2.1vh; box-shadow: inset 0 -.85vh 0 #0000003d, inset 0 .4vh 0 #ffffff80; } .ancho > .cell small { font: 600 2.4vh/1.1 var(--display); white-space: nowrap; }
+.ancho .centro { grid-area: 2 / 2 / 7 / 11; margin: .7vh; padding: 0; border-radius: 2.6vh; font-size: 2.6vh; overflow: hidden; grid-template: minmax(0, 1fr) / minmax(0, 1.9fr) minmax(0, 1fr); place-items: stretch; }
+.ancho .peon .avatar { border-width: .42vh; }
+@media (prefers-reduced-motion: reduce) { .tablero, .tablero .llego, .tiembla, .anda .avatar { animation: none; } }

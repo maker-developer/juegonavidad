@@ -2,15 +2,14 @@ import '@fontsource-variable/fredoka/index.css';
 import '@fontsource-variable/nunito/index.css';
 import '@fontsource/shrikhand/index.css';
 import './style.css';
-import './phone.css';
 import './social.css';
 import './piel.css';
 import { report, watchScreen } from './fallos.ts';
 import { Component, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { RoomView } from '../../shared/types.ts';
-import { Check, Pause } from 'lucide-react';
-import { act, quit, useRoom } from './net.ts';
+import { Listo } from './Iconos.tsx';
+import { quit, useRoom } from './net.ts';
 import { boot, useAccount } from './cuenta.ts';
 import { bootChat } from './chat.ts';
 import { Backdrop } from './Fondo.tsx';
@@ -35,11 +34,11 @@ function Boot({ text, exit }: { text?: string; exit?: string }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => { const t = setTimeout(() => setSlow(true), 3500); return () => clearTimeout(t); }, []);
   return (
-    <main className="boot">
+    <main className="boot piel">
       <Backdrop tone="mango" />
       <img src={ave} alt="" />
       {text && <p>{text}</p>}
-      {exit && slow && <button className="btn small" onClick={quit}>{exit}</button>}
+      {exit && slow && <button className="btn noche" onClick={quit}>{exit}</button>}
     </main>
   );
 }
@@ -54,7 +53,7 @@ function Signal({ online }: { online: boolean }) {
     return () => clearTimeout(t);
   }, [online]);
   if (!state) return null;
-  return <div className={`signal ${state}`} role="status">{state === 'lost' ? <><i />Sin señal. Volviendo a conectar…</> : <><Check /> ¡De vuelta!</>}</div>;
+  return <div className={`signal ${state}`} role="status">{state === 'lost' ? <><i />Sin señal, reconectando…</> : <><Listo />¡De vuelta!</>}</div>;
 }
 
 function App() {
@@ -93,7 +92,6 @@ function App() {
   return (
     <>
       <Signal online={online || (!room && (restoring || patient))} />
-      {room?.paused != null && <div className="paused" role="status"><Pause /> Partida en pausa{room.me === room.hostId && <button onClick={() => act({ type: 'pause' })}>Seguir</button>}</div>}
       {Part && r ? <Part key={screen === 'sala' ? r.code : screen} r={r} /> : screen === 'inicio' ? <Home /> : screen === 'vuelve' ? <Boot text="Volviendo a la sala…" exit="Salir de esa sala" /> : <Boot />}
       {!params.has('tv') && <Social r={room} />}
       <Sure />
@@ -114,7 +112,7 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
   render() {
     if (!this.state.broken) return this.props.children;
-    return <main className="boot"><img src={ave} alt="" /><p>Un momento, volviendo a la partida…</p><button className="btn small" onClick={() => location.reload()}>Volver ahora</button></main>;
+    return <main className="boot piel"><img src={ave} alt="" /><p>Un momento, volviendo a la partida…</p><button className="btn noche" onClick={() => location.reload()}>Volver ahora</button></main>;
   }
 }
 

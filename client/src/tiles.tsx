@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import './casillas.css';
 import type { LandIcon, MiniKind, Square } from '../../shared/types.ts';
 
 const RED = '#dc2a41';

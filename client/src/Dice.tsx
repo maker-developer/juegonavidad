@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { act } from './net.ts';
 import { clack } from './sound.ts';
+import { calm } from './transicion.ts';
+import './dados.css';
 
 const PIPS: Record<number, number[]> = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
 /** Dónde va cada cara del cubo, y cómo se gira para que quede de frente. Las opuestas suman siete. */
 const PLACE: Record<number, string> = { 1: '', 2: 'rotateX(90deg)', 3: 'rotateY(90deg)', 4: 'rotateY(-90deg)', 5: 'rotateX(-90deg)', 6: 'rotateY(180deg)' };
 const SHOW: Record<number, [number, number]> = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
 const spin = (v: number, x = 0, y = 0) => `rotateX(${SHOW[v][0] + x}deg) rotateY(${SHOW[v][1] + y}deg)`;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** De dónde salen los dados, en píxeles: donde los soltó el dedo. Sin tirada propia entran desde abajo. */
 let toss: { x: number; y: number } | null = null;
@@ -45,7 +46,7 @@ export function Cube({ value, fly, i, quiet }: { value: number; fly?: boolean; i
       <span className="shade" ref={shade} />
       <span className="hop" ref={hop}><span className="tilt"><span className="cube" ref={cube} style={{ transform: spin(value) }}>
         {[1, 2, 3, 4, 5, 6].map((f) => (
-          <span key={f} className={`cara n${f}`} style={{ transform: `${PLACE[f]} translateZ(2em)` }}>
+          <span key={f} className={`faz f${f}`} style={{ transform: `${PLACE[f]} translateZ(2em)` }}>
             {PIPS[f].map((n) => <i key={n} style={{ gridArea: `${Math.ceil(n / 3)} / ${((n - 1) % 3) + 1}` }} />)}
           </span>
         ))}
@@ -102,8 +103,7 @@ export function Throw({ count }: { count: number }) {
         onPointerMove={move} onPointerUp={drop} onPointerCancel={() => { start.current = null; setAt(null); }}>
         <Dice values={count === 2 ? [5, 6] : [6]} />
       </div>
-      <button className="btn roll" disabled={gone} onClick={() => roll(null)}>¡Tirar!</button>
-      <p className="hint swipe">O lánzalos con el dedo</p>
+      <button className="btn grande tirar" disabled={gone} onClick={() => roll(null)}>¡Tirar!</button>
     </>
   );
 }

@@ -1,0 +1,58 @@
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import type { RoomView } from '../../shared/types.ts';
+import { Hoja } from './Hoja.tsx';
+import { Cerrar, Trofeo, Volver } from './Iconos.tsx';
+import { Altavoz, Esquinas, Libro, Otra, Pausa, Puerta, Rayas, Sacar, Saltar, Seguir } from './IconosJuego.tsx';
+import { act, quit } from './net.ts';
+import { Help } from './Reglas.tsx';
+import { setSound, soundOn, tap } from './sound.ts';
+import { ifSure } from './sure.tsx';
+import { Avatar, brief, Clave } from './ui.tsx';
+
+export const leave = () => ifSure('¿Salir de la sala?', 'Salir', true, () => quit());
+
+/** El menú: el código para quien llega tarde y todo lo que se puede hacer, en losas iguales. */
+export function Menu({ r }: { r: RoomView }) {
+  const [open, setOpen] = useState(false);
+  const [out, setOut] = useState(false);
+  const [sound, set] = useState(soundOn());
+  const host = !!r.me && r.me === r.hostId;
+  const playing = r.phase !== 'podium' && r.phase !== 'lobby';
+  const close = () => { setOpen(false); setOut(false); };
+  const annul = ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
+  const held = r.paused !== null;
+  const item = (icon: ReactNode, name: string, fn: () => void, off = false, more?: { label?: string; stay?: boolean; className?: string }) => (
+    <button className={more?.className} disabled={off} aria-label={more?.label} onClick={() => { tap(); fn(); if (!more?.stay) close(); }}>{icon}<span>{name}</span></button>
+  );
+  const others = r.players.filter((p) => p.id !== r.me);
+  return (
+    <>
+      <button className="redondo" onClick={() => { tap(); setOpen(true); }} aria-label="Menú"><Rayas /></button>
+      {!r.me && <button className="redondo" onClick={quit} aria-label="Salir de esta sala"><Cerrar /></button>}
+      <Hoja open={open} close={close} title={out ? '¿A quién sacas?' : 'Sala'} className="menu-sala" left={out ? <button className="redondo" aria-label="Volver" onClick={() => setOut(false)}><Volver /></button> : undefined}>
+        {out ? (
+          <div className="gentio">{others.map((p) => <button key={p.id} style={{ '--c': p.color } as CSSProperties} onClick={() => { close(); ifSure(`¿Sacar a ${p.name} de la partida?`, 'Sacar', true, () => act({ type: 'kick', id: p.id })); }}><Avatar r={r} p={p} /><span>{brief(r, p)}</span></button>)}</div>
+        ) : (
+          <>
+            <Clave code={r.code} />
+            <div className={`losas ${host && playing ? 'cuatro' : r.me ? '' : 'cuatro'}`}>
+              {item(<Altavoz on={sound} />, 'Sonido', () => set(setSound(!sound)), false, { stay: true, className: sound ? '' : 'apagado', label: sound ? 'Quitar el sonido' : 'Poner el sonido' })}
+              {!r.me && item(<Esquinas />, 'Agrandar', () => void document.documentElement.requestFullscreen?.(), false, { label: 'Pantalla completa' })}
+              <Help><Libro /><span>Reglas</span></Help>
+              {host && playing && (
+                <>
+                  {item(held ? <Seguir /> : <Pausa />, held ? 'Seguir' : 'Pausa', () => act({ type: 'pause' }), false, { className: held ? 'verde' : '' })}
+                  {item(<Otra />, 'Anular', () => act({ type: 'annul' }), !annul || held, { label: 'Anular la pregunta y sacar otra' })}
+                  {item(<Saltar />, 'Saltar', () => act({ type: 'skip' }), held, { label: 'Saltar esta espera' })}
+                  {item(<Trofeo />, 'Final', () => ifSure('¿Ir ya a la gran final?', 'Vamos', false, () => act({ type: 'finish' })), !!r.final, { label: 'Ir a la gran final' })}
+                  {item(<Sacar />, 'Sacar', () => setOut(true), !others.length, { stay: true, label: 'Sacar a alguien' })}
+                </>
+              )}
+              {item(<Puerta />, 'Salir', () => (r.me ? leave() : quit()), false, { label: 'Salir de la sala' })}
+            </div>
+          </>
+        )}
+      </Hoja>
+    </>
+  );
+}

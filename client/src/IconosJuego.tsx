@@ -1,0 +1,131 @@
+import type { ReactNode } from 'react';
+import type { Award, CardId } from '../../shared/types.ts';
+import { Bote, I, Sign } from './Iconos.tsx';
+import { ART } from './tiles.tsx';
+
+/* Los iconos de dentro de la partida. La misma familia que `Iconos.tsx`: rejilla de 48, formas llenas, luz arriba a la izquierda. */
+const INK = '#1b1540';
+const W = '#fff';
+const LILA = '#cfcaf3';
+const MANGO = '#ffc42e';
+const CORAL = '#ff5a6b';
+
+// ── Signos: van del color del texto ──
+export const Rayas = () => <Sign d="M9 13.500h30M9 24h30M9 34.500h30" w={6} />;
+export const Menos = () => <Sign d="M10 24h28" w={7} />;
+export const Bajar = () => <Sign d="M24 8v21M14 20.500l10 10 10-10M9.500 39.500h29" w={6} />;
+export const Esquinas = () => <Sign d="M17.500 8H8v9.500M30.500 8H40v9.500M17.500 40H8v-9.500M30.500 40H40v-9.500" w={6} />;
+
+// ── Lo que se cuenta ──
+export const Crono = () => (
+  <I>
+    <path d="M20 3h8v7h-8z" fill={LILA} stroke={LILA} strokeWidth="2" strokeLinejoin="round" /><path d="M36.500 11.500 40 8" stroke={LILA} strokeWidth="5" strokeLinecap="round" />
+    <circle cx="24" cy="28" r="17.500" fill="#a39cd6" /><circle cx="24" cy="26.500" r="17.500" fill={W} /><circle cx="24" cy="26.500" r="12.500" fill="#e2defa" />
+    <path d="M24 26.500V18M24 26.500l6 3.500" stroke="#fb4b61" strokeWidth="4.200" strokeLinecap="round" /><circle cx="24" cy="26.500" r="2.800" fill={INK} />
+  </I>
+);
+
+// ── El menú de la partida ──
+export const Altavoz = ({ on }: { on: boolean }) => (
+  <I>
+    <path d="M5.500 17.500H13L24 8.300c1.200-1 3-.1 3 1.400v28.600c0 1.500-1.800 2.400-3 1.400L13 30.500H5.500a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill={W} /><path d="M2.500 24H27v14.300c0 1.500-1.800 2.400-3 1.400L13 30.500H5.500a3 3 0 0 1-3-3z" fill={LILA} />
+    {on ? <path d="M33.500 18a8.500 8.500 0 0 1 0 12M38.500 12a17 17 0 0 1 0 24" fill="none" stroke={MANGO} strokeWidth="4.800" strokeLinecap="round" />
+      : <path d="M34 19l10 10M44 19 34 29" stroke={CORAL} strokeWidth="5.200" strokeLinecap="round" />}
+  </I>
+);
+export const Pausa = () => <I><rect x="9" y="7" width="11.500" height="34" rx="4.500" fill={LILA} /><rect x="9" y="5" width="11.500" height="34" rx="4.500" fill={W} /><rect x="27.500" y="7" width="11.500" height="34" rx="4.500" fill={LILA} /><rect x="27.500" y="5" width="11.500" height="34" rx="4.500" fill={W} /></I>;
+export const Seguir = () => <I><path d="M14 10v28l24-14z" fill="#0c7444" stroke="#0c7444" strokeWidth="7" strokeLinejoin="round" transform="translate(0 2)" /><path d="M14 9.500v28l24-14z" fill={W} stroke={W} strokeWidth="7" strokeLinejoin="round" /></I>;
+/** Fuera esta pregunta, venga otra. */
+export const Otra = () => (
+  <I>
+    <rect x="5" y="8" width="25" height="33" rx="5.500" fill={CORAL} transform="rotate(-12 17 24)" /><rect x="15" y="6" width="26" height="35" rx="5.500" fill={LILA} transform="rotate(7 28 24)" /><rect x="15" y="4.500" width="26" height="35" rx="5.500" fill={W} transform="rotate(7 28 24)" />
+    <g transform="rotate(7 28 24)"><path d="M23.200 16.800c0-3 2.200-5 5.200-5s5.200 1.900 5.200 4.700c0 3.900-5.200 4.200-5.200 8.300" fill="none" stroke="#4a47c0" strokeWidth="4.400" strokeLinecap="round" /><circle cx="28.300" cy="31.400" r="2.700" fill="#4a47c0" /></g>
+  </I>
+);
+export const Saltar = () => (
+  <I><path d="M7.500 12.500v24L23 24.500zM22.500 12.500v24L38 24.500z" fill="#d98a0b" stroke="#d98a0b" strokeWidth="5" strokeLinejoin="round" /><path d="M7.500 11v24L23 23zM22.500 11v24L38 23z" fill={MANGO} stroke={MANGO} strokeWidth="5" strokeLinejoin="round" /><rect x="38.500" y="7.500" width="6.500" height="33" rx="3.200" fill={W} /></I>
+);
+export const Sacar = () => (
+  <I>
+    <circle cx="20" cy="15" r="9.500" fill={W} /><path d="M20 27.500c9.500 0 16 5.500 16 13.500 0 1.700-1.100 2.500-2.700 2.500H6.700C5.100 43.500 4 42.700 4 41c0-8 6.500-13.500 16-13.500z" fill={W} /><path d="M20 27.500c9.500 0 16 5.500 16 13.500 0 1.700-1.100 2.500-2.700 2.500H20z" fill={LILA} />
+    <circle cx="36" cy="30" r="10" fill="#b0233d" /><circle cx="36" cy="28.500" r="10" fill={CORAL} /><path d="M31 28.500h10" stroke={W} strokeWidth="4.600" strokeLinecap="round" />
+  </I>
+);
+export const Libro = () => (
+  <I>
+    <path d="M24 13c-5-4-12-5.200-19-5a2.500 2.500 0 0 0-2.500 2.500v27A2.500 2.500 0 0 0 5 40c7 0 14 1 19 5 5-4 12-5 19-5a2.500 2.500 0 0 0 2.500-2.500v-27A2.500 2.500 0 0 0 43 8c-7-.200-14 1-19 5z" fill={CORAL} />
+    <path d="M24 11.500C19 7 13 5.500 7.500 5.500v29.500C13 35 19 36.500 24 41z" fill={W} /><path d="M24 11.500C29 7 35 5.500 40.500 5.500v29.500C35 35 29 36.500 24 41z" fill={LILA} />
+    <path d="M12.500 14c2.500.300 4.800 1 7 2M12.500 21c2.500.300 4.800 1 7 2M12.500 28c2.500.300 4.800 1 7 2" stroke="#a39cd6" strokeWidth="2.800" strokeLinecap="round" /><path d="M35.500 14c-2.500.300-4.800 1-7 2M35.500 21c-2.500.300-4.800 1-7 2" stroke="#8a83c9" strokeWidth="2.800" strokeLinecap="round" />
+  </I>
+);
+export const Puerta = () => (
+  <I>
+    <path d="M7 5h18a3.500 3.500 0 0 1 3.500 3.500v31A3.500 3.500 0 0 1 25 43H7z" fill="#a39cd6" /><path d="M7.500 4.500 20 9.800a2.500 2.500 0 0 1 1.500 2.300v31.600a1.800 1.800 0 0 1-2.500 1.700L6 40.200A2.500 2.500 0 0 1 4.500 38V6.500a2.100 2.100 0 0 1 3-2z" fill={W} /><circle cx="16.500" cy="27" r="2.400" fill={INK} />
+    <path d="M32.500 24.500H44M38.500 18l6.500 6.500-6.500 6.500" fill="none" stroke={MANGO} strokeWidth="5.200" strokeLinecap="round" strokeLinejoin="round" />
+  </I>
+);
+export const Medalla = () => (
+  <I>
+    <path d="M12 3h9l6 15-8 5z" fill="#2f6bff" /><path d="M36 3h-9l-6 15 8 5z" fill="#6aa0ff" /><circle cx="24" cy="32" r="13.500" fill="#d98a0b" /><circle cx="24" cy="30.500" r="13.500" fill={MANGO} /><circle cx="24" cy="30.500" r="9.300" fill="#ffe08a" />
+    <path d="M24 23.800l2 4.200 4.600.600-3.400 3.200.900 4.500-4.100-2.200-4.100 2.200.900-4.500-3.400-3.200 4.600-.600z" fill="#e08a00" stroke="#e08a00" strokeWidth="1.400" strokeLinejoin="round" />
+  </I>
+);
+
+// ── Premios ──
+const Cerebro = () => (
+  <I>
+    <path d="M23.500 8.500C20 3.800 12.500 5 12 11 6.500 11 3.500 17 6 21.500c-4 3.500-3 10.500 2 12.500.500 6.500 9 9.500 15.500 5z" fill="#ff9fb0" /><path d="M24.500 8.500C28 3.800 35.500 5 36 11c5.500 0 8.500 6 6 10.500 4 3.500 3 10.500-2 12.500-.500 6.500-9 9.500-15.500 5z" fill="#ff6f88" />
+    <path d="M17 13c-2 0-3.500 1.500-3.500 3.500M17.500 25c-3 .200-5-1-6-3.500M18 34c-2.500 0-4-1.200-4.500-3" fill="none" stroke="#e24a6a" strokeWidth="3" strokeLinecap="round" /><path d="M31 13c2 0 3.500 1.500 3.500 3.500M30.500 25c3 .200 5-1 6-3.500M30 34c2.500 0 4-1.200 4.500-3" fill="none" stroke="#c42f52" strokeWidth="3" strokeLinecap="round" />
+  </I>
+);
+const Bola = () => (
+  <I>
+    <path d="M11 34h26l4 8.500a1.500 1.500 0 0 1-1.400 2H8.400A1.500 1.500 0 0 1 7 42.500z" fill="#d98a0b" /><path d="M12.500 32h23l2.500 6H10z" fill={MANGO} /><circle cx="24" cy="19.500" r="16.500" fill="#5a30c9" /><circle cx="24" cy="18.500" r="16.500" fill="#8f63ff" />
+    <path d="M13 17a11.500 11.500 0 0 1 8.500-9" fill="none" stroke="#dccfff" strokeWidth="3.600" strokeLinecap="round" /><path d="M27 13l1.700 5.300 5.300 1.700-5.300 1.700L27 27l-1.700-5.300L20 20l5.300-1.700z" fill={W} stroke={W} strokeWidth="1.200" strokeLinejoin="round" />
+  </I>
+);
+const Curita = () => (
+  <I>
+    <g transform="rotate(-40 24 24)"><rect x="2" y="16" width="44" height="18" rx="9" fill="#d9843f" /><rect x="2" y="14" width="44" height="18" rx="9" fill="#ffb87f" /><rect x="15.500" y="14" width="17" height="18" fill="#ffdcbd" />
+      <g fill="#d9843f"><circle cx="21" cy="20" r="1.500" /><circle cx="27" cy="20" r="1.500" /><circle cx="24" cy="23" r="1.500" /><circle cx="21" cy="26" r="1.500" /><circle cx="27" cy="26" r="1.500" /></g></g>
+  </I>
+);
+export const AWARD: Record<Award['icon'], [icon: ReactNode, color: string]> = {
+  acierto: [<Cerebro />, '#2f6bff'], robo: [ART.robo, '#6a43cf'], adivino: [<Bola />, '#d0328a'], comer: [ART.comer, '#dc2a41'], comido: [<Curita />, '#139257'], fiesta: [ART.fiesta, '#d9780a'],
+};
+
+// ── Cartas ──
+const moneda = (x: number, y: number, r: number) => <g key={`${x}${y}`}><circle cx={x} cy={y + 1.800} r={r} fill="#d98a0b" /><circle cx={x} cy={y} r={r} fill={MANGO} /><circle cx={x} cy={y} r={r * 0.62} fill="#ffe08a" /></g>;
+export const CARD_ART: Record<CardId, ReactNode> = {
+  lluvia: <I><path d="M13 3v8M35 5v6M24 17v7" stroke={LILA} strokeWidth="3.400" strokeLinecap="round" />{moneda(13, 20, 8)}{moneda(35, 19, 7.500)}{moneda(24, 35, 9)}</I>,
+  robin: <I><path d="M14 40V14M4.500 21.500 14 11l9.500 10.500" fill="none" stroke="#2cc67c" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /><path d="M34 8v26M24.500 26.500 34 37l9.500-10.500" fill="none" stroke={CORAL} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></I>,
+  terremoto: (
+    <I>
+      <path d="M8 9h17l-5 9 7 6-8 8 5 9H8a4 4 0 0 1-4-4V13a4 4 0 0 1 4-4z" fill="#8f8cf5" transform="rotate(-5 14 24)" /><path d="M29 7h11a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H28l-5-9 8-8-7-6z" fill="#5a56dd" transform="rotate(5 34 24)" />
+      <path d="M26 4l-4 13 7 6-8 8 4 13" fill="none" stroke={MANGO} strokeWidth="3.600" strokeLinecap="round" strokeLinejoin="round" />
+    </I>
+  ),
+  marea: <I><path d="M2.500 33C6 14 18 5 30 6.500c9 1.200 13.500 9 10 15.500-2.500-4.500-8.500-5-11-1-3 5 .500 11.500 17 12V40a4 4 0 0 1-4 4h-36a4 4 0 0 1-3.500-4z" fill="#2f8fff" /><path d="M2.500 37c5-3.500 9-3.500 14 0s9 3.500 14 0 10-3.500 15 0v3a4 4 0 0 1-4 4H6a4 4 0 0 1-3.500-4z" fill="#1560c9" /><path d="M8 24c4-8 11-13 20-12.500" fill="none" stroke="#bfe0ff" strokeWidth="3.600" strokeLinecap="round" /></I>,
+  taxi: (
+    <I>
+      <rect x="18" y="4" width="12" height="7" rx="2.500" fill={W} /><path d="M13 10h22a4 4 0 0 1 3.800 2.700L42 22c2 .600 3.500 2.300 3.500 4.500V36a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 36v-9.500C2.500 24.300 4 22.600 6 22l3.200-9.300A4 4 0 0 1 13 10z" fill={MANGO} />
+      <path d="M14 14h20l2.700 8H11.300z" fill="#2b2a8c" /><path d="M14 14h9l-4 8h-7.700z" fill="#6f9dff" /><path d="M2.500 28.500h43v4h-43z" fill={INK} /><path d="M6 28.500h5v4H6zM16 28.500h5v4h-5zM27 28.500h5v4h-5zM37 28.500h5v4h-5z" fill={W} />
+      <rect x="6" y="37" width="8.500" height="8" rx="3" fill={INK} /><rect x="33.500" y="37" width="8.500" height="8" rx="3" fill={INK} />
+    </I>
+  ),
+  escudos: ART.escudo,
+  cumple: (
+    <I>
+      <path d="M13 11v8M24 9v10M35 11v8" stroke="#8fd3ff" strokeWidth="4" strokeLinecap="round" /><g fill={MANGO}><ellipse cx="13" cy="6" rx="2.600" ry="3.600" /><ellipse cx="24" cy="4" rx="2.600" ry="3.600" /><ellipse cx="35" cy="6" rx="2.600" ry="3.600" /></g>
+      <path d="M9 18h30a4 4 0 0 1 4 4v20H5V22a4 4 0 0 1 4-4z" fill="#ff8fb0" /><path d="M5 28c3.200 4.500 6.300 4.500 9.500 0 3.200 4.500 6.300 4.500 9.500 0 3.200 4.500 6.300 4.500 9.500 0 3.200 4.500 6.300 4.500 9.500 0v-6a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4z" fill={W} /><rect x="2" y="40" width="44" height="5" rx="2.500" fill={LILA} />
+    </I>
+  ),
+  invita: (
+    <I>
+      {moneda(33, 11, 7.500)}{moneda(20, 8.500, 6.500)}
+      <path d="M8 16h31a4.500 4.500 0 0 1 4.500 4.500V39a4.500 4.500 0 0 1-4.500 4.500H8A4.500 4.500 0 0 1 3.500 39V20.500A4.500 4.500 0 0 1 8 16z" fill="#7a4df0" /><path d="M3.500 27h40v12a4.500 4.500 0 0 1-4.500 4.500H8A4.500 4.500 0 0 1 3.500 39z" fill="#5a30c9" /><path d="M46 24H34a5.500 5.500 0 0 0 0 11h12z" fill="#a988ff" /><circle cx="35" cy="29.500" r="2.600" fill={INK} />
+    </I>
+  ),
+  bote: <Bote />,
+  fiesta: ART.fiesta,
+};

@@ -1,13 +1,14 @@
 /** La tarjeta del resultado: se dibuja en el propio teléfono y se comparte por WhatsApp o donde sea. */
 import { useEffect, useRef, useState } from 'react';
-import { Download, Share2, X } from 'lucide-react';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
 import { toast } from './cuenta.ts';
+import { Avion, Dado } from './Iconos.tsx';
+import { Bajar } from './IconosJuego.tsx';
+import { tap } from './sound.ts';
 import { frameSvg, FRAMES } from './marcos.ts';
 import { byId, fmt, ranked } from './ui.tsx';
 import happy from './ave-feliz.svg';
 import sad from './ave-mal.svg';
-import './tarjeta.css';
 
 const W = 1080, H = 1350;
 const INK = '#1b1540', MANGO = '#ffc42e', BLUE = '#2b2a8c';
@@ -119,40 +120,28 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
   return new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error('la tarjeta no se pudo crear'))), 'image/jpeg', 0.92));
 }
 
-export function ShareResult({ r }: { r: RoomView }) {
-  const me = byId(r, r.me);
+/** Tu tarjeta, lista para mandar. Se dibuja al abrir la pantalla. */
+export function Tarjeta({ r }: { r: RoomView }) {
+  const me = byId(r, r.me)!;
   const [url, setUrl] = useState('');
-  const [open, setOpen] = useState(false);
   const file = useRef<File | null>(null);
-  const box = useRef<HTMLDialogElement>(null);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
-  useEffect(() => { if (open) box.current?.showModal(); }, [open]);
-  if (!me) return null;
-  const show = async () => {
-    setOpen(true);
-    if (url) return;
-    try {
-      const blob = await drawCard(r, me);
+  useEffect(() => {
+    let live = true;
+    let made = '';
+    void drawCard(r, me).then((blob) => {
+      if (!live) return;
       file.current = new File([blob], 'sabichoso.jpg', { type: 'image/jpeg' });
-      setUrl(URL.createObjectURL(blob));
-    } catch { setOpen(false); toast('No se pudo crear la tarjeta. Prueba otra vez.'); }
-  };
+      setUrl(made = URL.createObjectURL(blob));
+    }, () => { if (live) toast('No se pudo crear la tarjeta.'); });
+    return () => { live = false; URL.revokeObjectURL(made); };
+  }, []);
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  const can = !!file.current && !!nav.share && !!nav.canShare?.({ files: [file.current] });
-  const share = () => nav.share({ files: [file.current!], text: `Mi resultado en Sabichoso. ¿Quién se atreve? ${location.origin}` }).catch((err) => { if (err?.name !== 'AbortError') toast('No se pudo compartir. Prueba a guardarla.'); });
+  const can = !!url && !!nav.share && !!nav.canShare?.({ files: [file.current!] });
+  const share = () => { tap(); nav.share({ files: [file.current!], text: `Mi resultado en Sabichoso. ¿Quién se atreve? ${location.origin}` }).catch((err) => { if (err?.name !== 'AbortError') toast('No se pudo compartir.'); }); };
   return (
-    <>
-      <button className="btn sharecard" onClick={() => void show()}><Share2 /> Compartir mi resultado</button>
-      {open && (
-        <dialog ref={box} className="cardview" aria-label="Tu tarjeta" onClose={() => setOpen(false)} onClick={(e) => e.target === box.current && box.current?.close()}>
-          <button className="shut" aria-label="Cerrar" onClick={() => box.current?.close()}><X /></button>
-          {url ? <img src={url} alt={`Tarjeta de ${me.name}: puesto ${me.place}, ${fmt(me.score)} puntos`} /> : <div className="making" role="status">Haciendo tu tarjeta…</div>}
-          <div className="acts">
-            {can && <button className="btn go" onClick={() => void share()}><Share2 /> Compartir</button>}
-            {url && <a className={`btn ${can ? 'soft' : 'go'}`} href={url} download="sabichoso.jpg"><Download /> Guardar</a>}
-          </div>
-        </dialog>
-      )}
-    </>
+    <div className="mi-tarjeta">
+      <div>{url ? <img src={url} alt={`Tarjeta de ${me.name}: puesto ${me.place}, ${fmt(me.score)} puntos`} /> : <Dado />}</div>
+      <p>{can && <button className="btn verde" onClick={share}><Avion />Compartir</button>}<a className="btn blanco" aria-disabled={!url} href={url || undefined} download="sabichoso.jpg"><Bajar />Guardar</a></p>
+    </div>
   );
 }

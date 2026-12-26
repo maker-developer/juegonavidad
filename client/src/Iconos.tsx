@@ -4,14 +4,14 @@ import type { ReactNode, SVGProps } from 'react';
  * Los iconos de Sabichoso. Una sola familia: rejilla de 48, formas llenas y redondas, sin contornos,
  * la luz arriba a la izquierda y dos o tres tonos por color. Los que son un signo van en `currentColor`.
  */
-const I = ({ children, ...p }: SVGProps<SVGSVGElement> & { children: ReactNode }) => <svg className="ico" viewBox="0 0 48 48" aria-hidden focusable="false" {...p}>{children}</svg>;
+export const I = ({ children, ...p }: SVGProps<SVGSVGElement> & { children: ReactNode }) => <svg className="ico" viewBox="0 0 48 48" aria-hidden focusable="false" {...p}>{children}</svg>;
 
 const INK = '#1b1540';
 
 /** Jugar: un dado de verdad, con sus tres caras. */
 export const Dado = () => (
   <I>
-    <g className="rueda">
+    <g className="rodillo">
       <path d="M24 23.500 41.500 14v18.500L24 42.500z" fill="#aea7e6" stroke="#aea7e6" strokeWidth="4" strokeLinejoin="round" />
       <path d="M6.500 14 24 23.500v19L6.500 32.500z" fill="#dedaf8" stroke="#dedaf8" strokeWidth="4" strokeLinejoin="round" />
       <path d="M24 5 41.500 14 24 23.500 6.500 14z" fill="#fff" stroke="#fff" strokeWidth="4" strokeLinejoin="round" />
@@ -128,7 +128,7 @@ export const Trofeo = () => (
 );
 
 // ── Signos: van del color del texto ──
-const Sign = ({ d, w = 6.500 }: { d: string; w?: number }) => <I><path d={d} fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" /></I>;
+export const Sign = ({ d, w = 6.500 }: { d: string; w?: number }) => <I><path d={d} fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" /></I>;
 export const Volver = () => <Sign d="M40 24H10M22.500 10.500 9 24l13.500 13.500" />;
 export const Cerrar = () => <Sign d="M12.500 12.500l23 23M35.500 12.500l-23 23" w={7} />;
 export const Mas = () => <Sign d="M24 10v28M10 24h28" w={7} />;

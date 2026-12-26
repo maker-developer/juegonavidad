@@ -1,19 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ChatButton } from './Chat.tsx';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { RoomView } from '../../shared/types.ts';
-import normal from './ave.svg';
-import happy from './ave-feliz.svg';
-import sad from './ave-mal.svg';
-import { Backdrop, busy, type Tone } from './Fondo.tsx';
-import { MyBar, ReactionBar, Reactions, Splash } from './fx.tsx';
-import { Avatar, Board, byId, nameOf, Pot, Ranking } from './ui.tsx';
-
-/** Cada momento tiene su color, igual que en la app: se nota lo que pasa sin leer. */
+import { Cotorra, type Mood } from './Cotorra.tsx';
+import { Backdrop, busy, isDark, type Tone } from './Fondo.tsx';
+import { ReactionBar, Reactions, Splash } from './fx.tsx';
+import { Hud } from './Marcador.tsx';
+import { Board } from './Tablero.tsx';
+import { nameOf } from './ui.tsx';
 
 const stolen = (r: RoomView) => !!r.turn?.thiefId && r.turn.thiefAnswer === r.turn.question?.correct;
+/** Cada momento tiene su color: se nota lo que pasa sin leer. Mango es siempre «te toca a ti». */
 export function toneOf(r: RoomView): Tone {
   const t = r.turn;
-  const mine = t?.targetId === r.me;
+  const mine = !!r.me && t?.targetId === r.me;
   const g = r.mini;
   switch (r.phase) {
     case 'difficulty': return mine ? 'mango' : 'anil';
@@ -21,26 +19,24 @@ export function toneOf(r: RoomView): Tone {
     case 'answer': return mine && t!.answer === null ? 'mango' : 'anil';
     case 'bet': return mine ? 'anil' : 'uva';
     case 'steal': return 'guayaba';
-    case 'stealAnswer': return t!.thiefAnswer !== null ? 'anil' : t!.thiefId === r.me ? 'mango' : 'guayaba';
+    case 'stealAnswer': return t!.thiefAnswer !== null ? 'anil' : r.me && t!.thiefId === r.me ? 'mango' : 'guayaba';
     case 'reveal': return t!.targetRight || stolen(r) ? 'palma' : 'guayaba';
     case 'roll': case 'pick': return mine ? 'mango' : 'anil';
-    case 'miniIntro': return 'cielo';
-    case 'miniShow': return g!.kind === 'reflejos' ? 'guayaba' : 'cielo';
-    case 'miniAsk': return g!.kind === 'reflejos' ? 'palma' : g!.holder && g!.holder === r.me ? 'guayaba' : 'cielo';
-    case 'miniResult': return g!.kind === 'bomba' ? 'guayaba' : 'cielo';
+    case 'miniIntro': return g!.duel ? 'uva' : 'cielo';
+    case 'miniShow': return g!.duel ? 'uva' : g!.kind === 'reflejos' ? 'guayaba' : 'cielo';
+    case 'miniAsk': return g!.duel ? 'uva' : g!.kind === 'reflejos' ? 'palma' : g!.holder && g!.holder === r.me ? 'guayaba' : 'cielo';
+    case 'miniResult': return g!.duel ? 'uva' : g!.kind === 'bomba' ? 'guayaba' : 'cielo';
     case 'finalBet': case 'finalAsk': case 'finalResult': case 'podium': return 'mango';
     case 'tieIntro': case 'tieAsk': case 'tieResult': return 'guayaba';
     default: return 'anil';
   }
 }
-export const isDark = (t: Tone) => t === 'anil' || t === 'uva' || t === 'cielo';
-
 
 /**
  * Nada se desplaza. Si algo no cabe, se va cediendo por orden de importancia: primero el aire,
  * luego la cotorra, luego las respuestas en dos columnas, y solo al final la letra.
  */
-export function Fit({ children, className = 'show', steps }: { children: ReactNode; className?: string; steps?: boolean }) {
+export function Fit({ children, className = '', steps }: { children: ReactNode; className?: string; steps?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const fit = () => {
     const room = box.current;
@@ -58,7 +54,7 @@ export function Fit({ children, className = 'show', steps }: { children: ReactNo
       if (over()) stage.dataset.fit = 'tight cols';
     }
     let size = parseFloat(getComputedStyle(stage).fontSize);
-    for (let i = 0; i < 12 && over() && (!steps || size > 11.5); i++) stage.style.fontSize = `${(size *= 0.95)}px`;
+    for (let i = 0; i < 14 && over() && (!steps || size > 11); i++) stage.style.fontSize = `${(size *= 0.95)}px`;
   };
   useLayoutEffect(fit);
   useEffect(() => {
@@ -66,124 +62,81 @@ export function Fit({ children, className = 'show', steps }: { children: ReactNo
     return () => removeEventListener('resize', fit);
   }, []);
   useEffect(() => () => { delete box.current?.parentElement?.dataset.quiet; }, []);
-  return <div className={className} ref={box}>{children}</div>;
+  return <div className={`escenario ${className}`} ref={box}>{children}</div>;
 }
 
-type Face = 'normal' | 'feliz' | 'mal';
-const FACE: Record<Face, string> = { normal, feliz: happy, mal: sad };
-
 /** Lo que dice la cotorra. Sale del turno, así que en todos los móviles dice lo mismo. */
-function line(r: RoomView): [Face, string] | null {
+function line(r: RoomView): [Mood, string] | null {
   const t = r.turn;
   const m = r.move;
   const g = r.mini;
   const mine = !!t && t.targetId === r.me;
   const who = nameOf(r, t?.targetId);
   const n = (t?.n ?? 0) + (m?.count ?? 0) + (g?.round ?? 0);
-  const one = (face: Face, ...list: string[]): [Face, string] => [face, list[n % list.length]];
+  const one = (mood: Mood, ...list: string[]): [Mood, string] => [mood, list[n % list.length]];
   switch (r.phase) {
-    case 'spin': return one('normal', 'Gira, gira… ¿a quién le toca?', '¡Agárrense, que viene!', 'Que no me toque a mí…');
-    case 'difficulty': return one('normal', `${who}, ¿te atreves con la de 300?`, `A ver qué escoge ${who}…`, '¿La fácil o la que duele?');
-    case 'bet': return mine ? one('normal', 'Respira. Están apostando por ti', 'Hay quien confía en ti. Y hay quien no', 'Yo también aposté, pero no digo a qué')
-      : one('normal', '¡Sin soplar, que los oigo!', `Mírale la cara a ${who} y decide`, 'Yo ya aposté');
+    case 'spin': return one('pilla', '¡Aquí vamos!', '¡Prepárense!', 'Que no me toque a mí…');
+    case 'difficulty': return one('pilla', '¿Se atreverá con la de 300?', 'A ver qué escoge…', '¿La fácil o la que duele?');
+    case 'bet': return mine ? one('pilla', 'Respira. Todo va a salir bien', 'Hay quien confía en ti. Y hay quien no', 'Yo también aposté') : one('pilla', '¡Sin soplar!', `Mírale la cara a ${who}`, 'Yo ya aposté');
     case 'answer':
-      if (t!.answer !== null) return ['normal', '¿Será…?'];
-      return one('normal', `Silencio, que ${who} está pensando`, 'Yo me la sé, pero no puedo hablar', '¡Que se acaba el tiempo!');
-    case 'steal': return one('mal', '¡Ay! ¿Quién la quiere?', 'Se le escapó. ¡Corran!', '¡A robar se ha dicho!');
-    case 'stealAnswer': return t!.thiefAnswer !== null ? ['normal', '¿Será…?'] : one('normal', '¡Qué mano más rápida!', 'Ojo, que si falla paga');
+      if (t!.answer !== null) return null;
+      return one('pilla', 'Shhh… está pensando', 'Yo me la sé, pero no puedo hablar', '¡Se acaba el tiempo!');
+    case 'steal': return one('susto', '¡Vienen por ella!', '¡Se te escapó!');
+    case 'stealAnswer': return t!.thiefAnswer !== null ? null : one('pilla', '¡Qué rapidez!', 'Ojo: si falla, paga');
     case 'reveal':
       if (t!.targetRight) return one('feliz', '¡Eso es saber!', '¡Vaya cerebro!', 'Casi me gana a mí');
-      if (stolen(r)) return one('feliz', '¡Se la quitó de las manos!', '¡Robo limpio!', 'Ahí sí que no perdonó');
-      return one('mal', 'Esa sí la sabía yo…', 'Nadie. Qué dolor', 'Hay que repasar, mi gente');
-    case 'roll': return one('normal', `¡Vamos, ${who}, tira!`, 'Que salgan dobles', 'Sopla los dados primero');
-    case 'rolling': return one('normal', '¡Ruedan los dados!', '¡Doble, doble, doble!');
-    case 'moving': return ['normal', `Cuenten conmigo: ${m!.steps}`];
+      if (stolen(r)) return one('feliz', '¡Se la quitó de las manos!', '¡Robo limpio!', '¡No perdonó!');
+      return one('susto', 'Esa me la sabía yo…', '¡Qué dolor!', 'Hay que repasar');
+    case 'roll': return one('pilla', `¡Vamos, ${who}!`, 'Que salgan dobles', 'Sopla los dados');
+    case 'rolling': return one('feliz', '¡Ruedan los dados!', '¡Doble, doble, doble!');
+    case 'moving': return ['pilla', m!.steps === 1 ? '¡Una casilla!' : `¡${m!.steps} casillas!`];
     case 'landed':
       switch (m?.icon) {
-        case 'carbon': return one('mal', 'Eso va para el bote', 'Duele, pero se pasa');
-        case 'carcel': return ['mal', '¡A la sombra!'];
-        case 'salida': return ['mal', 'De vuelta al principio…'];
-        case 'comer': return one('feliz', '¡Buen provecho!', 'Se lo comió de un bocado');
+        case 'carbon': return one('susto', 'Eso va para el bote', 'Duele, pero se pasa');
+        case 'carcel': return ['susto', '¡Qué mala suerte!'];
+        case 'salida': return ['susto', 'De vuelta al principio…'];
+        case 'comer': return one('feliz', '¡Buen provecho!', '¡De un bocado!');
         case 'robo': case 'cambio': return one('feliz', '¡Qué atrevimiento!', 'Eso no se hace… o sí');
         case 'cohete': return ['feliz', '¡Despegamos!'];
-        case 'vuelta': case 'regalo': case 'doble': case 'escudo': return one('feliz', '¡Así se juega!', '¡Suerte de campeonato!');
-        default: return one('normal', 'Por aquí todo tranquilo', 'Sigan, sigan…');
+        case 'vuelta': case 'regalo': case 'doble': case 'escudo': return one('feliz', '¡Así se juega!', '¡Qué suerte!');
+        default: return one('pilla', 'Todo tranquilo por aquí', 'Sigan, sigan…');
       }
-    case 'pick': return one('normal', `¿A quién irá a mirar ${who}?`, 'Pónganse a cubierto');
+    case 'pick': return one('susto', '¿A quién irá a mirar?', '¡Pónganse a cubierto!');
     case 'card': return one('feliz', '¡Esto se pone bueno!', '¡Carta sorpresa!');
-    case 'miniIntro': return one('feliz', '¡Todo el mundo a jugar!', '¡Esto me encanta!');
-    case 'miniShow': case 'miniAsk': return one('normal', 'A ver quién falta…', 'Esto está reñido');
-    case 'miniResult': return g!.kind === 'bomba' ? ['mal', 'Yo me agaché a tiempo'] : g!.winners.length ? one('feliz', '¡Qué nivel!', '¡Bien jugado!') : ['mal', 'Aquí no ganó nadie'];
-    case 'finalBet': return ['normal', 'Todo se decide ahora'];
-    case 'finalAsk': return ['normal', 'Me comen los nervios'];
+    case 'miniIntro': return one('feliz', '¡A jugar!', '¡Esto me encanta!');
+    case 'miniShow': case 'miniAsk': return one('pilla', 'A ver quién falta…', 'Esto está reñido');
+    case 'miniResult': return g!.kind === 'bomba' ? ['susto', 'Me agaché a tiempo'] : g!.winners.length ? one('feliz', '¡Qué nivel!', '¡Bien jugado!') : ['susto', 'Aquí no ganó nadie'];
+    case 'finalBet': return ['pilla', 'Todo se decide ahora'];
+    case 'finalAsk': return ['pilla', 'Me comen los nervios'];
     case 'finalResult': return ['feliz', '¡Qué final!'];
-    case 'tieIntro': case 'tieAsk': return ['normal', 'Empate… esto sí me gusta'];
-    case 'tieResult': return r.tie?.winner ? ['feliz', '¡Tenemos campeonato!'] : ['mal', '¡Ay, mis nervios!'];
+    case 'tieIntro': case 'tieAsk': return ['pilla', 'Un empate… ¡me encanta!'];
+    case 'tieResult': return r.tie?.winner ? ['feliz', '¡Se acabó el empate!'] : ['susto', '¡Ay, mis nervios!'];
     default: return null;
   }
 }
-function Parrot({ r }: { r: RoomView }) {
+
+/** La cotorra asoma por encima del muelle de abajo y comenta. */
+function Presenta({ r }: { r: RoomView }) {
   const l = line(r);
   if (!l) return null;
-  return (
-    <div className="parrot" key={`${r.phase}${l[1]}`}>
-      <img src={FACE[l[0]]} alt="" className={l[0]} />
-      <p>{l[1]}</p>
-    </div>
-  );
+  return <div className="presenta" key={`${r.phase}${l[1]}`}><div><Cotorra mood={l[0]} look={[0, -1]} /></div><p>{l[1]}</p></div>;
 }
-
-/** «¡Pasaste a Leo!»: lo que cambió en el ranking, contado desde tu puesto. */
-function Passed({ r }: { r: RoomView }) {
-  const old = useRef(new Map<string, number>());
-  const [note, setNote] = useState<{ id: string; up: boolean; n: number } | null>(null);
-  const places = r.players.map((p) => `${p.id}${p.place}`).join();
-  useEffect(() => {
-    const was = old.current;
-    const me = byId(r, r.me);
-    old.current = new Map(r.players.map((p) => [p.id, p.place]));
-    const mine = me && was.get(me.id);
-    if (!me || !mine) return;
-    const others = r.players.filter((p) => p !== me && was.has(p.id)).sort((a, b) => a.place - b.place);
-    const down = others.filter((p) => was.get(p.id)! < mine && p.place > me.place);
-    const above = others.filter((p) => was.get(p.id)! > mine && p.place < me.place);
-    const hit = down[0] ?? above[0];
-    if (hit) setNote({ id: hit.id, up: !!down[0], n: (down[0] ? down : above).length - 1 });
-  }, [places]);
-  useEffect(() => {
-    if (!note) return;
-    const t = setTimeout(() => setNote(null), 2800);
-    return () => clearTimeout(t);
-  }, [note]);
-  if (!note) return null;
-  const more = note.n ? ` y a ${note.n} más` : '';
-  return (
-    <p className={`passed ${note.up ? '' : 'down'}`} role="status">
-      <Avatar r={r} p={byId(r, note.id)} />{note.up ? `¡Pasaste a ${nameOf(r, note.id)}${more}!` : `¡${nameOf(r, note.id)} te pasó!`}
-    </p>
-  );
-}
-
 
 const ON_BOARD = ['roll', 'rolling', 'moving', 'landed', 'pick', 'card'];
 
 /** La partida en el móvil, en una sola pantalla. Con TV, el tablero y el ranking quedan allá. */
-export function Phone({ r, stage, status, menu, cheer }: { r: RoomView; stage: ReactNode; status: ReactNode; menu: ReactNode; cheer: ReactNode }) {
+export function Phone({ r, stage, menu, cheer }: { r: RoomView; stage: ReactNode; menu: ReactNode; cheer: ReactNode }) {
   const tone = toneOf(r);
   const mine = r.turn?.targetId === r.me;
   const taps = busy(r);
-  // El tablero sale cuando alguien se mueve; para escoger a alguien hace falta sitio.
-  const board = !r.tv && ON_BOARD.includes(r.phase) && !(r.phase === 'pick' && mine);
+  // El tablero sale cuando alguien se mueve. Para tirar y para escoger a alguien hace falta todo el sitio.
+  const board = !r.tv && ON_BOARD.includes(r.phase) && !(mine && (r.phase === 'pick' || r.phase === 'roll'));
   return (
-    <main className={`phone ${isDark(tone) ? 'dark' : 'light'} ${r.tv ? 'remote' : 'solo'} ${taps ? 'taps' : ''} ${r.paused !== null ? 'still' : ''}`}>
-      <Backdrop tone={tone} rays={tone === 'mango' && mine && r.phase === 'difficulty'} />
-      <header className="top">
-        <div className={`bar${r.pot && !r.final ? ' haspot' : ''}`}><span>{r.code}</span><span>{status}</span><Pot r={r} /><span className="tools"><ChatButton room write />{menu}</span></div>
-        {r.tv ? <MyBar r={r} /> : <Ranking r={r} />}
-        <Passed r={r} />
-      </header>
-      {board ? <div className="scene"><Board r={r}>{stage}</Board></div> : <Fit className={`scene ${r.phase === 'roll' || r.phase === 'rolling' ? 'open' : ''}`} steps>{stage}</Fit>}
-      {!taps && <footer>{!r.tv && !(r.phase === 'bet' && !mine) && <Parrot r={r} />}<ReactionBar /></footer>}
+    <main className={`partida piel ${isDark(tone) ? 'oscura' : 'clara'} ${r.tv ? 'mando' : ''} ${r.paused !== null ? 'parada' : ''}`}>
+      <Backdrop tone={tone} rays={tone === 'mango' && (r.phase === 'difficulty' || r.phase === 'finalBet')} bar="#17113a" />
+      <Hud r={r} menu={menu} />
+      {board ? <div className="escenario"><Board r={r}>{stage}</Board></div> : <Fit steps>{stage}</Fit>}
+      {!taps && <footer className="grada">{!r.tv && <Presenta r={r} />}<ReactionBar /></footer>}
       {cheer}
       {!r.tv && <><Splash r={r} /><Reactions r={r} /></>}
     </main>
