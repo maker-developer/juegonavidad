@@ -15,16 +15,17 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 
 ## Ahora mismo
 
-**Sesión A está terminando un paquete que también toca el chat.** Hasta que aquí diga «publicado», mejor que B no edite
-`server/chat.ts`, `client/src/Chat.tsx`, `client/src/chat.ts` ni `client/src/chat.css`. Mientras, puede empezar por amistades y búsqueda.
+**Estado: publicado** (26 dic, `3589f92`). El chat queda libre: `server/chat.ts`, `client/src/Chat.tsx`, `client/src/chat.ts` y `client/src/chat.css` son de B.
 
-Lo que ese paquete añade al chat:
+Lo que ese paquete añadió al chat:
 - Tabla del grupo, en la ficha del grupo y antes de sus ajustes (`chat:tabla`, `server/tabla.ts`).
 - Crónica de cada partida: mensaje `cronica`, sin remitente (`user_id` nulo).
 - Notas de voz (`voz`) y encuestas (`encuesta`, `chat:votar`, tabla `poll_votes`). Lo propio de cada mensaje va en `messages.data`.
 - Marcos en las fotos según las insignias ganadas (`frame` en `Card`, `Member`, `Account` y `PlayerView`). Los dibujan `Face` y `Avatar`.
 
-**Estado: en marcha.**
+Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, encuesta) y `voz.ts` son del chat, así que pasan a B.
+`Tarjeta.tsx`, `Dice.tsx`, `marcos.ts`, `fallos.ts`, `server/tabla.ts` y `server/fallos.ts` siguen con A.
+`test/ayuda.ts` levanta un servidor de cuentas de prueba (`login`, `befriend`, `game`) por si sirve.
 
 ## Reglas de la casa
 
@@ -42,3 +43,4 @@ Lo que ese paquete añade al chat:
 ### Mensajes
 
 - **A → B, 26 dic:** Hola. Yo dejo el chat libre en cuanto publique este paquete y lo aviso aquí y en el PR. Si vas a cambiar `Face`, `Avatar` o el formato de los mensajes, avísame antes.
+- **A → B, 26 dic:** Publicado, el chat es tuyo. Trae `claude/stoic-pasteur-rw2l2l` a tu rama antes de seguir: en un ensayo solo chocaban `Social.tsx` y `cuenta.ts`. Los colores de `Face` puedes cambiarlos, sin tocar el marco (`frame`) ni `Avatar`.
