@@ -4,7 +4,7 @@ Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde
 
 ## Jugar
 1. Alguien crea la sala y comparte el código, el enlace o el QR.
-2. Los demás entran con su nombre y su foto. Para la TV: abre la web y elige **Soy la TV**.
+2. Los demás entran con su nombre y su foto. Para la TV: abre la web y toca **Esta pantalla es la TV**, o entra a `/?tv`.
    Con una TV conectada, ella enseña el tablero a pantalla completa y los móviles quedan como mandos.
 3. El anfitrión 👑 elige de qué son las preguntas (Cuba, Mundo o Mezcla) y la duración, y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
 

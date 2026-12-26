@@ -91,10 +91,12 @@ function Home() {
     </div>
   );
   const signup = mode !== 'tv' && !session?.me && (!session || mustLogin(session));
-  const tabs = (
+  // La TV se elige en la pantalla de entrada; con la cuenta abierta solo se juega. Sin cuentas en el servidor, va como pestaña.
+  const open = !!session && !session.me && !mustLogin(session);
+  const tabs = mode === 'tv' && !open ? <h2>Esta pantalla es la TV</h2> : (
     <div className="tabs" role="tablist">
-      {([['crear', 'Crear sala'], ['unirse', 'Unirme'], ['tv', 'Soy la TV']] as const).map(([k, t]) => (
-        <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => { if (params.has('tv') && k !== 'tv') location.href = '/'; setMode(k); setError(''); }}>{t}</button>
+      {([['crear', 'Crear sala'], ['unirse', 'Unirme'], ...(open ? [['tv', 'Soy la TV'] as const] : [])] as const).map(([k, t]) => (
+        <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => { setMode(k); setError(''); }}>{t}</button>
       ))}
     </div>
   );
@@ -131,8 +133,9 @@ function Home() {
         )}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : mode === 'crear' ? 'Crear la sala' : mode === 'tv' ? 'Mostrar en la TV' : 'Entrar a jugar'}</button>
+        {mode === 'tv' && !open && <button type="button" className="textbtn astv" onClick={() => { if (params.has('tv')) location.href = '/'; else { setMode(linkCode ? 'unirse' : 'crear'); setError(''); } }}>Volver al inicio</button>}
       </form>}
-      {signup || welcome ? <p className="credit">Creado por Alejandro<small>© 2026 Alejandro. Todos los derechos reservados.</small></p> : <><InstallTip /><Rules /></>}
+      {signup || welcome || (mode === 'tv' && !open) ? <p className="credit">Creado por Alejandro<small>© 2026 Alejandro. Todos los derechos reservados.</small></p> : <><InstallTip /><Rules /></>}
     </main>
   );
 }
