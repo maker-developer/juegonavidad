@@ -118,7 +118,7 @@ export function Info({ c, me, back }: { c: ChatRow; me: string; back: () => void
           <h2>{group ? <button className="minombre" aria-label={`${c.name}, cambiar el nombre`} onClick={() => setSheet('nombre')}>{c.name}<i><Lapiz /></i></button> : c.name}</h2>
           <p>{group ? count(c.members.length, 'persona', 'personas') : pal && `@${pal.alias}`}</p></header>
         <div className="adentro">
-          <div className="atajos">
+          <div className="accesos">
             {group ? quick(<PeonMas />, 'Agregar', () => walk({ kind: 'grupo', chat: c.id })) : pal?.rel === 'amigo' && quick(<Fichas />, 'Ficha', () => { show(null); openSheet('amigos', pal.id); })}
             {quick(<LupaColor />, 'Buscar', () => walk({ kind: 'buscar', id: c.id }))}
             {quick(<Chincheta />, c.pinned ? 'Fijado' : 'Fijar', () => void setPinned(c, !c.pinned), c.pinned)}
@@ -174,8 +174,8 @@ function BoardCard({ c, me }: { c: ChatRow; me: string }) {
   if (!t.games) return <First chat={c.id} />;
   return (
     <section className="resumen">
-      <button className="premios" onClick={() => walk({ kind: 'tabla', id: c.id })}><span className="cabo"><b>Tabla</b><small>{count(t.games, 'partida', 'partidas')}</small><Sigue /></span><Cajon spots={spots(b)} /></button>
-      <div className="atajos">
+      <button className="coleccion" onClick={() => walk({ kind: 'tabla', id: c.id })}><span className="cabo"><b>Tabla</b><small>{count(t.games, 'partida', 'partidas')}</small><Sigue /></span><Cajon spots={spots(b)} /></button>
+      <div className="accesos">
         <button onClick={() => walk({ kind: 'duelos', id: c.id })}><Espadas />Rivalidades</button>
         <button onClick={() => walk({ kind: 'records', id: c.id })}><Podio />Récords</button>
       </div>

@@ -124,7 +124,7 @@ export interface Spot { key: string; place: number; face: Parameters<typeof Face
 export function Cajon({ spots }: { spots: Spot[] }) {
   const Box = spots.some((s) => s.tap) ? 'button' : 'div';
   return (
-    <div className={`cajon de${Math.min(3, spots.length)}`}>
+    <div className={`peldanos de${Math.min(3, spots.length)}`}>
       {[spots[1], spots[0], spots[2]].map((s) => s && (
         <Box key={s.key} className={`p${s.place}`} onClick={s.tap}><span>{s.place === 1 && <CoronaPuesta />}<Face c={s.face} /></span><b>{s.name}</b><i>{s.n}</i></Box>
       ))}
@@ -148,7 +148,7 @@ export function StoryCard({ story, c, table, play }: { story: Story; c: ChatRow;
 /** Lo que cabe detrás del «+»: una foto o una encuesta. */
 export function MoreTray({ photo, poll }: { photo?: (f: File) => void; poll?: () => void }) {
   return (
-    <div className="atajos moretray">
+    <div className="accesos moretray">
       {photo && <label><Imagen />Foto<input type="file" accept="image/*" aria-label="Mandar una foto" onChange={(e) => { const f = e.target.files?.[0]; if (f) photo(f); e.target.value = ''; }} /></label>}
       {poll && <button type="button" onClick={poll}><Barras />Encuesta</button>}
     </div>

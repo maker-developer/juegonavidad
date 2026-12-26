@@ -90,7 +90,7 @@ export function PushTip() {
 
 const Enter = ({ s, over }: { s: Session; over: ReactNode }) => {
   const close = () => openSheet(null);
-  return <Screen label="Entrar" name="entrada" back={close} over={over}><div className="pane"><nav className="flotan"><span /><button className="redondo" aria-label="Cerrar" onClick={close}><Cerrar /></button></nav><div className="adentro"><Cotorra mood="feliz" look={[0, 1]} /><Login s={s} title="Tu cuenta" /></div></div></Screen>;
+  return <Screen label="Entrar" name="acceso" back={close} over={over}><div className="pane"><nav className="flotan"><span /><button className="redondo" aria-label="Cerrar" onClick={close}><Cerrar /></button></nav><div className="adentro"><Cotorra mood="feliz" look={[0, 1]} /><Login s={s} title="Tu cuenta" /></div></div></Screen>;
 };
 
 /** Lo que vive por encima de todas las pantallas del móvil. */

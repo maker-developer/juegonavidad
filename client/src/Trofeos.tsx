@@ -31,7 +31,7 @@ export function Showcase({ st, me, wear, back }: { st: Stats; me: Account; wear:
         <Wall /><div className="foto" key={id}><Face c={{ ...me, frame: id || null }} />{locked && <em><Candado /></em>}</div>
         <h2>{t?.name ?? 'Sin marco'}</h2>
         <p>{t?.how ?? '\u00a0'}</p>
-        {locked && t.count ? <span className="faltan" role="progressbar" aria-valuemin={0} aria-valuemax={t.count[1]} aria-valuenow={t.count[0]}><i style={{ width: `${Math.max(4, (t.count[0] / t.count[1]) * 100)}%` }} /><b>{t.count[0]} de {t.count[1]}</b></span> : <span className="faltan nada" />}
+        {locked && t.count ? <span className="faltan" role="progressbar" aria-valuemin={0} aria-valuemax={t.count[1]} aria-valuenow={t.count[0]}><b>{t.count[0]} de {t.count[1]}</b><i style={{ width: `${Math.max(4, (t.count[0] / t.count[1]) * 100)}%` }}><b>{t.count[0]} de {t.count[1]}</b></i></span> : <span className="faltan nada" />}
       </div>
       <ul className="estante">
         {tile('', 'Sin marco', true, <Face c={{ ...me, frame: null }} />)}

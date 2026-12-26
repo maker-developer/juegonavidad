@@ -64,5 +64,5 @@ export function Trophies({ st, open }: { st: Stats; open?: () => void }) {
       <span className="tira">{(open ? sorted(st).slice(0, 7) : st.trophies.filter((t) => t.won)).map((t) => <i key={t.id} className={t.won ? 'won' : ''} title={t.name}>{TROPHY[t.id] ?? <Trofeo />}</i>)}</span>
     </>
   );
-  return open ? <button className="premios" onClick={open}>{inner}</button> : <div className="premios">{inner}</div>;
+  return open ? <button className="coleccion" onClick={open}>{inner}</button> : <div className="coleccion">{inner}</div>;
 }

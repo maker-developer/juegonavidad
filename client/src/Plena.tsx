@@ -88,8 +88,8 @@ export function Head({ title, back, left, close, children }: { title: string; ba
   );
 }
 
-/** El color de alguien, para su pared y la letra que va encima. */
-export const colors = ([back, letter]: readonly string[]) => ({ '--tono': back, '--letra': letter }) as CSSProperties;
+/** El color de alguien, para su pared y la letra que va encima. Con letra blanca, la pared va más honda para que se lea. */
+export const colors = ([back, letter]: readonly string[]) => ({ '--tono': back, '--letra': letter, ...(letter === '#fff' ? { '--halo': '#ffffff47', '--rayo': '#ffffff1f', '--hondo': '#0e0a2657' } : { '--halo': '#ffffff8c', '--rayo': '#ffffff40', '--hondo': '#0e0a2600' }) }) as CSSProperties;
 /** La pared de una persona: su color, con los rayos saliendo de la foto. */
 export const Wall = () => <i className="muro" aria-hidden><i /></i>;
 
