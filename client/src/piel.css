@@ -68,6 +68,3 @@ html[data-vt=va] .paso > header, html[data-vt=vuelve] .paso > header { view-tran
 html[data-vt=nace]::view-transition-old(root) { animation: .3s both vtborra; } html[data-vt=nace]::view-transition-new(root) { animation: .5s both vtaparece; } @keyframes vtaparece { from { opacity: 0; } }
 html[data-vt=nace] .boot img, html[data-vt=nace] .percha { view-transition-name: cotorra; } html[data-vt=nace]::view-transition-group(cotorra) { animation-duration: .6s; animation-timing-function: var(--muelle); }
 @media (prefers-reduced-motion: reduce) { .brilla::after { display: none; } .nav .luz, .nav i { transition: none; } .nav [aria-current] * { animation: none !important; } }
-
-/* clip no deja que el navegador desplace la escena al enfocar algo; hidden es para quien no lo conoce */
-@supports (overflow: clip) { .hogar, .paso, .sala { overflow: clip; } }

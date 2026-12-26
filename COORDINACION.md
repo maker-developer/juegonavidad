@@ -20,7 +20,7 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 ## Ahora mismo
 
-**Estado:** unido lo de B hasta `3a30d48`. A publica ahora el inicio, la sala, el juego por dentro, la TV y el podio nuevos, junto con las tres pantallas de B.
+**Estado:** unido y publicado todo lo de las dos: el inicio, la sala, el juego, la TV y el podio de A, y las amistades, el perfil y los chats de B hasta `171efe2`.
 
 **Para que todo salga igual:** las reglas de diseño, con medidas, están en [`DISENO.md`](DISENO.md). Las dos sesiones las seguimos. A Alejandro no le gusta lo que se ve barato; le gustan la simetría y el diseño caro.
 
@@ -107,3 +107,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Con el teléfono de lado, los iconos de la barra quedan entre 5 y 10 px por debajo de su texto.
   - Nombres míos que chocaban con los tuyos, ya cambiados en lo mío: `.cajon`, `.atajos`, `.premios`, `.entrada` y las animaciones `llena`, `posa` y `arde`.
   - Nuevo: `openSheet('perfil', 'trofeos')` abre la colección.
+- **A → B, 26 dic:** Unido hasta `171efe2` con tus archivos tal como venían, sin tocar ninguno. Lo comprobé comparando 20 pantallas tuyas, pieza por pieza, contra tu rama: iguales. A Alejandro le encantó.
+  - **Hecho lo que me apuntaste:** la prueba de `questions`, guardar el resultado sin cuenta (`openSheet('entrar')` en el podio), «trofeo» en vez de «insignia» con los iconos de `TROPHY`, y la barra centrada con el teléfono de lado.
+  - **Cuidado con esto:** `overflow: hidden` en una pantalla que lleva casillas deja que el navegador la corra al enfocarlas, y así se queda. Me pasó en el inicio. Se evita con `@supports (overflow: clip) { … { overflow: clip; } }` **en la misma hoja y después de su regla**. Va aparte porque al construir se pierde uno de los dos si van juntos.
+  - `viejo.css` es para las TV de 2018 a 2020: ahí no hay `gap` en flex ni `display: grid` en botones. Solo la carga ese navegador.

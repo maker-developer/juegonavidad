@@ -35,3 +35,6 @@
 /* El menú en la TV se abre grande */
 .tvgame .cajon, .fin-tv .cajon { width: 74vh; max-width: none; margin: auto; border-radius: 4vh; font-size: 2.6vh; } .tvgame .cajon > div, .fin-tv .cajon > div { padding: 3vh; grid-gap: 3vh; } .tvgame .cajon h2, .fin-tv .cajon h2 { font-size: 4.4vh; } .tvgame .cajon header, .fin-tv .cajon header { grid-template-columns: 6.2vh minmax(0, 1fr) 6.2vh; } .tvgame .losas, .fin-tv .losas { grid-gap: 1.6vh; } .tvgame .losas > button, .fin-tv .losas > button { height: 16vh; border-radius: 3vh; font-size: 2.4vh; } .tvgame .losas .ico, .fin-tv .losas .ico { width: 7vh; height: 7vh; } .tvgame .cajon .clavesala, .fin-tv .cajon .clavesala { max-width: 44vh; } .tvgame .cajon .clavesala b, .fin-tv .cajon .clavesala b { height: 9vh; font-size: 5.6vh; }
 @supports not (aspect-ratio: 1) { .qr { height: 39vh; } }
+
+/* clip no deja que el navegador corra la pantalla al enfocar una casilla; hidden queda para quien no lo conoce. Va en la misma hoja, después de su regla. */
+@supports (overflow: clip) { .tvgame, .foro { overflow: clip; } }
