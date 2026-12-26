@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
 import { PACKS, type Action, type Pack, type RoomView } from '../../shared/types.ts';
 import { tell } from './sure.tsx';
@@ -19,6 +19,30 @@ setInterval(() => {
   hear();
   socket.disconnect().connect();
 }, 1000);
+
+/**
+ * El alojamiento se duerme cuando nadie juega y tarda casi un minuto en despertar. Si al abrir hay internet pero no contesta
+ * nuestro servidor, es eso y no falta de señal.
+ */
+let asleep = false;
+const watchers = new Set<() => void>();
+const doze = (v: boolean) => { if (v === asleep) return; asleep = v; watchers.forEach((f) => f()); };
+export const useAsleep = () => useSyncExternalStore((f) => { watchers.add(f); return () => { watchers.delete(f); }; }, () => asleep);
+let met = false;
+socket.on('connect', () => { met = true; doze(false); });
+async function listen() {
+  if (met) return;
+  const said = await Promise.race([
+    fetch('/salud', { cache: 'no-store', headers: { Accept: 'text/html' } }).then((r) => r.text(), () => 'sin red'),
+    new Promise<string>((ok) => setTimeout(ok, 3500, 'nada')),
+  ]);
+  if (met) return;
+  doze(said !== 'ok' && said !== 'sin red' && navigator.onLine);
+  setTimeout(listen, 2500);
+}
+setTimeout(listen, 1600);
+/** Mientras despierta, un toque no falla: espera a que abra los ojos. */
+const awake = () => new Promise<void>((ok) => { if (!asleep || socket.connected) return ok(); socket.once('connect', ok); setTimeout(ok, 75_000); });
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => {
@@ -57,6 +81,7 @@ socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify([...new Se
 
 type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean; login?: boolean };
 export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
+  await awake();
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
       ...data, ...(event === 'crear' ? { pack: pack.get(), minutes: minutes.get() } : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
@@ -153,7 +178,7 @@ export function useRoom() {
       socket.timeout(8000).emit('sincronizar', {}, (err: unknown, r: Reply) => { if (!err && !r.ok && joined) void connect(); });
     }, 2000);
     // Tráfico regular para que el alojamiento gratis no duerma el servidor.
-    const awake = setInterval(() => { if (seat.get()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
+    const stir = setInterval(() => { if (seat.get()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
     const disconnect = () => setOnline(false);
     const kicked = () => { seat.set(null); setRoom(null); void tell('Te sacaron de la sala'); };
     socket.on('estado', state).on('connect', connect).on('disconnect', disconnect).on('expulsado', kicked);
@@ -162,7 +187,7 @@ export function useRoom() {
     window.addEventListener('online', wake);
     if (socket.connected) void connect();
     return () => {
-      clearInterval(awake); clearInterval(ask);
+      clearInterval(stir); clearInterval(ask);
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('pageshow', wake);
       window.removeEventListener('online', wake);

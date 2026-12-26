@@ -1,17 +1,50 @@
-// La página se pide siempre a la red, para no quedarse en una versión vieja; lo demás lleva su huella en el nombre.
-const CACHE = 'sabichoso-1';
-self.addEventListener('install', () => self.skipWaiting());
+// El juego se guarda entero en el teléfono: abre al momento, también sin señal o con el servidor dormido.
+const CACHE = 'sabichoso-2';
+const PAGE = '/';
+const LIST = '/piezas';
+/** Con el servidor dormido, el alojamiento contesta con una pantalla suya. Solo vale la del juego, que trae esta marca. */
+const ours = (r) => r.ok && r.headers.has('x-sabichoso');
+
+/** Una versión se guarda cuando ya están todas sus piezas. Las de la anterior se sueltan la próxima vez: puede que se estén usando. */
+async function keep(r) {
+  const c = await caches.open(CACHE);
+  const text = await r.clone().text();
+  const was = await c.match(PAGE);
+  if (was && (await was.text()) === text) {
+    const list = await (await c.match(LIST)).json();
+    const old = (await c.keys()).filter((k) => ![PAGE, LIST, ...list].includes(new URL(k.url).pathname));
+    await Promise.all(old.map((k) => c.delete(k)));
+    return;
+  }
+  const list = await fetch(LIST).then((x) => x.json());
+  // Si justo ahora se publicó otra, estas piezas no son las suyas: se guardará la próxima vez.
+  if (!(text.match(/\/assets\/[\w.-]+/g) || []).every((u) => list.includes(u))) return;
+  await Promise.all(list.map(async (u) => (await c.match(u)) || c.add(u)));
+  await c.put(LIST, new Response(JSON.stringify(list)));
+  await c.put(PAGE, r);
+}
+
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(fetch(PAGE).then((r) => ours(r) && keep(r)).catch(() => {}));
+});
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (e.request.mode === 'navigate' && url.pathname === '/') {
-    e.respondWith(fetch(e.request).then((r) => {
-      if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put('/', copy))); }
-      return r;
-    }).catch(() => caches.match('/').then((r) => r || Response.error())));
+  if (e.request.mode === 'navigate' && url.pathname === PAGE) {
+    // Primero la red, para tener siempre la última versión. Si tarda, no hay o contesta otro, la guardada.
+    let good;
+    const net = fetch(e.request).then((r) => { if (ours(r)) good = r.clone(); return r; });
+    e.waitUntil(net.then(() => good && keep(good)).catch(() => {}));
+    e.respondWith((async () => {
+      const saved = await caches.match(PAGE);
+      if (!saved) return net;
+      const r = await Promise.race([net.catch(() => null), new Promise((ok) => setTimeout(ok, 1500))]);
+      return r && ours(r) ? r : saved;
+    })());
   } else if (url.pathname.startsWith('/assets/')) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => {
       if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy))); }

@@ -6,18 +6,33 @@ export type Tone = keyof typeof TONES;
 /** Solo el mango pide letra oscura: es el color de «te toca a ti». */
 export const isDark = (t: Tone) => t !== 'mango';
 
+/** El color de la barra del teléfono mientras esta pantalla esté delante: el que tenga arriba del todo. */
+export function useBar(color: string) {
+  useEffect(() => {
+    const meta = document.querySelector('meta[name=theme-color]');
+    const was = meta?.getAttribute('content') ?? '';
+    meta?.setAttribute('content', color);
+    return () => meta?.setAttribute('content', was);
+  }, [color]);
+}
+/** Una hoja oscurece lo que tiene detrás, y la barra del teléfono con ello. El velo es `#0e0a26` al 70 %. */
+export function useDim(on: boolean) {
+  useEffect(() => {
+    const meta = document.querySelector('meta[name=theme-color]');
+    const was = meta?.getAttribute('content') ?? '';
+    if (!on || !/^#[\da-f]{6}$/i.test(was)) return;
+    const mix = `#${[14, 10, 38].map((v, i) => Math.round(v * 0.7 + parseInt(was.slice(1 + i * 2, 3 + i * 2), 16) * 0.3).toString(16).padStart(2, '0')).join('')}`;
+    meta!.setAttribute('content', mix);
+    return () => { if (meta!.getAttribute('content') === mix) meta!.setAttribute('content', was); };
+  }, [on]);
+}
+
 /** El color de cada momento llena la pantalla desde el centro. */
 export function Backdrop({ tone, rays, bar = TONES[tone] }: { tone: Tone; rays?: boolean; /** Color de la barra del teléfono, si arriba no se ve el del fondo. */ bar?: string }) {
   const [[under, over], set] = useState<[Tone, Tone]>([tone, tone]);
   if (over !== tone) set([over, tone]);
-  useEffect(() => {
-    const meta = document.querySelector('meta[name=theme-color]');
-    const was = meta?.getAttribute('content') ?? '';
-    meta?.setAttribute('content', bar);
-    document.documentElement.style.background = TONES[tone];
-    return () => { meta?.setAttribute('content', was); document.documentElement.style.background = ''; };
-  }, [tone, bar]);
-  return <div className="backdrop" style={{ background: TONES[under] }} aria-hidden><i key={over} style={{ background: TONES[over] }} />{rays && <u />}<s /></div>;
+  useBar(bar);
+  return <div className="backdrop" style={{ background: TONES[under] }} aria-hidden><i key={over} style={{ background: TONES[over] }} />{rays && <u />}<s /><b style={{ background: `linear-gradient(${TONES[over]}, ${TONES[over]}00)` }} /></div>;
 }
 
 /** ¿Tiene algo que tocar? Entonces la cotorra y los emojis dejan todo el sitio a los botones. */

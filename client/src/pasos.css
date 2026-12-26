@@ -1,5 +1,6 @@
 /* Una decisión por pantalla. Todo se reparte el alto que haya: nada se desplaza. */
 .paso { position: fixed; z-index: 6; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; padding: calc(12px + env(safe-area-inset-top)) max(18px, calc(50vw - 242px)) calc(20px + env(safe-area-inset-bottom)); color: #fff; overflow: hidden; background: radial-gradient(110% 60% at 50% 0, #5450d8, #4340bd 40%, #2b2a8c 78%, #232277); }
+.paso::after { content: ''; position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: 104px; background: linear-gradient(#4b48c9, #4b48c900); }
 .paso::before { content: ''; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; left: 0; background: var(--losa) 50% 50% / 132px; opacity: .085; }
 .paso.va { animation: entra .32s cubic-bezier(.2, .8, .3, 1); } .paso.vuelve { animation: regresa .28s cubic-bezier(.2, .8, .3, 1); } @keyframes entra { from { transform: translateX(100%); } } @keyframes regresa { from { transform: translateX(-34%); opacity: .4; } }
 .paso > header { flex: none; display: flex; align-items: center; justify-content: space-between; } .paso .igual { width: 46px; }

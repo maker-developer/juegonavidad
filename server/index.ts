@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
@@ -87,8 +88,15 @@ async function openAccounts(wait = 5000): Promise<void> {
 
 // Lo de /assets lleva su huella en el nombre: si cambia, cambia el nombre. Se guarda para siempre.
 app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, maxAge: '1y', index: false }), (_req, res) => { res.status(404).end(); });
-app.use(express.static(DIST));
-app.use((_req, res) => { res.sendFile(path.join(DIST, 'index.html')); });
+// Todo lo que el juego necesita para abrir sin señal. Lo pide sw.js para dejarlo guardado en el teléfono.
+app.get('/piezas', async (_req, res) => {
+  const all = await readdir(path.join(DIST, 'assets')).catch(() => []);
+  res.set('Cache-Control', 'no-store').json(all.filter((f) => /\.(js|css|svg)$|-latin-[a-z0-9]+-normal-[\w-]+\.woff2$/.test(f) && !f.startsWith('viejo')).map((f) => `/assets/${f}`));
+});
+// La marca dice que la página es la nuestra: con el servidor dormido, el alojamiento contesta con una suya.
+const page = (res: express.Response) => res.set('X-Sabichoso', '1');
+app.use(express.static(DIST, { setHeaders: (res, file) => { if (file.endsWith('index.html')) page(res as express.Response); } }));
+app.use((_req, res) => { page(res).sendFile(path.join(DIST, 'index.html')); });
 
 // ───────── Copia de seguridad ─────────
 // El servidor no guarda nada en disco. Cada aparato de la sala conserva una copia cifrada de la

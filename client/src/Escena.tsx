@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { LandIcon } from '../../shared/types.ts';
 import { Cotorra, type Mood } from './Cotorra.tsx';
 import { Cube } from './Dice.tsx';
+import { useAsleep } from './net.ts';
 import { pop, tap } from './sound.ts';
 import { ART } from './tiles.tsx';
 import { calm } from './transicion.ts';
@@ -11,7 +12,7 @@ const GOOD: LandIcon[] = ['estrella', 'cohete', 'sorpresa', 'regalo', 'fiesta', 
 const BAD: LandIcon[] = ['robo', 'carbon', 'duelo'];
 const SLICE = 360 / RING.length;
 
-/** La mesa del juego, viva: se tira el dado, la ficha avanza y la cotorra reacciona. Enseña de qué va sin una palabra. Se puede tocar. */
+/** La mesa del juego, viva: se tira el dado, la ficha avanza y la cotorra reacciona. Enseña de qué va sin una palabra. Se puede tocar. Si el servidor duerme, ella también. */
 export function Escena({ face, corner, children }: { face?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
   const [step, setStep] = useState(0);
   const [die, setDie] = useState(5);
@@ -22,6 +23,10 @@ export function Escena({ face, corner, children }: { face?: ReactNode; corner?: 
   const pawn = useRef<HTMLDivElement>(null);
   const bird = useRef<HTMLDivElement>(null);
   const hurry = useRef<() => void>(() => {});
+  const asleep = useAsleep();
+  const dozing = useRef(asleep);
+  // Al despertar, da un salto.
+  useEffect(() => { if (dozing.current && !asleep) setTickle((n) => n + 1); dozing.current = asleep; }, [asleep]);
   useEffect(() => {
     if (calm()) return;
     let live = true;
@@ -36,7 +41,7 @@ export function Escena({ face, corner, children }: { face?: ReactNode; corner?: 
       let hand = await rest(1300);
       while (live) {
         // Nada se mueve detrás de otra pantalla.
-        if (document.hidden || document.querySelector('dialog[open], .paso, .chatapp')) { await wait(700); continue; }
+        if (document.hidden || dozing.current || document.querySelector('dialog[open], .paso, .chatapp')) { await wait(700); continue; }
         const n = 1 + Math.floor(Math.random() * 6);
         setMine(hand); setDie(n); setAct('dado');
         await wait(1500);
@@ -65,14 +70,14 @@ export function Escena({ face, corner, children }: { face?: ReactNode; corner?: 
   const here = step % RING.length;
   const on = RING[here];
   const landed = act === 'quieta' && step > 0;
-  const mood: Mood = tickle ? 'feliz' : !landed ? 'pilla' : GOOD.includes(on) ? 'feliz' : BAD.includes(on) ? 'susto' : 'pilla';
+  const mood: Mood = tickle ? (asleep ? 'susto' : 'feliz') : asleep ? 'duerme' : !landed ? 'pilla' : GOOD.includes(on) ? 'feliz' : BAD.includes(on) ? 'susto' : 'pilla';
   useEffect(() => {
-    if (mood !== 'pilla' || tickle) bird.current?.animate?.([{ transform: 'none' }, { transform: 'translateY(1.4em) scale(1.07, .88)', offset: 0.2 }, { transform: 'translateY(-1.5em) scale(.95, 1.08)', offset: 0.5 }, { transform: 'scale(1.03, .97)', offset: 0.8 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' });
+    if (mood === 'feliz' || mood === 'susto' || tickle) bird.current?.animate?.([{ transform: 'none' }, { transform: 'translateY(1.4em) scale(1.07, .88)', offset: 0.2 }, { transform: 'translateY(-1.5em) scale(.95, 1.08)', offset: 0.5 }, { transform: 'scale(1.03, .97)', offset: 0.8 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' });
   }, [mood, tickle]);
   const look: [number, number] = act === 'dado' ? [1, 0.35] : act === 'anda' ? [0, 1] : glance;
   return (
     <div className="escena"><div className="vista"><div className="eje">
-      <div className="pared" aria-hidden><i /></div>
+      <div className="pared" aria-hidden><i /></div><i className="alba" aria-hidden />
       <div className="mesa" aria-hidden>
         <i className="penumbra" />
         <div className="plato"><div className="aro" style={{ transform: `rotate(${-SLICE * step}deg)` }}>

@@ -100,6 +100,11 @@ export function Home() {
   const [named, setNamed] = useState(!!me.name.trim());
   const welcome = !!session && !locked && (session.me ? !!session.me.fresh && ready !== session.me.id : !named);
 
+  // Quien sale de su cuenta no deja aquí ni su nombre ni su foto: la siguiente persona empieza de cero.
+  const had = useRef(!!lastMe);
+  if (session?.me) had.current = true;
+  useEffect(() => { if (session && locked && had.current) { had.current = false; setMe({ name: '', photo: null }); } }, [session, locked]);
+
   const go = async (event: 'crear' | 'unirse' | 'tv', c = code) => {
     if (busy) return;
     if (event !== 'crear' && c.length !== 4) return setError('El código tiene 4 letras');
@@ -151,7 +156,7 @@ export function Home() {
     return (
       <main className={`hogar piel puerta ${welcome ? 'nueva' : ''}`}>
         <Backdrop tone="anil" bar={SUN} />
-        <Escena face={my}><Logo live={fresh()} /></Escena>
+        <Escena face={welcome ? my : undefined}><Logo live={fresh()} /></Escena>
         <div className="abajo">
           {locked ? (
             <><div className="card">{session && social ? <social.Login s={session} title={gate} /> : <Hueco title={gate} />}</div>

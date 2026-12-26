@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { useDim } from './Fondo.tsx';
 import { MEANING, ART } from './tiles.tsx';
 import { Apuesta, Ayuda, Bote, Cerrar, Dado, Ruleta, Trofeo } from './Iconos.tsx';
 import { tap } from './sound.ts';
@@ -42,6 +43,7 @@ function Laminas() {
 export function Help({ children, light }: { children?: ReactNode; light?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  useDim(open);
   return (
     <>
       <button className={children ? '' : `redondo ayuda ${light ? 'claro' : ''}`} aria-label={children ? undefined : 'Cómo se juega'} onClick={() => { tap(); setOpen(true); ref.current?.showModal(); }}>{children ?? <Ayuda />}</button>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { PACKS, type Pack } from '../../shared/types.ts';
+import { useBar } from './Fondo.tsx';
 import { Listo, Volver } from './Iconos.tsx';
 import { Dial, HUES, PackArt } from './Laminas.tsx';
 import { minutes, pack } from './net.ts';
@@ -43,6 +44,7 @@ export function useSteps<T extends string>(root: T) {
 /** Una pantalla del recorrido: llena el móvil, nunca se desplaza. `quiet`: no se lleva el foco, porque hay algo que escribir. */
 export function Step({ title, way, back, at, of, quiet, children }: { title: string; way: string; back: () => void; at?: number; of?: number; quiet?: boolean; children: ReactNode }) {
   const head = useRef<HTMLHeadingElement>(null);
+  useBar('#4b48c9');
   useEffect(() => { if (!quiet) head.current?.focus({ preventScroll: true }); }, []);
   return (
     <section className={`paso piel ${way}`}>

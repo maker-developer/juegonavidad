@@ -20,7 +20,7 @@ import { Component, useEffect, useRef, useState, type ComponentType, type ReactN
 import { createRoot } from 'react-dom/client';
 import type { RoomView } from '../../shared/types.ts';
 import { Listo } from './Iconos.tsx';
-import { lastMe, quit, useRoom } from './net.ts';
+import { lastMe, quit, useAsleep, useRoom } from './net.ts';
 import { boot } from './cuenta.ts';
 import { bringSocial, useSocial } from './aparte.ts';
 import { bootChat } from './chat.ts';
@@ -55,7 +55,9 @@ function Boot({ text, exit }: { text?: string; exit?: string }) {
 }
 
 /** Un corte de un segundo no se anuncia: solo asusta. */
-function Signal({ online }: { online: boolean }) {
+function Signal({ online, asleep }: { online: boolean; asleep: boolean }) {
+  const dozed = useRef(false);
+  if (asleep) dozed.current = true;
   const [state, set] = useState<'' | 'lost' | 'back'>('');
   useEffect(() => {
     if (!online) { const t = setTimeout(() => set('lost'), 900); return () => clearTimeout(t); }
@@ -64,11 +66,12 @@ function Signal({ online }: { online: boolean }) {
     return () => clearTimeout(t);
   }, [online]);
   if (!state) return null;
-  return <div className={`signal ${state}`} role="status">{state === 'lost' ? <><i />Sin señal, reconectando…</> : <><Listo />¡De vuelta!</>}</div>;
+  return <div className={`signal ${state}`} role="status">{state === 'lost' ? <><i />{asleep ? 'Despertando al Sabichoso…' : 'Sin señal, reconectando…'}</> : <><Listo />{dozed.current ? '¡Buenos días!' : '¡De vuelta!'}</>}</div>;
 }
 
 function App() {
   const { room, online, restoring } = useRoom();
+  const asleep = useAsleep();
   const social = useSocial();
   // Al abrir, la conexión tarda un momento: eso todavía no es quedarse sin señal.
   const [patient, setPatient] = useState(!params.has('tv'));
@@ -102,7 +105,7 @@ function App() {
   }, [!!room]);
   return (
     <>
-      <Signal online={online || (!room && (restoring || patient))} />
+      <Signal online={online || (!room && !asleep && (restoring || patient))} asleep={asleep} />
       {Part && r ? <Part key={screen === 'sala' ? r.code : screen} r={r} /> : screen === 'inicio' ? <Home /> : screen === 'vuelve' ? <Boot text="Volviendo a la sala…" exit="Salir de esa sala" /> : <Boot />}
       {social && <social.Social r={room} />}
       <Sure />
@@ -129,6 +132,12 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
 
 watchScreen(() => [params.has('tv') ? 'tv' : 'movil', document.querySelector('.stage')?.className.match(/ph-\w+/)?.[0] ?? document.querySelector('main')?.className ?? '', document.querySelector('.chatapp') ? 'chat' : document.querySelector('.sheet[open]') ? 'hoja' : '', `${innerWidth}x${innerHeight}`].filter(Boolean).join(' '));
 if (!params.has('tv')) { boot(); bootChat(); }
+// La franja del reloj sigue a lo que tiene justo debajo. Instalado en un iPhone no sale del theme-color sino del fondo de la página:
+// aquí van siempre iguales, y basta con que cada pantalla diga el suyo.
+const bar = document.querySelector('meta[name=theme-color]')!;
+const dye = () => { document.documentElement.style.background = bar.getAttribute('content')!; };
+new MutationObserver(dye).observe(bar, { attributes: true });
+dye();
 // Sellada como una app: dejar presionado o tocar muchas veces no selecciona, no copia, no arrastra y no hace zoom.
 const field = (e: Event) => e.target instanceof Element && !!e.target.closest('input, textarea');
 for (const type of ['contextmenu', 'selectstart', 'copy', 'cut', 'dragstart', 'dblclick']) document.addEventListener(type, (e) => { if (!field(e)) e.preventDefault(); });

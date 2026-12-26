@@ -16,6 +16,8 @@
 /* El color de cada momento llena la pantalla desde el centro. */
 .backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; overflow: hidden; } .backdrop i, .backdrop s, .backdrop::after { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .backdrop i { animation: llena .36s cubic-bezier(.3, .1, .2, 1) both; } @keyframes llena { from { clip-path: circle(0 at 50% 45%); } to { clip-path: circle(85vmax at 50% 45%); } }
+/* Arriba nace del color liso, el mismo de la barra del teléfono: no se ve la costura. */
+.backdrop b { position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 104px; }
 .backdrop s { background: var(--losa) 50% 50% / 132px; opacity: .1; } .backdrop::after { content: ''; background: radial-gradient(110% 60% at 50% 0, #ffffff3d, #fff0 74%), linear-gradient(#0e0a2600 45%, #0e0a2645); }
 .backdrop u { position: absolute; left: 50%; top: 45%; width: 240vmax; height: 240vmax; margin: -120vmax; background: repeating-conic-gradient(#ffffff4d 0 10deg, #fff0 10deg 20deg); -webkit-mask: radial-gradient(#000 8%, #0000 58%); mask: radial-gradient(#000 8%, #0000 58%); animation: turn 40s linear infinite; }
 

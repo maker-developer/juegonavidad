@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useDim } from './Fondo.tsx';
 import './hoja.css';
 
 /** Las preguntas de «¿seguro?» con la cara del juego, en vez de las del navegador. */
@@ -16,6 +17,7 @@ export function Sure() {
   const a = useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => now);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (a) ref.current?.showModal(); }, [a]);
+  useDim(!!a);
   if (!a) return null;
   const answer = (v: boolean) => { a.done(v); put(null); };
   return (
