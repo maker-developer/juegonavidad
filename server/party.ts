@@ -69,44 +69,47 @@ const DILEMMAS_CUBA: [string, string][] = [
   ['Yuca con mojo', 'Tostones'], ['Casquitos de guayaba', 'Flan'], ['Dominó', 'Baraja'], ['Timba', 'Bolero'], ['Congrí', 'Arroz blanco y potaje'],
 ];
 
-/** «A ojo»: gana quien más se acerque. Texto, respuesta, mínimo, máximo, paso y unidad. */
+/**
+ * «A ojo»: gana quien más se acerque. Texto, respuesta, mínimo, máximo, paso y unidad.
+ * El número empieza en el centro, así que la respuesta tiene que quedar lejos de ahí.
+ */
 export type Guess = [text: string, answer: number, min: number, max: number, step: number, unit: string];
 const GUESSES: Guess[] = [
-  ['¿En qué año se inauguró la Torre Eiffel?', 1889, 1800, 1950, 1, ''],
-  ['¿Cuántos metros mide la Torre Eiffel, contando la antena?', 330, 100, 600, 5, 'm'],
+  ['¿En qué año se inauguró la Torre Eiffel?', 1889, 1850, 2000, 1, ''],
+  ['¿Cuántos metros mide la Torre Eiffel, contando la antena?', 330, 200, 1000, 5, 'm'],
   ['¿Cuántos metros de altura tiene el Everest?', 8849, 5000, 10000, 10, 'm'],
-  ['¿Cuántos países son miembros de la ONU?', 193, 50, 300, 1, 'países'],
-  ['¿En qué año salió a la venta el primer iPhone?', 2007, 1990, 2020, 1, ''],
-  ['¿En qué año se fundó Google?', 1998, 1980, 2015, 1, ''],
+  ['¿Cuántos países son miembros de la ONU?', 193, 20, 230, 1, 'países'],
+  ['¿En qué año salió a la venta el primer iPhone?', 2007, 1980, 2015, 1, ''],
+  ['¿En qué año se fundó Google?', 1998, 1990, 2020, 1, ''],
   ['¿Cuántos años vivió Mozart?', 35, 20, 90, 1, 'años'],
   ['¿Cuántos kilómetros hay de la Tierra a la Luna, en promedio?', 384400, 50000, 1000000, 5000, 'km'],
-  ['¿En qué año se estrenó la película "Titanic", de James Cameron?', 1997, 1975, 2015, 1, ''],
-  ['¿En qué año pisó la Luna una persona por primera vez?', 1969, 1940, 1999, 1, ''],
-  ['¿Cuántas constelaciones reconoce la astronomía?', 88, 10, 200, 1, 'constelaciones'],
-  ['¿Cuántos elementos tiene la tabla periódica?', 118, 50, 200, 1, 'elementos'],
+  ['¿En qué año se estrenó la película "Titanic", de James Cameron?', 1997, 1965, 2005, 1, ''],
+  ['¿En qué año pisó la Luna una persona por primera vez?', 1969, 1955, 2000, 1, ''],
+  ['¿Cuántas constelaciones reconoce la astronomía?', 88, 50, 250, 1, 'constelaciones'],
+  ['¿Cuántos elementos tiene la tabla periódica?', 118, 20, 140, 1, 'elementos'],
   ['¿Cuántos huesos hay en el cuello de una jirafa?', 7, 1, 30, 1, 'huesos'],
   ['¿Cuántos días terrestres dura un año en Marte?', 687, 200, 1500, 1, 'días'],
   ['¿A qué edad murió la reina Isabel II del Reino Unido?', 96, 60, 110, 1, 'años'],
-  ['¿En qué año cayó el Imperio romano de Occidente?', 476, 100, 1000, 1, ''],
+  ['¿En qué año cayó el Imperio romano de Occidente?', 476, 300, 1200, 1, ''],
   ['¿Cuántas casillas tiene un tablero de ajedrez?', 64, 20, 144, 1, 'casillas'],
   ['¿Cuántas fichas tiene un dominó que llega al doble seis?', 28, 10, 60, 1, 'fichas'],
-  ['¿En qué año nació YouTube?', 2005, 1990, 2020, 1, ''],
-  ['¿Cuántos años estuvo en pie el Muro de Berlín?', 28, 5, 60, 1, 'años'],
+  ['¿En qué año nació YouTube?', 2005, 1985, 2012, 1, ''],
+  ['¿Cuántos años estuvo en pie el Muro de Berlín?', 28, 10, 90, 1, 'años'],
   ['¿En qué año nació Albert Einstein?', 1879, 1800, 1920, 1, ''],
   ['¿Cuánto suman todas las caras de un dado?', 21, 10, 40, 1, 'puntos'],
-  ['¿Cuántas letras tiene el alfabeto español?', 27, 20, 35, 1, 'letras'],
+  ['¿Cuántas letras tiene el alfabeto español?', 27, 10, 32, 1, 'letras'],
   ['¿Cuántos metros mide la Estatua de la Libertad, contando el pedestal?', 93, 20, 250, 1, 'm'],
-  ['¿Cuántas horas tiene una semana?', 168, 50, 300, 1, 'horas'],
+  ['¿Cuántas horas tiene una semana?', 168, 100, 400, 1, 'horas'],
 ];
 const GUESSES_CUBA: Guess[] = [
-  ['¿Cuántos metros de altura tiene el Pico Turquino?', 1974, 500, 4000, 2, 'm'],
-  ['¿En qué año nació José Martí?', 1853, 1800, 1900, 1, ''],
+  ['¿Cuántos metros de altura tiene el Pico Turquino?', 1974, 1000, 6000, 2, 'm'],
+  ['¿En qué año nació José Martí?', 1853, 1840, 1900, 1, ''],
   ['¿Cuántos años tenía José Martí cuando murió?', 42, 20, 90, 1, 'años'],
   ['¿Cuántos kilómetros de largo tiene la isla de Cuba, más o menos?', 1250, 300, 3000, 10, 'km'],
-  ['¿En qué año nació Celia Cruz?', 1925, 1890, 1960, 1, ''],
-  ['¿En qué año salió el disco "Buena Vista Social Club"?', 1997, 1970, 2015, 1, ''],
-  ['¿En qué año abrió la heladería Coppelia de La Habana?', 1966, 1930, 1995, 1, ''],
-  ['¿En qué año abrió el cabaré Tropicana?', 1939, 1900, 1980, 1, ''],
+  ['¿En qué año nació Celia Cruz?', 1925, 1870, 1945, 1, ''],
+  ['¿En qué año salió el disco "Buena Vista Social Club"?', 1997, 1985, 2025, 1, ''],
+  ['¿En qué año abrió la heladería Coppelia de La Habana?', 1966, 1900, 1990, 1, ''],
+  ['¿En qué año abrió el cabaré Tropicana?', 1939, 1925, 1985, 1, ''],
   ['¿A cuántas millas de Cuba está Cayo Hueso, según se dice siempre?', 90, 10, 300, 1, 'millas'],
 ];
 

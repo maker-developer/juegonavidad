@@ -320,6 +320,8 @@ test('contenido: rangos con la respuesta dentro, textos cortos y nada de Cuba en
   for (const pack of ['cuba', 'mundo', 'mezcla'] as Pack[]) {
     assert.ok(guesses(pack).length >= 24 && dilemmas(pack).length >= 24 && prompts(pack).length >= 30, pack);
     for (const [text, answer, min, max, step] of guesses(pack)) {
+      // Se empieza en el centro: quien no toque nada no puede ganar por eso.
+      assert.ok(Math.abs((min + max) / 2 - answer) > (max - min) * 0.12, `la respuesta está en el centro: ${text}`);
       assert.ok(answer > min && answer < max && step > 0 && text.length <= 80, text);
     }
     for (const pair of dilemmas(pack)) assert.ok(pair.every((x) => x.length <= 30) && pair[0] !== pair[1]);
