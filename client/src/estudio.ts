@@ -105,34 +105,59 @@ float ball(vec3 p, vec4 s){ vec3 o = p - s.xyz; float b = dot(o, KEY), h = b*b -
   return t < 0. ? 1. : smoothstep(0., 1., 3.2*d/t); }
 float near(vec3 p, vec3 n, vec4 s){ vec3 d = s.xyz - p; float l = length(d); return 1. - clamp(dot(n, d)/l, 0., 1.)*min(1., s.w*s.w/(l*l)); }
 `;
-export const rgb = (hex: string): V3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as V3;
+const colors = new Map<string, V3>();
+/** Se pregunta por el mismo color en cada punto: se lee una vez. */
+export const rgb = (hex: string): V3 => { let c = colors.get(hex); if (!c) colors.set(hex, (c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as V3)); return c; };
 export const linear = (hex: string): V3 => rgb(hex).map((v) => v ** 2.2) as V3;
 
 /** Barro para modelar: superficies hechas con una función, con su color y su acabado punto a punto. */
 export interface Skin { c: V3 | ((u: number, v: number, p: V3) => V3); gloss?: number; metal?: number; /** Cuánta luz le llega. */ open?: number | ((u: number, v: number, p: V3) => number); /** Lo que mueve cada punto: depende de la pieza. */ t?: number | ((u: number, v: number) => number); uv?: (p: V3, u: number, v: number) => [number, number] }
 export const WIDE = 15;
 export class Clay {
-  v: number[] = [];
-  i: number[] = [];
-  /** `f(u, v)` da el punto; `skip` separa filas enteras cuando hace falta un canto vivo. */
+  private room = new Float32Array(WIDE * 512);
+  private size = 0;
+  private i: number[] = [];
+  /** Los números de cada punto, en el orden de `PARTS`. */
+  get v() { return this.room.subarray(0, this.size); }
+  /** Sitio para `n` puntos más. Devuelve dónde empieza. */
+  private more(n: number) {
+    const from = this.size; this.size += n * WIDE;
+    if (this.size > this.room.length) { const next = new Float32Array(Math.max(this.size, this.room.length * 2)); next.set(this.room.subarray(0, from)); this.room = next; }
+    return from;
+  }
+  /** `f(u, v)` da el punto. `at` lo lleva a su sitio: el color y el dibujo se deciden antes de moverlo. */
   add(nu: number, nv: number, f: (u: number, v: number) => V3, s: Skin, at?: (p: V3) => V3) {
-    const base = this.v.length / WIDE, g = at ? (u: number, v: number) => at(f(u, v)) : f;
+    let k = this.more((nu + 1) * (nv + 1));
+    const base = k / WIDE, o = this.room, g = at ? (u: number, v: number) => at(f(u, v)) : f, e = 0.0015;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const u = i / nu, v = j / nv, p = g(u, v), raw = at ? f(u, v) : p;
+      const u = i / nu, v = j / nv, raw = f(u, v), p = at ? at(raw) : raw;
       // En los polos la normal se toma un pelo más adentro.
-      const w = Math.min(0.998, Math.max(0.002, v)), e = 0.0015, a = g(u - e, w), b = g(u + e, w), c = g(u, w - e), d = g(u, w + e);
-      const x = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], y = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
-      let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
-      const l = Math.hypot(...n) || 1; n = n.map((k) => k / l);
-      const put = <T>(k: T | ((u: number, v: number, p: V3) => T) | undefined, or: T): T => (typeof k === 'function' ? (k as (u: number, v: number, p: V3) => T)(u, v, raw) : k ?? or);
-      this.v.push(...p, ...n, ...put(s.c, [1, 1, 1] as V3), s.gloss ?? 1, s.metal ?? 0, put(s.open, 1), put(s.t as number, 0), ...(s.uv?.(raw, u, v) ?? [-1, -1]));
+      const w = Math.min(0.998, Math.max(0.002, v)), a = g(u - e, w), b = g(u + e, w), c = g(u, w - e), d = g(u, w + e);
+      const x0 = b[0] - a[0], x1 = b[1] - a[1], x2 = b[2] - a[2], y0 = d[0] - c[0], y1 = d[1] - c[1], y2 = d[2] - c[2];
+      const n0 = x1 * y2 - x2 * y1, n1 = x2 * y0 - x0 * y2, n2 = x0 * y1 - x1 * y0, l = Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2) || 1;
+      const color = typeof s.c === 'function' ? s.c(u, v, raw) : s.c, uv = s.uv?.(raw, u, v);
+      o[k++] = p[0]; o[k++] = p[1]; o[k++] = p[2]; o[k++] = n0 / l; o[k++] = n1 / l; o[k++] = n2 / l; o[k++] = color[0]; o[k++] = color[1]; o[k++] = color[2];
+      o[k++] = s.gloss ?? 1; o[k++] = s.metal ?? 0; o[k++] = typeof s.open === 'function' ? s.open(u, v, raw) : s.open ?? 1; o[k++] = typeof s.t === 'function' ? s.t(u, v) : s.t ?? 0; o[k++] = uv ? uv[0] : -1; o[k++] = uv ? uv[1] : -1;
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + nu + 1; this.i.push(a, b, a + 1, a + 1, b, b + 1); }
     return this;
   }
+  /** Repite lo ya modelado, dando la vuelta a la mesa: `n` veces en total, cada una `angle` más allá. `skin` cambia lo que toque de cada punto, que está en `o[k]`; `j` es su sitio en el original. */
+  round(n: number, angle: number, skin: (o: Float32Array, k: number, turn: number, j: number) => void) {
+    const size = this.size, tris = this.i.length;
+    const from = this.more(((n - 1) * size) / WIDE), o = this.room;
+    for (let q = 1; q < n; q++) {
+      const s = Math.sin(angle * q), c = Math.cos(angle * q), at = from + (q - 1) * size;
+      o.copyWithin(at, 0, size);
+      for (let k = at; k < at + size; k += WIDE) for (let m = k; m <= k + 3; m += 3) { const x = o[m], z = o[m + 2]; o[m] = x * c + z * s; o[m + 2] = z * c - x * s; }
+      for (let i = 0; i < tris; i++) this.i.push(this.i[i] + (q * size) / WIDE);
+    }
+    for (let q = 0; q < n; q++) for (let k = q * size; k < (q + 1) * size; k += WIDE) skin(o, k, q, k - q * size);
+    return this;
+  }
   bake(g: WebGLRenderingContext): Shape {
     const v = g.createBuffer()!, i = g.createBuffer()!;
-    g.bindBuffer(g.ARRAY_BUFFER, v); g.bufferData(g.ARRAY_BUFFER, new Float32Array(this.v), g.STATIC_DRAW);
+    g.bindBuffer(g.ARRAY_BUFFER, v); g.bufferData(g.ARRAY_BUFFER, this.v, g.STATIC_DRAW);
     g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, i); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.i), g.STATIC_DRAW);
     return { v, i, n: this.i.length };
   }
@@ -167,7 +192,7 @@ export const bezier = <T extends number[]>(...k: T[]) => (t: number): T => { let
 
 export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-export const norm = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+export const norm = (a: V3): V3 => { const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export const mul = (a: Quat, b: Quat): Quat => [
   a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
   a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],

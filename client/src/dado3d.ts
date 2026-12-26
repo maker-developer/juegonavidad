@@ -1,4 +1,4 @@
-import { CAMERA, Clay, EYE, LIGHT, PARTS, aim, draw, matrix, once, program, spun, type Camera, type V3 } from './estudio.ts';
+import { CAMERA, Clay, EYE, LIGHT, PARTS, WIDE, aim, draw, matrix, once, program, spun, type Camera, type V3 } from './estudio.ts';
 import type { Pose } from './tirada.ts';
 
 /** El dado: resina blanca con los cantos redondos y los puntos hundidos y pintados. Mide 2 de lado. */
@@ -14,9 +14,10 @@ const cube = once((g) => {
     const from = c.v.length;
     c.add(n, n, (u, v) => { const p: V3 = [0, 0, 0]; p[axis] = s; p[(axis + 1) % 3] = at(u); p[(axis + 2) % 3] = at(v) * s; return p; }, { c: [1, 1, 1] });
     // Del cubo al dado redondeado: cada punto se separa de su esquina lo mismo.
-    for (let i = from; i < c.v.length; i += 15) {
-      const p = [c.v[i], c.v[i + 1], c.v[i + 2]], q = p.map((x) => Math.min(FLAT, Math.max(-FLAT, x))), d = p.map((x, k) => x - q[k]), l = Math.hypot(...d) || 1;
-      for (let k = 0; k < 3; k++) { c.v[i + k] = q[k] + (d[k] / l) * ROUND; c.v[i + 3 + k] = d[k] / l; }
+    const o = c.v;
+    for (let i = from; i < o.length; i += WIDE) {
+      const p = [o[i], o[i + 1], o[i + 2]], q = p.map((x) => Math.min(FLAT, Math.max(-FLAT, x))), d = p.map((x, k) => x - q[k]), l = Math.hypot(...d) || 1;
+      for (let k = 0; k < 3; k++) { o[i + k] = q[k] + (d[k] / l) * ROUND; o[i + 3 + k] = d[k] / l; }
     }
   }
   return c.bake(g);

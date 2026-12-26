@@ -183,14 +183,15 @@ const dress = (l: HTMLLinkElement): Promise<void> => new Promise((ok) => {
 });
 const styles = [...document.querySelectorAll<HTMLLinkElement>('link[data-estilos]')].map(dress);
 const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+// Quien aún no tiene cuenta necesita ya el botón de entrar: se trae desde el principio.
 // La mesa en 3D se prepara mientras se bajan las letras. Si tarda, el inicio sale sin ella y la cotorra la espera.
 const table = seat.get() ? undefined : bringTable();
-void Promise.all([...styles, Promise.race([Promise.all(letters).catch(() => {}), wait(1000)])]).then(() => Promise.race([table, wait(300)])).then(() => {
+void Promise.all([...styles, Promise.race([Promise.all(letters).catch(() => {}), wait(1000)])]).then(() => Promise.race([table, wait(150)])).then(() => {
   const root = createRoot(document.getElementById('root')!);
   // La cotorra del arranque, la que ya estaba pintada, salta a la mesa, y su fondo se recoge y queda de pared.
   if (table) { cradle.leave(document.querySelector('.boot img')?.getBoundingClientRect()); if (!calm()) { document.documentElement.dataset.nace = ''; setTimeout(() => { delete document.documentElement.dataset.nace; }, 1700); } }
   root.render(<Rescue><App /></Rescue>);
-  // Lo demás se trae mientras se mira el inicio. Quien aún no tiene cuenta necesita ya el botón de entrar.
+  // Lo demás se trae mientras se mira el inicio.
   if (!params.has('tv')) setTimeout(() => void bringSocial(), lastMe ? 250 : 0);
   setTimeout(() => { void document.fonts?.load('700 1em "Nunito Variable"').catch(() => {}); for (const get of Object.values(bring)) void get().catch(() => {}); }, 600);
 });

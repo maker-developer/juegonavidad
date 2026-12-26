@@ -72,8 +72,8 @@ export async function paintSheet(icons: Record<string, SVGSVGElement>): Promise<
 }
 
 /* ── Las piezas ── */
-/** Una losa en forma de gajo, con el canto redondo. Las de la mesa siguen la curva del aro. */
-function tile(index: number, kind: string): [(u: number, v: number) => V3, (p: V3) => V3, (p: V3) => [number, number]] {
+/** Una losa en forma de gajo, con el canto redondo, que sigue la curva del aro. Lo último dice qué parte de su dibujo toca a cada punto. */
+function tile(): [(u: number, v: number) => V3, (p: V3) => V3, (p: V3) => V2] {
   const W = 3.02, L = 3.42, H = 0.62, BEVEL = 0.3, wide = (r: number) => (2 * r * Math.tan(SLICE / 2) - 0.72) / 2;
   const outline = (u: number, inset: number): [number, number] => {
     const c = Math.max(0.02, 1.15 - inset), a = W - inset - c, b = L - inset - c, k = (1 - u) * 4, q = (Math.floor(k) + 4) % 4, t = ((k - Math.floor(k)) * Math.PI) / 2;
@@ -86,11 +86,8 @@ function tile(index: number, kind: string): [(u: number, v: number) => V3, (p: V
     if (v < 0.7) { const a = ((v - 0.2) / 0.5) * (Math.PI / 2), [x, z] = outline(u, BEVEL * (1 - Math.cos(a))); return [x, H - BEVEL + BEVEL * Math.sin(a), z]; }
     const k = 1 - (v - 0.7) / 0.3, [x, z] = outline(u, BEVEL); return [x * k, H, z * k];
   };
-  const bend = ([x, y, z]: V3): V3 => { const r = REST + z, w = (x * wide(r)) / W, a = SLICE * index + w / r; return [Math.sin(a) * r, y, Math.cos(a) * r]; };
-  const at = CELLS.indexOf(kind), uv = ([x, , z]: V3): [number, number] => {
-    if (at < 0) return [-1, -1];
-    const [cx, cy] = cell(at), s = 3.5, w = (x * wide(REST + z)) / W; return [(cx + ((w / s) * 0.5 + 0.5) * CELL) / SIDE, 1 - (cy + (((z - 0.05) / s) * 0.5 + 0.5) * CELL) / SIDE];
-  };
+  const bend = ([x, y, z]: V3): V3 => { const r = REST + z, w = (x * wide(r)) / W, a = w / r; return [Math.sin(a) * r, y, Math.cos(a) * r]; };
+  const uv = ([x, , z]: V3): V2 => { const s = 3.5, w = (x * wide(REST + z)) / W; return [(w / s) * 0.5 + 0.5, ((z - 0.05) / s) * 0.5 + 0.5]; };
   return [flat, bend, uv];
 }
 
@@ -131,14 +128,15 @@ const pieces = {
     .add(96, 4, lathe((v) => [13.9 + 8 * v, 0]), { c: WHITE, gloss: 0.9 })
     .add(96, 10, lathe((v) => { const a = v * Math.PI * 0.5; return [21.9 + Math.sin(a) * 0.8, -0.8 + Math.cos(a) * 0.8]; }), { c: WHITE, gloss: 0.9 })
     .add(96, 6, lathe((v) => [22.7 - v * v * 0.9, -0.8 - 2.2 * v]), { c: (_, v) => mix(rgb('#d9d3fa'), rgb('#7a72c4'), v), gloss: 0.7, open: (_, v) => 1 - 0.35 * v })),
-  ring: shape(() => { const ring = new Clay();
-  kinds.forEach((k, i) => {
-    const [f, bend, uv] = tile(i, k);
-    ring.add(32, 10, f, { c: rgb(TONES[k]), gloss: 1.25, t: i + 1, uv, open: (_, v) => 0.5 + 0.5 * step(0, 0.35, v) }, bend);
-    const a = SLICE * (i + 0.5), x = Math.sin(a) * 21.6, z = Math.cos(a) * 21.6;
-    ring.add(14, 6, (u, v) => { const [ex, ey, ez] = egg(0, 0, 0, [0.46, 0.4, 0.46])(u, v * 0.5); return [x + ex, ey + 0.02, z + ez]; }, { c: GOLD, metal: 1 });
-  });
-  return ring; }),
+  // Una losa y su bolita de oro, repetidas alrededor: cambian el color, el dibujo y el número.
+  ring: shape(() => { const [f, bend, uv] = tile(), a = SLICE / 2, bead = egg(Math.sin(a) * 21.6, 0.02, Math.cos(a) * 21.6, [0.46, 0.4, 0.46]);
+  const ring = new Clay().add(32, 10, f, { c: WHITE, gloss: 1.25, uv, open: (_, v) => 0.5 + 0.5 * step(0, 0.35, v) }, bend), end = ring.v.length;
+  return ring.add(14, 6, (u, v) => bead(u, v * 0.5), { c: GOLD, metal: 1 }).round(kinds.length, SLICE, (o, k, i, j) => {
+    if (j >= end) return;
+    const at = CELLS.indexOf(kinds[i]), [cx, cy] = cell(at), c = rgb(TONES[kinds[i]]);
+    o[k + 6] = c[0]; o[k + 7] = c[1]; o[k + 8] = c[2]; o[k + 12] = i + 1;
+    o[k + 13] = at < 0 ? -1 : (cx + o[k + 13] * CELL) / SIDE; o[k + 14] = at < 0 ? -1 : 1 - (cy + o[k + 14] * CELL) / SIDE;
+  }); }),
   // La cotorra. t dice qué la mueve: 1 mandíbula, 2 cresta.
   bird: shape(() => { const bird = new Clay()
     .add(56, 68, lathe((v) => outline(v)), { c: GREEN, gloss: 0.9, uv: ([x, y, z], _, v) => onSheet(z < 0 ? Math.sign(x) * outline(v)[0] : x, Math.max(y, -3.4)) }, ([x, y, z]) => [x, y, z * DEEP]);
