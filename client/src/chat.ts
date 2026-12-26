@@ -21,7 +21,6 @@ let state: State = { view: null, rows: null, talks: {}, typing: {}, room: [], ro
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach((f) => f()); };
 export const useChat = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => state);
-export const chatState = () => state;
 export const OFFLINE = 'No hay conexión. Prueba otra vez.';
 
 // Lo escrito a medias y lo que no salió se guardan en este aparato: recargar o cerrar no los pierde.
@@ -71,7 +70,7 @@ export function forgetTalks() {
 let myId = '';
 /** La conversación que pidió un aviso, hasta saber quién entró. */
 let wanted = '';
-export const openLater = (id: string) => { if (myId) show({ kind: 'chat', id }); else wanted = id; };
+const openLater = (id: string) => { if (myId) show({ kind: 'chat', id }); else wanted = id; };
 export const unreadCount = (s: State) => (s.rows ?? []).filter((r) => r.unread && (!r.muted || r.mention)).length;
 /** Lo fijado arriba; después, lo más reciente. */
 const order = (a: ChatRow, b: ChatRow) => +b.pinned - +a.pinned || (b.last?.id ?? 0) - (a.last?.id ?? 0);
@@ -91,7 +90,7 @@ export async function loadRows() {
   set({ rows: [...r.chats, ...blank] });
 }
 /** Trae lo último y lo une a lo que ya había, por si se perdió algo sin conexión. */
-export async function loadTalk(id: string) {
+async function loadTalk(id: string) {
   const r = await ask('chat:abrir', { chat: id });
   if (!r.ok) { if (state.view && 'id' in state.view && state.view.id === id && !talkOf(id).ready) { toast(r.error!); show({ kind: 'lista' }); } return; }
   const now: ChatMessage[] = r.messages;

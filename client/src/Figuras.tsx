@@ -232,7 +232,6 @@ export const Sigue = sign(<path stroke="currentColor" strokeWidth="3.5" d="M8.5 
 export const Baja = sign(<path stroke="currentColor" strokeWidth="3.5" d="M4.8 8.5 12 15.7l7.2-7.2" />);
 export const Suena = sign(<path fill="currentColor" stroke="currentColor" strokeWidth="4" d="M8 5.7 18.5 12 8 18.3z" />);
 export const Pausa = sign(<g fill="currentColor"><rect x="4.7" y="3.5" width="5.6" height="17" rx="2.2" /><rect x="13.7" y="3.5" width="5.6" height="17" rx="2.2" /></g>);
-export const Comparte = sign(<><path stroke="currentColor" strokeWidth="2.9" d="M17.5 5.3 6.3 12l11.2 6.7" /><g fill="currentColor"><circle cx="18" cy="5" r="3.7" /><circle cx="6" cy="12" r="3.7" /><circle cx="18" cy="19" r="3.7" /></g></>);
 export const Fijo = sign(<path fill="currentColor" d="M8.2 1.7h7.6a1.6 1.6 0 0 1 .7 3l-.5.3.5 5.3c1.8 1 3 2.7 3 4.6 0 .9-.7 1.6-1.6 1.6h-4.4v4.4a1.5 1.5 0 0 1-3 0v-4.4H6.1c-.9 0-1.6-.7-1.6-1.6 0-1.9 1.2-3.6 3-4.6L8 5l-.5-.3a1.6 1.6 0 0 1 .7-3z" transform="rotate(38 12 12)" />);
 export const Callado = sign(<><path fill="currentColor" d="M12 1.5a2 2 0 0 1 2 1.6c3 .8 5 3.3 5 6.6v3l1.7 2.5c.9 1.3 0 3.1-1.6 3.1H4.9c-1.6 0-2.5-1.8-1.6-3.1L5 12.7v-3c0-3.3 2-5.8 5-6.6a2 2 0 0 1 2-1.6zM9 20h6a3 3 0 0 1-6 0z" /><path style={{ stroke: 'var(--corte, #fff)' }} strokeWidth="6.4" d="M3 3l18 18" /><path stroke="currentColor" strokeWidth="3" d="M3 3l18 18" /></>);
 export const Carga = sign(<path stroke="currentColor" strokeWidth="3.4" d="M12 3.3a8.7 8.7 0 1 1-8.7 8.7" />);

@@ -185,7 +185,7 @@ function BoardCard({ c, me }: { c: ChatRow; me: string }) {
 
 const pct = (t: TableRow) => (t.asked ? `${Math.round((t.right / t.asked) * 100)} %` : '–');
 /** Los números de alguien dentro del grupo, y cómo le va con cada quien. */
-function Someone({ x, b, me }: { x: TableRow; b: Table; me: string }) {
+function Someone({ x, b }: { x: TableRow; b: Table }) {
   const versus = b.t!.duels.filter((d) => d.a === x.id || d.b === x.id).map((d) => (d.a === x.id ? { id: d.b, won: d.won, lost: d.lost } : { id: d.a, won: d.lost, lost: d.won })).sort((p, q) => q.won + q.lost - (p.won + p.lost)).slice(0, 5);
   const box = (icon: ReactNode, value: ReactNode, name: string) => <li>{icon}<b>{value}</b><small>{name}</small></li>;
   return (
@@ -231,7 +231,7 @@ export function Board({ c, me, part, back }: { c: ChatRow; me: string; part: key
           {t.last.length > 0 && <section><h3>Últimas partidas</h3><ul className="pasado">{t.last.map((n) => <li key={n.at} className={n.place === 1 ? 'gano' : ''}><i>{n.place === 1 ? <Corona /> : <em>{n.place}</em>}</i><b>{name(n.id)}</b><span>{fmt(n.score)}</span><time>{date(n.at)}</time></li>)}</ul></section>}
         </>}
       </div>
-      {x && <Lift label={name(x.id)} close={() => setOpen('')}><Someone x={x} b={b} me={me} /></Lift>}
+      {x && <Lift label={name(x.id)} close={() => setOpen('')}><Someone x={x} b={b} /></Lift>}
     </>
   );
 }

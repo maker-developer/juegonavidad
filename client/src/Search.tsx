@@ -11,7 +11,7 @@ import ave from './ave.svg';
 import mal from './ave-mal.svg';
 
 /** Marca lo que coincide con lo escrito, aunque lleve acentos. */
-export function Mark({ text, q }: { text: string; q: string }) {
+function Mark({ text, q }: { text: string; q: string }) {
   const part = fold(q);
   // Letra a letra, para que un acento no corra las posiciones.
   const plain = [...text].map((c) => fold(c) || ' ').join('');

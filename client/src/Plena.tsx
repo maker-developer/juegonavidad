@@ -58,7 +58,7 @@ export const steps = (ref: RefObject<HTMLDialogElement | null>) => ({
 });
 
 /** La franja de arriba, para que siga en la barra del teléfono. */
-export const ANIL = '#2b2a8c';
+const ANIL = '#2b2a8c';
 /** Cada botón de estas pantallas suena y se siente como los del inicio. La barra de abajo ya lo hace sola. */
 export const taps = { onClickCapture: (e: React.MouseEvent) => { const at = e.target as Element; if (at.tagName !== 'INPUT' && at.closest('button, a, label') && !at.closest('.nav')) tap(.09); } };
 
