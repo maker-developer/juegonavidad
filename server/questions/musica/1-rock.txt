@@ -1,0 +1,25 @@
+# Rock
+1|¿Qué banda tiene como símbolo una boca roja con la lengua fuera?|The Rolling Stones|Kiss|Aerosmith|AC/DC
+1|¿Cuántos eran los Beatles?|4|3|5|6
+1|¿Qué instrumento tocaba Ringo Starr en los Beatles?|La batería|La guitarra|El bajo|El piano
+1|¿Qué banda canta "We Will Rock You"?|Queen|Aerosmith|U2|Bon Jovi
+1|¿Qué banda toca con la cara pintada de blanco y negro?|Kiss|Metallica|Nirvana|Queen
+1|¿Quién es el cantante de los Rolling Stones?|Mick Jagger|Steven Tyler|Paul McCartney|Rod Stewart
+1|¿Qué toca Slash, el del sombrero de copa?|La guitarra|La batería|El bajo|El teclado
+2|¿Quién era el cantante de Nirvana?|Kurt Cobain|Eddie Vedder|Chris Cornell|Dave Grohl
+2|¿Qué banda canta "Highway to Hell"?|AC/DC|Iron Maiden|Guns N' Roses|Deep Purple
+2|¿Quién mordió la cabeza de un murciélago en pleno concierto?|Ozzy Osbourne|Alice Cooper|Marilyn Manson|Gene Simmons
+2|¿Dónde tocaron juntos en público los Beatles por última vez?|En una azotea|En un estadio|En un barco|En un parque
+2|¿Qué cruzan los Beatles en la portada de "Abbey Road"?|Un paso de peatones|Un puente|Un río|Una vía de tren
+2|¿Qué bucea en la portada de "Nevermind", de Nirvana?|Un bebé|Un perro|Un delfín|Una sirena
+2|¿Qué banda canta "Enter Sandman" y "Nothing Else Matters"?|Metallica|Megadeth|Black Sabbath|Slayer
+2|¿Qué banda grabó "Stairway to Heaven"?|Led Zeppelin|Deep Purple|Pink Floyd|The Who
+2|¿Qué banda canta "The Final Countdown"?|Europe|Scorpions|Bon Jovi|Whitesnake
+2|¿Qué banda canta "Losing My Religion"?|R.E.M.|Radiohead|The Cure|Oasis
+3|¿A qué baterista sustituyó Ringo Starr en los Beatles?|Pete Best|Stuart Sutcliffe|Charlie Watts|Keith Moon
+3|¿En qué año fue el festival de Woodstock?|1969|1965|1972|1977
+3|¿Cuál es el nombre artístico de David Robert Jones?|David Bowie|Elton John|Sting|Bono
+3|¿En qué ciudad nació el grunge?|Seattle|Detroit|Chicago|San Francisco
+3|¿Con qué banda se hizo famosa Stevie Nicks?|Fleetwood Mac|Heart|Blondie|Eurythmics
+3|¿Qué banda grabó el disco "London Calling"?|The Clash|Sex Pistols|The Jam|The Cure
+3|¿De qué país es la banda Scorpions?|Alemania|Suecia|Reino Unido|Países Bajos

@@ -1,0 +1,10 @@
+# Naturaleza de Cuba
+1|¿Cuál es la flor nacional de Cuba?|La mariposa|La orquídea|El girasol|La rosa
+1|¿Cuál es el ave nacional de Cuba?|El tocororo|El zunzún|La cotorra|El sinsonte
+1|¿Cuál es el árbol nacional de Cuba?|La palma real|La ceiba|El framboyán|El caguairán
+1|¿Cuál es el ave más pequeña del mundo, que solo vive en Cuba?|El zunzuncito|El tomeguín|El negrito|El sinsonte
+2|¿Cómo se llama el caracol de colores típico del oriente de Cuba?|Polymita|Cobo|Sigua|Quinconte
+2|¿Qué pez cubano de agua dulce es un "fósil viviente"?|El manjuarí|La biajaca|La claria|La trucha
+2|¿Qué roedor cubano vive en los montes y trepa a los árboles?|La jutía|El curiel|El almiquí|La mangosta
+3|¿Qué raro mamífero cubano tiene saliva venenosa?|El almiquí|La jutía|El manatí|El murciélago pescador
+3|¿Qué planta prehistórica crece solo en el occidente de Cuba?|La palma corcho|La palma real|El marabú|La yagruma

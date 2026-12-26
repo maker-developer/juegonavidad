@@ -1,0 +1,29 @@
+# Fútbol
+1|¿A quién llaman "CR7"?|Cristiano Ronaldo|Ronaldinho|Carlos Roa|Cristian Romero
+1|¿Con qué tarjeta se expulsa a un jugador?|Roja|Amarilla|Azul|Negra
+1|¿Cuántos minutos dura un partido, sin descuento ni prórroga?|90|80|60|100
+1|¿Quién marcó el gol de "la mano de Dios"?|Diego Maradona|Pelé|Lionel Messi|Zinedine Zidane
+1|¿Quién puede tomar el balón con las manos en su área?|El portero|El capitán|El defensa|El delantero
+1|¿Qué brasileño ganó tres Mundiales?|Pelé|Ronaldo|Romário|Neymar
+1|¿A qué selección llaman "la Albiceleste"?|Argentina|Uruguay|Honduras|Grecia
+2|¿Cuántos goles hacen un "hat-trick"?|3|2|4|5
+2|¿Cómo se llama el estadio de Boca Juniors?|La Bombonera|El Monumental|El Maracaná|El Azteca
+2|¿Quién marcó el gol de la final del Mundial 2010?|Andrés Iniesta|David Villa|Xavi Hernández|Fernando Torres
+2|¿Qué francés fue expulsado por un cabezazo en la final de 2006?|Zinedine Zidane|Thierry Henry|Patrick Vieira|Franck Ribéry
+2|¿Cómo quedó Alemania contra Brasil en el Mundial 2014?|7-1|5-0|4-1|6-2
+2|¿Qué club ha ganado más veces la Champions?|Real Madrid|AC Milan|Bayern de Múnich|Liverpool
+2|¿De qué país es Mohamed Salah?|Egipto|Marruecos|Túnez|Argelia
+2|¿De qué país es Erling Haaland?|Noruega|Suecia|Dinamarca|Islandia
+2|¿Qué club inglés juega en Anfield?|Liverpool|Arsenal|Chelsea|Everton
+2|¿Qué animal "adivinaba" los resultados del Mundial 2010?|Un pulpo|Un loro|Un elefante|Un gato
+2|¿Cómo se llamaba la ruidosa corneta del Mundial de Sudáfrica?|Vuvuzela|Caxirola|Matraca|Djembé
+2|¿Quién ganó el Balón de Oro de 2026?|Harry Kane|Kylian Mbappé|Lamine Yamal|Vinícius Júnior
+2|¿Desde qué distancia se tira un penalti (penal)?|11 metros|9 metros|13 metros|16 metros
+3|¿Quién es el máximo goleador de la historia de los Mundiales?|Kylian Mbappé|Lionel Messi|Miroslav Klose|Ronaldo Nazário
+3|¿Quién marcó 13 goles en el Mundial de 1958?|Just Fontaine|Pelé|Sándor Kocsis|Eusébio
+3|¿Qué portero ganó el Balón de Oro en 1963?|Lev Yashin|Dino Zoff|Gordon Banks|Amadeo Carrizo
+3|¿A qué futbolista alemán llamaban "el Káiser"?|Franz Beckenbauer|Lothar Matthäus|Gerd Müller|Karl-Heinz Rummenigge
+3|¿En qué año ganó Inglaterra su primer Mundial?|1966|1954|1974|1970
+3|¿En qué país fue el primer Mundial femenino, en 1991?|China|Estados Unidos|Suecia|Noruega
+3|¿Cuál era el verdadero nombre de Pelé?|Edson|Arthur|Ricardo|Manoel
+3|¿Cuántos metros mide de ancho una portería de fútbol?|7,32|6,50|8,10|9,15

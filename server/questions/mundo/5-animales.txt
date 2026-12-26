@@ -1,0 +1,30 @@
+# Animales y plantas
+1|¿Cuál es el animal más grande del mundo?|La ballena azul|El elefante africano|El tiburón ballena|El calamar gigante
+1|¿Cuál es el animal terrestre más rápido?|El guepardo|El león|El caballo|El galgo
+1|¿Qué comen los koalas?|Hojas de eucalipto|Bambú|Peces|Insectos
+1|¿Cuántas patas tiene una araña?|8|6|10|12
+1|¿Qué animal duerme colgado cabeza abajo?|El murciélago|El búho|La ardilla|El mapache
+1|¿Qué insecto fabrica la miel que comemos?|La abeja|La hormiga|La mariposa|La libélula
+1|¿Qué come casi todo el tiempo el oso panda?|Bambú|Eucalipto|Pescado|Miel
+1|¿Qué ave no puede volar?|El pingüino|El flamenco|El pelícano|El pavo real
+1|¿En qué se convierte una oruga?|En mariposa|En abeja|En araña|En libélula
+1|¿Cuál es el animal más alto del mundo?|La jirafa|El elefante|El camello|El avestruz
+1|¿Cuál es el ave más grande del mundo?|El avestruz|El cóndor|El albatros|El pingüino emperador
+2|¿Qué animal tiene tres corazones?|El pulpo|El tiburón|La medusa|El cocodrilo
+2|¿Qué mamífero pone huevos?|El ornitorrinco|El murciélago|El canguro|El delfín
+2|¿Cuánto dura, más o menos, el embarazo de una elefanta?|22 meses|9 meses|12 meses|36 meses
+2|¿Qué animal macho lleva los huevos en una bolsa hasta que nacen las crías?|El caballito de mar|El canguro|El pulpo|El delfín
+2|¿Dónde viven los pingüinos emperador?|En la Antártida|En el Polo Norte|En Groenlandia|En Siberia
+2|¿Cuál es el mamífero más lento del mundo?|El perezoso|El koala|El oso hormiguero|El armadillo
+2|¿Cuál es el felino más grande del mundo?|El tigre|El león|El jaguar|El puma
+2|¿Cómo se llaman los árboles que pierden todas las hojas en otoño?|De hoja caduca|De hoja perenne|Coníferas|Tropicales
+2|¿Qué árbol da bellotas?|El roble|El pino|El olivo|El manzano
+2|¿Cómo se llama el miedo a las arañas?|Aracnofobia|Claustrofobia|Acrofobia|Hidrofobia
+2|¿Cuántas cavidades tiene el estómago de una vaca?|4|2|3|1
+2|¿Cuál es el pez más grande del mundo?|El tiburón ballena|El tiburón blanco|El pez espada|El atún rojo
+3|¿De qué color es la sangre del pulpo?|Azul|Roja|Verde|Amarilla
+3|¿Cuál es la especie de árbol más alta del mundo?|La secuoya roja|El baobab|El roble|El cedro del Líbano
+3|¿Qué animal tiene huellas dactilares muy parecidas a las humanas?|El koala|El perro|El gato|El oso
+3|¿Qué forma tiene la caca del wombat?|De cubo|De esfera|De estrella|De espiral
+3|¿Qué animal puede volver a su etapa juvenil y empezar otra vez su ciclo de vida?|Una medusa|Una tortuga|Una langosta|Un cocodrilo
+3|¿De qué color es la piel del oso polar debajo del pelo?|Negra|Blanca|Rosada|Amarilla

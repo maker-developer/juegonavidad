@@ -1,0 +1,27 @@
+# Historia de Cuba
+1|¿A quién se le llama "El Titán de Bronce"?|Antonio Maceo|Máximo Gómez|Calixto García|Ignacio Agramonte
+1|¿Qué día nació José Martí?|28 de enero de 1853|19 de mayo de 1895|10 de octubre de 1868|24 de febrero de 1895
+1|¿Quién compuso el Himno de Bayamo?|Perucho Figueredo|Carlos Manuel de Céspedes|José Martí|Francisco Vicente Aguilera
+1|¿A quién se le llama el Padre de la Patria?|Carlos Manuel de Céspedes|Antonio Maceo|José Martí|Félix Varela
+1|¿Dónde cayó en combate José Martí?|En Dos Ríos|En San Pedro|En Jimaguayú|En Baraguá
+1|¿Cómo se llamaba la madre de José Martí?|Leonor Pérez|Mariana Grajales|Amalia Simoni|Ana Betancourt
+1|¿Cómo se llamaba la madre de los Maceo?|Mariana Grajales|Leonor Pérez|María Cabrales|Rosa Castellanos
+1|¿De qué país era Máximo Gómez?|República Dominicana|Puerto Rico|Venezuela|España
+1|¿Cuántas franjas azules tiene la bandera cubana?|3|2|4|5
+1|¿Qué cacique murió en la hoguera por rebelarse contra los españoles?|Hatuey|Caonabo|Guarina|Moctezuma
+1|¿Quién dicen que llamó a Cuba "la tierra más hermosa que ojos humanos vieron"?|Cristóbal Colón|Diego Velázquez|Hernán Cortés|Alejandro de Humboldt
+1|¿Qué médico cubano descubrió que un mosquito transmite la fiebre amarilla?|Carlos J. Finlay|Tomás Romay|Joaquín Albarrán|Agustín Castellanos
+2|¿En qué ingenio inició Céspedes la guerra de 1868?|La Demajagua|Jaragua|Manaca Iznaga|Triunvirato
+2|¿Qué guerra empezó el 10 de octubre de 1868?|La Guerra de los Diez Años|La Guerra Chiquita|La Guerra Necesaria|La Guerra de los Siete Años
+2|¿Qué patriota de Camagüey es conocido como "El Mayor"?|Ignacio Agramonte|Calixto García|Serafín Sánchez|Salvador Cisneros
+2|¿Con qué protesta rechazó Maceo el Pacto del Zanjón?|La de Baraguá|La de Yara|La de Guáimaro|La de los Trece
+2|¿Qué ciudad quemaron sus propios habitantes en 1869 para no entregársela a España?|Bayamo|Holguín|Trinidad|Manzanillo
+2|¿Quién fue el primer presidente de la República, en 1902?|Tomás Estrada Palma|José Miguel Gómez|Mario García Menocal|Gerardo Machado
+2|¿Qué país tomó La Habana en 1762 y la ocupó casi un año?|Inglaterra|Francia|Holanda|Estados Unidos
+2|¿Qué acorazado de Estados Unidos explotó en la bahía de La Habana en 1898?|El Maine|El Olympia|El Texas|El Oregon
+2|¿En qué ciudad ondeó por primera vez en Cuba la bandera cubana, en 1850?|Cárdenas|Bayamo|Santiago de Cuba|Trinidad
+2|¿De qué isla llegó Hatuey a Cuba?|De La Española|De Puerto Rico|De Jamaica|De Trinidad
+3|¿Qué poeta dibujó la bandera cubana en 1849, según la idea de Narciso López?|Miguel Teurbe Tolón|José María Heredia|Plácido|Julián del Casal
+3|¿Dónde cayó en combate Ignacio Agramonte?|En Jimaguayú|En Dos Ríos|En San Pedro|En Peralejo
+3|¿En qué año se abolió la esclavitud en Cuba?|1886|1868|1898|1902
+3|¿Hasta qué pueblo llegó el primer tren de Cuba, en noviembre de 1837?|Bejucal|Güines|Guanabacoa|Jaruco

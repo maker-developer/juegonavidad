@@ -1,0 +1,70 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import type { PlayerView, RoomView } from '../../shared/types.ts';
+import { FRAMES, TINTS } from './marcos.ts';
+
+export const byId = (r: RoomView, id: string | null | undefined) => r.players.find((p) => p.id === id);
+export const nameOf = (r: RoomView, id: string | null | undefined) => byId(r, id)?.name ?? 'Alguien';
+/** «Ana, Leo y Papo». */
+export const names = (r: RoomView, ids: string[]) => ids.map((id) => nameOf(r, id)).join(', ').replace(/, ([^,]*)$/, ' y $1');
+/** En la tira del móvil solo cabe el primer nombre, si con él basta para saber quién es. */
+export function brief(r: RoomView, p: PlayerView | undefined): string {
+  if (!p) return 'Alguien';
+  const first = p.name.split(' ')[0];
+  if (p.name.length <= 9 || first.length < 4) return p.name;
+  return r.players.some((q) => q !== p && q.name.split(' ')[0] === first) ? p.name : first;
+}
+/** Cambia cuando entra alguien, se va o cambia de cara. */
+export const crew = (r: RoomView) => r.players.map((p) => `${p.id}${p.photo}${p.color}${p.frame ?? ''}`).join();
+export const ranked = (r: RoomView) => [...r.players].sort((a, b) => a.place - b.place);
+/** De quién es el momento: el turno o, en la bomba, quien la tiene. */
+export const onTurn = (r: RoomView) => (r.mini ? r.mini.holder : r.turn?.targetId);
+export const fmt = (n: number) => String(n).replace('-', '−');
+
+/** Número que sube o baja contando hasta el nuevo valor. */
+export function Num({ value }: { value: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 900));
+      from.current = Math.round(start + (value - start) * (1 - (1 - k) ** 3));
+      setShown(from.current);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{fmt(shown)}</>;
+}
+
+/** Los degradados de los marcos entran en la página la primera vez que se ve uno. */
+let tinted = false;
+const paints = () => {
+  if (tinted) return;
+  tinted = true;
+  document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${TINTS}</defs></svg>`);
+};
+/** El borde de la foto, según la insignia que lleva. */
+export function Frame({ id }: { id: string | null | undefined }) {
+  const art = id ? FRAMES[id] : undefined;
+  useLayoutEffect(() => { if (art) paints(); }, [art]);
+  return art ? <svg className="marco" viewBox="0 0 120 120" aria-hidden dangerouslySetInnerHTML={{ __html: art }} /> : null;
+}
+
+export function Avatar({ r, p, className = '' }: { r: RoomView; p: PlayerView | undefined; className?: string }) {
+  if (!p) return <span className={`avatar ${className}`}><b>?</b></span>;
+  return (
+    <span className={`avatar ${className} ${p.connected ? '' : 'off'} ${p.frame ? 'framed' : ''}`} style={{ '--c': p.color } as CSSProperties}>
+      {p.photo ? <img src={`/foto/${r.code}/${p.id}?v=${p.photo}`} alt="" /> : <b>{[...p.name][0]?.toUpperCase()}</b>}
+      <Frame id={p.frame} />
+    </span>
+  );
+}
+
+/** El código de la sala, letra por letra, en teclas. */
+export const Clave = ({ code }: { code: string }) => <strong className="clavesala" aria-label={`Código de la sala: ${[...code].join(' ')}`}>{[...code].map((c, i) => <b key={i}>{c}</b>)}</strong>;
+export const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;

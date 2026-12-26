@@ -1,0 +1,35 @@
+# Deportes
+1|¿Cuántos jugadores tiene en la cancha un equipo de fútbol?|11|10|9|12
+1|¿Cada cuántos años son los Juegos Olímpicos de verano?|4|2|3|5
+1|¿En qué deporte destacó Michael Jordan?|Baloncesto|Fútbol|Fútbol americano|Tenis
+1|¿De qué país es Lionel Messi?|Argentina|España|Uruguay|Brasil
+1|¿Cuántos anillos tiene el símbolo olímpico?|5|4|6|7
+1|¿A qué deporte se juega en Wimbledon?|Tenis|Bádminton|Golf|Críquet
+1|¿De qué país es Usain Bolt?|Jamaica|Estados Unidos|Trinidad y Tobago|Bahamas
+1|¿Cuánto vale un tiro libre en baloncesto?|1 punto|2 puntos|3 puntos|4 puntos
+1|¿De qué color es el cinturón de los expertos en kárate?|Negro|Azul|Verde|Amarillo
+1|¿En qué país nacieron los Juegos Olímpicos de la antigüedad?|Grecia|Italia|Egipto|Francia
+1|¿En qué deporte fue campeón mundial Muhammad Ali?|Boxeo|Baloncesto|Atletismo|Judo
+1|¿En qué deporte es una estrella Simone Biles?|Gimnasia|Natación|Tenis|Patinaje
+1|¿En qué deporte se batea un jonrón (home run)?|Béisbol|Críquet|Hockey|Golf
+1|¿Qué pieza de ajedrez se mueve en forma de L?|El caballo|El alfil|La torre|La reina
+1|¿Qué selección ganó el Mundial masculino de fútbol de 2026?|España|Argentina|Francia|Inglaterra
+2|¿Cuántos hoyos tiene un campo de golf completo?|18|9|12|21
+2|¿Qué selección ha ganado más Mundiales masculinos de fútbol?|Brasil|Alemania|Italia|Argentina
+2|¿Qué selección ganó el Mundial de Catar 2022?|Argentina|Francia|Croacia|Marruecos
+2|¿Qué selección ganó el primer Mundial de fútbol, en 1930?|Uruguay|Argentina|Brasil|Italia
+2|¿Cuántos kilómetros, más o menos, tiene un maratón?|42|30|36|50
+2|¿Cuántos jugadores tiene en la cancha un equipo de voleibol?|6|5|7|9
+2|¿De qué color es la camiseta del líder del Tour de Francia?|Amarilla|Verde|Roja|Azul
+2|¿Qué arte marcial es de origen coreano?|Taekwondo|Kárate|Judo|Aikido
+2|¿Quién es el nadador con más medallas olímpicas?|Michael Phelps|Mark Spitz|Ian Thorpe|Ryan Lochte
+2|¿En qué país nació el judo?|Japón|China|Corea|Tailandia
+2|¿En qué ciudad fueron los Juegos Olímpicos de 2016?|Río de Janeiro|Londres|Pekín|Tokio
+2|¿Qué tenista ganó 14 veces Roland Garros?|Rafael Nadal|Novak Djokovic|Roger Federer|Björn Borg
+3|¿Cuánto dura un partido de rugby de 15 jugadores, sin el descanso?|80 minutos|60 minutos|90 minutos|100 minutos
+3|¿En qué ciudad fueron los primeros Juegos Olímpicos modernos, en 1896?|Atenas|París|Londres|Roma
+3|¿Quién logró el primer 10 perfecto de la gimnasia olímpica, en 1976?|Nadia Comaneci|Olga Korbut|Mary Lou Retton|Larisa Latýnina
+3|¿Quién inventó el baloncesto en 1891?|James Naismith|William G. Morgan|Pierre de Coubertin|Walter Camp
+3|¿En cuánto tiempo corrió Usain Bolt los 100 metros en Berlín 2009?|9,58 segundos|9,69 segundos|9,81 segundos|10,02 segundos
+3|¿Cuántos puntos vale un touchdown en el fútbol americano, sin el extra?|6|7|3|5
+3|¿En qué deporte se disputa la Copa Ryder?|Golf|Tenis|Vela|Hípica

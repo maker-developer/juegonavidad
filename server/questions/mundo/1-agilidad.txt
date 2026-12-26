@@ -1,0 +1,40 @@
+# Agilidad mental
+1|En una carrera adelantas a quien va en segundo lugar. ¿En qué lugar quedas?|Segundo|Primero|Tercero|Último
+1|¿Cuántos meses del año tienen al menos 28 días?|12|1|6|11
+1|¿Qué pesa más: un kilo de plomo o un kilo de plumas?|Pesan lo mismo|El plomo|Las plumas|Depende del tamaño
+1|¿Qué número sigue? 2, 4, 8, 16…|32|24|18|30
+1|Si ayer fue martes, ¿qué día será mañana?|Jueves|Miércoles|Viernes|Lunes
+1|¿Cuántos lados tiene un hexágono?|6|5|7|8
+1|¿Cuánto es la mitad de la mitad de 100?|25|50|20|12
+1|El papá de Ana tiene cuatro hijas: Lala, Lele, Lili y… ¿cómo se llama la cuarta?|Ana|Lolo|Lulu|Lola
+1|¿Qué letra sigue? L, M, M, J, V, S…|D|L|A|N
+1|Hay 3 manzanas y tomas 2. ¿Cuántas manzanas tienes tú?|2|1|3|5
+1|¿Cuántos minutos hay en tres horas y media?|210|180|200|230
+1|¿Qué sube y nunca baja?|La edad|La marea|El ascensor|La temperatura
+1|¿Qué tiene dientes pero no puede comer?|Un peine|Un plato|Un zapato|Una botella
+1|¿Qué ángulo forman las agujas de un reloj a las 3 en punto?|90 grados|45 grados|60 grados|180 grados
+1|¿Cuántos segundos hay en una hora?|3600|360|6000|1200
+1|¿Qué figura tiene cuatro lados iguales y cuatro ángulos rectos?|El cuadrado|El rombo|El rectángulo|El trapecio
+2|Un caracol sube 3 metros cada día y resbala 2 cada noche. ¿Qué día sale de un pozo de 5 metros?|El tercero|El segundo|El cuarto|El quinto
+2|¿Qué número sigue? 1, 1, 2, 3, 5, 8…|13|11|12|15
+2|¿Qué número sigue? 2, 6, 12, 20, 30…|42|40|36|44
+2|¿Qué número sigue? 1, 4, 9, 16, 25…|36|30|34|49
+2|Si 5 máquinas hacen 5 piezas en 5 minutos, ¿cuánto tardan 100 máquinas en hacer 100 piezas?|5 minutos|100 minutos|20 minutos|1 minuto
+2|Un libro y un lápiz cuestan 110. El libro cuesta 100 más que el lápiz. ¿Cuánto cuesta el lápiz?|5|10|15|1
+2|¿Cuántos cubos pequeños forman un cubo de 3 × 3 × 3?|27|9|18|54
+2|Un tren eléctrico va hacia el norte y el viento sopla hacia el sur. ¿Hacia dónde va el humo?|No echa humo|Al norte|Al sur|Hacia arriba
+2|Todos los gatos duermen y Michi duerme. ¿Qué es seguro?|No se sabe si Michi es un gato|Michi es un gato|Michi no es un gato|Solo duermen los gatos
+2|¿Cuánto es el 20 % de 250?|50|25|40|75
+2|¿Cuál es el siguiente número primo después del 7?|11|9|10|13
+2|A oscuras, en un cajón con calcetines negros y blancos, ¿cuántos sacas para tener seguro dos iguales?|3|2|4|5
+2|Dos padres y dos hijos se reparten 3 peces y a cada uno le toca uno. ¿Quiénes son?|Abuelo, padre e hijo|Cuatro hermanos|Dos parejas de amigos|Tres primos y un tío
+2|¿Qué palabra se lee igual al derecho y al revés?|Reconocer|Recordar|Responder|Renacer
+2|Lanzas dos monedas. ¿Qué probabilidad hay de que las dos salgan cara?|Una de cuatro|Una de dos|Una de tres|Una de ocho
+3|Si hoy es lunes, ¿qué día será dentro de 100 días?|Miércoles|Martes|Jueves|Lunes
+3|¿Cuántas veces se escribe la cifra 9 al contar del 1 al 100?|20|10|11|19
+3|Seis personas se saludan todas entre sí una vez. ¿Cuántos apretones de mano hay?|15|30|12|36
+3|Una planta duplica su tamaño cada día y cubre el lago el día 30. ¿Qué día cubría la mitad?|El 29|El 15|El 20|El 28
+3|Una de 8 monedas pesa más. Con una balanza de platos, ¿cuántas pesadas bastan para hallarla?|2|3|4|1
+3|¿Qué número sigue? 1, 11, 21, 1211, 111221…|312211|122111|111222|112211
+3|¿Cuánto da la suma de todos los números del 1 al 100?|5050|5000|1000|10 100
+3|En un grupo de 23 personas, ¿qué probabilidad hay de que dos cumplan años el mismo día?|Cerca del 50 %|Cerca del 6 %|Cerca del 23 %|Cerca del 90 %

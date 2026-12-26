@@ -1,0 +1,28 @@
+# Música
+1|¿De qué ciudad inglesa eran Los Beatles?|Liverpool|Londres|Mánchester|Birmingham
+1|¿A quién le decían "el Rey del Pop"?|Michael Jackson|Elvis Presley|Prince|Freddie Mercury
+1|¿A quién le decían "el Rey del Rock and Roll"?|Elvis Presley|Chuck Berry|Little Richard|Jerry Lee Lewis
+1|¿Quién canta "Waka Waka", la canción del Mundial de 2010?|Shakira|Jennifer Lopez|Beyoncé|Rihanna
+1|¿Cuántas cuerdas tiene una guitarra clásica?|6|4|5|8
+1|¿Quién era el cantante de Queen?|Freddie Mercury|David Bowie|Mick Jagger|Elton John
+1|¿En qué país nació el flamenco?|España|Portugal|Italia|Grecia
+1|¿Quién canta "Despacito" con Daddy Yankee?|Luis Fonsi|Ricky Martin|Enrique Iglesias|Maluma
+1|¿En qué país nació el reggae?|Jamaica|Trinidad y Tobago|Brasil|Bahamas
+1|¿De qué país viene el K-pop?|Corea del Sur|Japón|China|Tailandia
+1|¿Quién cantaba "No Woman, No Cry"?|Bob Marley|Jimmy Cliff|Stevie Wonder|Jimi Hendrix
+2|¿Qué compositor siguió creando música después de quedarse sordo?|Beethoven|Mozart|Bach|Chopin
+2|¿Quién compuso "Las cuatro estaciones"?|Vivaldi|Mozart|Bach|Verdi
+2|¿Quién compuso "El lago de los cisnes"?|Chaikovski|Stravinski|Beethoven|Debussy
+2|¿Qué banda canta "Hotel California"?|Eagles|The Doors|Bee Gees|Toto
+2|¿Quién canta "Rolling in the Deep"?|Adele|Amy Winehouse|Sia|Lady Gaga
+2|¿De qué país era el grupo ABBA?|Suecia|Noruega|Dinamarca|Países Bajos
+2|¿Cuántas teclas tiene un piano normal?|88|76|100|64
+2|¿Quién escribió y cantó "Imagine"?|John Lennon|Paul McCartney|Bob Dylan|Elton John
+2|¿De qué país es la banda U2?|Irlanda|Inglaterra|Estados Unidos|Australia
+2|¿Qué instrumento hizo famoso a Jimi Hendrix?|La guitarra|La batería|El piano|El saxofón
+2|¿De qué país es el fado?|Portugal|España|Italia|Grecia
+3|¿Qué cantante ganó el Nobel de Literatura en 2016?|Bob Dylan|Leonard Cohen|Bruce Springsteen|Paul Simon
+3|¿Quién compuso la ópera "La traviata"?|Giuseppe Verdi|Giacomo Puccini|Gioachino Rossini|Richard Wagner
+3|¿En qué ciudad nació Mozart?|Salzburgo|Viena|Praga|Múnich
+3|¿Qué banda grabó "The Dark Side of the Moon"?|Pink Floyd|Led Zeppelin|The Who|Genesis
+3|¿Quién compuso el famoso "Bolero" para orquesta?|Maurice Ravel|Claude Debussy|Georges Bizet|Manuel de Falla

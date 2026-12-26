@@ -1,0 +1,18 @@
+/* Navegadores de antes de 2020 (muchas Smart TV): no separan con gap en flex ni admiten un botón en cuadrícula. Solo se descarga ahí; la clase la pone main.tsx. */
+.viejo .redondo, .viejo .chatbtn, .viejo .ajuste button, .viejo .emojis button, .viejo .puestos .libre { display: flex; align-items: center; justify-content: center; }
+.viejo .btn > .ico, .viejo .suave > .ico, .viejo .tiempo .ico, .viejo .tema > .ico, .viejo .ficha > .cell, .viejo .signal > *, .viejo .paso-a > :first-child, .viejo .espera > :first-child { margin-right: .45em; }
+.viejo .redondo + .redondo, .viejo .puntos > * + *, .viejo .sala > header > * + * { margin-left: 8px; }
+.viejo .puerta .abajo > h2 .ico, .viejo .sola > :first-child { margin-right: 11px; } .viejo .eleccion button > .arte { margin-right: 8px; }
+
+.viejo .opcion { display: flex; align-items: center; } .viejo .opcion b { flex: none; } .viejo .opcion span { flex: 1; min-width: 0; margin: 0 .4em; }
+.viejo .opcion > i { flex: none; width: 2em; height: auto; } .viejo .tvgame .opcion > i { width: 1.7em; } .viejo [data-fit~=cols] .cortas .opcion > i { width: .4em; } .viejo [data-fit~=cols] .cortas .bien > i, .viejo [data-fit~=cols] .cortas .mal > i { width: 1.4em; } .viejo .numeros .opcion > i, .viejo .numeros .opcion b { display: none; }
+.viejo .nivel { display: flex; flex-direction: column; align-items: center; justify-content: center; } .viejo .nivel span { margin-top: .25em; }
+
+.viejo .cabeza > * + * { margin-left: .65em; } .viejo .cabeza.grande > * + * { margin: .5em 0 0; }
+.viejo .tema b { margin-left: .6em; } .viejo .cifra > * + *, .viejo .deslizador output > * + *, .viejo .ratos button > b > * + * { margin-left: .2em; }
+.viejo .dilema button > * + *, .viejo .frente-a-frente > :not(i) > * + *, .viejo .gentio button > * + *, .viejo .gente button > * + *, .viejo .jugador > b, .viejo .losas > button > * + * { margin-top: .45em; }
+.viejo .sala > * + *, .viejo .invitar > * + *, .viejo .fin > * + *, .viejo .fin > section > * + *, .viejo .mi-tarjeta > * + *, .viejo .riel section > * + * { margin-top: 14px; }
+.viejo .nav button > * + * { margin-top: 4px; }
+@media (max-height: 600px) and (max-width: 619px) { .viejo .jugador > b { margin: 0 0 0 9px; } }
+/* El contorno de antes no sigue las esquinas redondas */
+.viejo .dilema .mia, .viejo .dilema .gano { outline: 0; box-shadow: 0 0 0 5px #fff; } .viejo .dilema .gano { box-shadow: 0 0 0 5px #ffc42e; }

@@ -1,1 +1,96 @@
-# juegonavidad
+# Sabichoso
+
+Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde su móvil y en tiempo real.
+
+## Jugar
+1. Alguien crea la sala y comparte el código, el enlace o el QR.
+2. Los demás entran con su nombre y su foto. Para la TV: abre la web y toca **Esta pantalla es la TV**, o entra a `/?tv`.
+   Con una TV conectada, ella enseña el tablero a pantalla completa y los móviles quedan como mandos.
+3. El anfitrión 👑 elige de qué son las preguntas (Mundo, Cine, Series, Deportes, Música, Cuba o Mezcla) y la duración, y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
+
+Para ver el juego por dentro sin nadie más, crea la sala con el nombre **Alejandro** y empieza: entran 3 jugadores simulados.
+
+## El tablero y los minijuegos
+- 32 casillas: regalo, carbón, robo, escudo, doble, cambio, cohete, duelo, cárcel, carta sorpresa (10 cartas), fiesta y seguros.
+- Lo que se pierde va al **bote**; quien completa la vuelta gana 200 y se lo lleva.
+- Siete minijuegos para todos: relámpago, ¿quién es más probable?, reflejos, a ojo, la bomba, ojo vivo y la minoría gana. Salen en la
+  casilla de fiesta y también **de repente**, si llevan varios turnos sin ninguno. El duelo es entre dos, y los demás apoyan a alguien.
+- Los textos y las cartas están en `server/party.ts`; el orden de las casillas, en `shared/types.ts` (`BOARD`).
+
+## Correrlo en una laptop (sin internet, solo con el wifi de la casa)
+Hace falta Node 22. La primera vez necesita internet para instalar.
+
+```
+npm install
+npm run build
+npm start
+```
+
+La consola muestra la dirección que hay que abrir en los móviles.
+
+## Añadir preguntas
+Cada paquete es una carpeta de `server/questions` (`mundo`, `cine`, `series`, `deportes`, `musica`, `cuba`), y Mezcla los usa todos.
+Cada `.txt` es un tema, con una pregunta por línea. La primera respuesta es la correcta:
+
+```
+dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
+```
+
+Un paquete nuevo necesita su carpeta con seis temas o más y unas 40 preguntas por nivel, su nombre en `PACKS` (`shared/types.ts`),
+sus frases para los minijuegos en `OWN` (`server/party.ts`) y su dibujo (`DISENO.md`). Las pruebas avisan de lo que falte.
+
+## Cómo está hecho
+- `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.
+- `client/`: React + Vite. Solo pinta el estado que recibe.
+- Las partidas viven en memoria, y cada aparato guarda una copia cifrada. Si el servidor se reinicia, la primera
+  persona que vuelve trae la copia y la partida sigue; se repite como mucho el turno en curso. La clave es `BACKUP_KEY`.
+- Para jugar hay que entrar con una cuenta. La TV no la necesita. Sin `DATABASE_URL`, o sin Google ni correo configurados, se juega sin cuenta.
+- Las preguntas no se repiten en una partida. Cada móvil recuerda las que ya vio, y salen antes las que nadie de la sala conoce.
+- Empate en el primer lugar: hasta 3 preguntas de muerte súbita; si nadie acierta, deciden los aciertos, robos,
+  apuestas y fichas comidas, y en último caso la suerte.
+- `npm test` prueba las reglas y simula partidas completas.
+
+## El árbol de los regalos (retirado)
+
+La pantalla para la entrega de regalos ya no tiene acceso desde la web: `/?arbol` abre el inicio normal. El código sigue guardado en
+`server/tree.ts`, `client/src/TreeControl.tsx`, `TreeScene.tsx`, `TreeIntro.tsx`, `treeArt.tsx`, `rain.ts` y `sparks.ts` por si hiciera falta otra vez.
+
+## Cuentas, amistades e invitaciones
+
+Se activan con variables de entorno en el servidor:
+
+| Variable | Para qué |
+|---|---|
+| `DATABASE_URL` | Postgres. Con `memoria` se prueba en local sin instalar nada: los códigos salen en la consola y todo se borra al cerrar. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entrar con Google. La dirección de vuelta autorizada es `https://<dominio>/entrar/google/vuelta`. |
+| `RESEND_API_KEY`, `MAIL_FROM` | Entrar con un código por correo. Necesita un dominio propio verificado en Resend. |
+| `PUBLIC_URL` | La dirección pública, si no es la que da Render. |
+
+Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.
+
+### Tabla, crónica y marcos
+
+`server/tabla.ts` calcula la tabla de un grupo con las partidas en las que jugaron al menos dos de sus miembros, y escribe la crónica que la cotorra deja en el grupo al terminar. Si la sala se armó desde un grupo, sale solo en ese; si no, en los grupos donde jugó más de la mitad. Los marcos de foto (`client/src/marcos.ts`) son las insignias ganadas.
+
+### La mesa y los dados en 3D
+
+Sin librerías: `client/src/estudio.ts` es el estudio (un solo lienzo WebGL, la luz y las formas), `mesa3d.ts` la mesa y la cotorra del inicio, `vida.ts` cómo se mueven, `dado3d.ts` el dado, `tirada.ts` la física de una tirada, `cubilete.ts` los dados de la partida y `ruleta3d.ts` la ruleta del sorteo, con las fotos de quienes juegan. El número lo pone siempre el servidor: el dado rueda de verdad y las caras se numeran en el aire para que quede arriba el que tocaba. Si el aparato no puede con el 3D, o va demasiado lento, salen las versiones planas (`Plana.tsx`, `Cubo.tsx` y la de `Rueda.tsx`).
+
+### Los iconos en 3D
+
+Son fotos de piezas modeladas con código en `arte/`. `taller.py` tiene los materiales, las formas y la luz; `iconos.py`, `objetos.py` y `casillas.py`, las piezas. Para añadir o cambiar una hace falta Blender como módulo de Python (`pip install bpy shapely`):
+
+```
+python arte/hornear.py fotos 480 90 trofeo   # una foto grande de cada pieza que se nombre
+python arte/recorte.py fotos client/src/horno   # las recorta y las deja en WebP, en chico y en grande
+```
+
+`client/src/Horno.tsx` las enseña: `pieza('trofeo', Plano)` da un componente que usa la foto, y el dibujo plano si el aparato no abre WebP.
+
+### Fallos
+
+`client/src/fallos.ts` avisa a `POST /api/fallo` y `server/fallos.ts` los agrupa en la tabla `faults`, sin nombres, correos ni direcciones. Al arrancar, el servidor escribe en su registro (🐞) los de la última semana.
+
+### Mensajes
+
+`server/chat.ts` y `client/src/chat.ts`, `Chat.tsx`. Chats privados entre amistades y grupos de hasta 30 personas, con fotos, stickers, notas de voz, encuestas, respuestas, reacciones, «visto» y «escribiendo». Se guardan en la base de datos; las fotos se sirven en `/chat-foto/:id` solo a quien está en la conversación. El chat de la sala vive en memoria y desaparece con ella: a quien le toca responder le llega al terminar, para que nadie le sople.

@@ -1,0 +1,328 @@
+export type Difficulty = 1 | 2 | 3;
+export const POINTS: Record<Difficulty, number> = { 1: 100, 2: 200, 3: 300 };
+export const DIFF_NAME: Record<Difficulty, string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
+
+export type Square =
+  | 'salida' | 'normal' | 'estrella' | 'regalo' | 'carbon' | 'escudo' | 'robo' | 'doble' | 'cambio' | 'fiesta'
+  | 'sorpresa' | 'cohete' | 'duelo' | 'carcel';
+
+/** 32 casillas: el borde de una cuadrícula de 9x9 en el móvil y de 11x7 en la TV. */
+export const BOARD: Square[] = [
+  'salida', 'regalo', 'normal', 'carbon', 'sorpresa', 'robo', 'normal', 'cohete',
+  'estrella', 'duelo', 'regalo', 'doble', 'fiesta', 'carbon', 'normal', 'escudo',
+  'estrella', 'sorpresa', 'cambio', 'regalo', 'fiesta', 'carcel', 'robo', 'normal',
+  'estrella', 'carbon', 'duelo', 'regalo', 'fiesta', 'cohete', 'sorpresa', 'doble',
+];
+/** Casillas que adelanta el cohete. */
+export const BOOST = 4;
+export const SAFE = (pos: number) => BOARD[pos] === 'estrella' || BOARD[pos] === 'salida';
+
+export type Phase =
+  | 'lobby' | 'spin' | 'difficulty' | 'bet' | 'answer' | 'steal' | 'stealAnswer' | 'reveal'
+  | 'roll' | 'rolling' | 'moving' | 'landed' | 'pick' | 'card'
+  | 'miniIntro' | 'miniShow' | 'miniAsk' | 'miniResult'
+  | 'finalBet' | 'finalAsk' | 'finalResult'
+  | 'tieIntro' | 'tieAsk' | 'tieResult'
+  // ¡Basta!: se tira la letra, sale, se escribe, alguien grita, se repasa cada casilla y se cuenta. Al final, si hay empate, muerte súbita.
+  | 'toss' | 'letter' | 'write' | 'stop' | 'check' | 'marks' | 'round' | 'suddenIntro' | 'sudden' | 'suddenEnd'
+  | 'podium';
+
+export interface PlayerView {
+  id: string; name: string; photo: number; color: string;
+  score: number; pos: number; connected: boolean;
+  shield: boolean; double: boolean; jail: boolean; done: boolean;
+  /** Puesto en el ranking. Con los mismos puntos se comparte, salvo en el podio. */
+  place: number;
+  /** Su cuenta, si entró con una. */
+  alias: string | null;
+  /** El marco que lleva su foto. */
+  frame: string | null;
+  /** En el podio: por qué quedó por delante de alguien con sus mismos puntos. */
+  edge: string | null;
+}
+export interface Delta { id: string; amount: number; why: string }
+export interface QuestionView {
+  category: string; text: string; options: string[]; correct: number | null;
+}
+export interface TurnView {
+  n: number; targetId: string; wheel: string[]; pool: string[];
+  difficulty: Difficulty | null; category: string | null; worth: number;
+  /** Niveles a los que aún les quedan preguntas sin salir. */
+  levels: Difficulty[];
+  question: QuestionView | null;
+  answer: number | null; thiefId: string | null; thiefAnswer: number | null;
+  bets: Record<string, boolean> | null; myBet: boolean | null; targetRight: boolean | null;
+  /** Lo que tardó en responder quien contestó por última vez, en milisegundos. */
+  ms: number | null;
+}
+/** Lo que pasó al caer; el navegador lo dibuja como icono. */
+export type LandIcon = Square | 'pasos' | 'vuelta' | 'comer';
+export interface MoveView {
+  dice: number[]; from: number; to: number; count: number;
+  /** Cuántas casillas avanza: los dados o el cohete. */
+  steps: number;
+  back: boolean; again: boolean; text: string; icon: LandIcon; pick: 'robo' | 'cambio' | 'duelo' | null;
+  card: CardView | null;
+}
+export type CardId = 'lluvia' | 'robin' | 'terremoto' | 'marea' | 'taxi' | 'escudos' | 'cumple' | 'invita' | 'bote' | 'fiesta';
+export interface CardView { id: CardId; title: string; text: string }
+
+export type MiniKind = 'relampago' | 'probable' | 'reflejos' | 'ojimetro' | 'bomba' | 'memoria' | 'minoria' | 'duelo';
+export interface MiniView {
+  kind: MiniKind; round: number; total: number;
+  /** Saltó sola, sin que nadie cayera en la casilla. */
+  sudden: boolean;
+  /** Ojo vivo: lo que hay que recordar. */
+  grid: string[] | null;
+  /** A ojo: entre qué números se contesta y, al cerrar, la respuesta. */
+  range: { min: number; max: number; step: number; unit: string; answer: number | null } | null;
+  /** Bomba: quien la tiene. `step` cambia cada vez que pasa de manos o cambia la cuenta. */
+  holder: string | null; step: number;
+  /** Duelo: quienes se enfrentan y a quién apoya cada persona. */
+  duel: string[] | null; backs: Record<string, string> | null;
+  question: QuestionView | null; prompt: string | null; mine: number | string | null;
+  votes: Record<string, number | string> | null; winners: string[];
+}
+export interface FinalView {
+  category: string; question: QuestionView | null; maxBet: number; myBet: number | null;
+  mine: number | null; results: { id: string; bet: number; answer: number | null; right: boolean; bonus: number }[] | null;
+}
+/** Muerte súbita entre quienes empatan en el primer lugar. */
+export interface TieView {
+  ids: string[]; round: number; total: number; question: QuestionView | null;
+  mine: number | null; winner: string | null;
+}
+export interface Award {
+  icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena';
+  title: string; id: string; detail: string;
+}
+
+/** Lo más rápido de la noche; `n` es el turno en que se logró. */
+export interface Best { id: string; ms: number; n: number }
+export interface Records { answer: Best | null; reflex: Best | null }
+
+// ───────── ¡Basta! ─────────
+
+/** `name` cabe en la casilla; `ask` es lo que se pide, completo. `both`: el artículo es parte del nombre, y «La Paz» vale por la L y por la P. */
+export interface BastaCat { id: string; icon: 'nombre' | 'animal' | 'lugar' | 'comida' | 'cosa' | 'sorpresa'; name: string; ask: string; both: boolean }
+export interface BastaWord {
+  text: string; ids: string[];
+  /** Está en la lista del juego: vale sin discusión. */
+  known: boolean;
+  /** No empieza por la letra. */
+  wrong: boolean;
+  /** Quienes dicen que no vale. */
+  against: string[];
+  /** Mientras se vota no se sabe. */
+  ok: boolean | null;
+  points: number;
+}
+export interface BastaView {
+  /** Cambia con cada letra: lo escrito para otra no vale. */
+  key: number;
+  round: number; total: number;
+  /** Quien tira el dado de las letras. */
+  thrower: string;
+  /** No se sabe hasta que cae el dado. */
+  letter: string | null; used: string[];
+  /** La última letra vale el doble. */
+  double: boolean;
+  cats: BastaCat[];
+  /** Cuántas casillas lleva cada quien. Entre un estado y otro llega por `avance`. */
+  filled: Record<string, number>;
+  mine: string[] | null;
+  /** Quien gritó. Sin nadie, se acabó el tiempo. */
+  caller: string | null;
+  /** Repaso: la casilla que toca, sus palabras y quienes se quedaron en blanco. */
+  at: number; words: BastaWord[] | null; blank: string[];
+  /** Si nadie supo, una que valía. */
+  example: string | null;
+  /** Lo que ganó cada quien con esta letra, y lo que le tocó por gritar. */
+  gains: Record<string, { words: number; shout: number }> | null;
+  /** En el podio: las palabras que el grupo tumbó. */
+  fallen: { id: string; text: string; cat: string }[];
+  sudden: { ids: string[]; round: number; total: number; winner: string | null; word: string | null; tries: number } | null;
+}
+export const BASTA_CELLS = 6;
+export const WORD_MAX = 30;
+/** Cuántas letras se pueden jugar, y los minutos que dura más o menos. */
+export const LETTERS: Record<number, number> = { 3: 8, 5: 13, 8: 20, 12: 30 };
+
+/** A qué se juega en la sala. */
+export type Game = 'preguntas' | 'basta';
+export const GAMES: Record<Game, { name: string }> = { preguntas: { name: 'Preguntas' }, basta: { name: '¡Basta!' } };
+
+/** De qué paquete salen las preguntas; lo elige quien crea la sala. */
+export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
+/** Lo que se elige antes de empezar. */
+export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number }
+/** En el orden en que se enseñan. */
+export const PACKS: Record<Pack, { name: string; about: string }> = {
+  mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
+  cine: { name: 'Cine', about: 'Clásicos, sagas, animación y estrellas' },
+  series: { name: 'Series', about: 'Comedias, dramas, dibujos y anime' },
+  deportes: { name: 'Deportes', about: 'Del fútbol a los Juegos Olímpicos' },
+  musica: { name: 'Música', about: 'Rock, pop, latina y clásica' },
+  cuba: { name: 'Cuba', about: 'Historia, música, comida y deporte' },
+  mezcla: { name: 'Mezcla', about: 'Un poco de cada paquete' },
+};
+
+export interface RoomView {
+  code: string; now: number; phase: Phase; endsAt: number; total: number; paused: number | null;
+  /** Hay una TV mostrando la sala: los móviles enseñan solo lo suyo. */
+  tv: boolean;
+  hostId: string; canStart: boolean; me: string | null; game: Game; minutes: number; pack: Pack; letters: number; gameLeft: number;
+  /** Lo que se pierde en el tablero; se lo lleva quien complete la vuelta. */
+  pot: number;
+  players: PlayerView[]; deltas: Delta[]; best: Records;
+  /** Partida de prueba: no cuenta para las cuentas. */
+  robots: boolean;
+  turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
+  basta: BastaView | null;
+  awards: Award[] | null;
+}
+
+export const REACTIONS = ['😂', '👏', '🔥', '😱', '🤡', '❤️'];
+
+export type Action =
+  | ({ type: 'start' } & Settings) | ({ type: 'setup' } & Settings)
+  | { type: 'difficulty'; value: Difficulty }
+  | { type: 'bet'; value: boolean }
+  | { type: 'answer'; value: number }
+  | { type: 'buzz' }
+  | { type: 'roll' }
+  | { type: 'pick'; id: string }
+  | { type: 'mini'; value: number | string }
+  | { type: 'finalBet'; value: number }
+  | { type: 'finalAnswer'; value: number }
+  | { type: 'tieAnswer'; value: number }
+  // ¡Basta!: tirar la letra, gritar con todo escrito, decir que una palabra no vale, dar el resto por bueno y probar suerte en el desempate.
+  | { type: 'toss' } | { type: 'basta'; words: string[] } | { type: 'object'; value: number; on: boolean } | { type: 'agree' } | { type: 'word'; value: string }
+  | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
+  | { type: 'kick'; id: string } | { type: 'again' };
+
+/** El árbol de los regalos: `people` va en el orden del ranking y `key` decide al azar dónde cuelga cada bola. */
+export interface TreePerson { id: string; name: string; v: number; key: number }
+export interface TreeView {
+  code: string; title: string; message: string; people: TreePerson[]; lit: string[]; now: string | null;
+  /** `run` cambia cada vez que se pide la presentación, para poder repetirla. */
+  scene: TreeScene; run: number;
+}
+export type TreeScene = 'portada' | 'presenta' | 'arbol';
+export const TREE_MAX = 14;
+export const TREE_FX = ['confeti', 'fuegos', 'corazones', 'estrellas', 'lluvia'] as const;
+export type TreeFx = (typeof TREE_FX)[number];
+
+// ───────── Cuentas y amigos ─────────
+
+export interface Account {
+  id: string; alias: string; name: string; photo: number; email: string | null; findable: boolean; fresh: boolean;
+  /** Insignia que bordea su foto. `autoFrame`: siempre la mejor que tenga. */
+  frame: string | null; autoFrame: boolean;
+}
+export type Relation = 'amigo' | 'enviada' | 'recibida' | null;
+/** Lo que cualquiera puede ver de otra persona. */
+export interface Card {
+  id: string; alias: string; name: string; photo: number; rel: Relation; frame: string | null;
+  status?: 'libre' | 'jugando' | 'fuera';
+  /** Partidas en las que quedaste por delante y por detrás. */
+  duel?: [number, number];
+  /** Amistades en común y partidas juntos: ayudan a saber si es esa persona. */
+  mutual?: number;
+  games?: number;
+}
+/** De la insignia que más cuesta a la que menos: así se escoge el marco automático. */
+export const FRAME_RANK = ['leyenda', 'sabio', 'adivino', 'gato', 'rayo', 'perfecto', 'mano', 'fijo', 'pandilla', 'corona', 'estreno'];
+/** `count`: cuánto lleva y cuánto hace falta, cuando se puede contar. */
+export interface Trophy { id: string; name: string; how: string; won: boolean; count?: [number, number] }
+export interface Stats {
+  games: number; wins: number; podiums: number; asked: number; right: number; steals: number; betsWon: number;
+  fast: number | null; reflex: number | null;
+  topic: { name: string; right: number; asked: number } | null;
+  victim: { name: string; times: number } | null;
+  trophies: Trophy[];
+}
+export interface Session { on: boolean; google: boolean; mail: boolean; me: Account | null; pending: number; unread: number; vapid: string | null }
+export type Notice = { kind: 'invitacion'; from: Card; code: string } | { kind: 'solicitud' | 'aceptada'; from: Card };
+
+// ───────── Mensajes ─────────
+
+export const GROUP_MAX = 30;
+/** Cuánto tiempo se puede corregir un mensaje, y cuántos chats se pueden fijar. */
+export const EDIT_MS = 3_600_000;
+export const PIN_MAX = 5;
+export const CHAT_REACTIONS = ['❤️', '😂', '👏', '🔥', '😱', '😢'];
+/** La cotorra en tres poses, cada una con su frase. */
+export const STICKERS = {
+  bola: { pose: 'normal', text: '¿Qué tal?', color: '#2cc67c' },
+  gane: { pose: 'feliz', text: '¡Te gané!', color: '#ffc42e' },
+  juega: { pose: 'feliz', text: '¡Vamos, juega!', color: '#ff6675' },
+  voy: { pose: 'normal', text: 'Voy a ti', color: '#7fb2ff' },
+  robo: { pose: 'mal', text: '¡Me robaste!', color: '#c9b3ff' },
+  madre: { pose: 'mal', text: '¡Ay, mi madre!', color: '#ffc42e' },
+  apurate: { pose: 'mal', text: '¡Apúrate!', color: '#ff9f5a' },
+  sabia: { pose: 'normal', text: 'Yo me la sabía', color: '#ffc42e' },
+  suerte: { pose: 'feliz', text: '¡Qué suerte!', color: '#7fb2ff' },
+  felicidades: { pose: 'feliz', text: '¡Felicidades!', color: '#c9b3ff' },
+  llego: { pose: 'normal', text: 'Ya voy llegando', color: '#ff9f5a' },
+  revancha: { pose: 'mal', text: '¡Quiero revancha!', color: '#ff6675' },
+} as const;
+export type StickerId = keyof typeof STICKERS;
+
+export interface Member { id: string; alias: string; name: string; photo: number; frame: string | null; status: 'libre' | 'jugando' | 'fuera'; read: number; rel?: Relation; blocked?: boolean }
+export interface ChatMessage {
+  id: number; chat: string; from: string; name: string;
+  /** `nota`: lo que pasa en el grupo. `invitacion`: el cuerpo es el código de la sala. `cronica`: la escribe la cotorra, sin remitente. */
+  kind: 'texto' | 'foto' | 'sticker' | 'invitacion' | 'nota' | 'voz' | 'encuesta' | 'cronica';
+  body: string; at: number; deleted: boolean; w?: number; h?: number;
+  /** La sala de la invitación sigue abierta. */
+  open?: boolean;
+  /** Nota de voz: lo que dura y su dibujo, de 0 a 31. */
+  voice?: Voice;
+  /** Encuesta: la pregunta va en el cuerpo; `votes` dice quién escogió cada opción. */
+  poll?: { options: string[]; votes: string[][] };
+  story?: Story;
+  reactions: { emoji: string; by: string[] }[];
+  reply: { id: number; from: string; name: string; kind: ChatMessage['kind']; body: string; deleted: boolean } | null;
+  key?: string;
+  /** Lo corrigió después de mandarlo. */
+  edited?: boolean;
+  /** A quiénes nombra con @. */
+  to?: string[];
+}
+export interface Voice { ms: number; wave: number[] }
+export const VOICE_MAX = 60_000;
+export const POLL_MAX = 8;
+export interface StoryLine { icon: 'corona' | 'robo' | 'ridiculo' | 'rayo'; text: string }
+/** La crónica de una partida. */
+export interface Story { title: string; top: { id: string | null; name: string; place: number; score: number }[]; people: number; lines: StoryLine[] }
+
+export interface TableRow {
+  id: string; games: number; wins: number; podiums: number; asked: number; right: number; steals: number; bets: number;
+  /** Mejor puntuación, y partidas ganadas seguidas hasta hoy. */
+  best: number; streak: number;
+  victim: { name: string; times: number } | null;
+}
+/** Todas las noches de un grupo. En `duels`, `a` es quien va ganando. */
+export interface GroupTable {
+  games: number; rows: TableRow[];
+  duels: { a: string; b: string; won: number; lost: number }[];
+  records: { kind: 'puntos' | 'rapida' | 'reflejos' | 'robos'; id: string; value: number }[];
+  last: { at: number; id: string; place: number; score: number; people: number }[];
+}
+
+export interface ChatRow {
+  id: string; kind: 'dm' | 'grupo'; name: string; owner: string | null; members: Member[]; last: ChatMessage | null;
+  unread: number; muted: boolean; can: boolean; pinned: boolean;
+  /** Entre lo que falta por leer, alguien le nombró. */
+  mention: boolean;
+}
+/** Lo que han jugado juntas dos amistades. En `streak`, positivo si las últimas seguidas son de quien pregunta. */
+export interface Rivalry { games: number; streak: number; last: { at: number; place: number; score: number; theirPlace: number; theirScore: number; players: number }[] }
+export type ChatEvent =
+  | { kind: 'mensaje' | 'cambio'; message: ChatMessage }
+  | { kind: 'leido'; chat: string; user: string; id: number }
+  | { kind: 'escribe'; chat: string; user: string }
+  | { kind: 'lista' };
+/** Chat de la sala: vive mientras dura la sala y no se guarda. */
+export interface RoomMessage { id: number; from: string; name: string; kind: 'texto' | 'sticker'; body: string; at: number }

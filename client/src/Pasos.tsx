@@ -1,0 +1,86 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { PACKS, type Pack } from '../../shared/types.ts';
+import { useBar } from './Fondo.tsx';
+import { Listo, Volver } from './Iconos.tsx';
+import { Dial, HUES, PackArt } from './Laminas.tsx';
+import { minutes, pack } from './net.ts';
+import { tap } from './sound.ts';
+import { canMorph, morph } from './transicion.ts';
+import './pasos.css';
+
+/**
+ * Una decisión por pantalla: se avanza al tocar y se vuelve con la flecha o con «atrás» del teléfono.
+ * `root` es la pantalla de la que se parte.
+ */
+export function useSteps<T extends string>(root: T) {
+  const [[step, way], set] = useState<[T, 'va' | 'vuelve' | '']>([root, '']);
+  const depth = useRef(0);
+  const now = useRef(step);
+  now.current = step;
+  /** Donde el navegador hace la transición, la pantalla no se anima otra vez por su cuenta. */
+  const turn = (to: T, how: 'va' | 'vuelve', plain?: boolean) => {
+    if (plain || !canMorph()) return set([to, how]);
+    const kind = to === root ? 'cierra' : how === 'vuelve' ? 'vuelve' : now.current === root ? 'abre' : 'va';
+    morph(kind, () => set([to, '']), to === root ? now.current : to);
+  };
+  useEffect(() => {
+    const back = (e: PopStateEvent) => {
+      const to = (e.state?.paso?.[0] === root ? e.state.paso[1] : root) as T;
+      depth.current = e.state?.paso?.[2] ?? 0;
+      // Si el teléfono ya la animó al deslizar el dedo, no se repite.
+      if (to !== now.current) turn(to, 'vuelve', (e as { hasUAVisualTransition?: boolean }).hasUAVisualTransition);
+    };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, [root]);
+  return {
+    step, way,
+    /** `plain`: al momento, sin transición. Hace falta cuando hay que sacar el teclado dentro del mismo toque. */
+    go: (to: T, plain?: boolean) => { depth.current++; history.pushState({ paso: [root, to, depth.current] }, ''); turn(to, 'va', plain); },
+    back: () => { tap(); if (depth.current) history.back(); else turn(root, 'vuelve'); },
+  };
+}
+
+/** Una pantalla del recorrido: llena el móvil, nunca se desplaza. `quiet`: no se lleva el foco, porque hay algo que escribir. */
+export function Step({ title, way, back, at, of, quiet, children }: { title: string; way: string; back: () => void; at?: number; of?: number; quiet?: boolean; children: ReactNode }) {
+  const head = useRef<HTMLHeadingElement>(null);
+  useBar('#4b48c9');
+  useEffect(() => { if (!quiet) head.current?.focus({ preventScroll: true }); }, []);
+  return (
+    <section className={`paso piel ${way}`}>
+      <header><button className="redondo" aria-label="Volver" onClick={back}><Volver /></button>{of ? <i className="puntos" role="img" aria-label={`Paso ${at} de ${of}`}>{Array.from({ length: of }, (_, i) => <b key={i} className={i < at! ? 'ya' : ''} />)}</i> : <span />}<span className="igual" /></header>
+      <h2 ref={head} tabIndex={-1}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Se marca lo elegido, se deja ver un instante y se avanza. */
+function useStamp<T>(done: (v: T) => void): [T | undefined, (v: T) => void] {
+  const [hit, set] = useState<T>();
+  return [hit, (v: T) => {
+    if (hit !== undefined) return;
+    tap();
+    set(v);
+    setTimeout(() => { done(v); set(undefined); }, 240);
+  }];
+}
+
+export function PickPack({ value, pick }: { value: Pack; pick: (p: Pack) => void }) {
+  const [hit, choose] = useStamp<Pack>((k) => { pack.set(k); pick(k); });
+  const on = hit ?? value;
+  return (
+    <div className={`temas ${hit ? 'ya' : ''}`} role="group" aria-label="Preguntas">
+      {(Object.keys(PACKS) as Pack[]).map((k) => <button key={k} aria-pressed={on === k} onClick={() => choose(k)}><PackArt k={k} /><b>{PACKS[k].name}</b><i className="sello"><Listo /></i></button>)}
+    </div>
+  );
+}
+export function PickTime({ value, pick, busy }: { value: number; pick: (m: number) => void; busy?: boolean }) {
+  const [hit, choose] = useStamp<number>((m) => { minutes.set(m); pick(m); });
+  const on = hit ?? value;
+  return (
+    <div className={`ratos ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Duración">
+      {[15, 30, 45, 60].map((m) => <button key={m} disabled={busy} aria-pressed={on === m} style={{ '--luz': HUES[m][0], '--cara': HUES[m][1] } as CSSProperties} onClick={() => choose(m)}><Dial m={m} big /><b>{m}<small>min</small></b><i className="sello"><Listo /></i></button>)}
+    </div>
+  );
+}

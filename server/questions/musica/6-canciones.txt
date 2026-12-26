@@ -1,0 +1,27 @@
+# Voces y canciones
+1|¿Quién canta "All I Want for Christmas Is You"?|Mariah Carey|Whitney Houston|Céline Dion|Madonna
+1|¿Quién canta la canción de amor de "Titanic"?|Céline Dion|Mariah Carey|Barbra Streisand|Adele
+1|¿Quién canta "Gangnam Style"?|PSY|BTS|Jackie Chan|Big Bang
+1|¿Qué dúo canta la "Macarena"?|Los del Río|Las Ketchup|Azúcar Moreno|Baccara
+1|¿Qué premio de la música tiene forma de gramófono?|El Grammy|El Óscar|El Emmy|El Tony
+1|¿Quién canta "Feliz Navidad", la de "I wanna wish you a merry Christmas"?|José Feliciano|Julio Iglesias|Raphael|Luis Miguel
+1|¿Qué cantante ciego italiano canta "Con te partirò"?|Andrea Bocelli|Eros Ramazzotti|Luciano Pavarotti|Nek
+2|¿Quién canta "What a Wonderful World"?|Louis Armstrong|Nat King Cole|Ray Charles|Frank Sinatra
+2|¿Quién canta "La vie en rose"?|Édith Piaf|Charles Aznavour|Mireille Mathieu|Dalida
+2|¿Quién hizo famosa "My Way" en 1969?|Frank Sinatra|Dean Martin|Tony Bennett|Paul Anka
+2|¿Quién hizo famosa "Respect"?|Aretha Franklin|Diana Ross|Etta James|Tina Turner
+2|¿Quién canta "Lose Yourself"?|Eminem|50 Cent|Jay-Z|Snoop Dogg
+2|¿Qué grupo canta "Y.M.C.A."?|Village People|Bee Gees|Boney M.|Kool & the Gang
+2|¿Cómo se llama la mansión de Elvis en Memphis?|Graceland|Neverland|Paisley Park|Xanadu
+2|¿A qué edad murieron Amy Winehouse, Kurt Cobain y Jimi Hendrix?|27|25|30|33
+2|¿Quién hizo famosa "La bamba" en 1958?|Ritchie Valens|Buddy Holly|Chuck Berry|Carlos Santana
+2|¿Qué concurso ganó ABBA con "Waterloo"?|Eurovisión|San Remo|Viña del Mar|Benidorm
+2|¿Qué cantante ciego canta "Isn't She Lovely"?|Stevie Wonder|Ray Charles|José Feliciano|Andrea Bocelli
+3|¿Cuál fue el primer videoclip que puso MTV?|Video Killed the Radio Star|Thriller|Take On Me|Bohemian Rhapsody
+3|¿Quién compuso "Hallelujah"?|Leonard Cohen|Jeff Buckley|Bob Dylan|Paul Simon
+3|¿Quién compuso y cantó "Volare" en 1958?|Domenico Modugno|Adriano Celentano|Renato Carosone|Dean Martin
+3|¿Quién compuso "Ne me quitte pas"?|Jacques Brel|Édith Piaf|Georges Brassens|Serge Gainsbourg
+3|¿A qué cantante llaman "The Boss"?|Bruce Springsteen|Billy Joel|Tom Petty|Neil Young
+3|¿A quién se dedicó "Candle in the Wind" en 1973?|A Marilyn Monroe|A Lady Di|A Grace Kelly|A Janis Joplin
+3|¿Qué Beatle compuso "Yesterday"?|Paul McCartney|John Lennon|George Harrison|Ringo Starr
+3|¿A qué cantante de jazz llamaban "Lady Day"?|Billie Holiday|Ella Fitzgerald|Sarah Vaughan|Nina Simone

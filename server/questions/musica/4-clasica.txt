@@ -1,0 +1,25 @@
+# Clásica y ópera
+1|¿Qué mueve el director para guiar a la orquesta?|La batuta|El arco|La partitura|El atril
+1|¿Quién compuso el "Himno a la alegría"?|Beethoven|Vivaldi|Verdi|Mozart
+1|¿Qué instrumento tocaba Chopin?|El piano|El violín|La flauta|El arpa
+1|¿Quién completaba "Los Tres Tenores" con Domingo y Carreras?|Luciano Pavarotti|Andrea Bocelli|Enrico Caruso|Alfredo Kraus
+1|¿En qué época del año transcurre "El cascanueces"?|En Navidad|En Carnaval|En verano|En Pascua
+1|¿Cómo se llama una obra de teatro en la que casi todo se canta?|Ópera|Sinfonía|Sonata|Ballet
+1|¿Cuántos músicos tocan en un cuarteto?|4|3|5|8
+2|¿Cuántas sinfonías compuso Beethoven?|9|5|12|41
+2|¿Cuál es la voz más aguda de mujer?|Soprano|Contralto|Mezzosoprano|Barítono
+2|¿Cuál es la voz más grave de hombre?|Bajo|Barítono|Tenor|Contratenor
+2|¿En qué ciudad está el teatro de La Scala?|Milán|Roma|Venecia|Nápoles
+2|¿Quién compuso la ópera "Carmen"?|Georges Bizet|Giuseppe Verdi|Gioachino Rossini|Giacomo Puccini
+2|¿Quién compuso el vals "El Danubio azul"?|Johann Strauss|Franz Schubert|Johannes Brahms|Franz Liszt
+2|¿De qué país era Chopin?|Polonia|Austria|Hungría|Rusia
+2|¿Quién compuso "La flauta mágica"?|Mozart|Haydn|Beethoven|Wagner
+2|¿Qué instrumento tocaba Paganini?|El violín|El piano|El violonchelo|La flauta
+3|¿Quién compuso "Madama Butterfly" y "Turandot"?|Giacomo Puccini|Giuseppe Verdi|Gaetano Donizetti|Vincenzo Bellini
+3|¿De quién es la famosa ópera "El barbero de Sevilla"?|Gioachino Rossini|Mozart|Giuseppe Verdi|Georges Bizet
+3|¿Quién compuso "La consagración de la primavera"?|Ígor Stravinski|Serguéi Prokófiev|Claude Debussy|Béla Bartók
+3|¿Quién compuso "Rhapsody in Blue"?|George Gershwin|Leonard Bernstein|Aaron Copland|Cole Porter
+3|¿Quién compuso el "Concierto de Aranjuez"?|Joaquín Rodrigo|Manuel de Falla|Isaac Albéniz|Enrique Granados
+3|¿Quién compuso "El Mesías", el del "Aleluya"?|Händel|Bach|Vivaldi|Haydn
+3|¿Quién compuso la "Marcha nupcial" de "El sueño de una noche de verano"?|Mendelssohn|Schumann|Wagner|Schubert
+3|¿Quién compuso "El anillo del nibelungo"?|Richard Wagner|Richard Strauss|Gustav Mahler|Anton Bruckner

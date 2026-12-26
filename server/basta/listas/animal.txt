@@ -1,0 +1,19 @@
+# animal | animal | Animal | Un animal
+abeja, abejorro, ácaro, águila, ajolote, alacrán, albatros, alce, almeja, alondra, alpaca, anaconda, anchoa, anémona, anguila, antílope, araña, ardilla, arenque, armadillo, asno, atún, ave, avestruz, avispa, avispón
+babosa, babuino, bacalao, bagre, ballena, barracuda, becerro, beluga, besugo, bicho, bisonte, boa, bonobo, boquerón, borrego, buey, búfalo, búho, buitre, burro/a
+caballito de mar, caballo, cabra, cachalote, caimán, calamar, camaleón, camarón, camello, canario, cangrejo, canguro, caracol, carnero, castor, cebra, cerdo/a, chacal, chimpancé, chinche, chinchilla, chivo/a, ciempiés, ciervo/a, cigarra, cigüeña, cisne, coala, cobaya, cobra, cochino/a, cocodrilo, codorniz, colibrí, comadreja, cóndor, conejo/a, cordero, correcaminos, cotorra, coyote, cucaracha, cuervo, culebra, cuy
+dálmata, danta, delfín, demonio de Tasmania, diablo de Tasmania, dingo, dinosaurio, dóberman, dorada, dragón de Komodo, dromedario
+elefante, elefante marino, emú, erizo, erizo de mar, escarabajo, escolopendra, escorpión, escualo, esponja, estornino, estrella de mar, esturión
+faisán, fénec, flamenco, fletán, foca, frailecillo
+gacela, galápago, galgo, gallina, gallo, gamba, gamo, ganso, garrapata, garza, gato/a, gavilán, gaviota, geco, gineta, glotón, golondrina, gorila, gorrión, grillo, grulla, guacamaya, guacamayo, guajolote, guanaco, guepardo, gusano
+halcón, hámster, hiena, hipocampo, hipopótamo, hormiga, hurón, husky
+jabalí, jaguar, jaiba, jerbo, jilguero, jineta, jirafa, jumento, jurel, jutía
+lagartija, lagarto, lamprea, langosta, langostino, lapa, lechuza, lémur, lenguado, leona, león, león marino, leopardo, libélula, liebre, lince, lirón, llama, lobo/a, lobo marino, lombriz, loro/a, lubina, luciérnaga
+mamut, manatí, mandril, mangosta, mantarraya, mantis, mantis religiosa, mapache, mariposa, mariquita, marmota, marrano/a, marsopa, marta, medusa, mejillón, merluza, mero, milpiés, mirlo, mofeta, mono/a, morena, morsa, mosca, mosquito, mula, mulo, murciélago, musaraña
+narval, nautilo, nécora, novillo, nutria
+oca, ocelote, okapi, orangután, orca, orix, ornitorrinco, oropéndola, oruga, osa, oso, oso hormiguero, oso panda, oso pardo, oso perezoso, oso polar, ostión, ostra, oveja
+pájaro, pájaro carpintero, paloma, panda, pantera, papagayo, pargo, pato/a, pavo, pavo real, pejerrey, pelícano, percebe, perdiz, perezoso, perico, periquito, perro/a, petirrojo, pez, pez espada, pez globo, pez payaso, pingüino, piojo, piraña, pitón, polilla, pollito, pollo, poni, potro, puerco, puercoespín, pulga, pulgón, pulpo, puma
+rana, rape, rata, ratón, raya, rémora, renacuajo, reno, rinoceronte, róbalo, rodaballo, rorcual, ruiseñor
+sábalo, sabueso, salamandra, salmón, salmonete, saltamontes, sanguijuela, sapo, sardina, sepia, serpiente, serpiente de cascabel, sinsonte, suricata
+tábano, tapir, tarántula, tejón, termita, ternero/a, tiburón, tigre, tigresa, tilapia, tiranosaurio, tití, topo, tordo, toro, tórtola, tortuga, triceratops, trucha, tucán
+vaca, vaquita marina, varano, vencejo, venado, víbora, vicuña, vieira, visón, viuda negra

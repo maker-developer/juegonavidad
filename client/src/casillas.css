@@ -1,0 +1,8 @@
+/* Las losas del tablero: color macizo, la luz arriba y el canto abajo. Las comparten el tablero, las reglas, el inicio y los avisos. */
+.cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; margin: 0; padding: 12%; overflow: hidden; border-radius: 26%; color: var(--i, #fff); background: var(--t, #4a47c0); box-shadow: inset 0 -.14em 0 #0000003d, inset 0 .07em 0 #ffffff80; }
+.cell svg, .cell .pieza { flex: 1 1 0; display: block; width: 100%; height: auto; min-height: 0; object-fit: contain; }
+.normal { --t: #4a47c0; } .cell.normal svg { visibility: hidden; }
+.salida { --t: #1b1540; } .estrella { --t: #ffb822; --i: #503300; } .regalo { --t: #139257; } .carbon { --t: #b9b4e4; --i: #1b1540; } .escudo { --t: #2f6bff; } .robo { --t: #7a4df0; } .doble { --t: #e8710f; }
+.cambio { --t: #0e8c9b; } .fiesta { --t: #e2324c; } .sorpresa { --t: #d0328a; } .cohete { --t: #1f86e0; } .duelo { --t: #8d2456; } .carcel { --t: #5d578f; }
+.pasos { --t: #0e8c9b; } .vuelta { --t: #139257; } .comer { --t: #e2324c; }
+.relampago { --t: #7a4df0; } .probable { --t: #2f6bff; } .reflejos { --t: #139257; } .ojimetro { --t: #1f86e0; } .bomba { --t: #ffb822; } .memoria { --t: #0e8c9b; } .minoria { --t: #d0328a; }

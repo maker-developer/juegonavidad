@@ -1,0 +1,165 @@
+import type { RoomView } from '../../shared/types.ts';
+
+let ctx: AudioContext | null = null;
+/** Viene activado. En los ajustes se apaga, y este aparato lo recuerda. */
+let enabled = true;
+try { enabled = localStorage.getItem('sonido') !== 'nada'; } catch { /* modo privado */ }
+let on = enabled;
+export const soundOn = () => enabled;
+const wake = () => {
+  if (!enabled) return;
+  try { ctx ??= new AudioContext(); if (ctx.state !== 'running') void ctx.resume(); } catch { /* sin sonido */ }
+};
+/** Para medir el micrófono hace falta aunque el sonido esté apagado. Se pide dentro del toque. */
+export const audioContext = () => { try { ctx ??= new AudioContext(); if (ctx.state !== 'running') void ctx.resume(); return ctx; } catch { return null; } };
+// El navegador solo deja sonar después de un toque, y con el dedo cuenta el momento de soltar.
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) wake(); });
+export function setSound(v: boolean) {
+  enabled = on = v;
+  try { localStorage.setItem('sonido', v ? 'si' : 'nada'); } catch { /* modo privado */ }
+  if (v) { wake(); tone([523, 784], 0.09); }
+  return v;
+}
+/** Llegó un mensaje o una invitación. */
+/** El toque de cada reacción en la TV. Sube de tono cuando se arma la ola. */
+export const bop = (n: number) => tone([392 * 2 ** (Math.min(n, 12) / 12), 587 * 2 ** (Math.min(n, 12) / 12)], 0.05, 'sine', 0.07);
+export const pop = () => { const was = on; on = enabled; tone([740, 988], 0.06, 'sine', 0.12); on = was; };
+/** Lo que está pasando es cosa de este móvil. */
+function personal(r: RoomView): boolean {
+  const t = r.turn;
+  const mine = !!r.me && t?.targetId === r.me;
+  switch (r.phase) {
+    case 'difficulty': case 'answer': case 'roll': return mine;
+    case 'stealAnswer': return t?.thiefId === r.me;
+    case 'reveal': return mine || t?.thiefId === r.me;
+    case 'miniAsk': return r.mini?.holder ? r.mini.holder === r.me : !r.mini?.duel || r.mini.duel.includes(r.me!);
+    case 'tieAsk': return !!r.tie?.ids.includes(r.me!);
+    case 'finalAsk': case 'podium': return true;
+    default: return false;
+  }
+}
+function tone(notes: number[], len = 0.12, type: OscillatorType = 'triangle', gain = 0.16) {
+  if (!on || !ctx) return;
+  notes.forEach((f, i) => {
+    const o = ctx!.createOscillator();
+    const g = ctx!.createGain();
+    const t = ctx!.currentTime + i * len;
+    o.type = type;
+    o.frequency.value = f;
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len * 1.6);
+    o.connect(g).connect(ctx!.destination);
+    o.start(t);
+    o.stop(t + len * 1.7);
+  });
+}
+/** Un dado contra la mesa. */
+export function clack(gain = 0.3) {
+  if (!on || !ctx) return;
+  const n = Math.floor(ctx.sampleRate * 0.05);
+  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const [s, f, g] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createGain()];
+  s.buffer = buf;
+  s.playbackRate.value = 0.8 + Math.random() * 0.4;
+  f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.9;
+  g.gain.value = gain;
+  s.connect(f).connect(g).connect(ctx.destination);
+  s.start();
+}
+/** Un toque en los menús: suena a madera y, en Android, se siente en el dedo. */
+export function tap(gain = 0.13) {
+  navigator.vibrate?.(8);
+  if (!enabled || !ctx) return;
+  const [o, g, t] = [ctx.createOscillator(), ctx.createGain(), ctx.currentTime];
+  o.type = 'sine';
+  o.frequency.setValueAtTime(680, t);
+  o.frequency.exponentialRampToValueAtTime(240, t + 0.06);
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  o.connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + 0.11);
+}
+export const tick = () => tone([1050], 0.05, 'square', 0.04);
+/** La ruleta ya sabe a quién le toca. */
+export const ding = () => tone([784, 1175], 0.09, 'triangle', 0.15);
+/** Redoble mientras se decide si acertó. */
+export const drum = () => tone(Array.from({ length: 11 }, () => 130), 0.08, 'square', 0.05);
+export function play(r: RoomView) {
+  // Con la TV puesta, el espectáculo suena allá y cada móvil solo cuando le toca.
+  on = enabled && (!r.me || !r.tv || personal(r));
+  switch (r.phase) {
+    // La ruleta suena al pasar cada clavija.
+    case 'difficulty': return r.me && r.turn?.targetId === r.me ? tone([523, 659, 784, 1047, 784, 1047], 0.1, 'triangle', 0.24) : undefined;
+    case 'bet': return tone([392, 523]);
+    case 'miniAsk': if (r.mini?.kind === 'reflejos') return tone([1568], 0.3); if (r.mini?.kind === 'bomba') return tone([880, 660], 0.06);
+    // falls through
+    case 'answer': case 'finalAsk': case 'tieAsk': return tone([523, 659, 784]);
+    case 'steal': return tone([330, 262, 330, 262], 0.13, 'sawtooth', 0.08);
+    case 'stealAnswer': return tone([880, 1175], 0.08);
+    case 'reveal': return r.turn?.targetRight || r.turn?.thiefAnswer === r.turn?.question?.correct
+      ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
+    // Los dados suenan al botar.
+    case 'rolling': return clack(0.12);
+    case 'card': return tone([392, 494, 587, 784, 988], 0.1);
+    case 'miniShow': return r.mini?.duel ? tone([1200, 900, 1500], 0.07, 'square', 0.05) : tone([440], 0.2);
+    case 'miniResult': return r.mini?.kind === 'bomba' ? boom() : tone(r.mini?.winners.length ? [659, 784, 1047] : [311, 233], 0.12);
+    case 'landed':
+      if (r.move?.icon === 'cohete') return tone([262, 330, 392, 523, 659, 784, 1047, 1319], 0.07);
+      if (r.move?.icon === 'carcel') return tone([196, 147, 98], 0.18, 'square', 0.07);
+      return r.move?.icon === 'carbon' || r.move?.icon === 'salida' ? tone([262, 196], 0.2) : tone([659, 880]);
+    case 'tieIntro': return tone([330, 330, 330, 262], 0.16, 'sawtooth', 0.08);
+    case 'tieResult': return r.tie?.winner ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
+    case 'miniIntro': case 'finalBet': return tone([523, 523, 659, 784, 659, 1047], 0.12);
+    case 'podium':
+      tone(Array.from({ length: 34 }, () => 140), 0.09, 'square', 0.04);
+      return void setTimeout(() => tone([523, 523, 523, 659, 784, 659, 784, 1047], 0.17), 3300);
+  }
+}
+
+// ───────── Árbol de los regalos ─────────
+const NOTE: Record<string, number> = { G4: 392, A4: 440, B4: 494, C5: 523, D5: 587, E5: 659, F5: 698, G5: 784, A5: 880, C6: 1047 };
+function melody(score: string, beat: number) {
+  if (!on || !ctx) return;
+  let t = ctx.currentTime + 0.1;
+  for (const item of score.trim().split(/\s+/)) {
+    const [name, beats] = item.split(':');
+    const long = Number(beats) * beat;
+    for (const [mult, gain] of [[1, 0.13], [2, 0.05], [3, 0.02]]) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = NOTE[name] * mult;
+      g.gain.setValueAtTime(gain, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + long + 0.5);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + long + 0.55);
+    }
+    t += long;
+  }
+}
+export const chime = () => melody('C5:.4 E5:.4 G5:.4 C6:1.4', 0.28);
+export const fanfare = () => melody('G4:.5 G4:.5 G4:.5 C5:1 G4:.5 C5:.5 E5:2', 0.24);
+/** Jingle Bells, de 1857: es de dominio público. */
+export const jingle = () => melody(`E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4
+  F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2
+  E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4
+  F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4`, 0.27);
+export function boom() {
+  if (!on || !ctx) return;
+  const n = ctx.createBuffer(1, ctx.sampleRate * 0.7, ctx.sampleRate);
+  const d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 4;
+  const s = ctx.createBufferSource();
+  const f = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  s.buffer = n;
+  f.type = 'lowpass';
+  f.frequency.value = 480;
+  g.gain.value = 0.22;
+  s.connect(f).connect(g).connect(ctx.destination);
+  s.start();
+}

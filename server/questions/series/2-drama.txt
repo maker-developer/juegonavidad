@@ -1,0 +1,23 @@
+# Drama y suspenso
+1|¿Cuál es la profesión de House?|Médico|Abogado|Policía|Arquitecto
+1|¿Dónde trabajan los de "Grey's Anatomy" ("Anatomía de Grey")?|En un hospital|En un juzgado|En un periódico|En una escuela
+1|¿Qué reina protagoniza "The Crown"?|Isabel II|Victoria|Ana Bolena|María Antonieta
+1|¿Qué narcotraficante protagoniza el comienzo de "Narcos"?|Pablo Escobar|El Chapo Guzmán|Al Capone|Griselda Blanco
+1|¿De qué color visten los jugadores de "El juego del calamar"?|De verde|De rosa|De azul|De blanco
+1|¿Qué deja a los protagonistas de "Lost" ("Perdidos") en una isla?|Un avión que se cae|Un naufragio|Un tsunami|Un globo sin rumbo
+1|¿Qué detective interpreta Benedict Cumberbatch?|Sherlock Holmes|Hércules Poirot|Philip Marlowe|Dick Tracy
+2|¿Qué apodo usa Walter White en "Breaking Bad"?|Heisenberg|Einstein|Oppenheimer|Escobar
+2|¿Qué abogado de "Breaking Bad" tuvo su propia serie?|Saul Goodman|Mike Ehrmantraut|Gus Fring|Hank Schrader
+2|¿En qué ciudad inglesa transcurre "Peaky Blinders"?|Birmingham|Londres|Mánchester|Liverpool
+2|¿Qué asesino trabaja para la policía de Miami?|Dexter|Hannibal|Joe Goldberg|Norman Bates
+2|¿De qué país es la serie "Dark"?|Alemania|Dinamarca|Suecia|Austria
+2|¿Qué accidente de 1986 cuenta una famosa miniserie de HBO?|Chernóbil|Fukushima|El Hindenburg|Three Mile Island
+2|¿A quién le cuenta sus problemas Tony Soprano?|A su psiquiatra|A su abogado|A un cura|A su barbero
+2|¿En qué trabaja Don Draper, de "Mad Men"?|En publicidad|En un banco|En la moda|En la política
+3|¿Qué serie hizo famosos los números 4, 8, 15, 16, 23 y 42?|Lost|Fringe|Heroes|Dark
+3|¿Qué actor hizo de Tony Soprano?|James Gandolfini|Joe Pesci|Ray Liotta|Harvey Keitel
+3|¿En qué ciudad transcurre "The Wire"?|Baltimore|Detroit|Chicago|Filadelfia
+3|¿Cómo se apellida la familia de "Succession"?|Roy|Carrington|Pearson|Byrde
+3|¿En qué ciudad está el restaurante de "The Bear"?|Chicago|Nueva York|Boston|San Francisco
+3|¿Qué detective de gabardina volvía siempre con "una cosa más"?|Columbo|Kojak|Monk|Magnum
+3|¿Quién era Jessica Fletcher en "La reportera del crimen" ("Se ha escrito un crimen")?|Angela Lansbury|Betty White|Joan Collins|Bea Arthur

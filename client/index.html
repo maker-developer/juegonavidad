@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffc42e" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Sabichoso</title>
+    <meta name="description" content="Preguntas, apuestas y dados para jugar en grupo, cada quien desde su móvil." />
+    <link rel="icon" type="image/svg+xml" href="/src/ave.svg" />
+    <link rel="apple-touch-icon" href="/icono-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Sabichoso" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <style>
+      html { background: #ffc42e; }
+      .boot { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; color: #1b1540; font-weight: 700; }
+      .boot img { width: 132px; height: 118px; object-fit: cover; object-position: top; animation: boot .7s infinite alternate ease-in-out; }
+      @keyframes boot { to { transform: translateY(-12px); } }
+      @media (prefers-reduced-motion: reduce) { .boot img { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div id="root"><div class="boot"><img src="/src/ave.svg" alt="" /></div></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
