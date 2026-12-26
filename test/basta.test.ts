@@ -275,6 +275,25 @@ test('anular, terminar y sacar a alguien no dejan puntos a medias', () => {
   room.destroy();
 });
 
+test('quien sale de la sala no deja rastro, sea cual sea el momento y aunque le tocara tirar o gritara', () => {
+  for (const phase of ['toss', 'letter', 'write', 'stop', 'check', 'marks', 'round']) for (const role of ['tira', 'grita']) {
+    const room = start(4, 5);
+    until(room, phase === 'toss' || phase === 'letter' ? 'toss' : 'write');
+    const who = room.players.find((p) => p.id === (role === 'tira' ? raw(room).r.thrower : room.players[2].id))!;
+    if (!['toss', 'letter', 'write'].includes(phase)) {
+      // Una palabra que nadie conoce, para que haya votación.
+      const odd = room.players.findIndex((p) => p !== who);
+      room.players.forEach((_, i) => draft(room, i, good(room, i).map((w, k) => (k === 0 && i === odd ? `${raw(room).r.letter}xxyyzz` : w))));
+      room.act(who, { type: 'basta', words: good(room, 3) });
+    }
+    until(room, phase);
+    room.act(room.players[0] === who ? who : room.players[0], { type: 'kick', id: who.id });
+    if (room.players.length === 3) assert.ok(!JSON.stringify(room.view(null).basta).includes(who.id), `${role} en ${phase}`);
+    until(room, 'podium');
+    room.destroy();
+  }
+});
+
 test('si el servidor se cae, la letra empieza otra vez con los puntos que había', () => {
   const room = start(3, 5);
   until(room, 'write'); draft(room, 0, good(room)); until(room, 'round'); fire(room);

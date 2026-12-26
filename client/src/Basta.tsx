@@ -141,7 +141,7 @@ export function Apunte({ r, menu }: { r: RoomView; menu: ReactNode }) {
   return (
     <main ref={box} className={`hojaletra piel oscura ${open ? '' : 'cerrada'}`}>
       <Backdrop tone="cielo" bar="#17113a" />
-      <header className="cinta">
+      <header className="carril">
         <Arriba r={r} menu={menu} letter={b.letter} right={<><Gajos r={r} id={r.me!} n={n} />{lead && <Gajos r={r} id={lead.id} n={race[lead.id] ?? 0} />}</>} />
         {others.length > 0 && <div className="corredores" style={{ '--n': others.length } as CSSProperties}>{others.map((p) => <Gajos key={p.id} r={r} id={p.id} n={race[p.id] ?? 0} />)}</div>}
       </header>
@@ -150,7 +150,7 @@ export function Apunte({ r, menu }: { r: RoomView; menu: ReactNode }) {
         {b.cats.map((c, i) => {
           const off = words[i] && !good[i] && !pending(words[i]) && fits(b.letter!, words[i], c.both) === false;
           return (
-            <div key={c.id} className={`renglon ${good[i] ? 'llena' : off ? 'ajena' : ''} ${c.icon === 'sorpresa' ? 'especial' : ''} ${i === first && open && !words[i] ? 'toca' : ''}`}>
+            <div key={c.id} className={`casillero ${good[i] ? 'llena' : off ? 'ajena' : ''} ${c.icon === 'sorpresa' ? 'especial' : ''} ${i === first && open && !words[i] ? 'toca' : ''}`}>
               <span key={good[i] ? 'x' : miss} className={miss && !good[i] ? 'falta' : ''}><Rubro k={c.icon} /></span>
               <small style={{ '--l': off ? 13 : c.name.length } as CSSProperties}>{off ? `Empieza por ${b.letter}` : c.name}</small>
               <input {...PLAIN} name={`c${i}`} aria-label={`${c.ask} con ${b.letter}`} aria-invalid={!!off} placeholder={`${b.letter}…`} enterKeyHint={n >= BASTA_CELLS - 1 ? 'done' : 'next'} readOnly={!open} value={words[i]}
@@ -190,10 +190,10 @@ export function Subita({ r, menu }: { r: RoomView; menu: ReactNode }) {
   return (
     <main ref={box} className="hojaletra una piel oscura">
       <Backdrop tone="guayaba" bar="#17113a" />
-      <header className="cinta"><Arriba r={r} menu={menu} letter={b.letter} right={<Avatar r={r} p={byId(r, r.me)} />} /><div className="corredores">{s.ids.filter((id) => id !== r.me).map((id) => <Avatar key={id} r={r} p={byId(r, id)} />)}</div></header>
+      <header className="carril"><Arriba r={r} menu={menu} letter={b.letter} right={<Avatar r={r} p={byId(r, r.me)} />} /><div className="corredores">{s.ids.filter((id) => id !== r.me).map((id) => <Avatar key={id} r={r} p={byId(r, id)} />)}</div></header>
       <Losa l={b.letter} className="gigante" />
       <div className="casillas-letra">
-        <div className={`renglon especial ${ok ? 'llena' : ''} ${text ? '' : 'toca'}`}>
+        <div className={`casillero especial ${ok ? 'llena' : ''} ${text ? '' : 'toca'}`}>
           <span key={miss} className={miss ? 'falta' : ''}><Rubro k={c.icon} big /></span>
           <small style={{ '--l': c.ask.length } as CSSProperties}>{s.tries && !text ? 'Esa no está. Otra' : c.ask}</small>
           <input {...PLAIN} name="una" aria-label={`${c.ask} con ${b.letter}`} placeholder={`${b.letter}…`} enterKeyHint="send" readOnly={!open} value={text} onChange={(e) => setText(e.target.value)}
@@ -227,7 +227,7 @@ function Repaso({ r }: { r: RoomView }) {
   const mine = r.deltas.find((d) => d.id === r.me)?.amount ?? 0;
   const card = (w: BastaWord, i: number) => {
     const can = asked && w.ok === null && !w.ids.includes(r.me!), no = !!r.me && w.against.includes(r.me);
-    const state = w.ok === false ? 'fuera' : w.ok ? 'vale' : no ? 'dudo' : 'espera';
+    const state = w.ok === false ? 'fuera' : w.ok ? 'vale' : no ? 'dudo' : 'porver';
     return (
       <button key={`${w.text}${w.ids[0]}`} className={`palabra ${state}`} disabled={!can} aria-pressed={can ? no : undefined} style={{ '--l': w.text.length, '--o': w.ids.length - 1 } as CSSProperties} onClick={() => { tap(); act({ type: 'object', value: i, on: !no }); }}>
         <span className="duenos">{w.ids.map((id) => <Avatar key={id} r={r} p={byId(r, id)} />)}</span>

@@ -334,7 +334,9 @@ export class Basta implements Engine {
       for (const cell of r.words) for (const w of cell) { w.ids = w.ids.filter((x) => x !== id); w.against.delete(id); }
       r.words = r.words.map((cell) => cell.filter((w) => w.ids.length));
       if (r.caller === id) r.caller = null;
-      if (this.t.phase === 'toss' && r.thrower === id && this.t.live().length) r.thrower = this.t.pickOne(this.t.live()).id;
+      r.gains.delete(id);
+      // Si le tocaba tirar, tira otra persona. Después ya da igual quién tiró.
+      if (r.thrower === id) r.thrower = this.t.phase === 'toss' && this.t.live().length ? this.t.pickOne(this.t.live()).id : '';
     }
     if (s) {
       s.ids = s.ids.filter((x) => x !== id);
@@ -455,7 +457,7 @@ export class Basta implements Engine {
       ...best('unicas', 'Diccionario', (p) => p.stats.unique, (p) => many(p.stats.unique, 'única', 'únicas')),
       ...best('dedo', 'Dedo veloz', (p) => p.stats.calls, (p) => many(p.stats.calls, 'grito', 'gritos')),
       ...best('sola', 'Nadie más la tenía', (p) => p.stats.alone, (p) => many(p.stats.alone, 'vez', 'veces')),
-      ...best('letra', 'La mejor letra', (p) => p.stats.peak, (p) => `${p.stats.peak} con la ${p.stats.peakAt}`),
+      ...best('letra', 'La mejor letra', (p) => p.stats.peak, (p) => `${p.stats.peak} con ${p.stats.peakAt}`),
       ...best('inventor', 'Gran inventor', (p) => p.stats.fallen, (p) => invented(p) ?? many(p.stats.fallen, 'tumbada', 'tumbadas')),
       ...best('colmena', 'Mente colmena', (p) => p.stats.shared, (p) => many(p.stats.shared, 'repetida', 'repetidas')),
     ];
