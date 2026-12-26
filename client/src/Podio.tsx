@@ -5,6 +5,7 @@ import { openSheet, ask, praised, setMe, toast, useAccount } from './cuenta.ts';
 import { TROPHY } from './Logros.tsx';
 import { Backdrop } from './Fondo.tsx';
 import { Confetti, Grada, ReactionBar } from './fx.tsx';
+import { photo, Pieza } from './Horno.tsx';
 import { Avion, Corona, Fichas, Listo, Mas, Trofeo } from './Iconos.tsx';
 import { AWARD, Crono, Medalla, Posiciones } from './IconosJuego.tsx';
 import { Clasif } from './Marcador.tsx';
@@ -16,6 +17,12 @@ import { calm } from './transicion.ts';
 import { Avatar, brief, byId, fmt, nameOf, ranked, secs } from './ui.tsx';
 import './podio.css';
 
+/** El pedestal, en 3D: la tapa y el pie guardan su proporción y el cuerpo se estira hasta donde haga falta. Si no hay fotos, queda la columna plana. */
+function Peana({ n, children }: { n: number; children: ReactNode }) {
+  const [bad, setBad] = useState(() => !photo(`peana${n}-tapa`));
+  return <div className={bad ? 'bloque' : 'peana'}>{!bad && <span aria-hidden>{['tapa', 'cuerpo', 'pie'].map((x) => <img key={x} src={photo(`peana${n}-${x}`)} alt="" draggable={false} decoding="sync" onError={() => setBad(true)} />)}</span>}{children}</div>;
+}
+
 /** Los tres escalones. Se descubren del tercero al primero. */
 function Steps({ r }: { r: RoomView }) {
   const list = ranked(r);
@@ -24,8 +31,7 @@ function Steps({ r }: { r: RoomView }) {
       {[list[1], list[0], list[2]].map((p, i) => (p ? (
         <div key={p.id} className={`escalon e${[2, 1, 3][i]}`}>
           <span className="retrato"><Avatar r={r} p={p} />{i === 1 && <Corona />}</span>
-          <b>{brief(r, p)}</b>
-          <div><em>{p.place}</em><strong>{fmt(p.score)}</strong>{p.edge && <small>{p.edge}</small>}</div>
+          <Peana n={[2, 1, 3][i]}><Pieza k={`medalla${p.place}`} big label={`Puesto ${p.place}`} plan={<em>{p.place}</em>} /><b style={{ '--l': brief(r, p).length } as CSSProperties}>{brief(r, p)}</b><strong>{fmt(p.score)}</strong>{p.edge && <small>{p.edge}</small>}</Peana>
         </div>
       ) : <i key={i} />))}
     </div>

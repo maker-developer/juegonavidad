@@ -22,6 +22,12 @@ export function warmPhotos(...names: string[]) {
   }));
 }
 
+/** Va guardando fotos de una en una, sin estorbar a lo que se está viendo. Con el ahorro de datos puesto, no trae nada por adelantado. */
+export async function trickle(names: string[]) {
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  for (const k of names) await new Promise((done) => { const im = new Image(); im.onload = im.onerror = done; im.src = photo(k) ?? ''; });
+}
+
 type Props = { k: string; plan: ReactNode; big?: boolean; className?: string; label?: string };
 export function Pieza({ k, plan, big, className = '', label }: Props) {
   const file = big && photo(`${k}-g`) ? `${k}-g` : k;

@@ -1,4 +1,5 @@
 import { createContext, memo, useContext, type ReactNode } from 'react';
+import { Pieza } from './Horno.tsx';
 import { Dado, I } from './Iconos.tsx';
 import './emociones.css';
 
@@ -134,9 +135,12 @@ const Limon = () => (
   </E>
 );
 
+/** Son piezas en 3D, como los iconos. El dibujo plano queda para quien no pueda abrir la foto. */
+const pieza = (k: string, Plano: () => ReactNode) => () => <Pieza k={k} plan={<Plano />} big className="emo" />;
+
 const DRAW: Record<string, () => ReactNode> = {
   '😂': Risa, '👏': Palmas, '🔥': Fuego, '😱': Susto, '🤡': Payaso, '❤️': Amor, '😢': Pena,
-  '🍎': Manzana, '⭐': Estrella, '🎲': Dado, '🐟': Pez, '🌙': Luna, '🔑': Llave, '🎈': Inflable, '🍋': Limon,
+  '🍎': pieza('manzana', Manzana), '⭐': pieza('lucero', Estrella), '🎲': () => <Dado big className="emo" />, '🐟': pieza('pez', Pez), '🌙': pieza('luna', Luna), '🔑': pieza('llave', Llave), '🎈': pieza('inflable', Inflable), '🍋': pieza('limon', Limon),
 };
 const NAME: Record<string, string> = { '😂': 'Risa', '👏': 'Aplauso', '🔥': 'Fuego', '😱': 'Susto', '🤡': 'Payaso', '❤️': 'Corazón', '😢': 'Pena' };
 export const reactionName = (e: string) => NAME[e] ?? e;

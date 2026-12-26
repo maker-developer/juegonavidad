@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { REACTIONS, type RoomView } from '../../shared/types.ts';
 import { Emo, reactionName } from './Emociones.tsx';
+import { Trofeo } from './Iconos.tsx';
 import { react, socket } from './net.ts';
 import { bop } from './sound.ts';
+import { Figura } from './tiles.tsx';
 import { Avatar, byId, nameOf, names } from './ui.tsx';
 
 const FEST = ['#ff5a6b', '#ffc42e', '#2cc67c', '#38a1ff', '#8f63ff', '#fff'];
@@ -11,24 +13,25 @@ const FEST = ['#ff5a6b', '#ffc42e', '#2cc67c', '#38a1ff', '#8f63ff', '#fff'];
 export function Splash({ r }: { r: RoomView }) {
   const target = r.turn?.targetId;
   const hit = (why: string) => r.deltas.filter((d) => d.why === why).map((d) => d.id);
-  let s: { title: string; text?: string; ids: string[]; tone: string } | null = null;
+  // `art` es la pieza que va con las fotos: entre las dos primeras, o al lado de la única.
+  let s: { title: string; text?: string; ids: string[]; tone: string; art?: ReactNode } | null = null;
   if (r.phase === 'landed') {
     const eaten = hit('comido');
     const robbed = hit('le robaron');
     if (eaten.length) s = { title: '¡Ñam!', text: `${nameOf(r, target)} se comió a ${names(r, eaten)}`, ids: [target!, ...eaten], tone: 'coral come' };
-    else if (robbed.length) s = { title: '¡Manos arriba!', text: `${nameOf(r, target)} le robó 50 a ${nameOf(r, robbed[0])}`, ids: [target!, robbed[0]], tone: 'violeta' };
-    else if (hit('vuelta completa').length) s = { title: '¡Vuelta completa!', text: `+200${hit('bote').length ? ' y el bote' : ''}`, ids: [target!], tone: 'verde' };
+    else if (robbed.length) s = { title: '¡Manos arriba!', text: `${nameOf(r, target)} le robó 50 a ${nameOf(r, robbed[0])}`, ids: [target!, robbed[0]], tone: 'violeta', art: <Figura k="robo" big /> };
+    else if (hit('vuelta completa').length) s = { title: '¡Vuelta completa!', text: `+200${hit('bote').length ? ' y el bote' : ''}`, ids: [target!], tone: 'verde', art: <Figura k="vuelta" big /> };
     else if (r.move?.back) s = { title: '¡Tres dobles!', text: 'De vuelta a la salida', ids: [target!], tone: 'noche' };
   } else if (r.phase === 'stealAnswer' && !r.me) {
-    s = { title: '¡Robo!', text: `${nameOf(r, r.turn!.thiefId)} va por ella`, ids: [r.turn!.thiefId!], tone: 'coral' };
+    s = { title: '¡Robo!', text: `${nameOf(r, r.turn!.thiefId)} va por ella`, ids: [r.turn!.thiefId!], tone: 'coral', art: <Figura k="robo" big /> };
   } else if (r.phase === 'miniIntro' && r.mini?.duel) {
-    s = { title: '¡Duelo!', text: r.mini.duel.map((id) => nameOf(r, id)).join(' contra '), ids: r.mini.duel, tone: 'violeta' };
+    s = { title: '¡Duelo!', text: r.mini.duel.map((id) => nameOf(r, id)).join(' contra '), ids: r.mini.duel, tone: 'violeta', art: <Figura k="duelo" big /> };
   } else if (r.phase === 'miniIntro' && r.mini?.sudden) {
-    s = { title: '¡De repente…!', ids: [], tone: 'cielo' };
+    s = { title: '¡De repente…!', ids: [], tone: 'cielo', art: r.mini.kind !== 'duelo' && <Figura k={r.mini.kind} big /> };
   } else if (r.phase === 'miniResult' && r.mini?.kind === 'bomba') {
     s = { title: '¡Bum!', ids: [r.mini.holder!], tone: 'coral pum' };
   } else if (r.phase === 'finalBet' && !r.me) {
-    s = { title: '¡La gran final!', ids: [], tone: 'mango' };
+    s = { title: '¡La gran final!', ids: [], tone: 'mango', art: <Trofeo big /> };
   } else if (r.phase === 'tieIntro') {
     s = { title: '¡Empate!', text: 'Muerte súbita', ids: r.tie!.ids.slice(0, 4), tone: 'noche' };
   }
@@ -36,7 +39,7 @@ export function Splash({ r }: { r: RoomView }) {
   return (
     <div className={`golpe ${s.tone}`} key={`${r.phase}${r.turn?.n}${r.move?.count}${s.title}`} aria-hidden>
       <u />
-      <div>{s.ids.length > 0 && <p style={{ '--k': Math.max(2, s.ids.length) } as CSSProperties}>{s.ids.map((id) => <Avatar key={id} r={r} p={byId(r, id)} />)}</p>}<h2>{s.title}</h2>{s.text && <b>{s.text}</b>}</div>
+      <div>{(s.art || s.ids.length > 0) && <p style={{ '--k': Math.max(2, s.ids.length + (s.art ? 1 : 0)) } as CSSProperties}>{s.ids.map((id, i) => <Fragment key={id}>{i === 1 && s.art}<Avatar r={r} p={byId(r, id)} /></Fragment>)}{s.ids.length < 2 && s.art}</p>}<h2>{s.title}</h2>{s.text && <b>{s.text}</b>}</div>
     </div>
   );
 }

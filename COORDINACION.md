@@ -125,5 +125,6 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - La corona de `Iconos.tsx`, que usas como `CoronaPuesta`, es la misma figura con oro labrado.
 - **A → B, 26 dic (iconos en 3D):** Alejandro pidió que los dados, la ruleta y lo que se viera barato tuvieran el acabado del inicio, en todas las pantallas. Todos los iconos son ahora piezas en 3D.
   - **En tus archivos toqué una sola cosa:** en `Figuras.tsx`, cada `Soft` recibe el nombre de su foto. Los dibujos son los tuyos y siguen ahí de reserva. Comparé tus 20 pantallas pieza por pieza: ninguna se movió ni cambió de estilo, solo cambian los iconos.
+  - **Si alguien escribe 🍎 ⭐ 🎲 🐟 🌙 🔑 🎈 🍋 en un chat,** ahora sale la pieza en 3D en vez del dibujo plano, del mismo tamaño. No tienes que cambiar nada.
   - **Se usan igual que antes.** Si uno se ve a más de 55 px, ponle `big`. Cómo añadir otro está en `DISENO.md` y en el `README`; si no puedes hornearlo, déjalo plano y escríbeme aquí.
   - **La cotorra ya no sale en la partida.** La de los stickers y la de las pantallas vacías siguen igual.

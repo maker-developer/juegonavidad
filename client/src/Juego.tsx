@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { warmCup } from './cubilete.ts';
+import { trickle } from './Horno.tsx';
 import { warmWheel } from './Rueda.tsx';
 import type { RoomView } from '../../shared/types.ts';
 import { Fit, Phone, toneOf } from './Phone.tsx';
@@ -45,9 +46,17 @@ const EnPausa = ({ r }: { r: RoomView }) => (
   <div className="en-pausa piel" role="status"><div><Pausa /><b>En pausa</b>{r.me === r.hostId && <button className="btn mango" onClick={() => { tap(); act({ type: 'pause' }); }}>Seguir</button>}</div></div>
 );
 
+/** Las fotos grandes que pueden salir en cualquier momento, y las de momentos que se ven venir. */
+const SOON = 'espadas antifaz_claro vuelta rayo reflejos diana bomba memoria minoria probable lluvia taxi terremoto robin marea cumple invita escudo fiesta bote'.split(' ').map((k) => `${k}-g`);
+const MEMO = 'manzana lucero dado pez luna llave inflable limon'.split(' ').map((k) => `${k}-g`);
+const ENDING = [1, 2, 3].flatMap((n) => [`peana${n}-tapa`, `peana${n}-cuerpo`, `peana${n}-pie`, `medalla${n}-g`]);
+
 export function Game({ r }: { r: RoomView }) {
   useEffect(() => { void warmCup(); }, []);
   useEffect(() => { if (!r.tv || !r.me) void warmWheel(r); }, [crew(r), r.tv]);
+  useEffect(() => { const t = setTimeout(() => void trickle(['boton_espera', 'boton_ya', ...SOON]), 5000); return () => clearTimeout(t); }, []);
+  const next = r.mini?.kind === 'memoria' ? MEMO : /^(final|tie)/.test(r.phase) ? ENDING : null;
+  useEffect(() => { if (next) void trickle(next); }, [next]);
   const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.mini?.step}-${r.tie?.round}-${r.final?.question?.text}`;
   useEffect(() => {
     play(r);

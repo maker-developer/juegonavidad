@@ -50,6 +50,7 @@ Vale para las dos sesiones. Si una pantalla no cumple esto, no está terminada.
 
 - **Solo los de `client/src/Iconos.tsx` y `Figuras.tsx`.** Los de línea de `lucide-react` se ven pobres al lado.
 - **Son piezas en 3D:** esmalte, oro y loza, con la misma luz que la mesa del inicio. Se modelan en `arte/` y el teléfono solo enseña una foto, así que no le cuestan nada. Se usan como siempre, `<Trofeo />`; si se ven a más de 55 px, con `big`.
+- **También en 3D:** los ocho dibujos de «Ojo vivo», las medallas 1, 2 y 3 y los pedestales del podio (`arte/partida.py`). El pedestal son tres fotos: la tapa y el pie guardan su proporción y el cuerpo se estira.
 - **El que falte** se modela en `arte/iconos.py`, se hornea y se recorta (los pasos están en el `README`), y se conecta con `pieza('nombre', DibujoPlano)`. El dibujo plano es lo que ve un aparato que no abre WebP: cuadro de 48 × 48, relleno, dos o tres tonos, luz arriba a la izquierda, sin contorno.
 - Los signos (volver, cerrar, más, listo) van gruesos, redondos y de un solo color.
 - Nada de emojis como iconos. Los que manda la gente salen con nuestros dibujos: `<Emo>` y `<Rico>`, en `client/src/Emociones.tsx`.

@@ -193,7 +193,7 @@ def look(o, target):
     o.rotation_euler = (Vector(target) - o.location).to_track_quat('-Z', 'Y').to_euler()
 
 
-def studio(rise=24, side=0, dist=14, lens=100, aim=(0, 0, 0), power=1.08):
+def studio(rise=24, side=0, dist=14, lens=100, aim=(0, 0, 0), power=1.08, ortho=0, strips=()):
     """La luz es la del inicio: el sol arriba a la izquierda, el cielo lila y un filo claro por detrás."""
     sc = bpy.context.scene
     w = bpy.data.worlds.new('cielo'); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']
@@ -212,13 +212,19 @@ def studio(rise=24, side=0, dist=14, lens=100, aim=(0, 0, 0), power=1.08):
     front = area((-1.5, -13, -1.2), 14, 1050, (1, .96, .9)); only = bpy.data.collections.new('oro'); front.light_linking.receiver_collection = only
     for o in bpy.data.objects:
         if o.type in ('MESH', 'CURVE') and any(m and m.name.startswith('oro') for m in o.data.materials): only.objects.link(o)
+    # Sin oro no hace falta, y en lo redondo se vería reflejada como un cuadrado.
+    if not only.objects: bpy.data.objects.remove(front)
     # El relleno no se refleja: en las caras planas se vería su recorte.
     area((5.5, -3.8, 2.2), 4.5, 150, (.8, .82, 1)).visible_glossy = False
     area((3.2, 5.6, 4.6), 3., 420, (.86, .88, 1))
     area((-6, 3.5, 1.5), 2.6, 150, (1, .8, .95))
     # Una tira larga arriba: el brillo que recorre los cantos.
     area((0, -1.5, 8.5), 7, 190, (1, 1, 1), sy=1.2)
-    cam = bpy.data.cameras.new('cámara'); cam.lens = lens; c = bpy.data.objects.new('cámara', cam); sc.collection.objects.link(c); sc.camera = c
+    # Tiras de pie, a los lados: la raya de luz que baja por un cilindro.
+    for at, wide, watts, color in strips: area(at, wide, watts, color, (0, 0, at[2]), sy=12)
+    cam = bpy.data.cameras.new('cámara'); cam.lens = lens
+    if ortho: cam.type = 'ORTHO'; cam.ortho_scale = ortho
+    c = bpy.data.objects.new('cámara', cam); sc.collection.objects.link(c); sc.camera = c
     a, b = math.radians(rise), math.radians(side); c.location = Vector(aim) + Vector((math.sin(b) * math.cos(a), -math.cos(b) * math.cos(a), math.sin(a))) * dist; look(c, aim)
 
 
