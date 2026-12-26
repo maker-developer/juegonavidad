@@ -5,11 +5,13 @@ struct SalaView: View {
     let sala: Sala
     @Environment(Juego.self) private var juego
     @State private var minutos = 30
+    @State private var paquete: Paquete?
     @State private var verQR = false
     @State private var reglas = false
     @State private var saliendo = false
     @State private var sacar: Jugador?
 
+    private var elegido: Paquete { paquete ?? sala.pack ?? .cuba }
     private var solo: Bool { sala.players.filter(\.connected).count < 2 }
 
     var body: some View {
@@ -57,7 +59,7 @@ struct SalaView: View {
             .scrollBounceBehavior(.basedOnSize)
             .safeAreaInset(edge: .bottom) {
                 if sala.mando {
-                    Button(!sala.canStart ? "Hacen falta 2 personas" : solo ? "Probar con robots" : "¡Empezar!") { juego.hacer("start", minutos) }
+                    Button(!sala.canStart ? "Hacen falta 2 personas" : solo ? "Probar con robots" : "¡Empezar!") { juego.empezar(minutos, elegido) }
                         .buttonStyle(Boton(color: .guayaba)).disabled(!sala.canStart)
                         .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 6)
                         .background(LinearGradient(colors: [Color.anil.opacity(0), .anil, .anil], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
@@ -90,6 +92,18 @@ struct SalaView: View {
 
     private var arrancar: some View {
         VStack(spacing: 14) {
+            Text("¿De qué son las preguntas?").font(.redonda(.headline, .bold))
+            HStack(spacing: 8) {
+                ForEach(Paquete.allCases, id: \.self) { p in
+                    Button { paquete = p } label: {
+                        Text(p.nombre).font(.redonda(.title3, .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(elegido == p ? Color.mango : Color.anil.opacity(0.08)))
+                    }
+                    .buttonStyle(.plain).accessibilityAddTraits(elegido == p ? .isSelected : [])
+                }
+            }
+            Text(elegido.detalle).font(.redonda(.subheadline, .semibold)).multilineTextAlignment(.center).opacity(0.8)
             Text("¿Cuánto dura la partida?").font(.redonda(.headline, .bold))
             HStack(spacing: 8) {
                 ForEach([15, 30, 45, 60], id: \.self) { m in
@@ -104,6 +118,7 @@ struct SalaView: View {
         }
         .tarjeta()
         .sensoryFeedback(.selection, trigger: minutos)
+        .sensoryFeedback(.selection, trigger: elegido)
     }
 }
 

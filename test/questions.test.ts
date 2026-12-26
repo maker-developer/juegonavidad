@@ -1,13 +1,15 @@
 process.env.TIME_SCALE = '0.002';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Difficulty } from '../shared/types.ts';
+import type { Difficulty, Pack } from '../shared/types.ts';
 
 const { Room } = await import('../server/game.ts');
-const { QUESTIONS } = await import('../server/questions/index.ts');
+const { BANK, QUESTIONS } = await import('../server/questions/index.ts');
 const BY_TEXT = new Map(QUESTIONS.map((q) => [q.text, q]));
-const sala = (n: number) => {
+const PACKS = ['cuba', 'mundo', 'mezcla'] as Pack[];
+const sala = (n: number, pack: Pack = 'cuba') => {
   const room = new Room('TEST', () => {}) as any;
+  room.pack = pack;
   for (let i = 0; i < n; i++) room.join(`J${i}`, null);
   return room;
 };
@@ -28,9 +30,13 @@ function playAll(room: any, level: () => Difficulty, turns: number) {
   return out;
 }
 
-test('el banco tiene de sobra en cada nivel y ninguna pregunta repetida', () => {
-  assert.ok(QUESTIONS.length >= 100);
-  for (const d of [1, 2, 3]) assert.ok(QUESTIONS.filter((q) => q.difficulty === d).length >= 35, `nivel ${d}`);
+test('cada paquete tiene de sobra en cada nivel, el del mundo no es menor que el de Cuba y ninguna pregunta se repite', () => {
+  for (const pack of PACKS) for (const d of [1, 2, 3]) assert.ok(BANK[pack].filter((q) => q.difficulty === d).length >= 35, `${pack}, nivel ${d}`);
+  assert.ok(BANK.mundo.length >= BANK.cuba.length);
+  assert.equal(BANK.mezcla.length, BANK.cuba.length + BANK.mundo.length);
+  // Un tema con el mismo nombre en los dos paquetes confundiría el reparto de temas.
+  const temas = (p: Pack) => new Set(BANK[p].map((q) => q.category));
+  for (const t of temas('mundo')) assert.ok(!temas('cuba').has(t), t);
   assert.equal(new Set(QUESTIONS.map((q) => q.id)).size, QUESTIONS.length);
   for (const q of QUESTIONS) {
     assert.equal(new Set(q.options.map((o) => o.toLowerCase())).size, 4, q.text);
@@ -38,27 +44,30 @@ test('el banco tiene de sobra en cada nivel y ninguna pregunta repetida', () => 
   }
 });
 
-test('en 60 partidas largas de 9 personas no se repite ninguna, aunque todos pidan siempre lo mismo', () => {
+for (const pack of PACKS) test(`${pack}: en 60 partidas largas de 9 personas no se repite ninguna ni sale una de otro paquete`, () => {
+  const mine = new Set(BANK[pack].map((q) => q.text));
   const pick = [() => 1, () => 2, () => 3, () => 1 + Math.floor(Math.random() * 3)] as (() => Difficulty)[];
   let most = 0;
   for (let k = 0; k < 60; k++) {
-    const room = sala(9);
+    const room = sala(9, pack);
     const out = playAll(room, pick[k % 4], 72);
     assert.equal(new Set(out).size, out.length);
+    assert.ok(out.every((t) => mine.has(t)));
     most = Math.max(most, out.length);
     room.destroy();
   }
-  assert.ok(most < QUESTIONS.length, `hasta ${most} de ${QUESTIONS.length}`);
-  console.log(`preguntas en la partida más larga: ${most} de ${QUESTIONS.length}`);
+  assert.ok(most < mine.size, `hasta ${most} de ${mine.size}`);
+  console.log(`preguntas en la partida más larga (${pack}): ${most} de ${mine.size}`);
 });
 
 test('las que alguien ya vio salen solo cuando se acaban las nuevas', () => {
   const room = sala(3);
-  const seen = QUESTIONS.slice(0, 60).map((q) => q.id);
+  const bank = BANK.cuba;
+  const seen = bank.slice(0, 60).map((q) => q.id);
   room.sawBefore([...seen, 'no-existe', 7, null]);
-  const ids = Array.from({ length: QUESTIONS.length }, () => BY_TEXT.get(room.draw(2).text)!.id);
-  assert.equal(new Set(ids).size, QUESTIONS.length);
-  assert.ok(ids.slice(0, QUESTIONS.length - 60).every((id) => !seen.includes(id)));
+  const ids = Array.from({ length: bank.length }, () => BY_TEXT.get(room.draw(2).text)!.id);
+  assert.equal(new Set(ids).size, bank.length);
+  assert.ok(ids.slice(0, bank.length - 60).every((id) => !seen.includes(id)));
   assert.ok(room.draw(1).text, 'agotado todo el banco, el juego sigue');
   room.destroy();
 });
@@ -75,6 +84,24 @@ test('nivel agotado: se ofrece solo lo que queda, y la pregunta vale lo que su n
   room.chooseDifficulty(3);
   assert.deepEqual([room.turn.difficulty, room.turn.worth], [2, 200]);
   room.destroy();
+});
+
+test('el paquete lo elige quien crea la sala, y sin selector o con uno inventado sigue el que había', () => {
+  const start = (extra: object) => {
+    const room = sala(3);
+    room.act(room.players[1], { type: 'start', minutes: 30, pack: 'mezcla' });
+    assert.equal(room.phase, 'lobby');
+    room.act(room.players[0], { type: 'start', minutes: 30, ...extra });
+    const { pack } = room.view(null);
+    const back = Room.restore(JSON.parse(JSON.stringify(room.saved)), () => {});
+    assert.equal(back.pack, pack);
+    back.destroy();
+    room.destroy();
+    return pack;
+  };
+  assert.equal(start({ pack: 'mundo' }), 'mundo');
+  assert.equal(start({ pack: 'mezcla' }), 'mezcla');
+  for (const pack of [undefined, 'toString', 7, null]) assert.equal(start({ pack }), 'cuba');
 });
 
 test('los temas varían: nunca dos seguidos iguales y la misma persona rara vez repite', () => {

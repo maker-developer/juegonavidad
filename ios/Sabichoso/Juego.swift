@@ -142,10 +142,11 @@ final class Juego {
 
     func hacer(_ tipo: String, _ valor: Any? = nil, id: String? = nil) {
         var a: [String: Any] = ["type": tipo]
-        if let valor { a[tipo == "start" ? "minutes" : "value"] = valor }
+        if let valor { a["value"] = valor }
         if let id { a["id"] = id }
         enchufe.emitir("accion", a)
     }
+    func empezar(_ minutos: Int, _ paquete: Paquete) { enchufe.emitir("accion", ["type": "start", "minutes": minutos, "pack": paquete.rawValue]) }
     func reaccionar(_ emoji: String) { enchufe.emitir("reaccion", ["emoji": emoji]) }
 
     /// Milisegundos que le quedan a esta fase.

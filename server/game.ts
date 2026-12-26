@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import {
   BOARD, POINTS, SAFE,
   type Action, type Award, type Delta, type Difficulty, type MiniKind,
-  type LandIcon, type MoveView, type Phase, type QuestionView, type RoomView,
+  type LandIcon, type MoveView, type Pack, type Phase, type QuestionView, type RoomView,
 } from '../shared/types.ts';
-import { QUESTIONS, type Question } from './questions/index.ts';
-import { PROBABLE } from './probable.ts';
+import { BANK, QUESTIONS, type Question } from './questions/index.ts';
+import { CUBANISMS, PROBABLE } from './probable.ts';
 
 /** Acelera el reloj en las pruebas (0.01 = cien veces más rápido). */
 const SCALE = Number(process.env.TIME_SCALE ?? 1);
@@ -45,7 +45,7 @@ export interface Player {
 
 /** Lo necesario para reconstruir la sala si el servidor se reinicia. */
 export interface Snapshot {
-  at: number; code: string; stage: 'sala' | 'juego' | 'podio'; hostId: string; minutes: number; left: number;
+  at: number; code: string; stage: 'sala' | 'juego' | 'podio'; hostId: string; minutes: number; pack?: Pack; left: number;
   turnCount: number; lastTarget: string; used: string[]; seen: [string, number][]; usedPrompts: string[];
   champion: Champion | null;
   players: Omit<Player, 'photo' | 'photoV' | 'connected'>[];
@@ -101,6 +101,7 @@ export class Room {
   hostId = '';
   phase: Phase = 'lobby';
   minutes = 45;
+  pack: Pack = 'cuba';
   touched = Date.now();
   /** Preguntas de esta partida: no se repiten. */
   used = new Set<string>();
@@ -145,7 +146,7 @@ export class Room {
     // Si alguien entra a mitad de turno, ese turno se repetiría al recuperar.
     const open = this.turn && !this.final && ['spin', 'difficulty', 'bet', 'answer', 'steal', 'stealAnswer'].includes(this.phase);
     this.saved = {
-      at: Date.now(), code: this.code, hostId: this.hostId, minutes: this.minutes,
+      at: Date.now(), code: this.code, hostId: this.hostId, minutes: this.minutes, pack: this.pack,
       stage: this.phase === 'lobby' ? 'sala' : this.phase === 'podium' ? 'podio' : 'juego',
       left: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       turnCount: this.turnCount, lastTarget: this.lastTarget,
@@ -159,7 +160,7 @@ export class Room {
   static restore(s: Snapshot, onChange: (room: Room) => void): Room {
     const room = new Room(s.code, onChange);
     Object.assign(room, {
-      hostId: s.hostId, minutes: s.minutes, turnCount: s.turnCount, lastTarget: s.lastTarget,
+      hostId: s.hostId, minutes: s.minutes, pack: s.pack ?? 'cuba', turnCount: s.turnCount, lastTarget: s.lastTarget,
       used: new Set(s.used), seen: new Map(s.seen ?? []), usedPrompts: new Set(s.usedPrompts), saved: s,
       champion: s.champion ?? null,
       players: s.players.map((p) => ({ ...p, themes: p.themes ?? [], photo: null, photoV: 0, connected: p.bot })),
@@ -324,13 +325,14 @@ export class Room {
 
   /**
    * Preguntas que pueden salir ahora. Primero las que nadie ha visto nunca; si se acaban, las de otro día
-   * que menos gente vio. Una de esta misma partida no vuelve salvo que ya hayan salido todas las que existen.
+   * que menos gente vio. Una de esta misma partida no vuelve salvo que ya hayan salido todas las del paquete.
    */
   private available(): Question[] {
-    let left = QUESTIONS.filter((q) => !this.used.has(q.id));
+    const bank = BANK[this.pack];
+    let left = bank.filter((q) => !this.used.has(q.id));
     if (!left.length) {
       this.used.clear();
-      left = QUESTIONS;
+      left = bank;
     }
     const fresh = left.filter((q) => !this.seen.has(q.id));
     if (fresh.length) return fresh;
@@ -683,10 +685,11 @@ export class Room {
     if (g.kind === 'relampago') {
       g.question = this.draw(g.round <= 3 ? 1 : 2);
     } else {
-      let pool = PROBABLE.filter((x) => !this.usedPrompts.has(x));
+      const prompts = this.pack === 'cuba' ? PROBABLE : PROBABLE.filter((x) => !CUBANISMS.has(x));
+      let pool = prompts.filter((x) => !this.usedPrompts.has(x));
       if (!pool.length) {
         this.usedPrompts.clear();
-        pool = PROBABLE;
+        pool = prompts;
       }
       g.prompt = this.pickOne(pool);
       this.usedPrompts.add(g.prompt);
@@ -955,6 +958,8 @@ export class Room {
     switch (a.type) {
       case 'start':
         if (this.phase === 'lobby' && this.canStart()) {
+          // Una app sin selector no manda paquete: sigue el que tenía la sala.
+          if (a.pack && Object.hasOwn(BANK, a.pack)) this.pack = a.pack;
           this.startGame([15, 30, 45, 60].includes(a.minutes) ? a.minutes : 45);
         }
         return true;
@@ -1055,7 +1060,7 @@ export class Room {
 
     return {
       code: this.code, now: Date.now(), phase: this.phase, endsAt: this.endsAt, total: this.total * SCALE,
-      paused: this.pausedLeft, tv: this.tvs > 0, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, minutes: this.minutes,
+      paused: this.pausedLeft, tv: this.tvs > 0, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, minutes: this.minutes, pack: this.pack,
       gameLeft: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
       players: this.players.map((p) => ({
         id: p.id, name: p.name, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,

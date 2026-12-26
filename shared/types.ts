@@ -67,11 +67,19 @@ export interface TieView {
 }
 export interface Award { icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido'; title: string; id: string; detail: string }
 
+/** De qué paquete salen las preguntas; lo elige quien crea la sala. */
+export type Pack = 'cuba' | 'mundo' | 'mezcla';
+export const PACKS: Record<Pack, { name: string; about: string }> = {
+  cuba: { name: 'Cuba', about: 'Cubanía, historia, música y pelota' },
+  mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
+  mezcla: { name: 'Mezcla', about: 'Un poco de cada paquete' },
+};
+
 export interface RoomView {
   code: string; now: number; phase: Phase; endsAt: number; total: number; paused: number | null;
   /** Hay una TV mostrando la sala: los móviles enseñan solo lo suyo. */
   tv: boolean;
-  hostId: string; canStart: boolean; me: string | null; minutes: number; gameLeft: number;
+  hostId: string; canStart: boolean; me: string | null; minutes: number; pack: Pack; gameLeft: number;
   players: PlayerView[]; deltas: Delta[];
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
   awards: Award[] | null;
@@ -80,7 +88,7 @@ export interface RoomView {
 export const REACTIONS = ['😂', '👏', '🔥', '😱', '🤡', '❤️'];
 
 export type Action =
-  | { type: 'start'; minutes: number }
+  | { type: 'start'; minutes: number; pack?: Pack }
   | { type: 'difficulty'; value: Difficulty }
   | { type: 'bet'; value: boolean }
   | { type: 'answer'; value: number }

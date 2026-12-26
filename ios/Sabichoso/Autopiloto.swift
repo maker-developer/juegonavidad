@@ -20,7 +20,7 @@ enum Autopiloto {
         await pausa(1.5)
         di("sala")
         await pausa(4)
-        j.hacer("start", 15)
+        j.empezar(15, modo == "gente" ? .mezcla : .mundo)
         var ultima = ""
         let tope = Date().addingTimeInterval(400)
         while Date() < tope {

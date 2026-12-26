@@ -1,0 +1,32 @@
+# Cine y series
+1|¿Cómo se llama el león protagonista de "El rey león"?|Simba|Mufasa|Scar|Aslan
+1|¿Qué superhéroe trepa paredes y lanza telarañas?|Spider-Man|Batman|Ant-Man|Superman
+1|¿Qué animal es Nemo?|Un pez payaso|Un delfín|Un tiburón|Un pez globo
+1|¿De qué color es la piel de Los Simpson?|Amarilla|Verde|Azul|Naranja
+1|¿En qué escuela estudia Harry Potter?|Hogwarts|Durmstrang|Beauxbatons|Narnia
+1|¿Cómo se llama el muñeco de nieve de "Frozen"?|Olaf|Sven|Kristoff|Hans
+1|¿Qué actor hace de Jack Sparrow en "Piratas del Caribe"?|Johnny Depp|Orlando Bloom|Brad Pitt|Tom Cruise
+1|¿Qué le crece a Pinocho cuando miente?|La nariz|Las orejas|Los pies|El pelo
+1|¿De qué país es la serie "El juego del calamar"?|Corea del Sur|Japón|China|Tailandia
+1|¿Qué enemigo de Batman va maquillado de payaso?|El Joker (Guasón)|El Pingüino|Bane|El Acertijo
+1|¿Cómo se llama el vaquero de "Toy Story"?|Woody|Buzz|Rex|Andy
+1|¿De qué saga es la frase "Que la fuerza te acompañe"?|Star Wars|Star Trek|Matrix|Avatar
+1|¿En qué ciudad vive Batman?|Gotham (Ciudad Gótica)|Metrópolis|Springfield|Smallville
+2|¿Cómo se llama el robot dorado de Star Wars?|C-3PO|R2-D2|BB-8|K-2SO
+2|¿Quién dirigió "Titanic" y "Avatar"?|James Cameron|Steven Spielberg|George Lucas|Ridley Scott
+2|¿Quién dirigió "Tiburón", "E. T." y "Parque Jurásico"?|Steven Spielberg|George Lucas|James Cameron|Tim Burton
+2|¿Qué profesor de química fabrica droga en "Breaking Bad"?|Walter White|Jesse Pinkman|Saul Goodman|Hank Schrader
+2|¿Qué hobbit carga con la misión de destruir el anillo en "El señor de los anillos"?|Frodo|Bilbo|Pippin|Merry
+2|¿Qué actor hace de Forrest Gump?|Tom Hanks|Tom Cruise|Robin Williams|Kevin Costner
+2|¿En qué ciudad viven los protagonistas de "Friends"?|Nueva York|Los Ángeles|Chicago|Boston
+2|¿Qué actor hace de Iron Man en las películas de Marvel?|Robert Downey Jr.|Chris Evans|Chris Hemsworth|Mark Ruffalo
+2|¿De qué color es la pastilla que toma Neo en "Matrix"?|Roja|Azul|Verde|Blanca
+2|¿Cómo se llama el país de Pantera Negra (Black Panther)?|Wakanda|Zamunda|Genovia|Asgard
+2|¿Qué hermanos proyectaron cine ante público de pago en París en 1895?|Los Lumière|Los Wright|Los Grimm|Los Warner
+2|¿Qué actor hace de Vito Corleone en la primera película de "El padrino"?|Marlon Brando|Al Pacino|Robert De Niro|James Caan
+3|¿Cuántos premios Óscar ganó "Titanic"?|11|9|14|7
+3|¿Qué actriz hizo de la princesa Leia en la trilogía original de Star Wars?|Carrie Fisher|Sigourney Weaver|Natalie Portman|Jodie Foster
+3|¿Qué película coreana ganó el Óscar a la mejor película en la gala de 2020?|Parásitos|Oldboy|Tren a Busan|Minari
+3|¿Quién dirigió "Psicosis" y "Los pájaros"?|Alfred Hitchcock|Stanley Kubrick|Orson Welles|Billy Wilder
+3|¿Quién dirigió "El viaje de Chihiro"?|Hayao Miyazaki|Akira Kurosawa|Isao Takahata|Katsuhiro Otomo
+3|¿Qué palabra dice al morir el protagonista de "Ciudadano Kane"?|Rosebud|Xanadu|Libertad|Casablanca

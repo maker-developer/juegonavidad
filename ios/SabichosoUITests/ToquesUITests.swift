@@ -39,6 +39,9 @@ final class ToquesUITests: XCTestCase {
         crear.tap()
         let robots = app.buttons["Probar con robots"]
         XCTAssertTrue(robots.waitForExistence(timeout: 20))
+        app.swipeUp()
+        app.buttons["Mundo"].tap()
+        XCTAssertTrue(app.buttons["Mundo"].isSelected, "No se eligió el paquete")
         app.buttons["15 minutos"].tap()
         robots.tap()
         let menu = app.buttons["Menú"]

@@ -7,7 +7,7 @@ import { Component, useEffect, useRef, useState, type FormEvent, type ReactNode 
 import { createRoot } from 'react-dom/client';
 import { Ban, Camera, Crown, Flag, Gift, LogOut, Maximize, Menu as MenuIcon, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import QRCode from 'qrcode';
-import type { RoomView } from '../../shared/types.ts';
+import { PACKS, type Pack, type RoomView } from '../../shared/types.ts';
 import { Burst, MyBar, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
 import { act, enter, profile, quit, useRoom } from './net.ts';
 import { shrink } from './photo.ts';
@@ -114,6 +114,7 @@ function Invite({ r }: { r: RoomView }) {
 function Lobby({ r }: { r: RoomView }) {
   const host = r.me === r.hostId;
   const [minutes, setMinutes] = useState(r.minutes);
+  const [pack, setPack] = useState<Pack>(r.pack);
   const solo = r.players.filter((p) => p.connected).length < 2;
   return (
     <main className={`lobby ${r.me ? '' : 'tv'}`}>
@@ -132,9 +133,12 @@ function Lobby({ r }: { r: RoomView }) {
       </section>
       {host ? (
         <section className="card">
+          <h3>¿De qué son las preguntas?</h3>
+          <div className="tabs packs">{(Object.keys(PACKS) as Pack[]).map((k) => <button key={k} type="button" aria-selected={pack === k} onClick={() => setPack(k)}>{PACKS[k].name}</button>)}</div>
+          <p className="hint">{PACKS[pack].about}</p>
           <h3>¿Cuánto dura la partida?</h3>
           <div className="tabs">{[15, 30, 45, 60].map((m) => <button key={m} type="button" aria-selected={minutes === m} onClick={() => setMinutes(m)}>{m} min</button>)}</div>
-          <button className="btn" disabled={!r.canStart} onClick={() => act({ type: 'start', minutes })}>{!r.canStart ? 'Hacen falta 2 jugadores' : solo ? 'Probar con robots' : '¡Empezar!'}</button>
+          <button className="btn" disabled={!r.canStart} onClick={() => act({ type: 'start', minutes, pack })}>{!r.canStart ? 'Hacen falta 2 jugadores' : solo ? 'Probar con robots' : '¡Empezar!'}</button>
         </section>
       ) : <p className="wait">{nameOf(r, r.hostId)} empieza la partida cuando estén todos.</p>}
       {r.me && <Rules />}

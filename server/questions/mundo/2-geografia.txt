@@ -1,0 +1,36 @@
+# Geografía
+1|¿Cuál es el océano más grande del mundo?|El Pacífico|El Atlántico|El Índico|El Ártico
+1|¿En qué país están las pirámides de Guiza?|Egipto|México|Sudán|Perú
+1|¿Cuál es la capital de Japón?|Tokio|Kioto|Osaka|Pekín
+1|¿Qué país tiene forma de bota?|Italia|Grecia|Portugal|Chile
+1|¿En qué ciudad está la Torre Eiffel?|París|Roma|Bruselas|Londres
+1|¿Cuál es el país más grande del mundo?|Rusia|Canadá|China|Estados Unidos
+1|¿En qué continente está el desierto del Sahara?|África|Asia|Oceanía|América
+1|¿Cuál es el idioma oficial de Brasil?|Portugués|Español|Francés|Italiano
+1|¿En qué país está Machu Picchu?|Perú|Bolivia|Ecuador|Colombia
+1|¿Cuál es la montaña más alta del mundo sobre el nivel del mar?|El Everest|El K2|El Aconcagua|El Kilimanjaro
+1|¿Qué idioma tiene más hablantes nativos?|Chino mandarín|Inglés|Español|Hindi
+1|¿Qué mar separa Europa de África?|El Mediterráneo|El Negro|El Rojo|El Caspio
+2|¿Cuál es la capital de Australia?|Canberra|Sídney|Melbourne|Perth
+2|¿Cuál es la capital de Canadá?|Ottawa|Toronto|Montreal|Vancouver
+2|¿Cuál es el país más pequeño del mundo?|Ciudad del Vaticano|Mónaco|San Marino|Malta
+2|¿Qué ciudad está entre dos continentes?|Estambul|Atenas|Moscú|Dubái
+2|¿Qué río pasa por Londres?|El Támesis|El Sena|El Danubio|El Rin
+2|¿Qué países separa el estrecho de Gibraltar?|España y Marruecos|Italia y Túnez|Grecia y Turquía|Francia y Argelia
+2|¿Cuál es el país con más habitantes del mundo?|India|China|Estados Unidos|Indonesia
+2|¿Cuál es el desierto más seco del mundo, sin contar los polos?|Atacama|Sahara|Gobi|Kalahari
+2|¿Cuál es la capital de Turquía?|Ankara|Estambul|Esmirna|Antalya
+2|¿En qué país está Petra, la ciudad tallada en la roca?|Jordania|Egipto|Turquía|Irán
+2|¿En qué país está el monte Kilimanjaro?|Tanzania|Kenia|Etiopía|Uganda
+2|¿Cuál es la isla más grande del mundo?|Groenlandia|Madagascar|Nueva Guinea|Borneo
+2|¿Cuál de estos países no tiene salida al mar?|Mongolia|Vietnam|Somalia|Camerún
+2|¿Cuál es la capital de Marruecos?|Rabat|Casablanca|Marrakech|Fez
+2|¿Dónde está el punto más profundo del océano?|En la fosa de las Marianas|En la fosa de Puerto Rico|En el golfo de México|En el mar Báltico
+3|Contando sus territorios de ultramar, ¿qué país tiene más husos horarios?|Francia|Rusia|Estados Unidos|Reino Unido
+3|¿Qué país tiene más islas?|Suecia|Indonesia|Filipinas|Japón
+3|¿Cuál es la capital de Nueva Zelanda?|Wellington|Auckland|Christchurch|Queenstown
+3|¿Cuál es la capital de Kazajistán?|Astaná|Almaty|Taskent|Biskek
+3|¿Cuál es el lago más profundo del mundo?|El Baikal|El Tanganica|El Superior|El Titicaca
+3|¿Qué país tiene costa en el mar Caspio y también en el golfo Pérsico?|Irán|Irak|Azerbaiyán|Turkmenistán
+3|¿Qué río pasa por cuatro capitales europeas?|El Danubio|El Rin|El Volga|El Elba
+3|¿Cuál es el país más grande de África?|Argelia|Sudán|Egipto|Nigeria

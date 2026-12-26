@@ -41,3 +41,11 @@ export const PROBABLE = [
   'invente una excusa increíble para no trabajar',
   'gane este juego y lo recuerde todo el año',
 ];
+
+/** Solo se entienden en Cuba: no salen cuando se juega con preguntas de todo el mundo. */
+export const CUBANISMS = new Set([
+  'se robe el último chicharrón',
+  'se cuele en una cola y se haga el bobo',
+  'se haga amigo de un desconocido en la guagua',
+  'le hable a las matas',
+]);

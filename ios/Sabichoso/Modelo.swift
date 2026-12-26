@@ -80,9 +80,19 @@ struct Desempate: Decodable, Equatable {
 
 struct Premio: Decodable, Equatable { let icon: String, title: String, id: String, detail: String }
 
+/// De qué paquete salen las preguntas; lo elige quien crea la sala.
+enum Paquete: String, Decodable, CaseIterable {
+    case cuba, mundo, mezcla
+    var nombre: String { rawValue.capitalized }
+    var detalle: String { switch self {
+        case .cuba: "Cubanía, historia, música y pelota"
+        case .mundo: "Lógica y cultura general para todos"
+        case .mezcla: "Un poco de cada paquete" } }
+}
+
 struct Sala: Decodable, Equatable {
     let code: String, now: Double, phase: Fase, endsAt: Double, total: Double, paused: Double?
-    let hostId: String, canStart: Bool, me: String?, minutes: Int, gameLeft: Double
+    let hostId: String, canStart: Bool, me: String?, minutes: Int, pack: Paquete?, gameLeft: Double
     let players: [Jugador], deltas: [Suma]
     let turn: Turno?, move: Movida?, mini: Mini?, `final`: GranFinal?, tie: Desempate?
     let awards: [Premio]?
