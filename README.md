@@ -41,7 +41,7 @@ dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
 - `client/`: React + Vite. Solo pinta el estado que recibe.
 - Las partidas viven en memoria, y cada aparato guarda una copia cifrada. Si el servidor se reinicia, la primera
   persona que vuelve trae la copia y la partida sigue; se repite como mucho el turno en curso. La clave es `BACKUP_KEY`.
-- Las cuentas son opcionales: sin `DATABASE_URL` no salen y el juego funciona igual.
+- Para jugar hay que entrar con una cuenta. La TV no la necesita. Sin `DATABASE_URL`, o sin Google ni correo configurados, se juega sin cuenta.
 - Las preguntas no se repiten en una partida. Cada móvil recuerda las que ya vio, y salen antes las que nadie de la sala conoce.
 - Empate en el primer lugar: hasta 3 preguntas de muerte súbita; si nadie acierta, deciden los aciertos, robos,
   apuestas y fichas comidas, y en último caso la suerte.

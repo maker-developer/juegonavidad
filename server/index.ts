@@ -54,7 +54,7 @@ const trees = new Trees(io, app, {
     }
   },
 });
-// Las cuentas son un extra: si la base de datos falla, se juega igual que siempre.
+// Para jugar hay que tener cuenta. Solo si la base de datos no responde se juega sin ella, para no parar la fiesta.
 let accounts: Accounts | null = null;
 const cuentas = express();
 app.use((req, res, next) => (accounts ? cuentas(req, res, next) : next()));
@@ -72,6 +72,7 @@ async function openAccounts(wait = 5000): Promise<void> {
     next.routes(cuentas);
     accounts = next;
     for (const s of io.sockets.sockets.values()) next.attach(s);
+    io.emit('cuentas');
     console.log('👤 Cuentas listas');
   } catch (err) {
     console.error('cuentas', (err as Error).message);
@@ -86,7 +87,9 @@ app.use((_req, res) => { res.sendFile(path.join(DIST, 'index.html')); });
 // El servidor no guarda nada en disco. Cada aparato de la sala conserva una copia cifrada de la
 // partida; si el servidor se reinicia, el primero que vuelve la entrega y la sala revive.
 
-const KEY = createHash('sha256').update(process.env.BACKUP_KEY || randomBytes(32)).digest();
+// Cambiar esta marca cierra todas las partidas abiertas: sus copias dejan de servir.
+const ERA = '2026-12-26';
+const KEY = createHash('sha256').update(ERA).update(process.env.BACKUP_KEY || randomBytes(32)).digest();
 const sealed = new WeakMap<Snapshot, string>();
 
 function seal(s: Snapshot): string {
@@ -169,7 +172,7 @@ function newCode() {
 }
 
 /** `gone`: la sala o el puesto ya no existen, no vale la pena reintentar. */
-type Reply = (r: { ok: true; code: string; token?: string; tree?: boolean } | { ok: false; error: string; gone?: boolean }) => void;
+type Reply = (r: { ok: true; code: string; token?: string; tree?: boolean } | { ok: false; error: string; gone?: boolean; login?: boolean }) => void;
 
 function enter(s: Socket, room: Room, player: Player | null) {
   leave(s);
@@ -200,16 +203,28 @@ function leave(s: Socket) {
 }
 
 io.on('connection', (s) => {
-  const on = (event: string, fn: (data: any, reply: Reply) => void) =>
+  const on = (event: string, fn: (data: any, reply: Reply) => void | Promise<void>) =>
     s.on(event, (data: unknown, reply: unknown) => {
       try {
-        fn(data && typeof data === 'object' ? data : {}, typeof reply === 'function' ? (reply as Reply) : () => {});
+        const answer = typeof reply === 'function' ? (reply as Reply) : () => {};
+        const done = fn(data && typeof data === 'object' ? data : {}, answer);
+        if (done) done.catch((err) => { console.error(event, err.message); answer({ ok: false, error: 'No pudimos comprobar tu cuenta. Prueba otra vez.' }); });
       } catch (err) {
         console.error(event, err);
       }
     });
 
-  on('crear', (d, reply) => {
+  /** Quién juega en esta conexión. `undefined`: le falta entrar con su cuenta y ya se le dijo. */
+  const whoPlays = async (reply: Reply) => {
+    if (!accounts?.required) return null;
+    const user = await accounts.player(s);
+    if (!s.connected) return undefined;
+    if (!user) reply({ ok: false, login: true, error: 'Para jugar hay que entrar con una cuenta. Recarga la página web.' });
+    return user ?? undefined;
+  };
+
+  on('crear', async (d, reply) => {
+    if ((await whoPlays(reply)) === undefined) return;
     const name = cleanName(d.name);
     if (!name) return reply({ ok: false, error: 'Escribe tu nombre' });
     const room = new Room(newCode(), broadcast);
@@ -220,14 +235,17 @@ io.on('connection', (s) => {
     reply({ ok: true, code: room.code, token: p.token });
   });
 
-  on('unirse', (d, reply) => {
+  on('unirse', async (d, reply) => {
+    const user = await whoPlays(reply);
+    if (user === undefined) return;
     const room = rooms.get(cleanCode(d.code));
     if (!room) return reply({ ok: false, error: 'No existe esa sala. Revisa el código.' });
     const name = cleanName(d.name);
     if (!name) return reply({ ok: false, error: 'Escribe tu nombre' });
-    // Quien se quedó fuera (otro navegador, otro móvil) recupera su puesto con su mismo nombre.
-    const same = room.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
-    if (same && !same.connected && !same.bot) {
+    // Quien se quedó fuera (otro navegador, otro móvil) recupera su puesto con su cuenta o, sin ella, con su mismo nombre.
+    const mine = user && room.players.find((p) => p.user?.id === user.id);
+    const same = mine || room.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (same && !same.bot && (mine || (!same.connected && (!user || !same.user)))) {
       const photo = parsePhoto(d.photo);
       if (photo) Object.assign(same, { photo, photoV: same.photoV + 1 });
       enter(s, room, same);
@@ -315,7 +333,8 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => pr
 process.on('unhandledRejection', (err) => console.error('promesa sin atender', err));
 process.on('uncaughtException', (err) => console.error('error inesperado', err));
 
-void openAccounts();
+// Se espera a las cuentas, para que nadie llegue antes que ellas. Si la base no responde, el intento termina solo en segundos.
+await openAccounts();
 http.listen(PORT, '0.0.0.0', () => {
   console.log(`\n🦜 Juego listo en http://localhost:${PORT}`);
   const lan = lanUrl();

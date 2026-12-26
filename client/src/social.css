@@ -50,3 +50,6 @@
 .after { display: flex; align-items: center; gap: 14px; background: #fff; color: #1b1540; border-radius: 20px; padding: 14px 16px; width: 100%; text-align: left; box-shadow: 0 4px 0 #1b154026; animation: rise .5s 4.6s both; } .after > div:first-child { flex: 1; min-width: 0; } .after small { display: block; color: #5a5675; } .after.col { display: grid; gap: 4px; } .end.mine .after .btn { width: auto; }
 @keyframes sheet { from { transform: translateY(40%); opacity: 0; } }
 @keyframes drop2 { from { transform: translateY(-20px); opacity: 0; } }
+
+.credit { text-align: center; font: 600 1.05rem var(--display); color: #1b1540; padding: 4px 0 12px; } .astv { justify-self: center; text-align: center; width: 100%; min-height: 44px; }
+.welcome h2 { font: 400 2rem 'Shrikhand', var(--display); } .welcome .id { grid-template-columns: 1fr; justify-items: center; gap: 18px; } .welcome .photo { font-size: 1.35em; } .welcome .field { width: 100%; }

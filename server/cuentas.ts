@@ -214,6 +214,15 @@ export class Accounts {
 
   // ───────── Partidas ─────────
 
+  /** Con alguna forma de entrar configurada, para jugar hay que tener cuenta. */
+  get required() { return !!(this.opt.google || this.opt.mail); }
+  /** La cuenta de esta conexión. Si al conectar falló la base, lo intenta otra vez; si sigue fallando, avisa con un error. */
+  async player(s: Socket): Promise<{ id: string; alias: string } | null> {
+    const u = (await this.who.get(s)) ?? (await this.fromCookie(s.handshake));
+    if (u) this.who.set(s, Promise.resolve(u));
+    return u;
+  }
+
   /** Si quien entra a la sala tiene cuenta, su puesto queda a su nombre. */
   link(s: Socket, room: Room, p: Player) {
     void this.who.get(s)?.then((u) => { if (u && s.data.code === room.code && s.data.playerId === p.id) room.link(p, u); }).catch(() => {});

@@ -51,8 +51,10 @@ export const refresh = async () => {
     const session: Session = await socket.timeout(10_000).emitWithAck('cuenta', {});
     set({ session });
     if (session.on) await sync(session);
-  } catch { /* se intenta en la próxima conexión */ }
+  } catch { if (socket.connected) setTimeout(() => void refresh(), 3000); }
 };
+/** Para jugar hace falta entrar con una cuenta, y esta persona todavía no entró. */
+export const mustLogin = (s: Session | null) => !!s?.on && !s.me && (s.google || s.mail);
 export const setMe = (me: Session['me']) => { set({ session: { ...state.session!, me }, version: state.version + 1 }); remember(me); };
 export const seen = () => set({ notice: null });
 
@@ -108,6 +110,7 @@ export async function setPush(on: boolean): Promise<boolean> {
 export function boot() {
   socket.on('connect', () => void refresh());
   if (socket.connected) void refresh();
+  socket.on('cuentas', () => void refresh());
   socket.on('aviso', (notice: Notice) => {
     set({ notice, version: state.version + 1 });
     if (notice.kind === 'solicitud') void refresh();

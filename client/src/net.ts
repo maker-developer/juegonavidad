@@ -25,7 +25,7 @@ socket.on('respaldo', (copy: string) => write('respaldo', copy));
 socket.on('disconnect', (why) => { if (why === 'io server disconnect') socket.connect(); });
 socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify([...new Set([...used(), ...ids])].slice(-1500))));
 
-type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean };
+type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean; login?: boolean };
 export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {

@@ -11,8 +11,8 @@ import QRCode from 'qrcode';
 import { PACKS, type Pack, type RoomView } from '../../shared/types.ts';
 import { Burst, ReactionBar, Reactions, Snow, Splash } from './fx.tsx';
 import { act, enter, profile, quit, useRoom } from './net.ts';
-import { ask, boot, setMe as setAccount, useAccount } from './cuenta.ts';
-import { AccountButton, AfterGame, InstallTip, InviteFriends, Social } from './Social.tsx';
+import { ask, boot, mustLogin, refresh, setMe as setAccount, useAccount } from './cuenta.ts';
+import { AccountButton, AfterGame, InstallTip, InviteFriends, Login, Social } from './Social.tsx';
 import { Backdrop, Fit, Phone } from './Phone.tsx';
 import { shrink } from './photo.ts';
 import { nextSound, play, soundMode } from './sound.ts';
@@ -22,7 +22,14 @@ import { ART } from './tiles.tsx';
 import { Avatar, Board, nameOf, Pot, Ranking, Rules } from './ui.tsx';
 
 const params = new URLSearchParams(location.search);
-const linkCode = (params.get('sala') ?? '').toUpperCase().slice(0, 4);
+/** El código del enlace se guarda mientras la persona va a Google y vuelve. */
+const linkCode = ((): string => {
+  const c = (params.get('sala') ?? '').toUpperCase().slice(0, 4);
+  try {
+    if (c) sessionStorage.setItem('codigo', c);
+    return c || (params.has('cuenta') && sessionStorage.getItem('codigo')) || '';
+  } catch { return c; }
+})();
 
 /** El nombre y la cotorra, iguales que en la app de iPhone. */
 const Brand = () => <><img className="ave" src={ave} alt="" /><span className="brand">Sabichoso</span></>;
@@ -51,12 +58,46 @@ function Home() {
     setBusy(true);
     const r = await enter(mode, { code, name: me.name, photo: me.photo });
     setBusy(false);
-    if (!r.ok) setError(r.error ?? 'No se pudo entrar');
+    if (r.login) return void refresh();
+    if (!r.ok) return setError(r.error ?? 'No se pudo entrar');
+    try { sessionStorage.removeItem('codigo'); } catch { /* modo privado */ }
   };
   const photo = async (f?: File) => {
     if (!f) return;
     try { setMe({ ...me, photo: await shrink(f) }); newPhoto.current = true; setError(''); } catch { setError('No se pudo abrir esa foto. Prueba con otra.'); }
   };
+  // Recién registrada, la persona pone su foto y su nombre antes de nada. Si venía a una sala, entra directo.
+  const [ready, setReady] = useState(() => { try { return localStorage.getItem('listo'); } catch { return null; } });
+  const welcome = mode !== 'tv' && !!session?.me?.fresh && ready !== session.me.id;
+  const invited = mode === 'unirse' && code.length === 4;
+  const start = (e: FormEvent) => {
+    e.preventDefault();
+    if (!me.name.trim()) return setError('Escribe tu nombre');
+    setError('');
+    void ask('cuenta:guardar', { name: me.name, ...(newPhoto.current ? { photo: me.photo } : {}) }).then((r) => r.ok && setAccount(r.me));
+    try { localStorage.setItem('listo', session!.me!.id); } catch { /* modo privado */ }
+    setReady(session!.me!.id);
+    if (invited) void go();
+  };
+  const face = (
+    <div className="id">
+      <label className="photo">
+        {me.photo ? <img src={me.photo} alt="Tu foto" /> : <span><Camera /><small>Tu foto</small></span>}
+        <input type="file" accept="image/*" aria-label="Tu foto" onChange={(e) => photo(e.target.files?.[0])} />
+      </label>
+      <label className="field">Tu nombre
+        <input value={me.name} maxLength={14} autoComplete="off" onChange={(e) => setMe({ ...me, name: e.target.value })} />
+      </label>
+    </div>
+  );
+  const signup = mode !== 'tv' && !session?.me && (!session || mustLogin(session));
+  const tabs = (
+    <div className="tabs" role="tablist">
+      {([['crear', 'Crear sala'], ['unirse', 'Unirme'], ['tv', 'Soy la TV']] as const).map(([k, t]) => (
+        <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => { if (params.has('tv') && k !== 'tv') location.href = '/'; setMode(k); setError(''); }}>{t}</button>
+      ))}
+    </div>
+  );
   return (
     <main className="home">
       <Backdrop tone="mango" />
@@ -66,23 +107,22 @@ function Home() {
         <div className="fan" aria-hidden>{(['regalo', 'cohete', 'sorpresa', 'estrella', 'fiesta'] as const).map((k) => <span key={k} className={`cell ${k}`}>{ART[k]}</span>)}</div>
         <p className="lead">Preguntas, apuestas y dados. Cada quien desde su móvil.</p>
       </header>
-      <form className="card" onSubmit={submit}>
-        <div className="tabs" role="tablist">
-          {([['crear', 'Crear sala'], ['unirse', 'Unirme'], ['tv', 'Soy la TV']] as const).map(([k, t]) => (
-            <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => { setMode(k); setError(''); }}>{t}</button>
-          ))}
+      {signup ? (
+        <div className="card">
+          {session ? <Login s={session} title="Entra para jugar" why={mode === 'unirse' && code.length === 4 ? `Te esperan en la sala ${code}. Entra con tu cuenta, es gratis.` : 'Es gratis, y ahí se guardan tus partidas, tus récords y tus amistades.'} /> : <p className="hint">Conectando…</p>}
+          <button className="textbtn astv" onClick={() => setMode('tv')}>Esta pantalla es la TV</button>
         </div>
-        {mode !== 'tv' && (
-          <div className="id">
-            <label className="photo">
-              {me.photo ? <img src={me.photo} alt="Tu foto" /> : <span><Camera /><small>Tu foto</small></span>}
-              <input type="file" accept="image/*" onChange={(e) => photo(e.target.files?.[0])} />
-            </label>
-            <label className="field">Tu nombre
-              <input value={me.name} maxLength={14} autoComplete="off" onChange={(e) => setMe({ ...me, name: e.target.value })} />
-            </label>
-          </div>
-        )}
+      ) : welcome ? (
+        <form className="card welcome" onSubmit={start}>
+          <h2>Ya casi juegas</h2>
+          <p>Pon tu foto y tu nombre. Así te verán en la partida.</p>
+          {face}
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="btn" disabled={busy}>{invited ? `Entrar a la sala ${code}` : 'Empezar'}</button>
+        </form>
+      ) : <form className="card" onSubmit={submit}>
+        {tabs}
+        {mode !== 'tv' && face}
         {mode !== 'crear' && (
           <label className="field">Código de la sala
             <input className="code" value={code} maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false}
@@ -91,9 +131,8 @@ function Home() {
         )}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : mode === 'crear' ? 'Crear la sala' : mode === 'tv' ? 'Mostrar en la TV' : 'Entrar a jugar'}</button>
-      </form>
-      <InstallTip />
-      <Rules />
+      </form>}
+      {signup || welcome ? <p className="credit">Creado por Alejandro</p> : <><InstallTip /><Rules /></>}
     </main>
   );
 }
