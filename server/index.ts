@@ -91,7 +91,7 @@ app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, 
 // Todo lo que el juego necesita para abrir sin señal. Lo pide sw.js para dejarlo guardado en el teléfono.
 app.get('/piezas', async (_req, res) => {
   const all = await readdir(path.join(DIST, 'assets')).catch(() => []);
-  res.set('Cache-Control', 'no-store').json(all.filter((f) => /\.(js|css|svg)$|-latin-[a-z0-9]+-normal-[\w-]+\.woff2$/.test(f) && !f.startsWith('viejo')).map((f) => `/assets/${f}`));
+  res.set('Cache-Control', 'no-store').json(all.filter((f) => /\.(js|css|svg|webp)$|-latin-[a-z0-9]+-normal-[\w-]+\.woff2$/.test(f) && !f.startsWith('viejo')).map((f) => `/assets/${f}`));
 });
 // La marca dice que la página es la nuestra: con el servidor dormido, el alojamiento contesta con una suya.
 const page = (res: express.Response) => res.set('X-Sabichoso', '1');

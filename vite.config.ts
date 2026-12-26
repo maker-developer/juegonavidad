@@ -21,6 +21,6 @@ export default defineConfig({
   build: {
     outDir: '../dist', emptyOutDir: true, target: ['chrome69', 'safari13'], cssTarget: ['chrome69', 'safari13'],
     // Lo que casi nunca cambia va aparte: al publicar una versión nueva no hay que volver a bajarlo.
-    rollupOptions: { output: { codeSplitting: { groups: [{ name: 'estilos', test: /src[\\/](style|social|piel|hoja|dados|casillas|emociones|plena|piezas|chat|pasos|reglas|hogar)\.css$|@fontsource/ }, { name: 'base', test: /node_modules[\\/](react|react-dom|scheduler|socket\.io|engine\.io|@socket\.io)/ }] } } },
+    rollupOptions: { output: { codeSplitting: { groups: [{ name: 'estilos', test: /src[\\/](style|social|piel|hoja|dados|casillas|emociones|plena|piezas|chat|pasos|reglas|hogar|horno)\.css$|@fontsource/ }, { name: 'base', test: /node_modules[\\/](react|react-dom|scheduler|socket\.io|engine\.io|@socket\.io)/ }] } } },
   },
 });

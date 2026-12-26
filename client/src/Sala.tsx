@@ -16,7 +16,8 @@ import { pop, tap } from './sound.ts';
 import { ifSure } from './sure.tsx';
 import ave from './ave.svg';
 import { Board } from './Tablero.tsx';
-import { Avatar, brief, Clave, nameOf } from './ui.tsx';
+import { warmWheel } from './Rueda.tsx';
+import { Avatar, brief, Clave, crew, nameOf } from './ui.tsx';
 import './sala.css';
 
 /** El enlace de la sala, el de la TV y el QR. */
@@ -114,6 +115,8 @@ export function Lobby({ r }: { r: RoomView }) {
   const [want, setWant] = useState<Settings>({});
   const count = useRef(r.players.length);
   useEffect(() => { setWant({}); }, [r.pack, r.minutes]);
+  // La ruleta se prepara aquí, sin prisa: al empezar sale a la primera.
+  useEffect(() => { const t = setTimeout(() => void warmWheel(r), 900); return () => clearTimeout(t); }, [crew(r)]);
   useEffect(() => { if (r.me && r.players.length > count.current) pop(); count.current = r.players.length; }, [r.players.length]);
   if (!r.me) return <TvLobby r={r} />;
   const host = r.me === r.hostId;

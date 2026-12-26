@@ -8,7 +8,7 @@ import { Bote, Corona, Listo } from './Iconos.tsx';
 import { Crono } from './IconosJuego.tsx';
 import { serverNow } from './net.ts';
 import { tap } from './sound.ts';
-import { ART } from './tiles.tsx';
+import { Figura } from './tiles.tsx';
 import { Avatar, brief, byId, fmt, nameOf, Num, onTurn, ranked } from './ui.tsx';
 
 /** ¿Corre el tiempo para alguien? Mientras dura el suspenso se esconde. */
@@ -60,7 +60,7 @@ export function Tiempo({ r }: { r: RoomView }) {
 
 const Marcas = ({ p }: { p: PlayerView }) => {
   const list = [p.shield && (['escudo', 'escudo'] as const), p.jail && (['carcel', 'en la cárcel'] as const), p.double && (['doble', 'su próxima pregunta vale el doble'] as const)].filter((x) => !!x);
-  return list.length ? <span className="lleva">{list.map(([k, say]) => <i key={k} className={`cell ${k}`} role="img" aria-label={say}>{ART[k]}</i>)}</span> : null;
+  return list.length ? <span className="lleva">{list.map(([k, say]) => <i key={k} className={`cell ${k}`} role="img" aria-label={say}><Figura k={k} /></i>)}</span> : null;
 };
 
 /** El ranking se reordena solo. Una losa se levanta debajo de quien tiene el turno, como en la barra del inicio. */

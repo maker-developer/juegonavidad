@@ -13,6 +13,8 @@ export function brief(r: RoomView, p: PlayerView | undefined): string {
   if (p.name.length <= 9 || first.length < 4) return p.name;
   return r.players.some((q) => q !== p && q.name.split(' ')[0] === first) ? p.name : first;
 }
+/** Cambia cuando entra alguien, se va o cambia de cara. */
+export const crew = (r: RoomView) => r.players.map((p) => `${p.id}${p.photo}${p.color}${p.frame ?? ''}`).join();
 export const ranked = (r: RoomView) => [...r.players].sort((a, b) => a.place - b.place);
 /** De quién es el momento: el turno o, en la bomba, quien la tiene. */
 export const onTurn = (r: RoomView) => (r.mini ? r.mini.holder : r.turn?.targetId);

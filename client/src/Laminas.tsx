@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Pack } from '../../shared/types.ts';
+import { Pieza } from './Horno.tsx';
 import { calm } from './transicion.ts';
 
 /* Los dibujos de los temas. Se mueven solos: olas, nubes, el mundo que gira y las cartas que se abren. */
@@ -44,16 +45,14 @@ const ART: Record<Pack, [string, ReactNode]> = {
 export const PackArt = ({ k, chico }: { k: Pack; chico?: boolean }) => <svg className={`arte ${chico ? 'chico' : ''}`} viewBox={chico ? ART[k][0] : '0 0 200 120'} preserveAspectRatio="xMidYMid slice" aria-hidden focusable="false">{ART[k][1]}</svg>;
 
 export const HUES: Record<number, [string, string]> = { 15: ['#4a9dff', '#2563eb'], 30: ['#2ec27b', '#0f7d49'], 45: ['#9a6bff', '#6433dc'], 60: ['#ff7482', '#e2304c'] };
-/** Un reloj con el pedazo de hora que dura la partida. */
+const Reloj = ({ m, color }: { m: number; color: string }) => (
+  <svg className="ico" viewBox="0 0 100 100" aria-hidden focusable="false">
+    <circle cx="50" cy="50" r="46" fill="#fff" /><circle cx="50" cy="50" r="19" fill="none" stroke={color} strokeWidth="38" pathLength={60} strokeDasharray={m >= 60 ? undefined : `${m} 60`} transform="rotate(-90 50 50)" />
+    <g stroke="#1b1540" strokeWidth="5" strokeLinecap="round"><path d="M50 50V20" /><path d="M50 50V24" transform={`rotate(${m * 6} 50 50)`} /></g><circle cx="50" cy="50" r="5.5" fill="#1b1540" />
+  </svg>
+);
+/** Un reloj de oro con el pedazo de hora que dura la partida. */
 export const Dial = ({ m, big }: { m: number; big?: boolean }) => {
-  const [, color] = HUES[m] ?? HUES[30];
-  return (
-    <svg className={big ? 'esfera' : 'arte chico'} viewBox="0 0 100 100" aria-hidden focusable="false">
-      {big ? <circle cx="50" cy="54" r="46" fill="#0e0a26" opacity=".28" /> : <path d="M0 0h100v100H0z" fill={color} />}
-      <circle cx="50" cy="50" r={big ? 46 : 37} fill="#fff" />
-      <circle className="gajo" cx="50" cy="50" r={big ? 19 : 15} fill="none" stroke={color} strokeWidth={big ? 38 : 30} pathLength={60} strokeDasharray={m >= 60 ? undefined : `${m} 60`} transform="rotate(-90 50 50)" />
-      {big && Array.from({ length: 12 }, (_, i) => <path key={i} d={i % 3 ? 'M50 7.5v2.5' : 'M50 7v4.5'} stroke="#1b1540" strokeWidth={i % 3 ? 2 : 3.2} strokeLinecap="round" transform={`rotate(${i * 30} 50 50)`} />)}
-      <g stroke="#1b1540" strokeWidth={big ? 5 : 7} strokeLinecap="round"><path d={big ? 'M50 50V20' : 'M50 50V25'} /><path className="aguja" d={big ? 'M50 50V24' : 'M50 50V29'} style={{ '--g': `${m * 6}deg` } as CSSProperties} /></g><circle cx="50" cy="50" r={big ? 5.5 : 7} fill="#1b1540" />
-    </svg>
-  );
+  const k = HUES[m] ? m : 30, color = HUES[k][1];
+  return <i className={big ? 'esfera' : 'arte chico'} style={big ? undefined : { background: `linear-gradient(${HUES[k][0]}, ${color})` }}><Pieza k={`rato${k}`} big={big} plan={<Reloj m={m} color={color} />} /></i>;
 };

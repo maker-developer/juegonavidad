@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MiniKind, MiniView, RoomView } from '../../shared/types.ts';
 import { Mas } from './Iconos.tsx';
-import { CARD_ART, Menos } from './IconosJuego.tsx';
+import { CardArt, Menos } from './IconosJuego.tsx';
 import { Emo } from './Emociones.tsx';
+import { photo } from './Horno.tsx';
 import { act } from './net.ts';
 import { tap, tick } from './sound.ts';
 import { People, Question, Results, Seats, Tema, track, Verdict } from './Stage.tsx';
 import { LandMark } from './Tablero.tsx';
-import { ART } from './tiles.tsx';
 import { Avatar, byId, nameOf, secs } from './ui.tsx';
 
 export const MINI_NAME: Record<MiniKind, string> = {
@@ -33,7 +33,7 @@ export const SurpriseCard = ({ r }: { r: RoomView }) => {
   return (
     <div className="carta">
       <div className="dorso"><i>?</i></div>
-      <div className="anverso"><span>{CARD_ART[c.id]}</span><h2>{c.title}</h2><p>{c.text}</p></div>
+      <div className="anverso"><span><CardArt id={c.id} /></span><h2>{c.title}</h2><p>{c.text}</p></div>
     </div>
   );
 };
@@ -50,8 +50,14 @@ const Versus = ({ r, g, pick }: { r: RoomView; g: MiniView; pick?: (id: string) 
   return <div className={`frente-a-frente ${g.mine !== null && !g.winners.length ? 'hecha' : ''}`}>{side(a)}<i>VS</i>{side(b)}</div>;
 };
 
+/** El botón gigante de los reflejos: espera violeta y se enciende verde. Las fotos se cambian de golpe, ya abiertas: aquí cada milésima cuenta. */
+const Boton = ({ go, down, children }: { go: boolean; down?: boolean; children: ReactNode }) => (
+  <span className={photo('boton_ya') ? `cupula ${go && down ? 'hundida' : ''}` : ''}>{photo('boton_ya') && (['espera', 'ya', 'dado'] as const).map((k) => <img key={k} src={photo(`boton_${k}`)} alt="" draggable={false} decoding="sync" data-ve={k === (!go ? 'espera' : down ? 'dado' : 'ya') || undefined} />)}<b>{children}</b></span>
+);
+
 /** El tiempo se mide en cada móvil desde que se pinta de verde: el wifi lento no perjudica. Se toca en cualquier parte. */
 function Reflex({ go, mine }: { go: boolean; mine: MiniView['mine'] }) {
+  const [down, press] = useState(false);
   const t0 = useRef(0);
   useEffect(() => {
     const f = requestAnimationFrame(() => { t0.current = performance.now(); });
@@ -59,7 +65,7 @@ function Reflex({ go, mine }: { go: boolean; mine: MiniView['mine'] }) {
   }, []);
   if (mine !== null) return <><p className="cifra">{Number(mine) < 0 ? '−20' : num(Number(mine))}</p><h2 className="titular">{Number(mine) < 0 ? '¡Te adelantaste!' : 'milésimas'}</h2></>;
   const hit = () => act({ type: 'mini', value: go && t0.current ? Math.round(performance.now() - t0.current) : -1 });
-  return <button className={`pulsador ${go ? 'verde' : ''}`} onPointerDown={hit}><span><b>{go ? '¡YA!' : 'Espera'}</b></span></button>;
+  return <button className={`pulsador ${go ? 'verde' : ''}`} onPointerDown={() => { press(true); hit(); }}><Boton go={go} down={down}>{go ? '¡YA!' : 'Espera'}</Boton></button>;
 }
 
 function Guess({ g }: { g: MiniView }) {
@@ -174,7 +180,7 @@ export function Mini({ r }: { r: RoomView }) {
         );
       }
       const go = r.phase === 'miniAsk';
-      return r.me ? <Reflex go={go} mine={g.mine} /> : <div className={`pulsador ${go ? 'verde' : ''}`}><span><b>{go ? '¡YA!' : 'Esperen'}</b></span></div>;
+      return r.me ? <Reflex go={go} mine={g.mine} /> : <div className={`pulsador ${go ? 'verde' : ''}`}><Boton go={go}>{go ? '¡YA!' : 'Esperen'}</Boton></div>;
     }
 
     case 'ojimetro':

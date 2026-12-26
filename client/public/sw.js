@@ -19,9 +19,14 @@ async function keep(r) {
   const list = await fetch(LIST).then((x) => x.json());
   // Si justo ahora se publicó otra, estas piezas no son las suyas: se guardará la próxima vez.
   if (!(text.match(/\/assets\/[\w.-]+/g) || []).every((u) => list.includes(u))) return;
-  await Promise.all(list.map(async (u) => (await c.match(u)) || c.add(u)));
+  const bring = async (u) => (await c.match(u)) || c.add(u);
+  const photo = (u) => u.endsWith('.webp');
+  await Promise.all(list.filter((u) => !photo(u)).map(bring));
   await c.put(LIST, new Response(JSON.stringify(list)));
   await c.put(PAGE, r);
+  // Las fotos de los iconos, después y de pocas en pocas: sin ellas se juega igual, con el dibujo plano.
+  const rest = self.navigator.connection && self.navigator.connection.saveData ? [] : list.filter(photo);
+  await Promise.all([0, 1, 2, 3].map(async () => { while (rest.length) await bring(rest.shift()).catch(() => {}); }));
 }
 
 self.addEventListener('install', (e) => {

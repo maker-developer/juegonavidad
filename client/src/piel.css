@@ -45,10 +45,7 @@
 .nav .avatar { width: 46px; height: 46px; margin: 2px; font-size: 1.25rem; border: 3.500px solid transparent; background: var(--loza); } .nav .face { display: block; } .nav .face > i, .nav .face .framepic { display: none; }
 .nav em { position: absolute; top: -5px; right: -9px; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; background: linear-gradient(#ff6b78, #ee2f4a); color: #fff; font: 700 .98rem var(--display); display: grid; place-items: center; box-shadow: 0 0 0 3.500px #211a4d; animation: brota .5s var(--bote); }
 @keyframes brota { from { transform: scale(0); } }
-/* Cada icono se mueve a su manera al llegar. */
-.nav [aria-current] .rodillo { transform-origin: 24px 24px; animation: rueda .75s var(--muelle); } @keyframes rueda { from { transform: rotate(-300deg) scale(.7); } }
-.nav [aria-current] .f1 { transform-origin: 16px 44px; animation: saltito .5s .06s; } .nav [aria-current] .f2 { transform-origin: 33px 42px; animation: saltito .5s .18s; } @keyframes saltito { 0%, 100% { transform: none; } 18% { transform: scale(1.1, .86); } 48% { transform: translateY(-9px) scale(.95, 1.07); } 82% { transform: scale(1.08, .9); } }
-.nav [aria-current] .habla { transform-origin: 14px 40px; animation: habla .6s var(--muelle); } @keyframes habla { from { transform: scale(.4) rotate(-22deg); } } .nav [aria-current] .p1 { animation: habla2 .5s .2s; } .nav [aria-current] .p2 { animation: habla2 .5s .3s; } .nav [aria-current] .p3 { animation: habla2 .5s .4s; } @keyframes habla2 { 50% { transform: translateY(-4px); } }
+/* Los iconos se mueven solos al llegar (Horno.tsx); la foto propia, aquí. */
 .nav [aria-current] .avatar { animation: guino .6s var(--muelle); } @keyframes guino { from { transform: scale(.55) rotate(24deg); } }
 @media (min-width: 620px) and (max-height: 480px) { .nav > div { height: 58px; } .nav .luz { top: -9px; bottom: 5px; } .nav .luz::before { border-radius: 18px; } .nav button { flex-direction: row; justify-content: center; align-items: center; padding: 0 0 6px; } .nav i { margin: -8px -4px -8px -8px; transform: scale(.62); transform-origin: 50% 50%; } .nav [aria-current] i { transform: scale(.8); } .nav button:active i, .nav [aria-current]:active i { transform: scale(.56); } }
 

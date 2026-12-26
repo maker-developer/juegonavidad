@@ -2,7 +2,7 @@
 .viejo .redondo, .viejo .chatbtn, .viejo .ajuste button, .viejo .emojis button { display: flex; align-items: center; justify-content: center; }
 .viejo .btn > .ico, .viejo .suave > .ico, .viejo .tiempo .ico, .viejo .tema > .ico, .viejo .ficha > .cell, .viejo .signal > *, .viejo .paso-a > :first-child, .viejo .espera > :first-child { margin-right: .45em; }
 .viejo .redondo + .redondo, .viejo .puntos > * + *, .viejo .sala > header > * + * { margin-left: 8px; }
-.viejo .puerta .abajo > h2 .ico, .viejo .eleccion .ico, .viejo .sola > :first-child { margin-right: 11px; }
+.viejo .puerta .abajo > h2 .ico, .viejo .eleccion button > .ico, .viejo .sola > :first-child { margin-right: 11px; }
 
 .viejo .opcion { display: flex; align-items: center; } .viejo .opcion b { flex: none; } .viejo .opcion span { flex: 1; min-width: 0; margin: 0 .4em; }
 .viejo .opcion > i { flex: none; width: 2em; height: auto; } .viejo .tvgame .opcion > i { width: 1.7em; } .viejo [data-fit~=cols] .cortas .opcion > i { width: .4em; } .viejo [data-fit~=cols] .cortas .bien > i, .viejo [data-fit~=cols] .cortas .mal > i { width: 1.4em; } .viejo .numeros .opcion > i, .viejo .numeros .opcion b { display: none; }

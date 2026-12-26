@@ -1,0 +1,67 @@
+"""python recorte.py <carpeta de renders> <carpeta de salida>   Recorta, centra y deja cada icono en el tamaño en que se usa."""
+import glob, os, re, sys
+from concurrent.futures import ProcessPoolExecutor
+from PIL import Image, ImageFilter
+
+SMALL, BIG = 160, 400
+# Los que también se ven grandes: láminas de reglas, avisos, cartas, minijuegos, relojes y final.
+WIDE = set('dado ruleta apuesta bote trofeo robo rato15 rato30 rato45 rato60 pausa estrella regalo carbon escudo doble cambio sorpresa cohete carcel pasos vuelta comer probable reflejos bomba memoria minoria lluvia robin terremoto marea taxi cumple invita casa fiesta espadas rayo diana antifaz_claro corona crono podio medalla'.split())
+INK = (27, 21, 64)
+
+
+def box(im, edge=10):
+    return im.getchannel('A').point(lambda v: 255 if v > edge else 0).getbbox()
+
+
+def frame(b, fill=.95):
+    """Un cuadrado con la pieza centrada."""
+    w, h = b[2] - b[0], b[3] - b[1]; s = max(w, h) / fill; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    return cx - s / 2, cy - s / 2, s
+
+
+def cut(im, f, px):
+    x, y, s = f; k = px / s
+    # Con el alfa ya multiplicado, para que el borde no arrastre negro. «RGBa» es justo eso.
+    return im.convert('RGBa').transform((px * 4, px * 4), Image.AFFINE, (1 / k / 4, 0, x, 0, 1 / k / 4, y), Image.BICUBIC).resize((px, px), Image.LANCZOS).convert('RGBA')
+
+
+def ring(im, w):
+    """Un filo oscuro alrededor, para lo que va encima de una foto."""
+    a = im.getchannel('A'); big = a.filter(ImageFilter.MaxFilter(2 * w + 1)).filter(ImageFilter.GaussianBlur(w * .35)); under = Image.new('RGBA', im.size, INK + (0,)); under.putalpha(big)
+    return Image.alpha_composite(under, im)
+
+
+# Cuánto aire lleva cada tira alrededor de la pieza quieta: lo mismo que pone Horno.tsx.
+ROOM = {'rueda': 1.08, 'giro': 1, 'salto': 1.56, 'charla': 1.04}
+
+
+def strip(files, px, out, q, room):
+    ims = [Image.open(f).convert('RGBA') for f in files]; f = frame(box(ims[0]), .95 / room); w = Image.new('RGBA', (px * len(ims), px))
+    for i, im in enumerate(ims): w.paste(cut(im, f, px), (px * i, 0))
+    w.save(out, 'WEBP', quality=q, method=6, alpha_quality=60)
+
+
+def still(f, dst):
+    """Un icono, en chico y, si hace falta, en grande."""
+    k = os.path.basename(f)[:-4]; im = Image.open(f).convert('RGBA'); at = frame(box(im), .9 if k == 'corona' else .95)
+    for px, name, q in ((SMALL, k, 76), (BIG, k + '-g', 70)):
+        if px == BIG and k not in WIDE: continue
+        o = cut(im, at, px)
+        if k == 'corona': o = ring(o, max(2, round(px * .022)))
+        o.save(os.path.join(dst, name + '.webp'), 'WEBP', quality=q, method=6, alpha_quality=60)
+
+
+def button(src, dst):
+    """El pulsador: los tres estados caen en el mismo sitio."""
+    b = [(n, Image.open(os.path.join(src, f'boton_{n}.png')).convert('RGBA')) for n in ('dado', 'espera', 'ya')]; at = frame([f(x) for f, x in zip((min, min, max, max), zip(*(box(im) for _, im in b)))], .99)
+    for n, im in b: cut(im, at, 720).save(os.path.join(dst, f'boton_{n}.webp'), 'WEBP', quality=70, method=6, alpha_quality=60)
+
+
+if __name__ == '__main__':
+    src, dst = sys.argv[1:3]; os.makedirs(dst, exist_ok=True); shots = lambda k: sorted(glob.glob(os.path.join(src, k + '[0-9][0-9].png')))
+    with ProcessPoolExecutor() as ex:
+        jobs = [ex.submit(still, f, dst) for f in sorted(glob.glob(os.path.join(src, '*.png'))) if 'boton_' not in f and (not re.search(r'\d\d\.png$', f) or 'rato' in f)]
+        # Las animaciones: todas las fotos en una tira, con el mismo recorte. La primera es la pieza quieta.
+        jobs += [ex.submit(strip, shots(k), px, os.path.join(dst, name + '.webp'), q, ROOM[k]) for k, name, px, q in (('rueda', 'rueda', 112, 76), ('rueda', 'rueda-g', 208, 66), ('salto', 'salto', 160, 76), ('charla', 'charla', 112, 76), ('giro', 'giro-g', 208, 66))]
+        jobs.append(ex.submit(button, src, dst)); [j.result() for j in jobs]
+    print(f'{len(os.listdir(dst))} fotos, {sum(os.path.getsize(os.path.join(dst, f)) for f in os.listdir(dst)) // 1024} KB')

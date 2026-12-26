@@ -22,6 +22,8 @@ export function studio(): WebGLRenderingContext | null {
   sheet.addEventListener('webglcontextrestored', () => { gl!.getExtension('OES_standard_derivatives'); age++; });
   return gl;
 }
+/** De qué contexto es lo que hay: cambia cuando el teléfono lo quita y lo devuelve. */
+export const epoch = () => age;
 /** Algo que se crea una vez por contexto. */
 export function once<T>(make: (g: WebGLRenderingContext) => T): (g: WebGLRenderingContext) => T {
   let made: T, at = 0;

@@ -71,7 +71,18 @@ Las tablas se crean solas al arrancar. Las claves de los avisos se generan la pr
 
 ### La mesa y los dados en 3D
 
-Sin librerías: `client/src/estudio.ts` es el estudio (un solo lienzo WebGL, la luz y las formas), `mesa3d.ts` la mesa y la cotorra del inicio, `vida.ts` cómo se mueven, `dado3d.ts` el dado, `tirada.ts` la física de una tirada y `cubilete.ts` los dados de la partida. El número lo pone siempre el servidor: el dado rueda de verdad y las caras se numeran en el aire para que quede arriba el que tocaba. Si el aparato no puede con el 3D, o va demasiado lento, salen las versiones planas (`Plana.tsx` y `Cubo.tsx`).
+Sin librerías: `client/src/estudio.ts` es el estudio (un solo lienzo WebGL, la luz y las formas), `mesa3d.ts` la mesa y la cotorra del inicio, `vida.ts` cómo se mueven, `dado3d.ts` el dado, `tirada.ts` la física de una tirada, `cubilete.ts` los dados de la partida y `ruleta3d.ts` la ruleta del sorteo, con las fotos de quienes juegan. El número lo pone siempre el servidor: el dado rueda de verdad y las caras se numeran en el aire para que quede arriba el que tocaba. Si el aparato no puede con el 3D, o va demasiado lento, salen las versiones planas (`Plana.tsx`, `Cubo.tsx` y la de `Rueda.tsx`).
+
+### Los iconos en 3D
+
+Son fotos de piezas modeladas con código en `arte/`. `taller.py` tiene los materiales, las formas y la luz; `iconos.py`, `objetos.py` y `casillas.py`, las piezas. Para añadir o cambiar una hace falta Blender como módulo de Python (`pip install bpy shapely`):
+
+```
+python arte/hornear.py fotos 480 90 trofeo   # una foto grande de cada pieza que se nombre
+python arte/recorte.py fotos client/src/horno   # las recorta y las deja en WebP, en chico y en grande
+```
+
+`client/src/Horno.tsx` las enseña: `pieza('trofeo', Plano)` da un componente que usa la foto, y el dibujo plano si el aparato no abre WebP.
 
 ### Fallos
 

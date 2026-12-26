@@ -2,3 +2,4 @@ node_modules
 dist
 *.log
 test/iphone/*.xcodeproj
+__pycache__

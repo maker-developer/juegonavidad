@@ -1,17 +1,19 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useDim } from './Fondo.tsx';
-import { MEANING, ART } from './tiles.tsx';
+import { Pieza } from './Horno.tsx';
+import { Figura, MEANING } from './tiles.tsx';
 import { Apuesta, Ayuda, Bote, Cerrar, Dado, Ruleta, Trofeo } from './Iconos.tsx';
 import { tap } from './sound.ts';
 import './reglas.css';
 
-const PAGES: [ReactNode, string, string, string][] = [
-  [<Ruleta />, '#7a4df0', 'La ruleta', 'Elige a quién le toca. Esa persona escoge: 100, 200 o 300.'],
-  [<Apuesta />, '#2f6bff', 'La apuesta', '¿La sabe o no la sabe? Si aciertas, ganas 20.'],
-  [<span className="cell robo">{ART.robo}</span>, '#fb4b61', 'El robo', '¿Falló? El primero en pulsar responde: gana la mitad o pierde 50.'],
-  [<Dado />, '#139257', 'Los dados', 'Dos si acertó, uno si falló. Con dobles se repite. Si caes sobre alguien, lo mandas a la salida.'],
-  [<Bote />, '#d9780a', 'El bote', 'Completa la vuelta: ganas 200 y todo lo que se perdió en el tablero.'],
-  [<Trofeo />, '#2b2a8c', 'La final', 'Una última pregunta para todos, y apuestas lo que quieras.'],
+/** Cada dibujo se mueve cuando llega su lámina. */
+const PAGES: [(go: number) => ReactNode, string, string, string][] = [
+  [(go) => <Ruleta big go={go} />, '#7a4df0', 'La ruleta', 'Elige a quién le toca. Esa persona escoge: 100, 200 o 300.'],
+  [() => <Apuesta big />, '#2f6bff', 'La apuesta', '¿La sabe o no la sabe? Si aciertas, ganas 20.'],
+  [() => <Pieza k="robo" big plan={<span className="cell robo"><Figura k="robo" big /></span>} />, '#fb4b61', 'El robo', '¿Falló? El primero en pulsar responde: gana la mitad o pierde 50.'],
+  [(go) => <Dado big go={go} />, '#139257', 'Los dados', 'Dos si acertó, uno si falló. Con dobles se repite. Si caes sobre alguien, lo mandas a la salida.'],
+  [() => <Bote big />, '#d9780a', 'El bote', 'Completa la vuelta: ganas 200 y todo lo que se perdió en el tablero.'],
+  [() => <Trofeo big />, '#2b2a8c', 'La final', 'Una última pregunta para todos, y apuestas lo que quieras.'],
 ];
 
 /** Las reglas en láminas que se pasan con el dedo. La última enseña las casillas: se toca una y dice qué hace. */
@@ -26,10 +28,10 @@ function Laminas() {
   return (
     <>
       <div className="riel" ref={rail} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-        {PAGES.map(([icon, color, title, text], i) => <section key={title} aria-hidden={at !== i} style={{ background: `linear-gradient(#ffffff2e, #fff0 60%), ${color}` }}><i className={at === i ? 'vivo' : ''}>{icon}</i><h3>{title}</h3><p>{text}</p></section>)}
+        {PAGES.map(([icon, color, title, text], i) => <section key={title} aria-hidden={at !== i} style={{ background: `linear-gradient(#ffffff2e, #fff0 60%), ${color}` }}><i className={at === i ? 'vivo' : ''}>{icon(Number(at === i))}</i><h3>{title}</h3><p>{text}</p></section>)}
         <section aria-hidden={at !== PAGES.length} className="casillas">
           <h3>Las casillas</h3>
-          <div>{MEANING.map(([k, t], i) => <button key={k} tabIndex={at === PAGES.length ? 0 : -1} aria-pressed={i === tile} aria-label={t.split(':')[0]} onClick={() => { tap(); setTile(i); }}><span className={`cell ${k}`}>{ART[k]}</span></button>)}</div>
+          <div>{MEANING.map(([k, t], i) => <button key={k} tabIndex={at === PAGES.length ? 0 : -1} aria-pressed={i === tile} aria-label={t.split(':')[0]} onClick={() => { tap(); setTile(i); }}><span className={`cell ${k}`}><Figura k={k} /></span></button>)}</div>
           <p key={kind} aria-live="polite"><b>{name}</b>{does[0].toUpperCase() + does.slice(1)}</p>
         </section>
       </div>

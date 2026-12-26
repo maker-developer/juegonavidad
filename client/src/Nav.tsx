@@ -1,7 +1,8 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { openSheet, useAccount } from './cuenta.ts';
 import { show, unreadCount, useChat } from './chat.ts';
 import { Dado, Fichas, Globo } from './Iconos.tsx';
+import { warmPhotos } from './Horno.tsx';
 import { Face } from './Cara.tsx';
 import { lastMe } from './net.ts';
 import { tap } from './sound.ts';
@@ -23,22 +24,31 @@ export function Nav({ at }: { at: Place }) {
   const { session: s } = useAccount();
   const unread = unreadCount(useChat());
   const [i, slide] = useState(last);
+  // Al llegar a una pantalla su icono se mueve. Si se toca donde ya se está, otra vez.
+  const [play, setPlay] = useState(0);
+  const was = useRef(ORDER[last]);
   useEffect(() => {
+    if (was.current !== at) { was.current = at; setPlay((n) => n + 1); }
     const f = requestAnimationFrame(() => { last = ORDER.indexOf(at); slide(last); });
     return () => cancelAnimationFrame(f);
   }, [at]);
+  useEffect(() => {
+    const t = setTimeout(() => void warmPhotos('rueda', 'salto', 'charla').catch(() => {}), 1800);
+    return () => clearTimeout(t);
+  }, []);
   const me = s ? s.me : lastMe;
   if (!me) return null;
+  const go = (p: Place) => (at === p ? play : 0);
   const item = (p: Place, name: string, icon: ReactNode, n = 0) => (
-    <button aria-current={at === p ? 'page' : undefined} onClick={() => { if (at !== p) tap(); goTo(p); }}><i>{icon}{n > 0 && <em aria-label={`${n} por ver`}>{n > 99 ? '99+' : n}</em>}</i>{name}</button>
+    <button aria-current={at === p ? 'page' : undefined} onClick={() => { tap(); if (at === p) setPlay((x) => x + 1); goTo(p); }}><i>{icon}{n > 0 && <em aria-label={`${n} por ver`}>{n > 99 ? '99+' : n}</em>}</i>{name}</button>
   );
   return (
     <nav className="nav" aria-label="Pantallas" style={{ '--i': i } as CSSProperties}>
       <div>
         <span className="luz" />
-        {item('jugar', 'Jugar', <Dado />)}
-        {item('amigos', 'Amistades', <Fichas />, s?.pending)}
-        {item('chats', 'Chats', <Globo />, unread)}
+        {item('jugar', 'Jugar', <Dado go={go('jugar')} />)}
+        {item('amigos', 'Amistades', <Fichas go={go('amigos')} />, s?.pending)}
+        {item('chats', 'Chats', <Globo go={go('chats')} />, unread)}
         {item('perfil', 'Perfil', <Face c={{ ...me, frame: null }} />)}
       </div>
     </nav>

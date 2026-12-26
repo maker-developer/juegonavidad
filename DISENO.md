@@ -10,6 +10,7 @@ Vale para las dos sesiones. Si una pantalla no cumple esto, no está terminada.
 - «Que haya flujo de pantallas, no una pantalla infinita hasta abajo.»
 - «Me encanta (…) que sobresale el icono de la pantalla abierta.» La barra de abajo se queda así.
 - «Para que sea internacional no deberíamos (…) cubanizar tanto el juego.»
+- «La cotorra parlante elimínala.» En la partida no sale ni habla: la de 3D es solo del inicio.
 
 **La referencia es el inicio** (`Hogar.tsx`, `Pasos.tsx`, `Sala.tsx`). Antes de dar por buena una pantalla, ponla al lado de una captura del inicio: tienen que parecer de la misma app.
 
@@ -47,8 +48,9 @@ Vale para las dos sesiones. Si una pantalla no cumple esto, no está terminada.
 
 ## Iconos
 
-- **Solo los de `client/src/Iconos.tsx`.** Los de línea de `lucide-react` se ven pobres al lado.
-- El que falte se dibuja ahí: cuadro de 48 × 48, relleno, dos o tres tonos, luz arriba a la izquierda, sin contorno.
+- **Solo los de `client/src/Iconos.tsx` y `Figuras.tsx`.** Los de línea de `lucide-react` se ven pobres al lado.
+- **Son piezas en 3D:** esmalte, oro y loza, con la misma luz que la mesa del inicio. Se modelan en `arte/` y el teléfono solo enseña una foto, así que no le cuestan nada. Se usan como siempre, `<Trofeo />`; si se ven a más de 55 px, con `big`.
+- **El que falte** se modela en `arte/iconos.py`, se hornea y se recorta (los pasos están en el `README`), y se conecta con `pieza('nombre', DibujoPlano)`. El dibujo plano es lo que ve un aparato que no abre WebP: cuadro de 48 × 48, relleno, dos o tres tonos, luz arriba a la izquierda, sin contorno.
 - Los signos (volver, cerrar, más, listo) van gruesos, redondos y de un solo color.
 - Nada de emojis como iconos. Los que manda la gente salen con nuestros dibujos: `<Emo>` y `<Rico>`, en `client/src/Emociones.tsx`.
 

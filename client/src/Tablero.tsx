@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BOARD, type LandIcon, type MiniKind, type PlayerView, type RoomView } from '../../shared/types.ts';
-import { ART, LABEL } from './tiles.tsx';
+import { Figura, LABEL } from './tiles.tsx';
 import { Avatar, onTurn } from './ui.tsx';
 import './tablero.css';
 import './tele.css';
 
 /** Ficha grande con el dibujo de lo que pasó o del minijuego que empieza. */
-export const LandMark = ({ icon }: { icon: LandIcon | MiniKind }) => <span className={`cell gorda ${icon}`}>{ART[icon]}</span>;
+export const LandMark = ({ icon }: { icon: LandIcon | MiniKind }) => <span className={`cell gorda ${icon}`}><Figura k={icon} big /></span>;
 
 /** El borde de la cuadrícula: la casilla 0 está abajo a la izquierda y se avanza como el reloj. */
 function ring(i: number, cols: number, rows: number): [col: number, row: number] {
@@ -67,7 +67,7 @@ export function Board({ r, children, wide }: { r: RoomView; children: ReactNode;
         const [c, row] = ring(i, cols, rows);
         return (
           <div key={i} className={`cell ${sq} ${hit === i ? 'llego' : ''} ${walk?.pos === i ? 'pisada' : ''}`} style={{ gridColumn: c + 1, gridRow: row + 1 }}>
-            {ART[sq]}{wide && LABEL[sq] && <small>{LABEL[sq]}</small>}
+            <Figura k={sq} />{wide && LABEL[sq] && <small>{LABEL[sq]}</small>}
           </div>
         );
       })}

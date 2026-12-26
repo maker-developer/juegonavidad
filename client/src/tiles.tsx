@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Pieza } from './Horno.tsx';
 import './casillas.css';
 import type { LandIcon, MiniKind, Square } from '../../shared/types.ts';
 
@@ -190,6 +191,10 @@ export const ART: Record<LandIcon | Exclude<MiniKind, 'duelo'>, ReactNode> = {
     </Svg>
   ),
 };
+
+const SAME: Partial<Record<keyof typeof ART, string>> = { salida: 'casa', duelo: 'espadas', robo: 'antifaz_claro', relampago: 'rayo', ojimetro: 'diana' };
+/** El mismo dibujo, en 3D. El plano queda de respaldo, y estampado en las losas de la mesa del inicio, que ya son de bulto. */
+export const Figura = ({ k, big }: { k: keyof typeof ART; big?: boolean }) => (k === 'normal' ? <>{ART.normal}</> : <Pieza k={SAME[k] ?? k} big={big} plan={ART[k]} />);
 
 /** Lo que se lee bajo el dibujo en la TV y en las reglas. */
 export const LABEL: Record<Square, string> = {

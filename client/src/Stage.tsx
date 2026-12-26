@@ -1,16 +1,15 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { BOARD, DIFF_NAME, POINTS, type Difficulty, type QuestionView, type RoomView } from '../../shared/types.ts';
-import { Cotorra } from './Cotorra.tsx';
 import { Dice, Throw } from './Dice.tsx';
-import { Apuesta, Cerrar, Listo, Trofeo } from './Iconos.tsx';
+import { Apuesta, Cerrar, Listo, Ruleta, Trofeo } from './Iconos.tsx';
 import { Crono } from './IconosJuego.tsx';
 import { Mini, SurpriseCard } from './Minis.tsx';
 import { Rico } from './Emociones.tsx';
 import { act } from './net.ts';
-import { Wheel } from './Rueda.tsx';
-import { drum, tap } from './sound.ts';
+import { pickUp, Wheel } from './Rueda.tsx';
+import { drum, tap, ding } from './sound.ts';
 import { LandMark } from './Tablero.tsx';
-import { ART } from './tiles.tsx';
+import { Figura } from './tiles.tsx';
 import { Avatar, brief, byId, nameOf, secs } from './ui.tsx';
 
 const LETTER = ['A', 'B', 'C', 'D'];
@@ -110,7 +109,13 @@ function FinalBet({ r }: { r: RoomView }) {
 function Ahead({ r, dice }: { r: RoomView; dice: number }) {
   const from = byId(r, r.turn?.targetId)?.pos ?? 0;
   const steps = Array.from({ length: dice === 2 ? 11 : 6 }, (_, i) => i + dice);
-  return <div className="camino" aria-hidden>{steps.map((n) => { const sq = BOARD[(from + n) % BOARD.length]; return <span key={n}><i className={`cell ${sq}`}>{ART[sq]}</i><b>{n}</b></span>; })}</div>;
+  return <div className="camino" aria-hidden>{steps.map((n) => { const sq = BOARD[(from + n) % BOARD.length]; return <span key={n}><i className={`cell ${sq}`}><Figura k={sq} /></i><b>{n}</b></span>; })}</div>;
+}
+
+/** El sorteo del turno. El título da el nombre en cuanto se para. */
+function Sorteo({ r, mine }: { r: RoomView; mine: boolean }) {
+  const [won, setWon] = useState(false);
+  return <><h2 className={`titular ${won ? 'sale' : ''}`} key={String(won)}>{won ? (mine ? '¡Te toca!' : `¡${nameOf(r, r.turn!.targetId)}!`) : '¿A quién le toca?'}</h2><Wheel r={r} onWin={() => { ding(); setWon(true); }} /></>;
 }
 
 export function Stage({ r }: { r: RoomView }) {
@@ -131,16 +136,16 @@ export function Stage({ r }: { r: RoomView }) {
   switch (r.phase) {
     case 'spin':
       return remote
-        ? <><div className="mira"><Cotorra mood="feliz" look={[0, -1]} /></div><h2 className="titular">¿A quién le toca?</h2></>
-        : <><h2 className="titular">¿A quién le toca?</h2><Wheel r={r} /></>;
+        ? <><div className="mira"><Ruleta big go={t?.n || 1} last={[7, 3900]} /></div><h2 className="titular">¿A quién le toca?</h2></>
+        : <Sorteo r={r} mine={mine} />;
 
     case 'difficulty': {
       const p = byId(r, t!.targetId);
       return (
         <>
-          <div className={`llamado ${mine ? 'mio' : ''}`}><span><Avatar r={r} p={p} /></span><h2>{mine ? '¡Te toca!' : `¡Le toca a ${target}!`}</h2></div>
-          {p?.double && <p className="ficha"><i className="cell doble">{ART.doble}</i>Vale el doble</p>}
-          {p?.jail && <p className="ficha"><i className="cell carcel">{ART.carcel}</i>Si falla, no tira</p>}
+          <div className={`llamado ${mine ? 'mio' : ''}`}><span ref={pickUp}><Avatar r={r} p={p} /></span><h2>{mine ? '¡Te toca!' : `¡Le toca a ${target}!`}</h2></div>
+          {p?.double && <p className="ficha"><i className="cell doble"><Figura k="doble" /></i>Vale el doble</p>}
+          {p?.jail && <p className="ficha"><i className="cell carcel"><Figura k="carcel" /></i>Si falla, no tira</p>}
           <div className={`niveles ${mine ? '' : 'piensa'}`} aria-hidden={!mine}>
             {([1, 2, 3] as Difficulty[]).map((d) => (
               <button key={d} className={`nivel n${d}`} disabled={!mine || !t!.levels.includes(d)} onClick={() => { tap(); act({ type: 'difficulty', value: d }); }}>
@@ -192,7 +197,7 @@ export function Stage({ r }: { r: RoomView }) {
           <Head r={r} id={t!.targetId}>{t!.answer === null ? `${target} no llegó` : `${target} falló`}</Head>
           <Question q={t!.question!} wrong={t!.answer} />
           {r.me && !mine
-            ? <button className="btn grande mango robar" onClick={() => act({ type: 'buzz' })}><span className="cell robo">{ART.robo}</span><b>¡Robar!</b><small>+{POINTS[t!.difficulty!] / 2}<i />−50</small></button>
+            ? <button className="btn grande mango robar" onClick={() => act({ type: 'buzz' })}><span className="cell robo"><Figura k="robo" /></span><b>¡Robar!</b><small>+{POINTS[t!.difficulty!] / 2}<i />−50</small></button>
             : <h2 className="titular">{mine ? '¿Te la robarán?' : '¿Quién la roba?'}</h2>}
         </>
       );

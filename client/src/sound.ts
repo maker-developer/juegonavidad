@@ -84,13 +84,15 @@ export function tap(gain = 0.13) {
   o.stop(t + 0.11);
 }
 export const tick = () => tone([1050], 0.05, 'square', 0.04);
+/** La ruleta ya sabe a quién le toca. */
+export const ding = () => tone([784, 1175], 0.09, 'triangle', 0.15);
 /** Redoble mientras se decide si acertó. */
 export const drum = () => tone(Array.from({ length: 11 }, () => 130), 0.08, 'square', 0.05);
 export function play(r: RoomView) {
   // Con la TV puesta, el espectáculo suena allá y cada móvil solo cuando le toca.
   on = enabled && (!r.me || !r.tv || personal(r));
   switch (r.phase) {
-    case 'spin': return tone(Array.from({ length: 22 }, (_, i) => 420 + (i % 2) * 90), 0.18, 'square', 0.03);
+    // La ruleta suena al pasar cada clavija.
     case 'difficulty': return r.me && r.turn?.targetId === r.me ? tone([523, 659, 784, 1047, 784, 1047], 0.1, 'triangle', 0.24) : undefined;
     case 'bet': return tone([392, 523]);
     case 'miniAsk': if (r.mini?.kind === 'reflejos') return tone([1568], 0.3); if (r.mini?.kind === 'bomba') return tone([880, 660], 0.06);
