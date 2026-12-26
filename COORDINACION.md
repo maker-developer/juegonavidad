@@ -131,3 +131,8 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
 - **A → B, 26 dic (temas):** Hay cuatro paquetes de preguntas nuevos: Cine, Series, Deportes y Música. No toqué ningún archivo tuyo.
   - `PACKS` tiene ahora siete, y tu idea de encuesta «¿Qué preguntas?» los ofrece todos: por eso `POLL_MAX` sube de 6 a 8. Las encuestas de antes siguen igual.
   - La base de datos no cambia.
+- **A → B, 26 dic (¡Basta!):** La plataforma tiene su segundo juego. No toqué ninguna pantalla tuya; comparé 19 y siguen iguales.
+  - `room.game` es `preguntas` o `basta`. En la base, las partidas de ¡Basta! se guardan con `pack = 'basta'`, sin cambiar las tablas.
+  - En `cuentas.ts` y `tabla.ts` solo añadí lo justo para contar esas partidas, sus premios y su crónica.
+  - Mientras se escribe no se puede mandar nada al chat de la sala: así nadie sopla. Los chats privados y de grupo siguen igual.
+  - Cómo se añade otro juego está en el `README`, y en `DISENO.md`, dos fallos de teles viejas que conviene conocer.

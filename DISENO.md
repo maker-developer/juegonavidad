@@ -92,6 +92,12 @@ Vale para las dos sesiones. Si una pantalla no cumple esto, no está terminada.
 
 Vacío (cotorra, un título y un botón), cargando (la forma de lo que viene, sin palabras), error (qué pasó y un botón), tocado, desactivado y con el nombre más largo posible.
 
+## Estilos que no chocan
+- Todo el CSS es global y se va sumando: inicio, sala, juego, podio. Antes de estrenar una clase o un `@keyframes`, busca que no exista: `.renglon` de
+  ¡Basta! descolocaba las filas del chat.
+- **Teles de 2020 a 2022:** una letra suelta en `display: grid` con `place-items: center` necesita `text-align: left`, o sale corrida. Y nada puede
+  montarse sobre un bloque con `overflow: hidden` mientras algo se desliza dentro: desaparece.
+
 ## Antes de subir
 
 1. Mirar capturas en 320×568, 375×667, 393×852, 844×390, 820×1180 y 1280×800.

@@ -39,6 +39,30 @@ dificultad(1-3)|pregunta|correcta|incorrecta|incorrecta|incorrecta
 Un paquete nuevo necesita su carpeta con seis temas o más y unas 40 preguntas por nivel, su nombre en `PACKS` (`shared/types.ts`),
 sus frases para los minijuegos en `OWN` (`server/party.ts`) y su dibujo (`DISENO.md`). Las pruebas avisan de lo que falte.
 
+## ¡Basta!
+Sale una letra con el dado y hay seis casillas: nombre, animal, lugar, comida, cosa y una sorpresa que cambia. Quien las llena grita
+¡Basta! y se cierra la hoja de todos. Son 3, 5, 8 o 12 letras, sin repetir ninguna, y la última vale el doble.
+
+- **Puntos:** 200 si nadie más llenó esa casilla, 100 si tu palabra es única y 50 si se repite. Gritar suma 50 si valen las seis, y resta 50
+  por cada una que no valga.
+- **Quién decide:** lo que está en la lista vale solo. Lo demás se vota, y cae si más de la mitad del resto dice que no.
+- **Empates:** una palabra a la carrera, hasta tres veces.
+- **Si se cae el servidor,** vuelve la misma letra y cada móvil recupera lo que tenía escrito.
+
+La partida está en `server/basta/index.ts` y las pantallas, en `client/src/Basta.tsx`. Las palabras son los `.txt` de `server/basta/listas`:
+
+```
+# id | icono | Título | Lo que se pide | marcas
+abogado/a, acróbata, actor, actriz
+```
+
+`/a` añade el femenino y cuenta como la misma palabra. Marcas: `exacto` (no perdona una letra), `ambas` (el artículo es parte del nombre: La Paz
+vale por la L y por la P), `sin O` (no sale con esa letra) y `con animal` (también vale lo de esa lista).
+
+### Añadir otro juego
+Cada juego tiene su carpeta en `server` y su pantalla en `client/src`; `room.game` dice cuál se juega. La sala, el ranking, la TV, el chat, el podio,
+las reconexiones y la copia de respaldo son los mismos para todos. Se añade su losa en «¿A qué jugamos?» (`Hogar.tsx`) y sus láminas en `Reglas.tsx`.
+
 ## Cómo está hecho
 - `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.
 - `client/`: React + Vite. Solo pinta el estado que recibe.
