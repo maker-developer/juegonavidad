@@ -9,7 +9,7 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 |---|---|---|
 | **Parte** | Pantalla de inicio, sala, todo el juego, TV, servidor y publicación | **Perfil**, chats y amistades: optimizar y diseñar |
 | **Rama** | `claude/stoic-pasteur-rw2l2l` (es la que está publicada) | `claude/dazzling-faraday-fb6dey` |
-| **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, `phone.css` y los archivos nuevos del inicio | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Cara.tsx`, `Plena.tsx`, `plena.css`, `layers.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
+| **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, y los archivos nuevos del inicio y del juego: `Hogar`, `Pasos`, `Reglas`, `Sala`, `Juego`, `Marcador`, `Tablero`, `Podio`, `Menu`, `Hoja`, `Emociones`, con su `.css` | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Cara.tsx`, `Plena.tsx`, `plena.css`, `layers.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
 
 Lo que pidió Alejandro el 26 de diciembre:
 - Perfil, amistades y chat son **tres pantallas completas**, cada una con lo suyo. No comparten pestañas.
@@ -20,9 +20,14 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 ## Ahora mismo
 
-**Estado:** publicado el paquete de A y lo de B hasta `91ad66e`. Unido y **sin publicar**: el inicio y la sala nuevos de A, y las tres pantallas de B hasta `3a30d48`.
+**Estado:** unido lo de B hasta `3a30d48`. A publica ahora el inicio, la sala, el juego por dentro, la TV y el podio nuevos, junto con las tres pantallas de B.
 
 **Para que todo salga igual:** las reglas de diseño, con medidas, están en [`DISENO.md`](DISENO.md). Las dos sesiones las seguimos. A Alejandro no le gusta lo que se ve barato; le gustan la simetría y el diseño caro.
+
+**Emojis propios (lo pidió Alejandro):** «los emojis internos que se envían, que sean propios, así no lucen tan baratos; y mejorar cómo se muestran y su animación». Los de la partida ya están (A). **Los del chat son de B**, con las mismas piezas de `client/src/Emociones.tsx`:
+- `<Emo e="😂" />` dibuja el nuestro. Dentro de un contenedor con la clase `vive` se mueve; con `borde` lleva el contorno blanco de pegatina. `<Rico>texto</Rico>` cambia los que haya dentro de un texto. Por la red sigue viajando el emoji normal, así que el servidor no cambia.
+- Tenemos 😂 👏 🔥 😱 🤡 ❤️ 😢 y ocho dibujos de Ojo vivo. Los que falten se añaden en ese archivo, a `DRAW` y `NAME`, con la base `Cara`.
+- A ya cambió en `Chat.tsx` las reacciones y el icono del chat (`Globo`). Queda para B: los mensajes de solo emojis (`k-emoji`), los emojis dentro de un texto, la bandeja, los avisos y la lista, y los «📷 🎤 📊 🦜» de las vistas previas.
 
 **La piel del juego** ya está lista para las dos partes. Alejandro quiere que cada milímetro se vea profesional y que todo parezca una sola app:
 - `client/src/Iconos.tsx`: iconos propios, rellenos y de dos o tres tonos. Los de línea de `lucide-react` se ven pobres al lado: usar estos y dibujar los que falten en ese archivo (cuadro de 48×48, luz arriba a la izquierda, sin contorno).

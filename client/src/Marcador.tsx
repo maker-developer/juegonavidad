@@ -74,6 +74,8 @@ export function Ranking({ r, tv, show }: { r: RoomView; tv?: boolean; show?: () 
   const turn = r.phase === 'spin' ? null : onTurn(r) ?? null;
   const focus = turn ?? r.me;
   const many = list.length > 9;
+  // Con todos iguales no va nadie por delante: sin corona.
+  const lead = list.some((p) => p.place > 1);
   const face = useFaces(!tv && !!r.me && busy(r));
   const rows = () => [...(box.current?.children ?? [])] as HTMLElement[];
   useLayoutEffect(() => {
@@ -116,7 +118,7 @@ export function Ranking({ r, tv, show }: { r: RoomView; tv?: boolean; show?: () 
           const gain = r.deltas.filter((d) => d.id === p.id).reduce((n, d) => n + d.amount, 0);
           return (
             <li key={p.id} data-id={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.id === turn ? 'turno' : ''} ${p.connected ? '' : 'lejos'}`} aria-label={`${p.place}.º ${p.name}, ${p.score}`}>
-              <span className="retrato"><Avatar r={r} p={p} />{p.place === 1 && (!tv || i === 0) && <Corona />}<em>{p.place}</em>{p.done && <i className="ok"><Listo /></i>}{face(p.id)}</span>
+              <span className="retrato"><Avatar r={r} p={p} />{p.place === 1 && lead && (!tv || i === 0) && <Corona />}<em>{p.place}</em>{p.done && <i className="ok"><Listo /></i>}{face(p.id)}</span>
               <span className="quien" style={{ '--l': (tv ? p.name : brief(r, p)).length } as CSSProperties}>{tv ? p.name : brief(r, p)}</span>
               <Marcas p={p} />
               <strong className={p.score < 0 ? 'neg' : ''}><Num value={p.score} /></strong>
@@ -147,7 +149,7 @@ function Yo({ r, show }: { r: RoomView; show: () => void }) {
   return (
     <button className="yo-solo" onClick={show} aria-label={`Vas en el puesto ${me.place} con ${me.score} puntos. Ver el ranking`}>
       <em>{me.place}<small>.º</small></em>
-      <span className="retrato"><Avatar r={r} p={me} />{me.place === 1 && <Corona />}<Marcas p={me} /></span>
+      <span className="retrato"><Avatar r={r} p={me} />{me.place === 1 && r.players.some((p) => p.place > 1) && <Corona />}<Marcas p={me} /></span>
       <strong className={me.score < 0 ? 'neg' : ''}><Num value={me.score} />{gain !== 0 && <span key={`${r.phase}${r.turn?.n}${gain}`} className={`suma ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}</strong>
     </button>
   );

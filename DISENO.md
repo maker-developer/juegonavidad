@@ -49,7 +49,7 @@ Vale para las dos sesiones. Si una pantalla no cumple esto, no está terminada.
 - **Solo los de `client/src/Iconos.tsx`.** Los de línea de `lucide-react` se ven pobres al lado.
 - El que falte se dibuja ahí: cuadro de 48 × 48, relleno, dos o tres tonos, luz arriba a la izquierda, sin contorno.
 - Los signos (volver, cerrar, más, listo) van gruesos, redondos y de un solo color.
-- Nada de emojis como iconos. En los mensajes de la gente, sí.
+- Nada de emojis como iconos. Los que manda la gente salen con nuestros dibujos: `<Emo>` y `<Rico>`, en `client/src/Emociones.tsx`.
 
 ## Movimiento
 
