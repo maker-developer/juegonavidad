@@ -1,6 +1,12 @@
 /* Mensajes: a pantalla completa en el móvil, y el alto real que deja el teclado (--h). */
 .chatapp { --ink: #1b1540; position: fixed; top: var(--y, 0); left: 0; right: 0; bottom: auto; margin: 0 auto; width: 100vw; max-width: 560px; height: 100vh; height: 100dvh; height: var(--h, 100dvh); max-height: none; border-radius: 0; background: #edecfa; color: var(--ink); overflow: hidden; }
-.chatapp[open] { display: flex; flex-direction: column; }
+.chatapp[open], .pane { display: flex; flex-direction: column; } .pane { flex: 1; min-height: 0; position: relative; }
+/* Con el teclado abierto no hace falta el margen de abajo, y lo blanco sigue por detrás de las barras del navegador. */
+.chatapp { box-shadow: 0 60vh 0 #fff; } .chatapp.kb .composer { padding-bottom: 8px; }
+.chatapp.dock { background: none; box-shadow: none; } .chatapp.dock::backdrop { background: #1b154040; }
+.dock .pane { flex: none; margin-top: auto; height: min(56%, 430px); border-radius: 26px 26px 0 0; overflow: hidden; background: #edecfa; animation: sheet .2s; } .dock.kb .pane { height: 66%; min-height: 210px; }
+.dock .chathead { padding: 2px 8px 2px; } .dock .who2 { min-height: 44px; } .dock .backgame { min-height: 44px; } .dock .hello { padding: 6px 20px; } .dock .hello img { width: 64px; }
+.dock.kb::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 60vh; background: #fff; } .chatapp.dock.kb { overflow: visible; }
 .chatapp::backdrop { background: #1b1540; }
 .chatapp button { color: inherit; }
 .chatapp .btn { --b: #ff6675; background: var(--b); color: #1b1540; border-radius: 16px; min-height: 48px; box-shadow: 0 4px 0 #1b154040, inset 0 2px 0 #ffffff59; }
@@ -73,7 +79,7 @@
 .dotsy { display: flex; gap: 5px; padding: 14px 16px; } .dotsy i { width: 9px; height: 9px; border-radius: 50%; background: #6a6690; animation: dotsy 1s infinite; } .dotsy i:nth-child(2) { animation-delay: .15s; } .dotsy i:nth-child(3) { animation-delay: .3s; }
 
 .composer { flex: none; background: #fff; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); } .composer form { display: flex; align-items: flex-end; gap: 4px; }
-.composer textarea { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 23px; background: #edecfa; padding: 11px 16px; font: 600 1.06rem/1.4 'Nunito Variable', sans-serif; color: #1b1540; max-height: 130px; } .chatapp textarea:focus-visible { outline-width: 2px; outline-offset: 0; } .composer textarea::placeholder { color: #5a5675; }
+.composer textarea { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 23px; background: #edecfa; padding: 11px 16px; font: 600 1.06rem/1.4 'Nunito Variable', sans-serif; color: #1b1540; min-height: 46px; max-height: 130px; box-sizing: border-box; } .chatapp textarea:focus-visible { outline-width: 2px; outline-offset: 0; } .composer textarea::placeholder { color: #5a5675; }
 .tool { width: 44px; height: 46px; flex: none; display: grid; place-items: center; font-size: 1.4rem; color: #2b2a8c !important; cursor: pointer; position: relative; border-radius: 50%; } .tool input { position: absolute; width: 1px; height: 1px; opacity: 0; } .tool:focus-within { outline: 3px solid #2f6bff; }
 .sendbtn { width: 48px; height: 46px; flex: none; border-radius: 50%; background: #2cc67c; display: grid; place-items: center; font-size: 1.25rem; margin-left: 4px; } .sendbtn:disabled { background: #dcdaf0; color: #6a6690; } .sendbtn:active:not(:disabled) { transform: scale(.9); }
 .replying { display: flex; align-items: center; gap: 8px; margin: 0 4px 8px; background: #edecfa; border-radius: 14px; padding: 6px 4px 6px 14px; } .replying span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .replying b { display: block; font-size: .9rem; } .replying button { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }

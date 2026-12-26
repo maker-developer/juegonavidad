@@ -199,7 +199,7 @@ export function Phone({ r, stage, status, menu, cheer }: { r: RoomView; stage: R
     <main className={`phone ${isDark(tone) ? 'dark' : 'light'} ${r.tv ? 'remote' : 'solo'} ${taps ? 'taps' : ''}`}>
       <Backdrop tone={tone} rays={tone === 'mango' && mine && r.phase === 'difficulty'} />
       <header className="top">
-        <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} /><span className="tools"><ChatButton room />{menu}</span></div>
+        <div className="bar"><span>{r.code}</span><span>{status}</span><Pot r={r} /><span className="tools"><ChatButton room write />{menu}</span></div>
         {r.tv ? <MyBar r={r} /> : <Ranking r={r} />}
         <Passed r={r} />
       </header>

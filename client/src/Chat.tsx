@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowDown, ArrowLeft, Bell, BellOff, Check, CheckCheck, Clock, Copy, Ellipsis, Image as ImageIcon, LogOut, MessageCircle, Pencil, Plus, Reply, Search, SendHorizontal, Smile, Swords, Trash2, UserMinus, Users, X } from 'lucide-react';
 import { CHAT_REACTIONS, STICKERS, type Card, type ChatMessage, type ChatRow, type Member, type RoomView, type StickerId } from '../../shared/types.ts';
 import { ask, toast, useAccount } from './cuenta.ts';
@@ -19,7 +20,7 @@ export function Sticker({ id }: { id: string }) {
   if (!s) return null;
   return <span className="sticker" style={{ '--c': s.color } as CSSProperties} role="img" aria-label={`Sticker: ${s.text}`}><img src={POSE[s.pose]} alt="" /><b>{s.text}</b></span>;
 }
-const clock = (at: number) => new Date(at).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' });
+const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const dayOf = (at: number) => new Date(at).toDateString();
 function day(at: number) {
   const now = Date.now();
@@ -88,7 +89,10 @@ function Composer({ id, onText, onSticker, onPhoto, reply, noReply, onType, disa
   const [tray, setTray] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const typed = useRef(0);
-  useLayoutEffect(() => { const t = ref.current; if (t) { t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight, 130)}px`; } }, [text]);
+  // Al abrirse, la hoja todavía no se ve y la caja mide cero: se vuelve a medir cuando ya está en pantalla.
+  const grow = () => { const t = ref.current; if (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight ? `${Math.min(t.scrollHeight, 130)}px` : ''; } };
+  useLayoutEffect(grow, [text]);
+  useEffect(() => { const f = requestAnimationFrame(grow); return () => cancelAnimationFrame(f); }, []);
   useEffect(() => { if (reply) ref.current?.focus(); }, [reply]);
   const go = (e?: FormEvent) => {
     e?.preventDefault();
@@ -284,12 +288,12 @@ function Info({ c, me }: { c: ChatRow; me: string }) {
   );
 }
 
-function RoomChat({ r, account }: { r: RoomView; account: boolean }) {
+function RoomChat({ r, account, dock }: { r: RoomView; account: boolean; dock: boolean }) {
   const { room } = useChat();
   const say = async (kind: 'texto' | 'sticker', body: string) => { const e = await sayInRoom(kind, body); if (e) { toast(e); if (kind === 'texto') drafts.sala = body; } };
   return (
     <>
-      <header className="chathead">{account ? <button aria-label="Todos los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button> : <span />}<span className="who2"><span><b>Sala {r.code}</b><small>{r.players.length} jugando. Se borra al cerrar la sala.</small></span></span><button aria-label="Cerrar" onClick={() => show(null)}><X /></button></header>
+      <header className="chathead">{account ? <button aria-label="Todos los chats" onClick={() => show({ kind: 'lista' })}><ArrowLeft /></button> : <span />}<span className="who2"><span><b>Sala {r.code}</b>{!dock && <small>{r.players.length} jugando. Se borra al cerrar la sala.</small>}</span></span><button aria-label="Cerrar" onClick={() => show(null)}><X /></button></header>
       <Scroller last={room.at(-1)?.id ?? 0} own={room.at(-1)?.from === r.me}>
         {!room.length && <div className="hello"><img src={feliz} alt="" /><p>Aquí hablan todos los de la sala.</p></div>}
         {room.map((m, i) => {
@@ -320,7 +324,7 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
     document.documentElement.classList.add('locked');
     // Con el teclado abierto, el chat ocupa solo lo que se ve.
     const v = window.visualViewport;
-    const fit = () => { if (v) { d.style.setProperty('--h', `${v.height}px`); d.style.setProperty('--y', `${v.offsetTop}px`); } };
+    const fit = () => { if (v) { d.classList.toggle('kb', innerHeight - v.height > 120 || v.height < 480); d.style.setProperty('--h', `${v.height}px`); d.style.setProperty('--y', `${v.offsetTop}px`); } };
     fit();
     v?.addEventListener('resize', fit); v?.addEventListener('scroll', fit);
     return () => { document.documentElement.classList.remove('locked'); v?.removeEventListener('resize', fit); v?.removeEventListener('scroll', fit); };
@@ -328,42 +332,52 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
   // Las amistades entran y salen: su estado se pone al día mientras el chat está abierto.
   useEffect(() => { if (me) { const t = setInterval(() => { if (!document.hidden) void loadRows(); }, 25_000); return () => clearInterval(t); } }, [me]);
   if (!view) return null;
+  // Jugando, el chat ocupa solo la parte de abajo y la partida se sigue viendo.
+  const dock = view.kind === 'sala' && playing(r);
   const waiting = !!r && r.paused === null && busy(r);
   const c = 'id' in view ? rows?.find((x) => x.id === view.id) : view.kind === 'grupo' ? rows?.find((x) => x.id === view.chat) : undefined;
   return (
-    <dialog ref={ref} className={`chatapp v-${view.kind}`} onClose={() => show(null)} onCancel={(e) => { if (e.target === e.currentTarget && view.kind !== 'lista' && view.kind !== 'sala') { e.preventDefault(); show(view.kind === 'info' ? { kind: 'chat', id: view.id } : { kind: 'lista' }); } }}>
+    <dialog ref={ref} className={`chatapp v-${view.kind} ${dock ? 'dock' : ''}`} onClick={(e) => { if (dock && e.target === e.currentTarget) show(null); }} onClose={() => show(null)} onCancel={(e) => { if (e.target === e.currentTarget && view.kind !== 'lista' && view.kind !== 'sala') { e.preventDefault(); show(view.kind === 'info' ? { kind: 'chat', id: view.id } : { kind: 'lista' }); } }}>
+      <div className="pane">
       {waiting && <button className="backgame" onClick={() => show(null)}>El juego te espera <b>Volver</b></button>}
-      {view.kind === 'sala' ? r && <RoomChat r={r} account={!!me} />
+      {view.kind === 'sala' ? r && <RoomChat r={r} account={!!me} dock={dock} />
         : !me ? null
           : view.kind === 'lista' ? <List me={me} r={r} />
             : view.kind === 'grupo' ? <GroupForm key={view.chat ?? 'nuevo'} c={c} />
               : view.kind === 'info' ? (c ? <Info c={c} me={me} /> : null)
                 : <Conversation key={view.id} id={view.id} me={me} />}
+      </div>
       {children}
     </dialog>
   );
 }
 
+const playing = (r: RoomView | null) => !!r && r.phase !== 'lobby' && r.phase !== 'podium';
+
 /** El botón de chat: en el inicio abre las conversaciones; en una sala, la charla de la sala. */
-export function ChatButton({ room, className = '' }: { room?: boolean; className?: string }) {
+export function ChatButton({ room, write, className = '' }: { room?: boolean; write?: boolean; className?: string }) {
   const st = useChat();
   const n = (room ? st.roomNew : 0) + unreadCount(st);
-  return <button className={`chatbtn ${className}`} aria-label={n ? `Chat, ${n} sin leer` : 'Chat'} onClick={() => show({ kind: room ? 'sala' : 'lista' })}><MessageCircle />{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</button>;
+  return <button className={`chatbtn ${className}`} aria-label={n ? `Chat, ${n} sin leer` : 'Chat'} onClick={() => {
+    // En la partida se abre listo para escribir. iPhone solo saca el teclado si se pide dentro del mismo toque.
+    flushSync(() => show({ kind: room ? 'sala' : 'lista' }));
+    if (write) document.querySelector<HTMLTextAreaElement>('.chatapp textarea')?.focus();
+  }}><MessageCircle />{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</button>;
 }
 
 /** Lo último que llegó, por encima de lo que se está haciendo. Se va solo. */
 export function Peek({ r, quiet }: { r: RoomView | null; quiet: boolean }) {
   const { peek, rows } = useChat();
-  const playing = !!r && r.phase !== 'lobby' && r.phase !== 'podium';
-  useEffect(() => { if (peek) { const t = setTimeout(hidePeek, playing ? 3200 : 4500); return () => clearTimeout(t); } }, [peek?.key]);
+  const live = playing(r);
+  useEffect(() => { if (peek) { const t = setTimeout(hidePeek, live ? 3200 : 4500); return () => clearTimeout(t); } }, [peek?.key]);
   if (!peek) return null;
   const inRoom = peek.id === 'sala';
   // En plena partida solo asoma lo que se dice en la sala; lo privado espera en el botón.
-  if (playing && (quiet || !inRoom)) return null;
+  if (live && (quiet || !inRoom)) return null;
   const p = inRoom ? r?.players.find((x) => x.id === peek.from) : undefined;
   const c = rows?.find((x) => x.id === peek.id)?.members.find((m) => m.id === peek.from);
   return (
-    <button key={peek.key} className={`peek ${playing ? 'low' : ''}`} onClick={() => show(inRoom ? { kind: 'sala' } : { kind: 'chat', id: peek.id })}>
+    <button key={peek.key} className={`peek ${live ? 'low' : ''}`} onClick={() => show(inRoom ? { kind: 'sala' } : { kind: 'chat', id: peek.id })}>
       {p && r ? <Avatar r={r} p={p} /> : c ? <Face c={{ ...c, status: undefined }} /> : null}<span><b>{peek.name}</b>{peek.text}</span>
     </button>
   );
