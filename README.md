@@ -130,7 +130,7 @@ Cada jugada tiene 25 segundos; si se acaban, el juego pone una ficha que case. A
 El servidor manda a cada persona solo sus fichas: las de los demás, y la que alguien roba, no llegan ni a la TV ni a otro móvil.
 
 - `server/domino/index.ts` lleva la partida y `robot.ts`, los robots. `shared/domino.ts` es lo que comparten servidor y pantalla.
-- `client/src/Domino.tsx` es la mesa y el atril; `Ficha.tsx`, la ficha; `cadena.ts`, cómo se dobla la cadena para que quepa, con los dobles siempre cruzados; `Mesita.tsx`, los puestos en la sala.
+- `client/src/Domino.tsx` es la mesa y el atril, donde las fichas llegan sin ordenar y nada dice cuáles sirven; `Ficha.tsx`, la ficha; `cadena.ts`, cómo se dobla la cadena para que quepa, con los dobles siempre cruzados; `Mesita.tsx`, los puestos en la sala.
 - Las fichas y la madera salen de `arte/domino.py`, `arte/fichas.py` y `arte/pareja.py`.
 
 ## Cómo está hecho
