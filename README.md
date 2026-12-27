@@ -177,7 +177,7 @@ Se activan con variables de entorno en el servidor:
 | `RESEND_API_KEY`, `MAIL_FROM` | Entrar con un código por correo. Necesita un dominio propio verificado en Resend. |
 | `PUBLIC_URL` | La dirección oficial, `https://ejemplo.com`. Con ella puesta, la del alojamiento deja de abrir el juego. |
 | `MUDANZA` | `abierta`: la dirección vieja dice cuál es la nueva. Sin ella, solo que ya no está ahí. |
-| `GOOGLE_VUELTA` | `https://` y la dirección vieja, mientras en la consola de Google no esté autorizada la de vuelta de la nueva. |
+| `GOOGLE_VUELTA` | `https://` y la dirección vieja, mientras en la consola de Google no esté autorizada la de vuelta de la nueva. Después, vacía. |
 | `VOZ_MB` | Megas al mes para la voz que no puede ir directa y pasa por el servidor. Si no se pone, 2000. Con `0`, nunca pasa. |
 
 Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.
