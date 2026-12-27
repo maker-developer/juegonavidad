@@ -285,6 +285,26 @@ test('si el servidor se cae, la ronda se reparte otra vez y los puntos siguen; s
   assert.deepEqual(view(half).seats, view(room).seats);
 });
 
+test('quien vuelve el primero tras una caída ve su seña mientras se espera a los demás, y nada de la ronda de antes', () => {
+  const room = open(start(4));
+  hold(room, { 0: ACES }); room.act(seat(room, 1), { type: 'square', key: view(room).key });
+  for (const wait of [false, true]) {
+    if (wait) { fire(room); open(room); }
+    const x: R = Room.restore(JSON.parse(JSON.stringify((room as any).saved)), () => {}); freeze(x);
+    const me = view(x).seats[2]!, v = view(x, me);
+    assert.equal(phase(x), 'sign'); assert.equal(v.sign, game(room).signs[1]);
+    // Con la ronda cobrada no se reparte hasta que haya alguien; a medias, se reparte enseguida.
+    assert.equal(v.key > 0, wait); assert.ok(v.end === null && v.hands === null && v.mine === null);
+    if (wait) continue;
+    x.get(me)!.connected = true; fire(x);
+    assert.equal(phase(x), 'sign'); assert.ok(view(x, me).key > 0); assert.equal(view(x, me).sign, game(room).signs[1]);
+  }
+  // Y si se van todos con la ronda ya cobrada, tampoco se enseña la vieja.
+  const y = open(start(4)); hold(y, { 0: ACES }); y.act(seat(y, 1), { type: 'square', key: view(y).key });
+  const one = seat(y, 0); for (const p of y.players) p.connected = false;
+  fire(y); assert.equal(phase(y), 'sign'); assert.ok(view(y, one.id).key === 0 && view(y, one.id).hands === null && view(y, one.id).sign !== null);
+});
+
 test('el robot junta el número que más tiene y no rompe lo que lleva', () => {
   const rnd = dice(3);
   assert.deepEqual(trade([0, 13, 5, 7], [26, 3, 4, 8], rnd)!.take, 26);

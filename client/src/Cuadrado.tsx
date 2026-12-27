@@ -155,11 +155,11 @@ function Mesa({ r, table, aim, press, slots, ghosts }: { r: RoomView; table: num
 // ───────── La seña ─────────
 
 function Acuerdo({ r, me }: { r: RoomView; me: number }) {
-  const v = r.cuadrado!, p = byId(r, v.seats[mate(me)]), ready = !!byId(r, r.me)?.done, s = useSeconds(r, true), first = v.round < 2;
+  const v = r.cuadrado!, p = byId(r, v.seats[mate(me)]), ready = !v.key || !!byId(r, r.me)?.done, s = useSeconds(r, true), first = v.round < 2;
   return (
     <section className="cu-acuerdo">
       <h2>{first ? 'Escojan su seña' : 'Su seña'}</h2>
-      <p>{first ? <>Hazla cuando juntes cuatro iguales: <span>{brief(r, p, 10)} gritará.</span></> : `Sigue siendo ${SIGNS[v.sign!].name.toLowerCase()}, si no la cambian.`}</p>
+      <p>{first ? <>Hazla cuando juntes cuatro iguales: <span>{brief(r, p, 10)} gritará.</span></> : v.sign !== null && `Sigue siendo ${SIGNS[v.sign].name.toLowerCase()}, si no la cambian.`}</p>
       <div role="radiogroup" aria-label="Seña secreta">
         {SIGNS.map((x, i) => <button key={x.k} role="radio" aria-checked={v.sign === i} disabled={ready} onClick={() => { if (v.sign === i) return; tap(); act({ type: 'sign', value: i }); }}><span><Gesto n={i} big />{v.sign === i && <i><Listo /></i>}</span><b>{x.name}</b></button>)}
       </div>
@@ -360,7 +360,7 @@ export function Cuadrado({ r, menu }: { r: RoomView; menu: ReactNode }) {
           ))}
         </div>
       )}
-      {r.me && (over ? <footer className="cu-bajo cu-sigue"><button className="btn mango" disabled={act1 < 2 || !!byId(r, r.me)?.done || !seated} onClick={() => { tap(); act({ type: 'seen' }); }}>{byId(r, r.me)?.done ? 'Esperando…' : 'Seguir'}</button><ReactionBar r={r} caras={false} /></footer>
+      {r.me && (over && seated ? <footer className="cu-bajo cu-sigue"><button className="btn mango" disabled={act1 < 2 || !!byId(r, r.me)?.done} onClick={() => { tap(); act({ type: 'seen' }); }}>{byId(r, r.me)?.done ? 'Esperando…' : 'Seguir'}</button><ReactionBar r={r} caras={false} /></footer>
         : seated && r.phase === 'swap' ? (
           <footer className="cu-bajo">
             {v.pairs && <div className="cu-gestos" role="group" aria-label="Gestos">{SIGNS.map((x, i) => <button key={x.k} className={`${v.sign === i ? 'cu-secreta' : ''} ${sent?.i === i ? 'cu-va' : ''}`} aria-label={v.sign === i ? `${x.name}, su seña` : x.name} onClick={() => gesture(i)}><span key={sent?.i === i ? sent.at : 0}><Gesto n={i} /></span></button>)}</div>}

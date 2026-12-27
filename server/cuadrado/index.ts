@@ -386,13 +386,15 @@ export class Cuadrado implements Engine {
 
   view(me: Player | undefined): CuadradoView {
     this.sit();
-    const lobby = this.t.phase === 'lobby', h = lobby ? null : this.h, seat = me ? this.seatOf(me.id) : -1, on = this.t.phase === 'swap' || this.t.phase === 'show';
+    // Mientras se espera a que vuelva alguien, la ronda de antes ya no cuenta y la siguiente no se ha repartido.
+    const lobby = this.t.phase === 'lobby', h = lobby || (this.t.phase === 'sign' && this.h?.end) ? null : this.h, seat = me ? this.seatOf(me.id) : -1, on = this.t.phase === 'swap' || this.t.phase === 'show';
     return {
       pairs: lobby ? inPairs(this.people, this.bots) : this.pairs, seats: [...this.seats], squares: this.squares, bots: this.bots, goal: this.goal,
       marks: [...this.marks], round: this.n, key: h?.key ?? 0, lap: h?.lap ?? 0, n: h?.n ?? 0,
       table: h && on ? [...h.table] : null, last: h?.last ?? null,
       mine: h && on && seat >= 0 ? [...h.hands[seat]] : null, tries: h && seat >= 0 ? h.tries[seat] : 0,
-      sign: h && this.pairs && seat >= 0 ? this.signs[this.side(seat)] : null,
+      // También antes de repartir: tras una caída, quien vuelve ve la suya mientras llegan los demás.
+      sign: !lobby && this.pairs && seat >= 0 ? this.signs[this.side(seat)] ?? null : null,
       hands: h?.end ? h.hands.map((x) => [...x]) : null, end: h?.end ?? null,
     };
   }
