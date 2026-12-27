@@ -1,5 +1,5 @@
 name: Chats en iPhone
-# Un dedo de verdad en los chats, en un iPhone simulado con su Safari: desplazar, escribir y enviar. Solo corre si cambia la prueba.
+# Un dedo de verdad en los chats, en un iPhone simulado con su Safari: desplazar, escribir, enviar, irse y volver. Solo corre si cambia la prueba.
 on:
   push:
     paths: ['test/iphone-chats/**', '.github/workflows/chats-iphone.yml']
@@ -38,9 +38,6 @@ jobs:
           (cd test/iphone-chats && /tmp/xg/xcodegen/bin/xcodegen generate)
           for i in 1 2 3; do npm ci --no-audit --no-fund --loglevel=error && break; [ "$i" -lt 3 ] || exit 1; sleep 10; done
           npm run build
-          # La que estaba publicada el 27 de diciembre, para comparar.
-          git fetch -q --depth=1 origin "$(cat test/iphone-chats/publicada.txt)" || true
-          git worktree add -q --detach publicada "$(cat test/iphone-chats/publicada.txt)" && ln -s "$PWD/node_modules" publicada/node_modules && (cd publicada && npm run build) || rm -rf publicada
           wait
       - name: Compilar la prueba
         run: |

@@ -1,7 +1,11 @@
 // El juego se guarda entero en el teléfono: abre al momento, también sin señal o con el servidor dormido.
-const CACHE = 'sabichoso-2';
+/** En la dirección vieja el servidor lo manda con `true` (server/sitio.ts): lo guardado del juego se borra y su sitio lo ocupa la pantalla de la mudanza. */
+const MOVED = false;
+const CACHE = MOVED ? 'mudanza' : 'sabichoso-2';
 const PAGE = '/';
 const LIST = '/piezas';
+/** Los enlaces cortos (una sala, una persona, la TV) abren la misma página. La cuenta es la de server/sitio.ts. */
+const SHORT = /^\/(?:(tv)(?:\/([bcdfghjklmnpqrstvwxz]{4}))?|@(\w{3,20})|([bcdfghjklmnpqrstvwxz]{4}))\/?$/i;
 /** Con el servidor dormido, el alojamiento contesta con una pantalla suya. Solo vale la del juego, que trae esta marca. */
 const ours = (r) => r.ok && r.headers.has('x-sabichoso');
 
@@ -33,17 +37,31 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(fetch(PAGE).then((r) => ours(r) && keep(r)).catch(() => {}));
 });
+/** ¿Esa ventana enseña ya la mudanza? Su página contesta (client/mudanza.html); el juego, no. */
+const moved = (w) => new Promise((ok) => {
+  const c = new MessageChannel();
+  c.port1.onmessage = () => ok(true);
+  w.postMessage({ mudanza: true }, [c.port2]);
+  setTimeout(ok, 500, false);
+});
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    await Promise.all((await caches.keys()).filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await self.clients.claim();
+    if (!MOVED) return;
+    // A quien tiene el juego abierto se le cambia la pantalla. No se espera: la página nueva no llega hasta que esto termina.
+    for (const w of await self.clients.matchAll({ type: 'window' })) if (!(await moved(w)) && w.navigate) w.navigate(w.url).catch(() => {});
+  })());
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (e.request.mode === 'navigate' && url.pathname === PAGE) {
+  if (e.request.mode === 'navigate' && (url.pathname === PAGE || SHORT.test(url.pathname))) {
     // Primero la red, para tener siempre la última versión. Si tarda, no hay o contesta otro, la guardada.
     let good;
     const net = fetch(e.request).then((r) => { if (ours(r)) good = r.clone(); return r; });
-    e.waitUntil(net.then(() => good && keep(good)).catch(() => {}));
+    // La de un enlace corto lleva otro título: esa no se guarda.
+    e.waitUntil(net.then(() => good && url.pathname === PAGE && keep(good)).catch(() => {}));
     e.respondWith((async () => {
       const saved = await caches.match(PAGE);
       if (!saved) return net;

@@ -5,7 +5,7 @@ from PIL import Image, ImageFilter
 
 SMALL, BIG = 160, 400
 # Los que también se ven grandes: láminas de reglas, avisos, cartas, minijuegos, relojes y final.
-WIDE = set('robot guino cejas lengua beso silbido bostezo tijera cuadrado domino dado ruleta apuesta bote trofeo robo rato15 rato30 rato45 rato60 pausa estrella regalo carbon escudo doble cambio sorpresa cohete carcel pasos vuelta comer probable reflejos bomba memoria minoria lluvia robin terremoto marea taxi cumple invita casa fiesta espadas rayo diana antifaz_claro corona crono podio medalla etiqueta huella lugar pizza paraguas'.split())
+WIDE = set('robot guino cejas lengua beso silbido bostezo tijera cuadrado domino dado ruleta apuesta bote trofeo robo rato15 rato30 rato45 rato60 pausa estrella regalo carbon escudo doble cambio sorpresa cohete carcel pasos vuelta comer probable reflejos bomba memoria minoria lluvia robin terremoto marea taxi cumple invita casa fiesta espadas rayo diana antifaz_claro corona crono podio medalla etiqueta huella lugar pizza paraguas micro'.split())
 INK = (27, 21, 64)
 # Las caras de los gestos van todas con el mismo recorte, para que midan igual lleven o no algo al lado.
 FACES = set('guino cejas lengua beso silbido bostezo'.split())

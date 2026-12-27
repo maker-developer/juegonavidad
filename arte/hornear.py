@@ -1,6 +1,9 @@
 """python hornear.py <carpeta> <píxeles> <muestras> [nombre…]   Saca del horno los iconos que se pidan, o todos."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from impostor import *
+from microfono import *
+from pareja import *
 from gestos import *
 
 if __name__ == '__main__':

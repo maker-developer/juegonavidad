@@ -35,9 +35,9 @@ const BASTA: Page[] = [
 
 const IMPOSTOR: Page[] = [
   [() => <Espia big />, '#fb4b61', 'El secreto', 'Todos ven la misma palabra. El impostor solo sabe la categoría. Con ocho personas o más, hay dos.'],
-  [() => <Pieza k="lapiz" plan={<Mirilla />} />, '#2f6bff', 'Las pistas', 'Una palabra por turno, dos vueltas. Ni muy clara ni muy rara.'],
-  [() => <Pieza k="probable" big plan={<Mirilla />} />, '#7a4df0', 'La votación', 'Todos señalan en secreto. Cae quien tenga más votos; si hay empate, se escapa.'],
-  [() => <Mirilla />, '#d0328a', 'Última oportunidad', 'Quien cae puede adivinar la palabra y llevarse la ronda.'],
+  [() => <Pieza k="micro" plan={<Mirilla />} />, '#2f6bff', 'Las pistas', 'Se juega hablando. Una palabra por turno, dos vueltas. Ni muy clara ni muy rara.'],
+  [() => <Pieza k="probable" big plan={<Mirilla />} />, '#7a4df0', 'La votación', 'Se discute y cada quien toca una foto. Cae quien tenga más votos; si hay empate, se escapa.'],
+  [() => <Mirilla />, '#d0328a', 'Última oportunidad', 'Quien cae dice qué palabra era. Si el grupo da el sí, se lleva la ronda.'],
   [() => <Medalla big />, '#d9780a', 'Los puntos', '100 por señalar al impostor. Para él, 300 si se escapa y 200 si adivina la palabra.'],
   [() => <Figura k="doble" big />, '#2b2a8c', 'La última ronda', 'Todo vale el doble.'],
 ];

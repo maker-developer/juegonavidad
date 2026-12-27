@@ -7,12 +7,13 @@ import { deflateSync, inflateSync } from 'node:zlib';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { MAX_PLAYERS, Room, type Player, type Snapshot } from './game.ts';
-import { REACTIONS, STICKERS, type Action, type RoomMessage } from '../shared/types.ts';
+import { GAMES, REACTIONS, STICKERS, type Action, type RoomMessage } from '../shared/types.ts';
 import { Trees } from './tree.ts';
 import { Accounts, mailer } from './cuentas.ts';
 import { openDb } from './db.ts';
 import { Faults } from './fallos.ts';
 import { Voices } from './microfono.ts';
+import { doors, evict } from './sitio.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(import.meta.dirname, '../dist');
@@ -39,6 +40,14 @@ function lanUrl(): string | null {
 }
 
 app.get('/salud', (_req, res) => { res.send('ok'); });
+const { PUBLIC_URL, RENDER_EXTERNAL_URL } = process.env;
+/** ¿Puede decir la dirección vieja cuál es la nueva? Lo decide Alejandro: hasta entonces, solo dice que ya no está. */
+const open = process.env.MUDANZA === 'abierta';
+const { moved, page } = doors(app, {
+  dist: DIST, home: PUBLIC_URL, old: RENDER_EXTERNAL_URL, open,
+  pass: async (req) => (await accounts?.pass(req)) ?? '', arrive: async (req, res, pass) => { await accounts?.arrive(req, res, pass); },
+  game: (code) => { const r = rooms.get(code); return r && GAMES[r.game].name; },
+});
 const faults = new Faults();
 faults.routes(app);
 app.get('/api/red', (_req, res) => { res.json({ url: lanUrl() }); });
@@ -70,14 +79,15 @@ async function openAccounts(wait = 5000): Promise<void> {
     if (!db) return;
     const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = process.env;
     const next = new Accounts(db, io, {
-      photo: parsePhoto, room: (code) => rooms.get(code), rooms: () => rooms.values(), mail: mailer(process.env),
-      google: id && secret ? { id, secret } : null, base: process.env.PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL,
+      photo: parsePhoto, room: (code) => rooms.get(code), rooms: () => rooms.values(), voices, mail: mailer(process.env),
+      google: id && secret ? { id, secret } : null, base: PUBLIC_URL ?? RENDER_EXTERNAL_URL, back: process.env.GOOGLE_VUELTA,
+      only: PUBLIC_URL && !open ? new URL(PUBLIC_URL).host : undefined,
     });
     await next.start();
     cuentas.set('trust proxy', 1);
     next.routes(cuentas);
     accounts = next;
-    for (const s of io.sockets.sockets.values()) next.attach(s);
+    for (const s of io.sockets.sockets.values()) if (!moved(s.handshake.headers.host)) next.attach(s);
     io.emit('cuentas');
     console.log('👤 Cuentas listas');
     void next.count();
@@ -94,12 +104,10 @@ app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, 
 // Todo lo que el juego necesita para abrir sin señal. Lo pide sw.js para dejarlo guardado en el teléfono.
 app.get('/piezas', async (_req, res) => {
   const all = await readdir(path.join(DIST, 'assets')).catch(() => []);
-  res.set('Cache-Control', 'no-store').json(all.filter((f) => /\.(js|css|svg|webp)$|-latin-[a-z0-9]+-normal-[\w-]+\.woff2$/.test(f) && !f.startsWith('viejo')).map((f) => `/assets/${f}`));
+  res.set('Cache-Control', 'no-store').json(all.filter((f) => /\.(js|css|svg|webp)$|-latin-[a-z0-9]+-normal-[\w-]+\.woff2$/.test(f) && !/^(viejo|mudanza)/.test(f)).map((f) => `/assets/${f}`));
 });
-// La marca dice que la página es la nuestra: con el servidor dormido, el alojamiento contesta con una suya.
-const page = (res: express.Response) => res.set('X-Sabichoso', '1');
-app.use(express.static(DIST, { setHeaders: (res, file) => { if (file.endsWith('index.html')) page(res as express.Response); } }));
-app.use((_req, res) => { page(res).sendFile(path.join(DIST, 'index.html')); });
+app.use(express.static(DIST, { index: false }));
+app.use(page);
 
 // ───────── Copia de seguridad ─────────
 // El servidor no guarda nada en disco. Cada aparato de la sala conserva una copia cifrada de la
@@ -255,6 +263,7 @@ function leave(s: Socket) {
 }
 
 io.on('connection', (s) => {
+  if (moved(s.handshake.headers.host)) return evict(s);
   const on = (event: string, fn: (data: any, reply: Reply) => void | Promise<void>) =>
     s.on(event, (data: unknown, reply: unknown) => {
       try {

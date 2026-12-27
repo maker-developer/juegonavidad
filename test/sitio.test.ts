@@ -1,0 +1,249 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { createServer, request } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import vm from 'node:vm';
+import express, { type Request, type Response } from 'express';
+import { Server } from 'socket.io';
+import { io as connect } from 'socket.io-client';
+const { doors, evict, SHORT } = await import('../server/sitio.ts');
+const { Accounts } = await import('../server/cuentas.ts');
+const { openDb } = await import('../server/db.ts');
+
+const HOME = 'juego.test', OLD = 'vieja.test';
+const page = await readFile('client/index.html', 'utf8'), bye = await readFile('client/mudanza.html', 'utf8'), sw = await readFile('client/public/sw.js', 'utf8');
+const dist = await mkdtemp(path.join(tmpdir(), 'sitio-'));
+await writeFile(path.join(dist, 'index.html'), page);
+await writeFile(path.join(dist, 'mudanza.html'), bye.replaceAll('/src/horno/', '/assets/').replaceAll('/src/', '/assets/'));
+await writeFile(path.join(dist, 'privacidad.html'), 'privacidad');
+await writeFile(path.join(dist, 'sw.js'), sw);
+
+const db = (await openDb('memoria'))!;
+const mails = new Map<string, string>();
+// `http`: la mudanza se dice. `closed`: aún no, que es como sale. `plain`: sin dominio propio.
+const app = express(), shut = express(), bare = express();
+const http = createServer(app), closed = createServer(shut), plain = createServer(bare), io = new Server(closed);
+const accounts = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], mail: { send: async (to, code) => { mails.set(to, code); } }, google: null, base: `https://${HOME}` });
+const game = (code: string) => (code === 'KMPT' ? 'El impostor' : undefined);
+const moved: Record<string, (host?: string) => boolean> = {};
+before(async () => {
+  await accounts.start();
+  const o = { dist, old: `https://${OLD}`, pass: (q: Request) => accounts.pass(q), arrive: (q: Request, r: Response, p: string) => accounts.arrive(q, r, p), game };
+  for (const [name, a, more] of [['open', app, { home: `https://${HOME}`, open: true }], ['closed', shut, { home: `https://${HOME}` }], ['plain', bare, {}]] as const) {
+    a.set('trust proxy', 1);
+    moved[name] = doors(a, { ...o, ...more }).moved;
+    accounts.routes(a);
+    a.use((_req, res) => { res.send('otra cosa'); });
+  }
+  io.on('connection', (s) => { if (moved.closed(s.handshake.headers.host)) evict(s); });
+  await Promise.all([http, closed, plain].map((h) => new Promise<void>((ok) => h.listen(0, ok))));
+});
+after(() => { io.close(); http.close(); plain.close(); setTimeout(() => process.exit(), 200).unref(); });
+/** La página del juego, con la dirección ya puesta. */
+const isGame = (r: { body: string }, at = `https://${HOME}`) => r.body.includes('id="root"') && r.body.includes(`og:url" content="${at}/"`) && !r.body.includes('casa.invalid');
+
+interface Got { status: number; to?: string; body: string; headers: Record<string, any> }
+/** `fetch` no deja elegir la dirección por la que se llama; esto sí. */
+const ask = (host: string, url: string, o: { cookie?: string; ip?: string; ua?: string; method?: string; json?: object; server?: typeof http } = {}) => new Promise<Got>((ok, no) => {
+  const q = request({
+    port: ((o.server ?? http).address() as AddressInfo).port, path: url, method: o.method ?? 'GET',
+    headers: { host, 'x-forwarded-for': o.ip ?? '81.2.3.4', 'user-agent': o.ua ?? 'móvil', ...(o.cookie ? { cookie: o.cookie } : {}), ...(o.json ? { 'content-type': 'application/json' } : {}) },
+  }, (r) => { let body = ''; r.on('data', (d) => { body += d; }); r.on('end', () => ok({ status: r.statusCode!, to: r.headers.location, body, headers: r.headers })); });
+  q.on('error', no); q.end(o.json && JSON.stringify(o.json));
+});
+const cookieOf = (r: Got) => (r.headers['set-cookie'] as string[] | undefined)?.find((c) => c.startsWith('sesion='))?.split(';')[0] ?? '';
+
+test('cada dirección lleva a su sitio', async () => {
+  for (const server of [http, closed]) {
+    const r = await ask(HOME, '/', { server });
+    assert.ok(isGame(r));
+    assert.equal(r.headers['strict-transport-security'], 'max-age=31536000');
+    assert.ok(r.headers['x-sabichoso'], 'sin la marca, el teléfono que lo tiene guardado no la aceptaría');
+    const www = await ask(`www.${HOME}`, '/KMPT?x=1', { server });
+    assert.deepEqual([www.status, www.to], [301, `https://${HOME}/KMPT?x=1`]);
+    for (const [url, to] of [['/', '/tv'], ['/kmpt', '/tv/kmpt'], ['/KMPT/', '/tv/KMPT'], ['/loquesea/raro', '/tv']]) {
+      const tv = await ask(`tv.${HOME}`, url, { server });
+      assert.deepEqual([tv.status, tv.to], [302, `https://${HOME}${to}`], url);
+    }
+    // Una dirección que no se conoce (la del wifi, una de prueba) juega como siempre.
+    assert.ok(isGame(await ask('192.168.1.5:3000', '/', { server })));
+  }
+});
+
+const PAGES = ['/', '/index.html', '/?sala=KMPT', '/KMPT', '/@ana49', '/tv', '/tv/KMPT', '/?chat=7'];
+test('la dirección vieja ya no abre el juego, y no dice adónde se fue', async () => {
+  const server = closed;
+  for (const url of PAGES) {
+    const r = await ask(OLD, url, { server });
+    assert.equal(r.status, 200, url);
+    assert.match(r.body, /Sabichoso ya no está disponible en esta dirección/, url);
+    assert.match(r.body, /Muy pronto te decimos dónde/, url);
+    assert.ok(r.headers['x-sabichoso']);
+    assert.ok(!/id="root"|<!--\/?(abierta|cerrada)|<a |localStorage|mudanza\?/.test(r.body), url);
+  }
+  // Ni rastro de la nueva, por ninguna puerta.
+  for (const url of [...PAGES, '/mudanza?a=%2F', '/mudanza.html', '/llegada?a=%2F', '/entrar/google', '/privacidad', '/privacidad.html', '/piezas', '/sw.js', '/api/x', '/loquesea']) {
+    const r = await ask(OLD, url, { server });
+    assert.ok(!JSON.stringify([r.body, r.headers]).includes(HOME), url);
+  }
+  assert.deepEqual([moved.closed(OLD), moved.open(OLD.toUpperCase()), moved.closed(HOME), moved.closed(undefined), moved.plain(OLD)], [true, true, false, false, false]);
+  // Tampoco sale en los buscadores hasta que se diga.
+  assert.equal((await ask(HOME, '/', { server })).headers['x-robots-tag'], 'noindex');
+  assert.equal((await ask(HOME, '/')).headers['x-robots-tag'], undefined);
+});
+
+test('en la vieja no se juega: a quien lo tenía abierto se le cambia la pantalla', async () => {
+  const port = (closed.address() as AddressInfo).port;
+  const heard = async (host: string) => {
+    const s = connect(`http://127.0.0.1:${port}`, { transports: ['websocket'], extraHeaders: { host }, forceNew: true, reconnection: false }), got: [string, unknown?][] = [];
+    s.onAny((name: string, d: unknown) => got.push([name, d]));
+    await new Promise<void>((ok, no) => { s.on('connect', () => setTimeout(ok, 80)); s.on('connect_error', no); });
+    s.close();
+    return got;
+  };
+  assert.deepEqual(await heard(HOME), []);
+  // El segundo es para el juego publicado antes, que no conoce el primero.
+  assert.deepEqual(await heard(OLD), [['mudanza', undefined], ['estado', { phase: 'lobby' }]]);
+  for (const server of [http, closed]) for (const url of ['/api/entrar', '/api/codigo', '/api/fallo', '/']) assert.equal((await ask(OLD, url, { method: 'POST', server })).status, 410, url);
+});
+
+test('en la vieja, el teléfono se queda solo con las piezas de esa pantalla', async () => {
+  for (const server of [http, closed]) {
+    const [shown, list] = [(await ask(OLD, '/', { server })).body, JSON.parse((await ask(OLD, '/piezas', { server })).body) as string[]];
+    assert.ok(list.length >= 3 && list.every((u) => u.startsWith('/assets/')), list.join());
+    // La misma cuenta que hace sw.js antes de guardarla: si faltara una, no la guardaría.
+    assert.deepEqual([...new Set(shown.match(/\/assets\/[\w.-]+/g))], list);
+    for (const url of ['/assets/x.js', '/icono-180.png', '/manifest.webmanifest']) assert.equal((await ask(OLD, url, { server })).body, 'otra cosa', url);
+    // El que abre sin señal es el mismo, avisado de que ahí ya no hay juego.
+    const worker = await ask(OLD, '/sw.js', { server });
+    assert.match(worker.headers['content-type'], /javascript/);
+    assert.equal(worker.body, sw.replace('const MOVED = false;', 'const MOVED = true;'));
+    assert.notEqual(worker.body, sw);
+  }
+});
+
+test('cuando se diga, la vieja enseña la nueva', async () => {
+  for (const url of PAGES) {
+    const r = await ask(OLD, url);
+    assert.match(r.body, /<b class="placa" id="nueva">juego\.test<\/b>/, url);
+    assert.match(r.body, /<a class="boton" id="ir" href="https:\/\/juego\.test\/">Entrar<\/a>/, url);
+    assert.ok(!/Muy pronto|casa\.invalid|<!--\/?(abierta|cerrada)/.test(r.body), url);
+  }
+  assert.equal((await ask(OLD, '/entrar/google')).to, `https://${HOME}/entrar/google`);
+});
+
+test('sin dominio propio no hay mudanza', async () => {
+  const server = plain;
+  assert.ok(isGame(await ask(OLD, '/', { server }), `http://${OLD}`));
+  assert.match((await ask(OLD, '/KMPT', { server })).body, /og:title" content="El impostor en la sala KMPT"/);
+  assert.equal((await ask(OLD, '/mudanza?a=/x', { server })).to, '/');
+  assert.equal((await ask(OLD, '/', { server })).headers['strict-transport-security'], undefined);
+});
+
+test('se llega a la nueva con la cuenta abierta, una sola vez y solo en ese aparato', async () => {
+  const email = 'ana@prueba.test';
+  await ask(HOME, '/api/codigo', { method: 'POST', json: { email } });
+  const cookie = cookieOf(await ask(HOME, '/api/entrar', { method: 'POST', json: { email, code: mails.get(email), name: 'Ana' } }));
+  assert.ok(cookie);
+  const leave = async () => { const r = await ask(OLD, '/mudanza?a=%2F%3Fchat%3D7', { cookie }); assert.match(r.to!, new RegExp(`^https://${HOME}/llegada\\?p=[\\w-]{43}&a=`)); assert.equal(r.headers['cache-control'], 'no-store'); return new URL(r.to!); };
+  const go = (u: URL, o = {}) => ask(HOME, u.pathname + u.search, o);
+
+  const first = await leave();
+  const r = await go(first);
+  assert.deepEqual([r.status, r.to], [302, '/?chat=7']);
+  const mine = cookieOf(r);
+  assert.ok(mine && mine !== cookie, 'cada dirección tiene su sesión');
+  assert.match(r.headers['set-cookie'][0], /Secure; SameSite=Lax/);
+  assert.equal(cookieOf(await go(first)), '', 'el mismo pase no vale dos veces');
+  assert.equal(cookieOf(await go(await leave(), { ip: '9.9.9.9' })), '', 'en otra casa no vale');
+  assert.equal(cookieOf(await go(await leave(), { ua: 'otro' })), '', 'en otro teléfono no vale');
+  assert.equal(cookieOf(await go(await leave(), { cookie: mine })), '', 'quien ya entró se queda como está');
+  assert.equal(cookieOf(await ask(HOME, '/llegada?a=/')), '');
+  const real = Date.now;
+  const late = await leave();
+  Date.now = () => real() + 61_000;
+  try { assert.equal(cookieOf(await go(late)), '', 'caduca al minuto'); } finally { Date.now = real; }
+
+  // Sin cuenta se llega igual, sin pase.
+  assert.equal((await ask(OLD, '/mudanza?a=%2FKMPT')).to, `https://${HOME}/KMPT`);
+  // Nadie puede usarlo para mandar a otro sitio.
+  for (const bad of ['//malo.test', '/\\malo.test', 'https://malo.test', '/a\nb', 'x']) {
+    assert.equal((await ask(OLD, `/mudanza?a=${encodeURIComponent(bad)}`)).to, `https://${HOME}/`, bad);
+    assert.equal((await ask(HOME, `/llegada?a=${encodeURIComponent(bad)}`)).to, '/', bad);
+  }
+});
+
+test('entrar con Google en la nueva cuando Google todavía devuelve a la vieja', async () => {
+  const uris: string[] = [], who = { aud: 'cliente', iss: 'https://accounts.google.com', exp: Date.now() / 1000 + 60, sub: '77', email: 'eva@prueba.test', email_verified: true, given_name: 'Eva' };
+  const back = `https://${OLD}`, site = express(), server = createServer(site);
+  const more = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], base: `https://${HOME}`, back, google: { id: 'cliente', secret: 'clave', exchange: async (_code, uri) => { uris.push(uri); return who; } } });
+  site.set('trust proxy', 1);
+  const { page } = doors(site, { dist, home: `https://${HOME}`, old: back, pass: async () => '', arrive: async () => {}, game });
+  more.routes(site);
+  site.use(page);
+  await new Promise<void>((ok) => server.listen(0, ok));
+  const go = await ask(HOME, '/entrar/google', { server }), to = new URL(go.to!), state = to.searchParams.get('state')!;
+  assert.equal(to.searchParams.get('redirect_uri'), `${back}/entrar/google/vuelta`);
+  const cookie = (go.headers['set-cookie'] as string[])[0].split(';')[0];
+  const url = `/entrar/google/vuelta?${new URLSearchParams({ state, code: 'x' })}`;
+  const via = await ask(OLD, url, { server });
+  assert.equal(via.to, `https://${HOME}${url}`);
+  const done = await ask(HOME, url, { server, cookie });
+  assert.equal(done.to, '/?cuenta=si');
+  assert.ok(cookieOf(done));
+  assert.deepEqual(uris, [`${back}/entrar/google/vuelta`], 'Google exige la misma que se le dijo al pedirlo');
+  // Con un estado inventado no se averigua cuál es la nueva, y sin la cookie no se entra.
+  for (const bad of ['', 'x', `x.${'a'.repeat(43)}`, `${state}a`, `x.${'ñ'.repeat(43)}`]) {
+    const r = await ask(OLD, `/entrar/google/vuelta?${new URLSearchParams({ state: bad, code: 'x' })}`, { server });
+    assert.equal(r.to, '/?cuenta=no', bad);
+    assert.ok(!JSON.stringify([r.body, r.headers]).includes(HOME), bad);
+  }
+  assert.equal((await ask(HOME, url, { server })).to, '/?cuenta=no');
+  server.close();
+});
+
+test('los enlaces cortos', async () => {
+  const room = await ask(HOME, '/kmpt');
+  assert.match(room.body, /og:title" content="El impostor en la sala KMPT"/);
+  assert.match(room.body, /og:image" content="https:\/\/juego\.test\/tarjeta\.jpg"/);
+  assert.equal(room.headers['x-robots-tag'], 'noindex');
+  assert.match((await ask(HOME, '/BCDF')).body, /og:title" content="Sabichoso"/, 'una sala que ya no está no dice nada');
+  assert.match((await ask(HOME, '/@ana_49')).body, /og:title" content="@ana_49 en Sabichoso"/);
+  assert.equal((await ask(HOME, '/tv')).headers['x-robots-tag'], undefined);
+  assert.equal((await ask(HOME, '/privacidad')).body, 'privacidad');
+
+  // La misma cuenta está escrita en tres sitios: el servidor, la página y el que abre sin señal.
+  const [inPage, inSw] = [page, sw].map((t) => { const m = /\/(\^\\\/\(\?:\(tv\).+?\$)\/i/.exec(t); assert.ok(m); return new RegExp(m[1], 'i'); });
+  const yes = ['/KMPT', '/kmpt/', '/@ana', '/@ana_49', '/tv', '/tv/', '/tv/KMPT', '/TV/kmpt/'], no = ['/', '/casa', '/KMP', '/KMPTS', '/@an', '/@ana-x', '/tv/casa', '/tvx', '/sw.js', '/assets/KMPT', '/piezas', '/salud'];
+  for (const re of [SHORT, inPage, inSw]) { for (const p of yes) assert.ok(re.test(p), p); for (const p of no) assert.ok(!re.test(p), p); }
+});
+
+test('la página traduce el enlace corto y guarda lo que trae quien viene de la vieja', () => {
+  const script = /<script>([\s\S]+?)<\/script>/.exec(page)![1];
+  const open = (url: string, already: Record<string, string> = {}) => {
+    const u = new URL(url, `https://${HOME}`), kept = { ...already };
+    let shown: string | null = null;
+    vm.runInNewContext(script, {
+      location: { pathname: u.pathname, search: u.search, hash: u.hash }, history: { state: null, replaceState: (_s: unknown, _t: string, to: string) => { shown = to; } }, decodeURIComponent, JSON,
+      localStorage: { getItem: (k: string) => kept[k] ?? null, setItem: (k: string, v: string) => { kept[k] = v; } },
+    });
+    return { shown, kept };
+  };
+  for (const [url, to] of [['/KMPT', '/?sala=KMPT'], ['/@ana49', '/?amigo=ana49'], ['/tv', '/?tv'], ['/tv/kmpt/', '/?tv&sala=kmpt'], ['/KMPT?ya', '/?sala=KMPT&ya'], ['/', null], ['/?sala=KMPT', null], ['/?chat=7#m=minutos=30', '/?chat=7']]) assert.equal(open(url!).shown, to, url!);
+
+  // De una punta a otra: lo que empaqueta la dirección vieja es lo que abre la nueva.
+  const had = { usadas: JSON.stringify(['Kf9k29FRUv', '_gg2z7pHCJ', 'Qdom4YK-uO']), sonido: 'no', minutos: '30', perfil: '{"name":"Ana"}', sala: '{"code":"KMPT","token":"secreto"}' } as Record<string, string>;
+  const link = { href: '', focus() {} }, plate = { textContent: HOME };
+  vm.runInNewContext(/<script>([\s\S]+?)<\/script>/.exec(bye)![1], {
+    location: { pathname: '/', search: '' }, encodeURIComponent, JSON, navigator: { userAgent: '' }, window: {},
+    document: { documentElement: { className: '' }, getElementById: (id: string) => (id === 'ir' ? link : plate), addEventListener() {} }, localStorage: { getItem: (k: string) => had[k] ?? null },
+  });
+  assert.match(link.href, /^\/mudanza\?a=%2F#m=/);
+  assert.ok(!/secreto|Ana/.test(link.href), 'ni el puesto ni el nombre viajan en el enlace');
+  const { kept } = open(`/${link.href.slice(link.href.indexOf('#'))}`, { minutos: '60' });
+  assert.deepEqual(kept, { usadas: had.usadas, sonido: 'no', minutos: '60' }, 'lo que ya había en la nueva no se toca');
+  assert.deepEqual(open('/#m=sala=x&cuenta=y&perfil=z').kept, {}, 'nada fuera de la lista');
+});

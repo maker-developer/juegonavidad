@@ -11,13 +11,17 @@ let timer: ReturnType<typeof setInterval> | undefined;
 /** Cuánto suena ahora alguien a quien se oye directo. Lo pone `microfono.ts`. */
 let gauge: (id: string) => number | undefined = () => undefined;
 export const measureWith = (f: typeof gauge) => { gauge = f; };
+/** Con qué otro nombre sale esa persona en la pantalla: en la partida, quien habla por la charla de un chat. Lo pone `microfono.ts`. */
+let twin: (id: string) => string | undefined = () => undefined;
+export const alsoAs = (f: typeof twin) => { twin = f; };
+const names = (id: string) => { const t = twin(id); return t ? [id, t] : [id]; };
 /** De la fuerza de la voz a lo que crece el aro: hablar normal ya lo mueve, y gritar no lo saca de la pantalla. */
 const curve = (v: number) => Math.min(1, (v * 6) ** 0.6);
 /** Cuánto suena un trozo de voz, el mío o uno que llegó por el servidor. */
 export const heard = (id: string, v: number) => { const t = talks.get(id); if (t) { t.level = curve(v); t.at = performance.now(); } };
 
 /** Quien se calla se apaga. También una foto que ahora es de otra persona. */
-const clean = () => { for (const el of document.querySelectorAll<HTMLElement>('[data-habla]')) if (!talks.has(el.dataset.quien ?? '')) el.removeAttribute('data-habla'); };
+const clean = () => { const on = new Set([...talks.keys()].flatMap(names)); for (const el of document.querySelectorAll<HTMLElement>('[data-habla]')) if (!on.has(el.dataset.quien ?? '')) el.removeAttribute('data-habla'); };
 function paint() {
   const now = performance.now();
   clean();
@@ -27,7 +31,7 @@ function paint() {
     // La TV no recibe la voz, solo el aviso de quién habla: el aro se mueve con un vaivén que se le parece.
     const want = now - t.at < 300 ? t.level : 0.52 + 0.34 * Math.sin(now / 95) * Math.sin(now / 410 + id.length);
     t.shown += (want - t.shown) * (want > t.shown ? 0.75 : 0.4);
-    for (const el of document.querySelectorAll<HTMLElement>(`[data-quien="${id}"]`)) { el.setAttribute('data-habla', ''); el.style.setProperty('--voz', t.shown.toFixed(2)); }
+    for (const el of document.querySelectorAll<HTMLElement>(names(id).map((x) => `[data-quien="${x}"]`).join())) { el.setAttribute('data-habla', ''); el.style.setProperty('--voz', t.shown.toFixed(2)); }
   }
 }
 
@@ -53,5 +57,6 @@ function set(id: string, on: boolean) {
   if (on) paint(); else clean();
 }
 socket.on('voz:habla', (x: { id: string; on: boolean }) => set(x.id, x.on));
-const hush = () => { for (const id of [...talks.keys()]) set(id, false); };
+/** Se acabó de hablar aquí: nadie se queda encendido. */
+export const hush = () => { for (const id of [...talks.keys()]) set(id, false); };
 for (const e of ['disconnect', 'expulsado']) socket.on(e, hush);

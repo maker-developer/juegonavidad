@@ -4,11 +4,11 @@ import { Fichas } from './Figuras.tsx';
 import { tint } from './tint.ts';
 import { Frame } from './ui.tsx';
 
-/** La foto de alguien, o su inicial en su color, con su marco y su estado. */
-export const Face = ({ c }: { c: { id: string; name: string; photo: number; frame?: string | null; status?: Card['status'] } }) => {
+/** La foto de alguien, o su inicial en su color, con su marco y su estado. `quien`: su borde se enciende cuando habla. */
+export const Face = ({ c, quien }: { c: { id: string; name: string; photo: number; frame?: string | null; status?: Card['status'] }; quien?: boolean }) => {
   const [back, letter] = tint(c.id);
   return (
-  <span className="face"><span className={`avatar ${c.frame ? 'framed' : ''}`} style={{ '--c': back, color: letter } as CSSProperties}>{c.photo ? <img src={`/cara/${c.id}?v=${c.photo}`} alt="" /> : <b>{[...c.name][0]?.toUpperCase()}</b>}<Frame id={c.frame} /></span>
+  <span className="face"><span className={`avatar ${c.frame ? 'framed' : ''}`} data-quien={quien ? c.id : undefined} style={{ '--c': back, color: letter } as CSSProperties}>{c.photo ? <img src={`/cara/${c.id}?v=${c.photo}`} alt="" /> : <b>{[...c.name][0]?.toUpperCase()}</b>}<Frame id={c.frame} /></span>
     {c.status && c.status !== 'fuera' && <i className={c.status} />}</span>
   );
 };

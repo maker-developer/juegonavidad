@@ -3,7 +3,7 @@ import { Abecedario, Apunte, BastaStage, Subita } from './Basta.tsx';
 import { Cuadrado } from './Cuadrado.tsx';
 import { Domino } from './Domino.tsx';
 import { GESTOS } from './Gestos.tsx';
-import { ImpostorStage, Susurro, Vitrina, whispers } from './Impostor.tsx';
+import { ImpostorStage, Vitrina } from './Impostor.tsx';
 import { warmAbc, warmCup } from './cubilete.ts';
 import { trickle } from './Horno.tsx';
 import { warmWheel } from './Rueda.tsx';
@@ -32,8 +32,8 @@ function Tele({ r, stage, cheer }: { r: RoomView; stage: ReactNode; cheer: React
       <Backdrop tone="anil" bar="#17113a" />
       <Marco r={r} wide>
         <section className={`foro ${isDark(tone) ? 'oscura' : 'clara'}`} style={{ backgroundColor: TONES[tone] }}>
-          {timed(r) && <Clock r={r} />}
-          <Fit>{stage}</Fit>
+          {timed(r) ? <Clock r={r} /> : r.impostor?.theme && <i className="sin-reloj" />}
+          {r.impostor?.theme ? <div className="escenario de-mesa">{stage}</div> : <Fit>{stage}</Fit>}
         </section>
         <aside>
           <header><Clave code={r.code} /><Menu r={r} /></header>
@@ -57,7 +57,7 @@ const EnPausa = ({ r }: { r: RoomView }) => (
 const SOON = 'espadas antifaz_claro vuelta rayo reflejos diana bomba memoria minoria probable lluvia taxi terremoto robin marea cumple invita escudo fiesta bote'.split(' ').map((k) => `${k}-g`);
 const MEMO = 'manzana lucero dado pez luna llave inflable limon'.split(' ').map((k) => `${k}-g`);
 const BASTA = 'etiqueta huella lugar pizza paraguas sorpresa basta crono'.split(' ').flatMap((k) => [k, `${k}-g`]);
-const SPY = ['impostor', 'impostor-g', 'lupa', ...THEME_ICONS];
+const SPY = ['impostor', 'impostor-g', 'lupa', 'micro', 'micro_no', ...THEME_ICONS];
 const ENDING = [1, 2, 3].flatMap((n) => [`peana${n}-tapa`, `peana${n}-cuerpo`, `peana${n}-pie`, `medalla${n}-g`]);
 
 export function Game({ r }: { r: RoomView }) {
@@ -81,15 +81,12 @@ export function Game({ r }: { r: RoomView }) {
         : r.phase === 'unmask' && r.impostor!.caught!.length ? <Burst key="careta" /> : null;
   // La pregunta que ya estaba en pantalla no vuelve a entrar: solo cambia lo que pasó con ella.
   const kept = ['steal', 'stealAnswer', 'reveal', 'miniResult', 'finalResult', 'tieResult'].includes(r.phase) || (r.phase === 'answer' && !!r.me && r.me !== t?.targetId);
-  // En El impostor, la mesa es la misma mientras se habla, y luego mientras se vota y se cuenta.
-  const table = !r.impostor?.theme ? '' : r.phase === 'clue' ? 'habla' : ['vote', 'tally', 'unmask'].includes(r.phase) ? 'voto' : '';
-  // En el repaso, las palabras se quedan en su sitio y cambian de color al sellarse.
-  const stage = <div className={`stage ph-${r.phase} ${kept ? 'fija' : ''}`} key={r.phase === 'marks' ? key.replace('marks', 'check') : table ? `mesa${r.impostor!.key}${table}` : key}>{r.basta ? <BastaStage r={r} /> : r.impostor ? <ImpostorStage r={r} /> : <Stage r={r} />}</div>;
+  // En El impostor nadie se levanta de la mesa en toda la partida. En el repaso de ¡Basta!, las palabras se quedan en su sitio y cambian de color al sellarse.
+  const stage = r.impostor ? <ImpostorStage r={r} /> : <div className={`stage ph-${r.phase} ${kept ? 'fija' : ''}`} key={r.phase === 'marks' ? key.replace('marks', 'check') : key}>{r.basta ? <BastaStage r={r} /> : <Stage r={r} />}</div>;
   const pause = r.paused !== null && <EnPausa r={r} />;
   if (r.domino) return <><Domino r={r} menu={<Menu r={r} />} />{pause}</>;
   if (r.cuadrado) return <><Cuadrado r={r} menu={<Menu r={r} />} />{pause}</>;
   if (r.me && (r.phase === 'write' || r.phase === 'stop')) return <><Apunte key={r.basta!.key} r={r} menu={<Menu r={r} />} />{pause}</>;
   if (r.me && r.phase === 'sudden' && r.basta!.sudden!.ids.includes(r.me)) return <><Subita key={r.basta!.sudden!.round} r={r} menu={<Menu r={r} />} />{pause}</>;
-  if (r.me && whispers(r)) return <><Susurro key={`${r.impostor!.key}${r.phase}${r.impostor!.lap}`} r={r} menu={<Menu r={r} />} />{pause}</>;
   return <>{r.me ? <Phone r={r} stage={stage} menu={<Menu r={r} />} cheer={cheer} /> : <Tele r={r} stage={stage} cheer={cheer} />}{pause}</>;
 }

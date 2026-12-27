@@ -6,6 +6,7 @@
   setInterval(() => { if (lines.length) fetch('/apunte', { method: 'POST', body: lines.splice(0).join('\n') }); }, 250);
   const name = (t) => `${t.tagName ?? 'documento'}.${t.className?.baseVal ?? t.className ?? ''}`;
   for (const e of ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'focusin', 'focusout']) addEventListener(e, (x) => setTimeout(() => say(e, name(x.target), x.defaultPrevented ? '(parado)' : '')), true);
+  for (const e of ['visibilitychange', 'pagehide', 'pageshow', 'online', 'offline']) addEventListener(e, () => say(e, document.hidden ? 'oculta' : 'a la vista'), true);
   addEventListener('error', (e) => say('ERROR', e.message));
   let was = '';
   setInterval(() => {

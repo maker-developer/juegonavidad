@@ -7,11 +7,37 @@
     <meta name="format-detection" content="telephone=no" />
     <title>Sabichoso</title>
     <meta name="description" content="Preguntas, apuestas y dados para jugar en grupo, cada quien desde su móvil." />
+    <!-- La tarjeta que enseñan WhatsApp y los demás al mandar un enlace. server/sitio.ts pone la dirección y, en el de una sala o una persona, su título. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sabichoso" />
+    <meta property="og:locale" content="es" />
+    <meta property="og:title" content="Sabichoso" />
+    <meta property="og:description" content="Un rato de risas con tu gente, cada quien desde su móvil." />
+    <meta property="og:url" content="https://casa.invalid/" />
+    <meta property="og:image" content="https://casa.invalid/tarjeta.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://casa.invalid/" />
     <link rel="icon" type="image/svg+xml" href="/src/ave.svg" />
     <link rel="apple-touch-icon" href="/icono-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="Sabichoso" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <script>
+      // Antes de nada: los enlaces cortos (/KMPT, /@ana49, /tv, /tv/KMPT) pasan a ser los de siempre,
+      // y lo que trae quien viene de la dirección vieja (client/mudanza.html) se guarda aquí si no había nada.
+      (function () {
+        var l = location, m = /^\/(?:(tv)(?:\/([bcdfghjklmnpqrstvwxz]{4}))?|@(\w{3,20})|([bcdfghjklmnpqrstvwxz]{4}))\/?$/i.exec(l.pathname), q = l.search.slice(1), bag = /^#m=(.+)/.exec(l.hash);
+        if (m) q = (m[1] ? 'tv' + (m[2] ? '&sala=' + m[2] : '') : m[3] ? 'amigo=' + m[3] : 'sala=' + m[4]) + (q ? '&' + q : '');
+        if (bag) bag[1].split('&').forEach(function (x) {
+          var i = x.indexOf('='), k = x.slice(0, i), v = x.slice(i + 1);
+          if (['usadas', 'sonido', 'juego', 'paquete', 'minutos', 'letras', 'rondas', 'puntos'].indexOf(k) < 0) return;
+          try { if (localStorage.getItem(k) === null) localStorage.setItem(k, k === 'usadas' ? JSON.stringify(v.split(',')) : decodeURIComponent(v)); } catch (e) { /* modo privado */ }
+        });
+        if (m || bag) history.replaceState(history.state, '', '/' + (q ? '?' + q : ''));
+      })();
+    </script>
     <style>
       html { background: #ffc42e; }
       .boot { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; color: #1b1540; font-weight: 700; }

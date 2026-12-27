@@ -23,7 +23,7 @@ export function timed(r: RoomView): boolean {
     case 'difficulty': case 'bet': case 'steal': case 'roll': case 'pick': case 'finalBet': case 'finalAsk': case 'tieAsk': case 'write': case 'check': case 'sudden': return true;
     case 'toss': return !!r.basta!.thrower;
     case 'secret': return !!r.impostor!.theme;
-    case 'clue': case 'vote': case 'guess': return true;
+    case 'clue': case 'vote': case 'guess': case 'verdict': return true;
     default: return false;
   }
 }
@@ -204,8 +204,8 @@ export function Hud({ r, menu }: { r: RoomView; menu: ReactNode }) {
   return (
     <header className="hud">
       <div className="hud-fila">{menu}<div>{timed(r) ? <Clock r={r} /> : <Tiempo r={r} />}</div><ChatButton room write /></div>
-      {r.tv ? <Yo r={r} show={show} /> : <Ranking key={String(flat)} r={r} tv={flat} show={show} />}
-      <Passed r={r} />
+      {/* En la mesa redonda, los puntos están en el sitio de cada quien. */}
+      {!r.impostor?.theme && <>{r.tv ? <Yo r={r} show={show} /> : <Ranking key={String(flat)} r={r} tv={flat} show={show} />}<Passed r={r} /></>}
       <Hoja open={open} close={() => setOpen(false)} title="Ranking">
         <Clasif r={r} />
       </Hoja>

@@ -1,12 +1,14 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import express, { type Express, type Request, type Response } from 'express';
 import type { Server, Socket } from 'socket.io';
 import webpush from 'web-push';
 import { FRAME_RANK, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Stats, type Trophy } from '../shared/types.ts';
 import { fold, match } from '../shared/buscar.ts';
+import type { Times } from './charla.ts';
 import { Chat } from './chat.ts';
 import type { Db } from './db.ts';
 import type { Player, Room } from './game.ts';
+import type { Voices } from './microfono.ts';
 import { tell } from './tabla.ts';
 
 const DAY = 86_400_000;
@@ -18,7 +20,7 @@ const PUSH_HOSTS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const newId = () => randomBytes(9).toString('base64url');
-const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const same = (a: string, b: string) => { const [x, y] = [Buffer.from(a), Buffer.from(b)]; return x.length === y.length && timingSafeEqual(x, y); };
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const cleanMail = (v: unknown) => { const m = text(v, 200).toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) ? m : ''; };
 
@@ -34,10 +36,17 @@ interface Options {
   mail?: Mail | null;
   /** Milisegundos que se espera antes de dar por ida a una persona: un corte de wifi no la apaga y la enciende. */
   calm?: number;
+  /** La voz en vivo, para hablar también desde los chats. */
+  voices?: Voices;
   /** Para las pruebas. */
   push?: typeof webpush.sendNotification;
+  times?: Partial<Times>;
   google?: { id: string; secret: string; exchange?: (code: string, uri: string) => Promise<Record<string, unknown>> } | null;
   base?: string;
+  /** Los avisos solo van a los teléfonos que los activaron en esta dirección: en la vieja, cerrada, no podrían abrirlos. */
+  only?: string;
+  /** La dirección a la que devuelve Google, si en su consola todavía no está anotada la oficial. */
+  back?: string;
 }
 
 /** Frena a quien insiste demasiado. */
@@ -74,7 +83,7 @@ export class Accounts {
     this.opt = opt;
     this.chat = new Chat(db, {
       limit: this.limit, photo: opt.photo, room: opt.room, sockets: (id) => this.live.get(id) ?? [], status: (id) => this.status(id),
-      push: (id, body, ttl) => this.push(id, body, ttl),
+      push: (id, body, ttl) => this.push(id, body, ttl), voices: opt.voices, times: opt.times,
     });
   }
 
@@ -111,6 +120,25 @@ export class Accounts {
       `update users set seen_at = now() from sessions s where s.hash = $1 and s.expires_at > now() and users.id = s.user_id
        returning users.id, alias, name, photo_v, email, findable, created_at, frame, frame_auto`, [sha(token)]);
     return u ?? null;
+  }
+
+  /** Pases de un solo uso: quien tenía la cuenta abierta en la dirección vieja llega a la nueva sin volver a entrar. */
+  private passes = new Map<string, { id: string; from: string; until: number }>();
+  /** Un pase solo sirve en el aparato que lo pidió: mandado por un enlace a otra persona, no abre nada. */
+  private device = (req: Request) => sha(`${String(req.headers['x-forwarded-for'] ?? req.ip).split(',')[0].trim()} ${req.headers['user-agent'] ?? ''}`);
+  async pass(req: Request): Promise<string> {
+    const me = await this.fromCookie(req);
+    if (!me) return '';
+    for (const [k, v] of this.passes) if (v.until < Date.now()) this.passes.delete(k);
+    const token = randomBytes(32).toString('base64url');
+    this.passes.set(sha(token), { id: me.id, from: this.device(req), until: Date.now() + 60_000 });
+    return token;
+  }
+  async arrive(req: Request, res: Response, token: string): Promise<void> {
+    const p = this.passes.get(sha(token));
+    this.passes.delete(sha(token));
+    // Quien ya entró en la nueva se queda con la cuenta que tiene.
+    if (p && p.until > Date.now() && p.from === this.device(req) && !(await this.fromCookie(req))) await this.openSession(req, res, p.id);
   }
 
   private async freeAlias(from: string) {
@@ -185,19 +213,24 @@ export class Accounts {
     }));
 
     const g = this.opt.google;
-    const uri = (req: Request) => `${this.base(req)}/entrar/google/vuelta`;
+    const uri = (req: Request) => `${this.opt.back ?? this.base(req)}/entrar/google/vuelta`;
+    /** Va firmado: así, donde devuelva Google, se sabe que lo pedimos nosotros. */
+    const sign = (n: string) => `${n}.${createHmac('sha256', g!.secret).update(n).digest('base64url')}`;
     app.get('/entrar/google', (req, res) => {
       if (!g) return void res.redirect('/');
-      const state = randomBytes(16).toString('base64url');
+      const state = sign(randomBytes(16).toString('base64url'));
       this.setCookie(req, res, 'google', state, 10 * 60_000, '/entrar');
       res.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
         client_id: g.id, redirect_uri: uri(req), response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account',
       }));
     });
     app.get('/entrar/google/vuelta', safe(async (req, res) => {
+      const said = typeof req.query.state === 'string' ? req.query.state : '';
+      // Google devolvió a la otra dirección: se sigue hasta la oficial, que es donde se pidió y donde está la cookie.
+      if (g && this.opt.back && this.opt.base && req.get('host') === new URL(this.opt.back).host && same(sign(said.split('.')[0]), said)) return res.redirect(this.opt.base + req.originalUrl);
       const state = cookie(req, 'google');
       res.clearCookie('google', { path: '/entrar' });
-      if (!g || !state || typeof req.query.state !== 'string' || !same(state, req.query.state) || typeof req.query.code !== 'string') return res.redirect('/?cuenta=no');
+      if (!g || !state || !same(state, said) || typeof req.query.code !== 'string') return res.redirect('/?cuenta=no');
       try {
         const who = await (g.exchange ?? this.exchange)(req.query.code, uri(req));
         const iss = String(who.iss);
@@ -497,7 +530,7 @@ export class Accounts {
     }
     if (op === 'quitar') {
       const gone = await this.db.query(`delete from friends where a = $1 and b = $2 and state <> 'bloqueo' returning a`, [a, b]);
-      if (gone.length) this.changed([me.id, id], s);
+      if (gone.length) { this.changed([me.id, id], s); this.chat.calls.close(`d:${a}:${b}`); }
       return { ok: true, rel: null };
     }
     if (op === 'bloquear') {
@@ -505,6 +538,7 @@ export class Accounts {
         on conflict (a, b) do update set state = 'bloqueo', by_id = case when friends.state = 'bloqueo' then friends.by_id else $3 end`, [a, b, me.id]);
       // A la otra persona le llega lo mismo que si solo la quitaran: no se le dice que la bloquearon.
       this.changed([me.id, id], s);
+      this.chat.calls.close(`d:${a}:${b}`);
       return { ok: true, rel: null };
     }
     if (op === 'desbloquear') {
@@ -570,7 +604,7 @@ export class Accounts {
   }
 
   private async push(id: string, note: object, ttl: number): Promise<number> {
-    const subs = await this.db.query('select endpoint, keys from pushes where user_id = $1', [id]);
+    const subs = await this.db.query('select endpoint, keys from pushes where user_id = $1 and ($2::text is null or site = $2)', [id, this.opt.only ?? null]);
     if (!subs.length) return 0;
     let sent = 0;
     const w = await this.waiting(id);
@@ -740,7 +774,13 @@ export class Accounts {
       if (url.protocol !== 'https:' || !PUSH_HOSTS.test(url.hostname) || url.port || e.length > 1000 || typeof p256dh !== 'string' || typeof key !== 'string' || p256dh.length > 200 || key.length > 100) {
         return { ok: false, error: 'Este navegador no admite avisos' };
       }
-      await this.db.query('insert into pushes values ($1, $2, $3) on conflict (endpoint) do update set user_id = excluded.user_id, keys = excluded.keys', [e, me.id, JSON.stringify({ p256dh, auth: key })]);
+      const site = s.handshake.headers.host ?? '';
+      await this.db.query('insert into pushes (endpoint, user_id, keys, site) values ($1, $2, $3, $4) on conflict (endpoint) do update set user_id = excluded.user_id, keys = excluded.keys, site = excluded.site',
+        [e, me.id, JSON.stringify({ p256dh, auth: key }), site]);
+      // Con los avisos puestos en la dirección oficial, los de la vieja sobran: sonarían dos veces en el mismo teléfono.
+      if (this.opt.base && site === new URL(this.opt.base).host) {
+        await this.db.query(`delete from pushes where user_id = $1 and site is distinct from $2 and split_part(endpoint, '/', 3) = $3`, [me.id, site, url.host]);
+      }
       // Al activarlos llega uno de muestra: así se ve que funcionan en este teléfono.
       if (d.hello && !this.limit.ok(`muestra:${me.id}`, 3, 60_000)) return {};
       if (d.hello) void this.push(me.id, { title: 'Avisos activados', body: 'Así te enterarás de invitaciones, mensajes y cuando te toque.', tag: 'muestra', url: '/' }, 60);

@@ -3,8 +3,10 @@ import type { Socket } from 'socket.io';
 import { CHAT_REACTIONS, EDIT_MS, GROUP_MAX, PIN_MAX, POLL_MAX, STICKERS, VOICE_MAX, type ChatEvent, type ChatMessage, type ChatRow, type Member, type Story, type Voice } from '../shared/types.ts';
 import { fold } from '../shared/buscar.ts';
 import { mentioned, withNames } from '../shared/menciones.ts';
+import { Calls, type Times } from './charla.ts';
 import type { Db } from './db.ts';
 import type { Room } from './game.ts';
+import type { Voices } from './microfono.ts';
 import { groupTable, points, type PlayedRow } from './tabla.ts';
 
 const PAGE = 40;
@@ -23,6 +25,10 @@ interface Deps {
   sockets(id: string): Iterable<Socket>;
   status(id: string): Member['status'];
   push(id: string, body: object, ttl: number): Promise<number>;
+  /** La voz en vivo. Sin ella no hay charlas. */
+  voices?: Voices;
+  /** Para las pruebas. */
+  times?: Partial<Times>;
 }
 
 const no = (error: string): Answer => ({ ok: false, error });
@@ -58,6 +64,8 @@ const isGroup = (chat: string) => chat.startsWith('g:');
 /** En un grupo, lo que escribe alguien a quien `me` bloqueó no existe para `me`. Las notas del grupo sí se ven. */
 const HIDDEN = (m: string, me: string) => `(${m}.kind <> 'nota' and ${m}.chat_id like 'g:%' and exists (select 1 from friends b where b.state = 'bloqueo' and b.by_id = ${me}
   and b.a = least(${m}.user_id, ${me}) and b.b = greatest(${m}.user_id, ${me})))`;
+/** Cuenta como sin leer: las notas del grupo no, y una charla en la que estuvo tampoco. */
+const COUNTS = (m: string, me: string) => `(${m}.user_id is distinct from ${me} and ${m}.kind <> 'nota' and not ${m}.deleted and not (${m}.kind = 'charla' and ${m}.data->'who' @> to_jsonb(${me}::text)) and not ${HIDDEN(m, me)})`;
 /** El texto como se busca: sin acentos ni mayúsculas, igual que `fold`. */
 const PLAIN = (x: string) => `translate(lower(${x}), 'áàäâãåéèëêíìïîóòöôõúùüûñçÁÀÄÂÃÅÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇ', 'aaaaaaeeeeiiiiooooouuuuncaaaaaaeeeeiiiiooooouuuunc')`;
 /** El mensaje como lo ve esa persona: sin citas ni reacciones de quien bloqueó. */
@@ -74,10 +82,15 @@ export class Chat {
   /** Conexiones con la pantalla apagada o la página escondida: esas sí necesitan el aviso del teléfono. */
   private hidden = new WeakSet<Socket>();
   away(s: Socket) { return this.hidden.has(s); }
+  readonly calls: Calls;
 
   constructor(db: Db, deps: Deps) {
     this.db = db;
     this.deps = deps;
+    this.calls = new Calls(db, {
+      voices: deps.voices, limit: deps.limit, sockets: deps.sockets, seat: (me, chat) => this.seat(me, chat), people: (chat, me) => this.people(chat, me),
+      spread: (kind, id) => this.renew(kind, id), call: (me, c) => this.ring(me, c),
+    }, deps.times);
   }
 
   private view(m: any): ChatMessage {
@@ -94,6 +107,7 @@ export class Chat {
       ...(m.kind === 'invitacion' ? { open: !!this.deps.room(m.body) } : {}),
       ...(m.kind === 'voz' && m.data ? { voice: m.data } : {}),
       ...(m.kind === 'cronica' && m.data ? { story: m.data.story } : {}),
+      ...(m.kind === 'charla' && m.data ? { call: { ms: m.data.ms, who: m.data.who, live: this.calls.running(m.chat_id, m.id) } } : {}),
       ...(m.kind === 'encuesta' && m.data ? { poll: { options: m.data.options, votes: m.data.options.map((_: string, i: number) => (m.votes ?? []).filter((v: [number, string]) => v[0] === i).map((v: [number, string]) => v[1])) } } : {}),
       reply: m.rid ? { id: m.rid, from: m.ruser ?? '', name: m.ruser ? m.rname : 'La cotorra', kind: m.rkind, body: m.rdeleted ? '' : m.rbody.slice(0, 140), deleted: m.rdeleted } : null,
     };
@@ -130,10 +144,26 @@ export class Chat {
     for (const id of ids) if (!blocks.has(`${id}>${message.from}`)) this.tell([id], { kind, message: clean(message, id, blocks) }, except);
   }
 
+  /** Un mensaje que ya está en la base, a toda la conversación. */
+  private async renew(kind: 'mensaje' | 'cambio', id: number, except?: Socket) {
+    const message = await this.message(id), ids = (await this.people(message.chat)).map((p) => p.user_id), blocks = await this.blocks(message.chat, ids);
+    this.spread(kind, message, ids, blocks, except);
+    return { message, blocks };
+  }
+  /** Alguien quiere hablar: aviso a quien no tiene el juego delante. */
+  private async ring(me: { id: string; name: string; photo_v: number }, c: { id: string; kind: string; name: string }) {
+    const people = await this.people(c.id), blocks = await this.blocks(c.id, people.map((p) => p.user_id));
+    const note = { title: c.kind === 'grupo' ? `${me.name} en ${c.name}` : me.name, body: 'Quiere hablar', tag: `chat-${c.id}`, url: `/?chat=${encodeURIComponent(c.id)}`, go: 'Entrar', ...(me.photo_v ? { icon: `/cara/${me.id}?v=${me.photo_v}` } : {}) };
+    for (const p of people) {
+      if (p.user_id === me.id || p.muted || blocks.has(`${p.user_id}>${me.id}`) || [...this.deps.sockets(p.user_id)].some((x) => !this.hidden.has(x))) continue;
+      void this.deps.push(p.user_id, note, 600).catch((err) => console.error('aviso de charla', err.message));
+    }
+  }
+
   private async rows(me: string, only?: string): Promise<ChatRow[]> {
     const chats = await this.db.query(
       `select c.id, c.kind, c.name, c.owner, m.muted, m.pinned_at is not null pinned, l.id last,
-         (select count(*)::int from messages x where x.chat_id = c.id and x.id > greatest(m.read_id, m.from_id) and x.user_id is distinct from $1 and x.kind <> 'nota' and not x.deleted and not ${HIDDEN('x', '$1')}) unread,
+         (select count(*)::int from messages x where x.chat_id = c.id and x.id > greatest(m.read_id, m.from_id) and ${COUNTS('x', '$1')}) unread,
          exists (select 1 from messages x where x.chat_id = c.id and x.id > greatest(m.read_id, m.from_id) and x.data->'to' @> to_jsonb($1::text) and not x.deleted and not ${HIDDEN('x', '$1')}) mention
        from chat_members m join chats c on c.id = m.chat_id
        left join lateral (select x.id from messages x where x.chat_id = c.id and x.id > m.from_id and not ${HIDDEN('x', '$1')} order by x.id desc limit 1) l on true
@@ -150,7 +180,7 @@ export class Chat {
       const other = inside.find((m) => m.id !== me);
       return {
         id: c.id, kind: c.kind, name: c.kind === 'dm' ? other?.name ?? 'Alguien' : c.name, owner: c.owner, muted: c.muted, pinned: c.pinned, mention: c.mention, unread: c.unread, last: lasts.get(c.last) ?? null,
-        can: c.kind === 'grupo' || other?.state === 'amigos',
+        can: c.kind === 'grupo' || other?.state === 'amigos', live: this.calls.of(c.id),
         members: inside.map((m) => ({ id: m.id, alias: m.alias, name: m.name, photo: m.photo_v, frame: m.frame, read: m.read_id, status: m.state === 'amigos' ? this.deps.status(m.id) : 'fuera',
           rel: m.state === 'amigos' ? 'amigo' as const : m.state === 'pedida' ? (m.by_id === me ? 'enviada' as const : 'recibida' as const) : null, ...(m.state === 'bloqueo' && m.by_id === me ? { blocked: true } : {}) })),
       };
@@ -160,7 +190,7 @@ export class Chat {
   async unread(me: string): Promise<number> {
     const [n] = await this.db.query(
       `select count(*)::int n from chat_members m where m.user_id = $1 and exists (
-         select 1 from messages x where x.chat_id = m.chat_id and x.id > greatest(m.read_id, m.from_id) and x.user_id is distinct from $1 and x.kind <> 'nota' and not x.deleted and not ${HIDDEN('x', '$1')}
+         select 1 from messages x where x.chat_id = m.chat_id and x.id > greatest(m.read_id, m.from_id) and ${COUNTS('x', '$1')}
            and (not m.muted or x.data->'to' @> to_jsonb($1::text)))`, [me]);
     return n.n;
   }
@@ -256,6 +286,7 @@ export class Chat {
   /** Al borrarse una cuenta se van sus conversaciones privadas, y sus grupos pasan a otra persona. */
   async forget(id: string) {
     const chats = (await this.db.query('select chat_id from chat_members where user_id = $1', [id])).map((c) => c.chat_id);
+    for (const c of chats) if (!isGroup(c)) this.calls.close(c);
     const others = chats.length ? (await this.db.query('select distinct user_id from chat_members where chat_id = any($1) and user_id <> $2', [chats, id])).map((p) => p.user_id) : [];
     await this.db.query(`delete from chats c using chat_members m where m.chat_id = c.id and m.user_id = $1 and c.kind = 'dm'`, [id]);
     for (const c of await this.db.query(`select chat_id from chat_members where user_id = $1`, [id])) await this.out(c.chat_id, id);
@@ -266,6 +297,7 @@ export class Chat {
     const [next] = await this.db.query('select user_id from chat_members where chat_id = $1 order by joined_at, user_id limit 1', [chat]);
     if (!next) await this.db.query('delete from chats where id = $1', [chat]);
     else await this.db.query('update chats set owner = $2 where id = $1 and owner = $3', [chat, next.user_id, id]);
+    await this.calls.refresh(chat);
   }
 
   /**
@@ -312,6 +344,7 @@ export class Chat {
   attach(s: Socket, on: On) {
     s.on('visible', (v: unknown) => { if (v) this.hidden.delete(s); else this.hidden.add(s); });
 
+    this.calls.attach(s, on);
     on('chats', async (me) => ({ chats: await this.rows(me.id) }));
     on('chat:con', async (me, d) => {
       const [id] = await this.friends(me.id, [line(d.id, 20)]);
@@ -351,16 +384,13 @@ export class Chat {
         `select m.id, m.chat_id, m.user_id, m.kind, m.body, m.deleted, m.data, m.created_at from messages m join chat_members c on c.chat_id = m.chat_id and c.user_id = $2 where m.id = $1 and m.id > c.from_id`, [num(id), me.id]);
       return m as { id: number; chat_id: string; user_id: string | null; kind: string; body: string; deleted: boolean; data: any; created_at: Date | string } | undefined;
     };
-    const changed = async (me: Me, m: { id: number; chat_id: string }) => {
-      const [message, people] = await Promise.all([this.message(m.id), this.people(m.chat_id)]);
-      const ids = people.map((p) => p.user_id);
-      const blocks = await this.blocks(m.chat_id, ids);
-      this.spread('cambio', message, ids, blocks, s);
+    const changed = async (me: Me, m: { id: number }) => {
+      const { message, blocks } = await this.renew('cambio', m.id, s);
       return { message: clean(message, me.id, blocks) };
     };
     on('chat:reaccion', async (me, d) => {
       const m = await seen(me, d.id);
-      if (!m || m.deleted || m.kind === 'nota') return no('Ese mensaje ya no está');
+      if (!m || m.deleted || m.kind === 'nota' || m.kind === 'charla') return no('Ese mensaje ya no está');
       if (d.emoji === null) await this.db.query('delete from chat_reactions where message_id = $1 and user_id = $2', [m.id, me.id]);
       else if (CHAT_REACTIONS.includes(d.emoji)) await this.db.query('insert into chat_reactions values ($1, $2, $3) on conflict (message_id, user_id) do update set emoji = excluded.emoji', [m.id, me.id, d.emoji]);
       else return no('No se pudo');
@@ -431,7 +461,7 @@ export class Chat {
     });
     on('chat:borrar', async (me, d) => {
       const m = await seen(me, d.id);
-      if (!m || m.user_id !== me.id || m.kind === 'nota') return no('Solo puedes borrar tus mensajes');
+      if (!m || m.user_id !== me.id || m.kind === 'nota' || m.kind === 'charla') return no('Solo puedes borrar tus mensajes');
       await this.db.query(`update messages set deleted = true, body = '', data = null where id = $1`, [m.id]);
       await this.db.query('delete from message_photos where message_id = $1', [m.id]);
       await this.db.query('delete from chat_reactions where message_id = $1', [m.id]);
@@ -469,6 +499,7 @@ export class Chat {
         await this.db.query(`insert into chat_members (chat_id, user_id, from_id) select $1, unnest($2::text[]), coalesce((select max(id) from messages where chat_id = $1), 0) on conflict do nothing`, [c.id, ids]);
         const names = (await this.db.query('select name from users where id = any($1) order by name', [ids])).map((u) => u.name);
         await this.note(c.id, me, `${me.name} agregó a ${names.join(', ')}`);
+        await this.calls.refresh(c.id);
       }
       if (typeof d.remove === 'string') {
         if (c.owner !== me.id || d.remove === me.id || !people.includes(d.remove)) return no('Solo quien administra el grupo puede sacar a alguien');

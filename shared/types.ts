@@ -27,8 +27,8 @@ export type Phase =
   | 'tieIntro' | 'tieAsk' | 'tieResult'
   // ¡Basta!: se tira la letra, sale, se escribe, alguien grita, se repasa cada casilla y se cuenta. Al final, si hay empate, muerte súbita.
   | 'toss' | 'letter' | 'write' | 'stop' | 'check' | 'marks' | 'round' | 'suddenIntro' | 'sudden' | 'suddenEnd'
-  // El impostor: cada quien mira su palabra, se dan las pistas por turnos, se vota, se cuentan los votos, se sabe quién era, prueba suerte y se cobra.
-  | 'secret' | 'clue' | 'vote' | 'tally' | 'unmask' | 'guess' | 'close'
+  // El impostor: cada quien mira su palabra, se dan las pistas por turnos, se vota, se cuentan los votos, se sabe quién era, prueba suerte, el grupo dice si acertó y se cobra.
+  | 'secret' | 'clue' | 'vote' | 'tally' | 'unmask' | 'guess' | 'verdict' | 'close'
   // Dominó: se reparte, alguien juega o pasa, y al acabar la mano se cuentan las fichas.
   | 'deal' | 'tile' | 'draw' | 'pass' | 'count'
   | 'podium'
@@ -164,9 +164,9 @@ export interface ImpostorView {
   /** La categoría la saben todos, también el impostor. */
   theme: { name: string; icon: string } | null;
   lap: number; laps: number;
-  /** Quienes juegan esta ronda, en el orden en que hablan. */
+  /** Quienes juegan esta ronda, en el orden en que hablan: como están sentados, empezando cada vez por una persona distinta. */
   order: string[]; speaker: string | null;
-  /** `null`: se quedó sin decir nada. */
+  /** Las pistas se dicen en voz alta: `''`, la dijo; `null`, no estaba o se le acabó el tiempo. Con letras, la de un robot, que no habla. */
   clues: { id: string; lap: number; text: string | null }[];
   /** Cuántos impostores hay. */
   count: number;
@@ -175,7 +175,10 @@ export interface ImpostorView {
   /** Quienes ya votaron. A quién, no se sabe hasta el recuento. */
   sealed: string[]; myVote: string[] | null; votes: Record<string, string[]> | null;
   impostors: string[] | null; caught: string[] | null;
+  /** Si quien cayó dijo la palabra. `text`: la que probó un robot. */
   guesses: Record<string, { text: string; ok: boolean }>;
+  /** Quienes deciden si la dijo, y lo que va diciendo cada quien. */
+  judges: string[]; verdict: Record<string, boolean>;
   word: string | null;
   gains: Record<string, number> | null;
 }
@@ -315,8 +318,8 @@ export type Action =
   | { type: 'tieAnswer'; value: number }
   // ¡Basta!: tirar la letra, gritar con todo escrito, decir que una palabra no vale, dar el resto por bueno y probar suerte en el desempate.
   | { type: 'toss' } | { type: 'basta'; words: string[]; key?: number } | { type: 'object'; value: number; on: boolean } | { type: 'agree' } | { type: 'word'; value: string }
-  // El impostor: ya vi mi palabra, mi pista, a quién señalo y qué palabra creo que es.
-  | { type: 'seen' } | { type: 'clue'; value: string } | { type: 'accuse'; ids: string[] } | { type: 'guess'; value: string }
+  // El impostor, que se juega hablando: ya vi mi palabra, ya dije mi pista, a quién señalo, ya dije la palabra que creo que es, y si quien cayó la dijo.
+  | { type: 'seen' } | { type: 'clue'; value?: string } | { type: 'accuse'; ids: string[] } | { type: 'guess'; value?: string } | { type: 'judge'; value: boolean }
   // El cuadrado: qué carta cojo y cuál dejo, un gesto, cantar lo de mi pareja y cortar a otra. `key` es la ronda, para que un grito tarde no cuente en la siguiente.
   | { type: 'sign'; value: number } | { type: 'swap'; take: number; give: number } | { type: 'gesture'; value: number } | { type: 'square'; key: number } | { type: 'cut'; side: number; key: number }
   // Dominó: qué ficha pongo y por qué lado, con la mesa en la jugada `n`; y en la sala, quién se sienta en qué puesto.
@@ -395,8 +398,8 @@ export type StickerId = keyof typeof STICKERS;
 export interface Member { id: string; alias: string; name: string; photo: number; frame: string | null; status: 'libre' | 'jugando' | 'fuera'; read: number; rel?: Relation; blocked?: boolean }
 export interface ChatMessage {
   id: number; chat: string; from: string; name: string;
-  /** `nota`: lo que pasa en el grupo. `invitacion`: el cuerpo es el código de la sala. `cronica`: la escribe la cotorra, sin remitente. */
-  kind: 'texto' | 'foto' | 'sticker' | 'invitacion' | 'nota' | 'voz' | 'encuesta' | 'cronica';
+  /** `nota`: lo que pasa en el grupo. `invitacion`: el cuerpo es el código de la sala. `cronica`: la escribe la cotorra, sin remitente. `charla`: alguien se puso a hablar. */
+  kind: 'texto' | 'foto' | 'sticker' | 'invitacion' | 'nota' | 'voz' | 'encuesta' | 'cronica' | 'charla';
   body: string; at: number; deleted: boolean; w?: number; h?: number;
   /** La sala de la invitación sigue abierta. */
   open?: boolean;
@@ -405,6 +408,8 @@ export interface ChatMessage {
   /** Encuesta: la pregunta va en el cuerpo; `votes` dice quién escogió cada opción. */
   poll?: { options: string[]; votes: string[][] };
   story?: Story;
+  /** Charla: cuánto hablaron, quiénes pasaron por ella y si sigue. */
+  call?: { ms: number; who: string[]; live: boolean };
   reactions: { emoji: string; by: string[] }[];
   reply: { id: number; from: string; name: string; kind: ChatMessage['kind']; body: string; deleted: boolean } | null;
   key?: string;
@@ -414,6 +419,17 @@ export interface ChatMessage {
   to?: string[];
 }
 export interface Voice { ms: number; wave: number[] }
+/** Hasta cuántas personas hablan a la vez en una charla: la voz va de cada teléfono a todos los demás. */
+export const CALL_MAX = 12;
+/** La charla de un chat ahora mismo. */
+export interface Live {
+  /** Lo que lleva el contador al mandar esto, y si corre: solo mientras hay dos o más. */
+  ms: number; runs: boolean;
+  /** Quiénes están, por orden de llegada. En `away`, quienes perdieron la señal hace un momento: su sitio espera. */
+  people: string[]; away: string[];
+}
+/** `live` vacío: terminó. `why`: nadie más entró o se fueron todos, nadie decía nada, se cortó o alguien colgó. */
+export interface CallEvent { chat: string; live: Live | null; ms: number; why?: 'solo' | 'silencio' | 'corte' | 'fin' }
 export const VOICE_MAX = 60_000;
 export const POLL_MAX = 8;
 export interface StoryLine { icon: 'corona' | 'robo' | 'ridiculo' | 'rayo'; text: string }
@@ -439,6 +455,8 @@ export interface ChatRow {
   unread: number; muted: boolean; can: boolean; pinned: boolean;
   /** Entre lo que falta por leer, alguien le nombró. */
   mention: boolean;
+  /** Están hablando. */
+  live?: Live | null;
 }
 /** Lo que han jugado juntas dos amistades. En `streak`, positivo si las últimas seguidas son de quien pregunta. */
 export interface Rivalry { games: number; streak: number; last: { at: number; place: number; score: number; theirPlace: number; theirScore: number; players: number }[] }

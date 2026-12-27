@@ -72,6 +72,8 @@ create table if not exists poll_votes (
 create index if not exists poll_votes_user on poll_votes (user_id);
 -- pinned_at: la conversación va fija arriba en su lista.
 alter table chat_members add column if not exists pinned_at timestamptz;
+-- site: desde qué dirección se activaron los avisos. Vacío, la de antes de tener dominio propio.
+alter table pushes add column if not exists site text;
 -- Fallos en los aparatos, sin decir de quién: uno por clase de fallo, con las veces que pasó.
 create table if not exists faults (
   id text primary key, message text not null, stack text not null, screen text not null, device text not null, build text not null,

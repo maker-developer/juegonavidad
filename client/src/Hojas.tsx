@@ -13,7 +13,7 @@ import mal from './ave-mal.svg';
 
 const finePointer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-const MARK: Partial<Record<ChatMessage['kind'], ReactNode>> = { foto: <Camara />, voz: <Micro />, encuesta: <Barras />, sticker: <Loro />, cronica: <Trofeo />, invitacion: <Dado /> };
+const MARK: Partial<Record<ChatMessage['kind'], ReactNode>> = { foto: <Camara />, voz: <Micro />, charla: <Micro />, encuesta: <Barras />, sticker: <Loro />, cronica: <Trofeo />, invitacion: <Dado /> };
 /** Lo que dice un mensaje, en una línea: su dibujo y su texto. */
 export const Gist = ({ m, people = [], head, text }: { m: Parameters<typeof preview>[0]; people?: Member[]; /** Quién lo dijo. */ head?: string; /** Si ya viene escrito. */ text?: string }) => <span className="gist">{head}{!m.deleted && MARK[m.kind]}{text ?? withNames(preview(m), people)}</span>;
 
