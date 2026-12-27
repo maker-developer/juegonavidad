@@ -41,6 +41,9 @@ export function placeOf(s: Pick<Socket, 'handshake'>): string {
   return all.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
 }
 
+/** El barrio de internet de una dirección: con datos móviles, dos teléfonos de un mismo cuarto salen por sitios distintos pero cercanos. */
+const zone = (place: string) => place.split(/[.:]/).slice(0, 2).join(' ');
+
 /**
  * La voz en vivo. Va directa de un teléfono a otro: aquí se presentan, se dice quién tiene el micrófono abierto y a quién le toca silencio.
  * Si dos no logran conectarse, su voz pasa por aquí, con un tope al mes: el alojamiento gratis apaga el juego si se gasta de más.
@@ -107,9 +110,9 @@ export class Voices {
     // Con una TV puesta hay un salón con gente alrededor, aunque alguno entre con sus datos y no por el wifi.
     const parlour = [...(this.io.sockets.adapter.rooms.get(code) ?? [])].some((id) => !this.io.sockets.sockets.get(id)?.data.playerId);
     for (const [id, x] of h.seats) {
-      const rest = [...h.seats].filter(([o]) => o !== id).map(([o, y]) => ({ o, said: h.side.get(duo(id, o)), home: y.place === x.place }));
+      const rest = [...h.seats].filter(([o]) => o !== id).map(([o, y]) => ({ o, said: h.side.get(duo(id, o)), home: y.place === x.place, close: zone(y.place) === zone(x.place) }));
       x.s.emit('voz:gente', {
-        people, near: rest.filter((y) => y.said ?? y.home).map((y) => y.o), ask: rest.some((y) => y.said === undefined && (y.home || parlour)), relay: h.relay, hush: x.hush,
+        people, near: rest.filter((y) => y.said ?? y.home).map((y) => y.o), ask: rest.some((y) => y.said === undefined && (y.close || parlour)), relay: h.relay, hush: x.hush,
       } satisfies Crew);
     }
     this.need(h);

@@ -189,6 +189,14 @@ test('mismo cuarto: se supone por la conexión, se pregunta una vez y vale para 
   assert.equal(tito.crew!.near.length, 2, 'un recado raro no cambia nada');
 });
 
+test('con datos móviles se pregunta, sin dar nada por hecho', async () => {
+  const { list: [ana, leo, eva] } = await table('VOZM', ['Ana', 'Leo', 'Eva'], ['152.206.10.1', '152.206.99.7', '81.40.3.3']);
+  for (const p of [ana, leo, eva]) await p.hello(false);
+  await soon();
+  assert.deepEqual([ana.crew!.near, leo.crew!.near, eva.crew!.near], [[], [], []]);
+  assert.deepEqual([ana.crew!.ask, leo.crew!.ask, eva.crew!.ask], [true, true, false], 'Ana y Leo salen por la misma compañía: pueden estar juntos');
+});
+
 test('por el servidor: solo a quien lo pide, solo mientras hace falta y nunca a quien responde', async () => {
   const { room, list: [ana, leo, eva] } = await table('VOZC', ['Ana', 'Leo', 'Eva']);
   for (const p of [ana, leo, eva]) await p.hello(false);

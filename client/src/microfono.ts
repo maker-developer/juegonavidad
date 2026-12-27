@@ -4,7 +4,7 @@ import type { RoomView } from '../../shared/types.ts';
 import { toast } from './cuenta.ts';
 import { heard, measureWith } from './hablan.ts';
 import { socket } from './net.ts';
-import { audioContext, soundOn } from './sound.ts';
+import { audioContext, setSound, soundOn } from './sound.ts';
 
 /*
  * La voz en vivo. Cada quien abre su micrófono y los demás oyen.
@@ -85,6 +85,15 @@ const rounds = new Map<string, number>();
 const leads = (id: string) => me < id;
 const sounds = (l?: Line) => !!l?.live && !!l.el && !l.el.paused;
 /** Si no se logra, se vuelve a intentar enseguida una vez, y luego con más calma: hay redes que no dejan, y para eso está el servidor. */
+/**
+ * En iPhone cada reproductor necesita su propio toque para poder sonar. En el primero se prepara uno por persona:
+ * así la voz de quien hable después sale directa y al momento.
+ */
+const players: HTMLAudioElement[] = [];
+function ready() {
+  const used = [...lines.values()].filter((l) => l.el).length;
+  while (used + players.length < others().length) { const el = new Audio(); el.load(); players.push(el); }
+}
 const PATIENCE = [12_000, 12_000, 30_000, 60_000, 120_000];
 const later = (l: Line) => { l.next = Date.now() + PATIENCE[Math.min(l.tries++, PATIENCE.length - 1)]; };
 
@@ -102,7 +111,7 @@ function drop(l: Line, bye = false) {
   clearTimeout(l.post);
   l.pc.onicecandidate = l.pc.ontrack = l.pc.onconnectionstatechange = l.pc.oniceconnectionstatechange = null;
   l.pc.close();
-  if (l.el) { l.el.onpause = null; l.el.pause(); l.el.srcObject = null; }
+  if (l.el) { l.el.onpause = null; l.el.pause(); l.el.srcObject = null; players.push(l.el); }
 }
 function connect(m: Mate, n: number): Line {
   const pc = new RTCPeerConnection(ICE);
@@ -116,7 +125,7 @@ function connect(m: Mate, n: number): Line {
   };
   pc.ontrack = (e) => {
     l.ear = e.track;
-    l.el ??= new Audio();
+    l.el ??= players.pop() ?? new Audio();
     l.el.autoplay = true;
     l.el.setAttribute('playsinline', '');
     l.el.srcObject = new MediaStream([e.track]);
@@ -342,6 +351,7 @@ function mine(pcm: Float32Array) {
 async function plug(stream: MediaStream) {
   const ctx = await workshop();
   if (!ctx || track !== stream.getAudioTracks()[0]) return;
+  unplug();
   const [source, a, b, mute] = [ctx.createMediaStreamSource(stream), pass(ctx, 7000), pass(ctx, 7000), ctx.createGain()];
   const node = new AudioWorkletNode(ctx, 'oye', { numberOfOutputs: 1, outputChannelCount: [1] });
   mute.gain.value = 0;
@@ -379,7 +389,7 @@ async function open() {
     mic = 'abierto';
     // En iPhone, abrir el micrófono puede dejar dormido el sonido del juego.
     audioContext();
-    void plug(stream);
+    plug(stream).catch(() => {});
     carry();
     hello();
   } catch (err) {
@@ -396,10 +406,11 @@ function shut() {
   hello();
   refresh();
 }
-/** Dentro del toque: el navegador solo deja abrir el micrófono y sonar así. */
+/** Dentro del toque: el navegador solo deja abrir el micrófono y sonar así. Quien quiere hablar quiere oír: si el sonido estaba apagado, se enciende. */
 export function setMic(on: boolean) {
   want = on;
   passive = false;
+  if (on && !soundOn()) setSound(true);
   if (on) void open(); else shut();
 }
 /** Quiénes están en mi mismo cuarto. Los demás, no. */
@@ -407,6 +418,7 @@ export const setBeside = (ids: string[]) => { if (crew) crew = { ...crew, near: 
 /** Dejar de oír a alguien o volver a oírle. Querer oír a quien está al lado es decir que no está al lado. */
 export function setQuiet(id: string, v: boolean) {
   if (v) mute.add(id); else mute.delete(id);
+  if (!v && !soundOn()) setSound(true);
   try { sessionStorage.setItem('oidos', JSON.stringify([code, [...mute]])); } catch { /* modo privado */ }
   if (!v && beside(id)) setBeside(crew!.near.filter((x) => x !== id)); else refresh();
 }
@@ -448,7 +460,7 @@ function refresh() {
   const s = (navigator as { audioSession?: { type: string } }).audioSession;
   try { const type = byServer.length && mic === 'cerrado' && !pauses.size ? 'playback' : 'auto'; if (s && s.type !== type) s.type = type; } catch { /* no lo permite */ }
   const next: Look = {
-    mic, hush, lost, open: others().filter((m) => m.mic).map((m) => m.id), off: others().filter((m) => quiet(m.id)).map((m) => m.id), near: crew?.near ?? [],
+    mic, hush, lost, open: others().filter((m) => m.mic).map((m) => m.id), off: others().filter((m) => quiet(m.id) || !soundOn()).map((m) => m.id), near: crew?.near ?? [],
     by: others().some((m) => m.mic && !quiet(m.id)) ? speaker() : null, ask: !!crew?.ask,
   };
   if (JSON.stringify(next) !== JSON.stringify(look)) { look = next; subs.forEach((f) => f()); }
@@ -507,6 +519,7 @@ socket.on('expulsado', hang);
 
 for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => {
   for (const l of lines.values()) if (l.el?.paused) start(l);
+  if (code && DIRECT) ready();
   if (!touched) { touched = true; refresh(); }
 }, { passive: true });
 for (const e of ['sonido', 'online']) addEventListener(e, () => { for (const l of lines.values()) if (!l.live) l.next = 0; refresh(); });

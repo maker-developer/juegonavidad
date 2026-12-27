@@ -7,7 +7,7 @@ import { Hoja } from './Hoja.tsx';
 import { pieza } from './Horno.tsx';
 import { I, Listo } from './Iconos.tsx';
 import { setBeside, setMic, setQuiet, useMic, useVoice } from './microfono.ts';
-import { tap } from './sound.ts';
+import { soundOn, tap } from './sound.ts';
 import { Avatar, brief, byId, nameOf } from './ui.tsx';
 
 /*
@@ -36,6 +36,9 @@ export function Micro({ r, como = '' }: { r: RoomView; como?: '' | 'junto' | 'ch
   const press = () => {
     tap();
     if (on) return setMic(false);
+    if (!soundOn()) toast('Sonido encendido');
+    // Entre dos no hay nada que preguntar: si lo abre, es que no están juntos.
+    if (people.length === 1) { if (v.ask || v.near.length) setBeside([]); return setMic(true); }
     // Si todos están al lado, no hay a quién hablarle por aquí: o se marcó mal, o sobra.
     if (v.ask || people.every((p) => v.near.includes(p.id))) setAsk(true); else setMic(true);
   };
