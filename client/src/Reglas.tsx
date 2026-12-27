@@ -60,6 +60,9 @@ const CUADRADO: Page[] = [
 ];
 const Mano = ({ children }: { children: ReactNode }) => <span className="mano-regla">{children}</span>;
 
+/** La pestaña de cada juego. */
+const TAB: Record<Game, ReactNode> = { preguntas: <Ruleta />, basta: <Pulsador />, impostor: <Espia />, domino: <DobleSeis />, cuadrado: <CuatroCartas /> };
+
 /** Las reglas en láminas que se pasan con el dedo. La última enseña las casillas: se toca una y dice qué hace. */
 function Laminas({ game }: { game: Game }) {
   const PAGES = game === 'basta' ? BASTA : game === 'impostor' ? IMPOSTOR : game === 'domino' ? DOMINO : game === 'cuadrado' ? CUADRADO : PREGUNTAS, tiles = game === 'preguntas';
@@ -96,8 +99,8 @@ export function Help({ children, light, game }: { children?: ReactNode; light?: 
   return (
     <>
       <button className={children ? '' : `redondo ayuda ${light ? 'claro' : ''}`} aria-label={children ? undefined : 'Cómo se juega'} onClick={() => { tap(); setWhich(last.get()); setOpen(true); ref.current?.showModal(); }}>{children ?? <Ayuda />}</button>
-      <dialog ref={ref} className="reglas piel" onClose={() => setOpen(false)}>{open && <><header><h2>Cómo se juega</h2><button className="redondo" aria-label="Cerrar" onClick={() => ref.current?.close()}><Cerrar /></button></header>
-        {!game && <div className="cual" role="group" aria-label="Juego">{(Object.keys(GAMES) as Game[]).map((k) => <button key={k} aria-pressed={k === now} onClick={() => { tap(); setWhich(k); }}>{GAMES[k].name}</button>)}</div>}
+      <dialog ref={ref} className="reglas piel" onClose={() => setOpen(false)}>{open && <><header><h2 key={now}>{game ? 'Cómo se juega' : GAMES[now].name}</h2><button className="redondo" aria-label="Cerrar" onClick={() => ref.current?.close()}><Cerrar /></button></header>
+        {!game && <div className="cual" role="group" aria-label="Juego">{(Object.keys(GAMES) as Game[]).map((k) => <button key={k} aria-pressed={k === now} aria-label={GAMES[k].name} onClick={() => { tap(); setWhich(k); }}>{TAB[k]}</button>)}</div>}
         <Laminas key={now} game={now} /></>}</dialog>
     </>
   );

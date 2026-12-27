@@ -37,7 +37,7 @@ export function Duplas({ r, invite }: { r: RoomView; invite?: () => void }) {
                 <div key={i} className={`dupla-uno ${p ? (p.connected ? '' : 'lejos') : 'vacio'} ${sel && sel === id ? 'elegido' : sel ? 'cambia' : ''}`}>
                   <button disabled={!r.me} aria-pressed={!!sel && sel === id} aria-label={p ? p.name : alone ? 'Puesto libre' : 'Robot'} onClick={() => touch(p, i)}>
                     <span key={id ?? 'libre'}>{p ? <><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}<Oido r={r} p={p} /></> : <i className="hueco-libre">{alone ? <Mas /> : <Robot />}</i>}</span>
-                    <b>{p ? brief(r, p, 9) : alone ? 'Libre' : 'Robot'}</b>
+                    <b>{p ? brief(r, p, sides.length > 2 && v.pairs ? 6 : 9) : alone ? 'Libre' : 'Robot'}</b>
                   </button>
                   {p && !sel && host && p.id !== r.me && <button className="fuera" aria-label={`Sacar a ${p.name}`} onClick={() => ifSure(`¿Sacar a ${p.name} de la sala?`, 'Sacar', true, () => act({ type: 'kick', id: p.id }))}><Cerrar /></button>}
                 </div>
