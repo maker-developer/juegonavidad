@@ -7,6 +7,7 @@ import { Face } from './Cara.tsx';
 import { Cotorra } from './Cotorra.tsx';
 import { Campana, Cerrar } from './Figuras.tsx';
 import { Friends } from './Friends.tsx';
+import { useVoz } from './Microfono.tsx';
 import { profile } from './net.ts';
 import { Profile, Toggle } from './Perfil.tsx';
 import { busy as mustPlay } from './Fondo.tsx';
@@ -96,6 +97,7 @@ const Enter = ({ s, over }: { s: Session; over: ReactNode }) => {
 /** Lo que vive por encima de todas las pantallas del móvil. */
 export function Social({ r }: { r: RoomView | null }) {
   const { session: s, sheet, sub, notice, toast: text } = useAccount();
+  useVoz(r);
   // En plena partida, una invitación o una solicitud esperan: no se tapa el juego.
   const busy = !!r && r.phase !== 'lobby' && r.phase !== 'podium';
   useEffect(() => { if (notice && !busy) { const t = setTimeout(seen, notice.kind === 'aceptada' ? 4000 : 20_000); return () => clearTimeout(t); } }, [notice, busy]);

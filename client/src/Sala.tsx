@@ -9,6 +9,7 @@ import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele } from './Iconos.tsx';
 import { leave, Menu } from './Menu.tsx';
 import { Dial, GameArt, LetraArt, PackArt } from './Laminas.tsx';
 import { Logo } from './Logo.tsx';
+import { Micro, Oido } from './Microfono.tsx';
 import { act } from './net.ts';
 import { PickGame, PickLetters, PickPack, PickTime, Step, useSteps } from './Pasos.tsx';
 import { Help } from './Reglas.tsx';
@@ -139,7 +140,7 @@ export function Lobby({ r }: { r: RoomView }) {
       <div className={`puestos ${cols > 2 ? 'juntos' : ''}`} style={{ '--n': cols, '--f': seats / cols } as CSSProperties}>
         {r.players.map((p) => { const name = cols > 2 ? brief(r, p) : p.name; return (
           <div key={p.id} className={`jugador ${p.connected ? '' : 'lejos'} ${host && p.id !== r.me ? 'saca' : ''}`} style={{ '--c': p.color } as CSSProperties}>
-            <div><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}</div><b style={{ '--l': name.length } as CSSProperties}>{name}</b>
+            <div><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}<Oido r={r} p={p} /></div><b style={{ '--l': name.length } as CSSProperties}>{name}</b>
             {host && p.id !== r.me && <button className="fuera" aria-label={`Sacar a ${p.name}`} onClick={() => ifSure(`¿Sacar a ${p.name} de la sala?`, 'Sacar', true, () => act({ type: 'kick', id: p.id }))}><Cerrar /></button>}
           </div>
         ); })}
@@ -152,7 +153,7 @@ export function Lobby({ r }: { r: RoomView }) {
             <button className="de-rato" disabled={!host} aria-label={`Duración: ${minutes} minutos`} onClick={open('rato')}><Dial m={minutes} /><b>{minutes} min</b></button></>
         )}
       </div>
-      <footer>{!host ? <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} empieza</p>
+      <footer><Micro r={r} junto />{!host ? <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} empieza</p>
         : <button className={`btn grande ${solo ? 'blanco' : 'brilla'}`} disabled={!r.canStart} onClick={() => { tap(); act({ type: 'start', game, minutes, pack: theme, letters }); }}>{!r.canStart ? 'Falta gente' : solo ? 'Probar con robots' : <><Jugar /> ¡Empezar!</>}</button>}</footer>
       {steps.step === 'juego' && <Step key="juego" title="¿A qué jugamos?" way={steps.way} back={steps.back}><PickGame value={game} pick={(g) => change({ game: g })} /></Step>}
       {steps.step === 'letras' && <Step key="letras" title="¿Cuántas letras?" way={steps.way} back={steps.back}><PickLetters value={letters} pick={(n) => change({ letters: n })} /></Step>}

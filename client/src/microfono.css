@@ -1,0 +1,43 @@
+/* La voz en vivo: el botón del micrófono, el aro de quien habla, a quién no se oye y quién está en el mismo cuarto. */
+
+/* ── El botón: la misma losa levantada de la barra del inicio. Verde, el micrófono está abierto ── */
+.micro { --luz: #6663ee; --cara: #3b38b6; --canto: #26247f; position: relative; z-index: 3; flex: none; display: grid; place-items: center; width: 68px; height: 68px; padding: 0 0 6px; border-radius: 24px; color: #fff; background: linear-gradient(var(--luz), var(--cara) 72%); box-shadow: inset 0 2px 0 #ffffff73, inset 0 0 0 1.5px #ffffff1f, inset 0 -5px 0 var(--canto), 0 8px 16px #0e0a2699; transition: transform .09s, box-shadow .09s; animation: brota .45s var(--bote); }
+.micro:active { transform: translateY(3px); box-shadow: inset 0 2px 0 #ffffff40, inset 0 0 0 1.5px #ffffff1f, inset 0 -3px 0 var(--canto), 0 3px 8px #0e0a2699; }
+.micro.abriendo, .micro.abierto { --luz: #4fd699; --cara: #17a05f; --canto: #07633a; }
+.micro > i { display: block; animation: habla-ya .5s var(--bote); } .micro > i > .ico { width: 47px; height: 47px; } @keyframes habla-ya { from { transform: scale(.55) rotate(-16deg); } }
+.micro.abriendo > i { animation: llamando .5s infinite alternate ease-in-out; } @keyframes llamando { from { opacity: .45; transform: scale(.88); } to { transform: scale(1.02); } }
+/* Alguien ya abrió el suyo: el botón da un saltito y se queda quieto. */
+.micro.invita > i { animation: asiente .7s .25s 2 var(--suave); } @keyframes asiente { 25% { transform: rotate(-13deg) scale(1.1); } 60% { transform: rotate(10deg) scale(1.1); } }
+.micro.espera-voz > i { opacity: .5; }
+/* Su propia voz: el borde se ensancha con ella. */
+.micro::before { content: ''; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; border: 3.5px solid #6dffb9; border-radius: 30px; opacity: 0; transform: scale(.92); transition: transform .1s linear, opacity .1s linear; pointer-events: none; }
+.micro[data-habla]::before { opacity: calc(.4 + var(--voz, 0) * .6); transform: scale(calc(.97 + var(--voz, 0) * .13)); }
+/* En la esquina: que ahora no oye, que están en pausa, o la cara de quien habla. */
+.micro > em, .micro > .ese { position: absolute; right: -11px; top: -11px; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; font-style: normal; animation: brota .4s var(--bote); } .micro > em { background: linear-gradient(#fff, #e2defa); box-shadow: 0 0 0 3px #211a4d; } .micro > em .ico { width: 21px; height: 21px; }
+.micro > .ese .avatar { width: 31px; height: 31px; font-size: 14px; border: 2.5px solid transparent; background: var(--loza); }
+
+/* Al lado del botón grande de la pantalla: su misma altura, sus esquinas y su canto. */
+.micro.junto { width: 78px; height: 74px; margin: 0 12px 6px 0; padding: 0 0 3px; border-radius: 26px; background: linear-gradient(var(--luz), var(--cara) 64%); box-shadow: inset 0 2px 0 #ffffff80, inset 0 0 0 1.5px #ffffff24, 0 6px 0 var(--canto), 0 13px 16px -5px #0e0a2699; } .micro.junto > i > .ico { width: 50px; height: 50px; }
+.micro.junto:active { transform: translateY(5px); box-shadow: inset 0 2px 0 #ffffff59, inset 0 0 0 1.5px #ffffff24, 0 1px 0 var(--canto), 0 3px 6px -3px #0e0a2699; } .micro.junto::before { border-radius: 32px; } .micro.junto:active::before { opacity: 0; }
+.sala > footer { display: flex; align-items: center; } .sala > footer > :last-child { flex: 1; min-width: 0; }
+.con-sello { display: flex; }
+
+/* En la barra de las reacciones: tres a cada lado y él en medio, sobresaliendo. Sin reacciones, la barra se queda con él. */
+.palco > .micro { position: absolute; left: 50%; top: -15px; margin-left: -34px; }
+.emojis.con-voz { grid-template-columns: repeat(3, minmax(0, 1fr)) 84px repeat(3, minmax(0, 1fr)); min-height: calc(64px + env(safe-area-inset-bottom)); } .con-voz > :nth-child(4) { grid-column: 5; }
+
+/* ── El aro de quien habla: el borde de su foto se pone verde y crece con su voz ── */
+.avatar[data-habla][data-habla] { --aro: #2fe08f; border-color: transparent; background: var(--loza); box-shadow: 0 0 0 calc(1px + var(--voz, 0) * .16em) #2fe08f, 0 0 0 calc(2px + var(--voz, 0) * .34em) #2fe08f59; }
+.framed[data-habla][data-habla] { box-shadow: 0 0 0 calc(.2em + var(--voz, 0) * .16em) #2fe08f, 0 0 0 calc(.2em + var(--voz, 0) * .34em) #2fe08f59; }
+
+/* ── Sobre la foto: tiene el micrófono abierto. Al tocarla se le deja de oír ── */
+.oido { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; padding: 0; border-radius: 50%; } .oido > i { position: absolute; right: -7%; bottom: -5%; display: grid; place-items: center; width: 38%; height: 38%; min-width: 19px; min-height: 19px; border-radius: 50%; color: #fff; background: linear-gradient(#4fd699, #17a05f); box-shadow: 0 0 0 2.5px #fff; animation: brota .4s var(--bote); transition: transform .1s; } .oido:active > i { transform: scale(.84); }
+.oido .ico { width: 62%; height: 62%; } .oido.mudo > i { background: linear-gradient(#ff8a90, #ee2f4a); } .oido.perdido > i { color: #1b1540; background: linear-gradient(#ffdc78, #ffb822); } .oido b { font: 700 .95rem/1 var(--display); }
+
+/* ── ¿Quién está contigo? ── */
+.cerca p { margin-top: -14px; text-align: center; font: 600 1.05rem/1.2 var(--display); color: #cfcbf5; } .cerca .gentio button { height: 112px; font-size: 1rem; transition: transform .09s, box-shadow .09s, opacity .2s; } .cerca .gentio [aria-pressed=false] { opacity: .55; }
+.cerca .sello { right: 8px; top: 8px; width: 30px; height: 30px; } .cerca .sello .ico { width: 17px; height: 17px; } .cerca .btn.grande { min-height: 66px; font-size: 1.6rem; }
+
+.partida ~ .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (max-width: 345px) { .emojis.con-voz { grid-template-columns: repeat(3, minmax(0, 1fr)) 76px repeat(3, minmax(0, 1fr)); padding-left: 5px; padding-right: 5px; } .con-voz > button { font-size: 33px; } }
+@media (prefers-reduced-motion: reduce) { .micro, .micro > i, .micro > em, .micro > .ese, .oido > i { animation: none !important; } }

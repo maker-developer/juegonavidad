@@ -22,8 +22,11 @@ function drawing(levels: number[]): number[] {
 /** Pide el micrófono y empieza. `ended` se llama al llegar al minuto o si algo lo corta. */
 export async function record(ended: () => void): Promise<Take> {
   const ctx = audioContext();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-  const free = () => stream.getTracks().forEach((t) => t.stop());
+  // En una sala con la voz en vivo, mientras se graba ni se manda ni se oye a los demás.
+  const live = (on: boolean) => dispatchEvent(new CustomEvent('graba', { detail: on }));
+  live(true);
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).catch((err) => { live(false); throw err; });
+  const free = () => { stream.getTracks().forEach((t) => t.stop()); live(false); };
   try {
     const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported?.(t));
     const rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32_000 });

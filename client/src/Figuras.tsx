@@ -232,6 +232,8 @@ export const Visto = sign(<path stroke="currentColor" strokeWidth="3.7" d="M4.3 
 export const Vistos = sign(<path stroke="currentColor" strokeWidth="3" d="M1.7 13l4.4 4.5L15 7M11.6 16l1.4 1.5L22.3 7" />);
 export const Reloj = sign(<><circle cx="12" cy="12" r="8.8" stroke="currentColor" strokeWidth="3" /><path stroke="currentColor" strokeWidth="2.8" d="M12 7.5V12l2.8 2" /></>);
 export const Micro = sign(<><rect x="7.7" y="1.5" width="8.6" height="13.4" rx="4.3" fill="currentColor" /><path stroke="currentColor" strokeWidth="2.9" d="M4.2 11.3a7.8 7.8 0 0 0 15.6 0M12 19.3v2.7" /></>);
+/** No se le oye: un altavoz con su equis. */
+export const Mudo = sign(<><path fill="currentColor" stroke="currentColor" strokeWidth="2.4" d="M3.2 9.3h3.300l5.300-4.500v14.400l-5.300-4.500H3.200z" /><path stroke="currentColor" strokeWidth="2.900" d="M16 9l5.400 6M21.400 9L16 15" /></>);
 export const Abajo = sign(<path stroke="currentColor" strokeWidth="3.3" d="M4.7 13.2l7.3 7.3 7.3-7.3M12 19.7V3.5" />);
 export const Sigue = sign(<path stroke="currentColor" strokeWidth="3.5" d="M8.5 4.8 15.7 12l-7.2 7.2" />);
 export const Baja = sign(<path stroke="currentColor" strokeWidth="3.5" d="M4.8 8.5 12 15.7l7.2-7.2" />);

@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { PlayerView, RoomView } from '../../shared/types.ts';
+import { toast } from './cuenta.ts';
+import { Micro as Signo, Mudo } from './Figuras.tsx';
+import { useTalking } from './hablan.ts';
+import { Hoja } from './Hoja.tsx';
+import { pieza } from './Horno.tsx';
+import { I, Listo } from './Iconos.tsx';
+import { Altavoz, Pausa } from './IconosJuego.tsx';
+import { setBeside, setMic, setQuiet, useMic, useVoice } from './microfono.ts';
+import { tap } from './sound.ts';
+import { Avatar, brief, byId, nameOf } from './ui.tsx';
+
+/*
+ * La voz en vivo, lo que se ve: el botón del micrófono, a quién se deja de oír y quién está en el mismo cuarto.
+ * El motor es `microfono.ts` y el aro de quien habla, `hablan.ts`.
+ */
+const cuerpo = (a: string, b: string, c: string) => (
+  <><path fill="none" stroke={b} strokeWidth="4.5" strokeLinecap="round" d="M11.500 22v2.500a12.500 12.500 0 0 0 25 0V22M24 37v6.500M16.500 43.500h15" /><rect x="15.500" y="3.500" width="17" height="28" rx="8.500" fill={a} /><path fill={c} d="M20 11.500a4 4 0 0 1 4-4v5.500a4 4 0 0 1-4 4z" /></>
+);
+const Abierto = pieza('micro', <I>{cuerpo('#fb4b61', '#ffc42e', '#ffb3bc')}</I>);
+const Cerrado = pieza('micro_no', <I>{cuerpo('#aba6d6', '#7d78b4', '#d9d6f2')}<path stroke="#fb4b61" strokeWidth="5.500" strokeLinecap="round" d="M9 7.500l30 33" /></I>);
+
+/** Las demás personas de la sala. Con robots no hay a quién hablarle. */
+export const company = (r: RoomView) => (r.me ? r.players.filter((p) => p.id !== r.me && !(r.robots && p.name.endsWith('(robot)'))) : []);
+/** Con el micrófono abierto, su botón no se quita de la vista en ningún momento. */
+export const useOpenMic = () => useMic().mic !== 'cerrado';
+
+/** `junto`: al lado del botón grande de la pantalla. Si no, en el centro de la barra de abajo, sobresaliendo. */
+export function Micro({ r, junto }: { r: RoomView; junto?: boolean }) {
+  const v = useMic();
+  const talking = useTalking();
+  const [ask, setAsk] = useState(false);
+  const people = company(r);
+  if (!people.length) return null;
+  const on = v.mic !== 'cerrado';
+  const press = () => {
+    tap();
+    if (on) return setMic(false);
+    // Si todos están al lado, no hay a quién hablarle por aquí: o se marcó mal, o sobra.
+    if (v.ask || people.every((p) => v.near.includes(p.id))) setAsk(true); else setMic(true);
+  };
+  const face = v.hush ? undefined : byId(r, [...talking].reverse().find((id) => id !== r.me && !v.off.includes(id) && !v.lost.includes(id)));
+  return (
+    <>
+      <button className={`micro ${junto ? 'junto' : ''} ${v.mic} ${v.hush === 'todos' ? 'espera-voz' : ''} ${!on && v.open.length ? 'invita' : ''}`} data-quien={r.me} aria-pressed={on} aria-label={on ? 'Cerrar el micrófono' : 'Abrir el micrófono'} onClick={press}>
+        <i key={String(on)}>{on ? <Abierto /> : <Cerrado />}</i>
+        {on && v.hush ? <em key={v.hush}>{v.hush === 'yo' ? <Altavoz on={false} /> : <Pausa />}</em> : face && <span key={face.id} className="ese"><Avatar r={r} p={face} /></span>}
+      </button>
+      <Cerca r={r} open={ask} close={() => setAsk(false)} />
+    </>
+  );
+}
+
+/** Quienes están en el mismo cuarto ya se oyen en persona: su teléfono no repite tu voz. */
+function Cerca({ r, open, close }: { r: RoomView; open: boolean; close: () => void }) {
+  const { near } = useMic();
+  const [picked, pick] = useState<string[]>([]);
+  useEffect(() => { if (open) pick(near); }, [open]);
+  const people = company(r);
+  const all = people.every((p) => picked.includes(p.id));
+  const done = () => {
+    tap();
+    setBeside(picked);
+    if (all) toast('Ya se oyen en persona'); else setMic(true);
+    close();
+  };
+  return (
+    <Hoja open={open} close={close} title="¿Quién está contigo?" className="cerca">
+      <p>En el mismo cuarto</p>
+      <div className="gentio">
+        {people.map((p) => { const on = picked.includes(p.id); return <button key={p.id} aria-pressed={on} style={{ '--c': p.color } as CSSProperties} onClick={() => { tap(); pick(on ? picked.filter((x) => x !== p.id) : [...picked, p.id]); }}><Avatar r={r} p={p} /><i className="sello"><Listo /></i><span>{brief(r, p)}</span></button>; })}
+      </div>
+      <button className="btn grande" onClick={done}>{picked.length ? 'Listo' : 'Nadie'}</button>
+    </Hoja>
+  );
+}
+
+/** Sobre la foto de alguien: si tiene el micrófono abierto. Al tocarla se le deja de oír, y al volver a tocarla se le oye. */
+export function Oido({ r, p }: { r: RoomView; p: PlayerView }) {
+  const v = useMic();
+  if (!r.me) return null;
+  if (p.id === r.me) return v.mic === 'abierto' ? <span className="oido"><i><Signo /></i></span> : null;
+  if (!v.open.includes(p.id)) return null;
+  const [off, lost] = [v.off.includes(p.id), v.lost.includes(p.id)];
+  const press = () => {
+    tap();
+    if (lost) return toast(`La voz de ${p.name} no llega a este teléfono`);
+    setQuiet(p.id, !off);
+    toast(off ? `Oyes a ${p.name}` : `Ya no oyes a ${p.name}`);
+  };
+  return <button className={`oido ${off ? 'mudo' : lost ? 'perdido' : ''}`} aria-label={off ? `Volver a oír a ${p.name}` : `Dejar de oír a ${p.name}`} onClick={press}><i key={String(off)}>{off ? <Mudo /> : lost ? <b>!</b> : <Signo />}</i></button>;
+}
+
+const told = new Set<string>();
+/** Una explicación se da una sola vez. `keep`: en este teléfono; si no, mientras la página esté abierta. */
+function once(key: string, text: string, keep = false) {
+  try { if (keep) { if (localStorage.getItem('supo')?.includes(key)) return; localStorage.setItem('supo', `${localStorage.getItem('supo') ?? ''} ${key}`); } } catch { /* modo privado */ }
+  if (told.has(key)) return;
+  told.add(key);
+  toast(text);
+}
+/** Lo que vive siempre, esté la pantalla que esté: oír a la sala y contar por qué a veces no se oye. */
+export function useVoz(r: RoomView | null) {
+  useVoice(r);
+  const v = useMic();
+  const was = useRef(v.hush);
+  useEffect(() => {
+    const before = was.current;
+    was.current = v.hush;
+    // Al terminar, y no mientras responde: ahí no se le tapa nada.
+    if (before === 'yo' && !v.hush && v.open.some((id) => !v.off.includes(id))) once('silencio', 'Mientras respondes, no oyes a los demás', true);
+  }, [v.hush]);
+  useEffect(() => { if (v.by && r) once(v.by, `Se oye por el teléfono de ${nameOf(r, v.by)}`); }, [v.by]);
+}

@@ -3,6 +3,7 @@ import { REACTIONS, type RoomView } from '../../shared/types.ts';
 import { Emo, reactionName } from './Emociones.tsx';
 import { Trofeo } from './Iconos.tsx';
 import { Crono, Pulsador } from './IconosJuego.tsx';
+import { company, Micro } from './Microfono.tsx';
 import { react, socket } from './net.ts';
 import { bop } from './sound.ts';
 import { Figura } from './tiles.tsx';
@@ -134,8 +135,8 @@ export function useFaces(on: boolean) {
   return (id: string) => { const s = on ? shots.filter((x) => x.id === id).pop() : undefined; return s ? <i key={s.key} className="gesto vive"><Emo e={s.emoji} borde /></i> : null; };
 }
 
-/** Las seis reacciones. Con TV se lanzan hacia ella; sin TV, la grada está justo encima. */
-export function ReactionBar({ r }: { r: RoomView }) {
+/** Las seis reacciones, con el micrófono en el centro. Con TV se lanzan hacia ella; sin TV, la grada está justo encima. `solo`: con las manos ocupadas, solo el micrófono. */
+export function ReactionBar({ r, solo }: { r: RoomView; solo?: boolean }) {
   const [hot, setHot] = useState<{ e: string; at: number } | null>(null);
   useEffect(() => {
     if (!hot) return;
@@ -151,13 +152,14 @@ export function ReactionBar({ r }: { r: RoomView }) {
   };
   return (
     <div className="palco">
-      {!r.tv && <Grada r={r} />}
-      <div className="emojis" role="group" aria-label="Reacciones">
-        {REACTIONS.map((e) => {
+      {!r.tv && !solo && <Grada r={r} />}
+      <div className={`emojis ${company(r).length ? 'con-voz' : ''}`} role="group" aria-label="Reacciones">
+        {!solo && REACTIONS.map((e) => {
           const now = hot?.e === e;
           return <button key={e} className={now ? 'va vive' : ''} aria-label={reactionName(e)} onClick={() => send(e)}><span key={now ? hot.at : 0}><Emo e={e} /></span>{now && r.tv && <i key={`v${hot.at}`} className="lanzada"><Emo e={e} borde /></i>}</button>;
         })}
       </div>
+      <Micro r={r} />
     </div>
   );
 }

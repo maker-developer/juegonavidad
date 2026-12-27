@@ -19,6 +19,7 @@ export function setSound(v: boolean) {
   enabled = on = v;
   try { localStorage.setItem('sonido', v ? 'si' : 'nada'); } catch { /* modo privado */ }
   if (v) { wake(); tone([523, 784], 0.09); }
+  dispatchEvent(new Event('sonido'));
   return v;
 }
 /** Llegó un mensaje o una invitación. */
