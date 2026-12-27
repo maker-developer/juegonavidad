@@ -1,0 +1,66 @@
+/* La voz en vivo: el botón del micrófono, el aro de quien habla, a quién no se oye y quién está en el mismo cuarto. */
+
+/* ── El botón: la misma losa levantada de la barra del inicio. Verde, el micrófono está abierto ── */
+.micro { --luz: #6663ee; --cara: #3b38b6; --canto: #26247f; position: relative; z-index: 3; flex: none; display: grid; place-items: center; width: 68px; height: 68px; padding: 0 0 6px; border-radius: 24px; color: #fff; background: linear-gradient(var(--luz), var(--cara) 72%); box-shadow: inset 0 2px 0 #ffffff73, inset 0 0 0 1.5px #ffffff1f, inset 0 -5px 0 var(--canto), 0 8px 16px #0e0a2699; transition: transform .09s, box-shadow .09s; animation: brota .45s var(--bote); }
+.micro:active { transform: translateY(3px); box-shadow: inset 0 2px 0 #ffffff40, inset 0 0 0 1.5px #ffffff1f, inset 0 -3px 0 var(--canto), 0 3px 8px #0e0a2699; }
+.micro.abriendo, .micro.abierto { --luz: #4fd699; --cara: #17a05f; --canto: #07633a; }
+.micro > i { display: block; animation: habla-ya .5s var(--bote); } .micro > i > .ico { width: 47px; height: 47px; } @keyframes habla-ya { from { transform: scale(.55) rotate(-16deg); } }
+.micro.abriendo > i { animation: llamando .5s infinite alternate ease-in-out; } @keyframes llamando { from { opacity: .45; transform: scale(.88); } to { transform: scale(1.02); } }
+/* Alguien ya abrió el suyo: el botón da un saltito y se queda quieto. */
+.micro.invita > i { animation: asiente .7s .25s 2 var(--suave); } @keyframes asiente { 25% { transform: rotate(-13deg) scale(1.1); } 60% { transform: rotate(10deg) scale(1.1); } }
+/* Su propia voz: el borde se ensancha con ella. */
+.micro::before { content: ''; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; border: 3.5px solid #6dffb9; border-radius: 30px; opacity: 0; transform: scale(.92); transition: transform .1s linear, opacity .1s linear; pointer-events: none; }
+.micro[data-habla]::before { opacity: calc(.4 + var(--voz, 0) * .6); transform: scale(calc(.97 + var(--voz, 0) * .13)); }
+/* En la esquina, la cara de quien habla. */
+.micro > .ese { position: absolute; right: -11px; top: -11px; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; animation: brota .4s var(--bote); }
+.micro > .ese .avatar { width: 31px; height: 31px; font-size: 14px; border: 2.5px solid transparent; background: var(--loza); }
+
+/* Al lado del botón grande de la pantalla: su misma altura, sus esquinas y su canto. */
+.micro.junto { width: 78px; height: 74px; margin: 0 14px 6px 0; padding: 0 0 3px; border-radius: 26px; background: linear-gradient(var(--luz), var(--cara) 64%); box-shadow: inset 0 2px 0 #ffffff80, inset 0 0 0 1.5px #ffffff24, 0 6px 0 var(--canto), 0 13px 16px -5px #0e0a2699; } .micro.junto > i > .ico { width: 50px; height: 50px; }
+.micro.junto:active { transform: translateY(5px); box-shadow: inset 0 2px 0 #ffffff59, inset 0 0 0 1.5px #ffffff24, 0 1px 0 var(--canto), 0 3px 6px -3px #0e0a2699; } .micro.junto::before { border-radius: 32px; } .micro.junto[data-habla]::before { transform: scale(calc(.97 + var(--voz, 0) * .07)); } .micro.junto:active::before { opacity: 0; }
+.sala > footer { display: flex; align-items: center; } .sala > footer > :last-child { flex: 1; min-width: 0; }
+/* Con el sello de ¡Basta!, la franja es una sola: él a la izquierda y «Listo» en lo que queda. */
+.con-sello { display: flex; justify-content: center; padding: 6px 14px calc(5px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: linear-gradient(#2c2366, #17113a 80%); box-shadow: inset 0 2px 0 #ffffff30, 0 -10px 18px #0e0a2640; } .con-sello > .decide { flex: 0 1 440px; min-width: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.con-sello > .micro { width: 60px; height: 48px; margin: 0 12px 5px 0; border-radius: 18px; } .con-sello > .micro::before { border-radius: 24px; } .con-sello > .micro > i > .ico { width: 38px; height: 38px; }
+/* En El impostor, al lado de «Votar» y de la lupa, y como ella. */
+.urna > .micro { width: 62px; height: 58px; margin: 0; border-radius: 20px; } .urna > .micro::before { border-radius: 26px; } .urna > .micro > i > .ico { width: 42px; height: 42px; }
+
+/* En una cabecera: un redondo más. */
+.micro.chico { width: 46px; height: 46px; margin-bottom: 4px; padding: 0; border-radius: 50%; background: linear-gradient(var(--luz), var(--cara) 72%); box-shadow: inset 0 1.5px 0 #ffffff66, 0 4px 0 var(--canto); } .micro.chico:active { transform: translateY(3px); box-shadow: inset 0 1.5px 0 #ffffff40, 0 1px 0 var(--canto); } .micro.chico > i > .ico { width: 34px; height: 34px; } .micro.chico::before { top: -4px; right: -4px; bottom: -4px; left: -4px; border-width: 3px; border-radius: 50%; }
+.micro.chico > .ese { right: -6px; top: -5px; width: 22px; height: 22px; } .micro.chico > .ese .avatar { width: 22px; height: 22px; font-size: 10px; border-width: 2px; }
+
+/* En la barra de las reacciones: tres a cada lado y él en medio, sobresaliendo. Sin reacciones, la barra se queda con él. */
+.palco > .micro { position: absolute; left: 50%; top: -15px; margin-left: -34px; }
+.con-voz > .emojis { grid-template-columns: repeat(3, minmax(0, 1fr)) 94px repeat(3, minmax(0, 1fr)); padding-left: 6px; padding-right: 6px; min-height: calc(64px + env(safe-area-inset-bottom)); } .con-voz > .emojis > :nth-child(4) { grid-column: 5; }
+.partida .con-voz { margin-top: 7px; }
+
+/* ── El aro de quien habla: el borde de su foto se pone verde y crece con su voz ── */
+.avatar[data-habla][data-habla] { --aro: #2fe08f; border-color: transparent; background: var(--loza); box-shadow: 0 0 0 calc(1px + var(--voz, 0) * .16em) #2fe08f, 0 0 0 calc(2px + var(--voz, 0) * .34em) #2fe08f59; }
+.framed[data-habla][data-habla] { box-shadow: 0 0 0 calc(.2em + var(--voz, 0) * .16em) #2fe08f, 0 0 0 calc(.2em + var(--voz, 0) * .34em) #2fe08f59; }
+
+/* ── Sobre la foto: tiene el micrófono abierto. Al tocarla se le deja de oír ── */
+.oido { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; padding: 0; border-radius: 50%; } .oido > i { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; width: 38%; height: 38%; min-width: 18px; min-height: 18px; border-radius: 50%; color: #fff; background: linear-gradient(#4fd699, #17a05f); box-shadow: 0 0 0 2.5px #fff; animation: brota .4s var(--bote); transition: transform .1s; } .oido:active > i { transform: scale(.84); }
+.oido .ico { width: 62%; height: 62%; } .oido.mudo > i { background: linear-gradient(#ff8a90, #ee2f4a); } .oido.perdido > i { color: #1b1540; background: linear-gradient(#ffdc78, #ffb822); } .oido b { font: 700 .95rem/1 var(--display); }
+/* En el ranking, entre el nombre y los puntos: la foto queda libre y se toca el renglón entero. */
+.clasif li { position: relative; grid-template-columns: 1.8em auto minmax(0, 1fr); grid-auto-flow: column; } .clasif strong { min-width: 2.7em; text-align: right; } .oido.fila { position: static; width: 1.75em; height: 1.75em; } button.oido.fila::after { content: ''; position: absolute; top: -3px; right: 0; bottom: -3px; left: 0; } .oido.fila > i { position: static; width: 100%; height: 100%; min-width: 0; min-height: 0; box-shadow: 0 0 0 2px #fff; }
+
+/* En una losa baja no caben los dos a la derecha: el de sacar arriba, y este al otro lado. */
+@container (max-height: 74px) { .juntos .oido > i { right: auto; left: -12px; bottom: 0; } }
+
+/* ── ¿Quién está contigo? ── */
+.cerca p { margin-top: -14px; text-align: center; font: 600 1.05rem/1.2 var(--display); color: #cfcbf5; } .cerca .btn.grande { min-height: 66px; font-size: 1.6rem; }
+.cerca .gentio { --alto: min(112px, calc((88vh - 236px) / var(--f) - 13px)); } .cerca .gentio button { width: calc(100% / var(--n) - 10px); height: var(--alto); font-size: calc(var(--alto) * .143); border-radius: 20px; transition: transform .09s, box-shadow .09s; } .cerca .gentio button > span:last-child { font-size: 13px; font-size: max(13px, 1.02em); }
+/* La casilla de cada quien, en su esquina; con el visto, el borde también lo dice. */
+.cerca .gentio button::before, .cerca .gentio button::after { content: ''; position: absolute; pointer-events: none; } .cerca .gentio button::before { right: .4em; top: .4em; width: 1.5em; height: 1.5em; border-radius: 50%; background: #0e0a2659; box-shadow: inset 0 2px 0 #0e0a2640, 0 1.5px 0 #ffffff40; }
+.cerca .gentio button::after { top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; box-shadow: inset 0 0 0 4px #ffc42e; opacity: 0; transition: opacity .15s; } .cerca .gentio [aria-pressed=true]::after { opacity: 1; } .cerca .sello { z-index: 1; right: .28em; top: .28em; width: 1.74em; height: 1.74em; } .cerca .sello .ico { width: 1em; height: 1em; }
+
+/* Los avisos, por encima del botón y no tapándolo */
+.partida ~ .toast, .sala ~ .toast { bottom: calc(108px + env(safe-area-inset-bottom)); }
+.fin .palco > .micro { top: -9px; margin-left: -31px; width: 62px; height: 60px; border-radius: 21px; } .fin .palco > .micro::before { border-radius: 27px; } .fin .palco > .micro > i > .ico { width: 42px; height: 42px; }
+/* Acostado y con las manos ocupadas, la barra se encoge: cada punto de alto es para la pregunta. */
+@media (max-height: 600px) and (max-width: 619px) { .partida .palco > .micro { top: -8px; width: 62px; height: 60px; margin-left: -31px; border-radius: 21px; } .partida .palco > .micro::before { border-radius: 27px; } .partida .palco > .micro > i > .ico { width: 43px; height: 43px; } .partida .con-voz { margin-top: 3px; }
+  .juntos .oido > i { right: auto; left: -12px; bottom: 0; } .micro.junto { width: 68px; height: 62px; margin-right: 12px; border-radius: 23px; } .micro.junto::before { border-radius: 29px; } .micro.junto > i > .ico { width: 43px; height: 43px; } }
+@media (min-width: 620px) and (max-height: 480px) { .juntos .oido > i { right: auto; left: -12px; bottom: 0; } .micro.junto { width: 66px; height: 60px; border-radius: 23px; } .micro.junto::before { border-radius: 29px; } .micro.junto > i > .ico { width: 41px; height: 41px; } .cerca .gentio { --alto: min(100px, calc((94vh - 212px) / var(--g) - 13px)); } .cerca .gentio button { width: calc(100% / var(--m) - 10px); }
+  .solo.con-voz > .emojis { min-height: calc(46px + env(safe-area-inset-bottom)); } .solo > .micro { top: -17px; width: 62px; height: 60px; margin-left: -31px; border-radius: 21px; } .solo > .micro::before { border-radius: 27px; } .solo > .micro > i > .ico { width: 42px; height: 42px; } }
+@media (max-width: 345px) { .partida .palco > .micro { width: 60px; margin-left: -30px; } .partida .palco > .micro > i > .ico { width: 43px; height: 43px; } .con-voz > .emojis { grid-template-columns: repeat(3, minmax(0, 1fr)) 78px repeat(3, minmax(0, 1fr)); padding-left: 3px; padding-right: 3px; } .con-voz > .emojis > button { font-size: 33px; } }
+@media (prefers-reduced-motion: reduce) { .micro, .micro > i, .micro > .ese, .oido > i { animation: none !important; } }

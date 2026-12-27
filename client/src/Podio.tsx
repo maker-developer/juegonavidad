@@ -9,6 +9,7 @@ import { photo, Pieza } from './Horno.tsx';
 import { Avion, Corona, Fichas, Listo, Mas, Trofeo } from './Iconos.tsx';
 import { AWARD, Crono, Medalla, Posiciones } from './IconosJuego.tsx';
 import { Clasif } from './Marcador.tsx';
+import { useOpenMic } from './Microfono.tsx';
 import { act } from './net.ts';
 import { Face } from './Cara.tsx';
 import { tap } from './sound.ts';
@@ -77,6 +78,7 @@ type Part = 'podio' | 'tabla' | 'premios' | 'tarjeta' | 'gente';
 export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const { session: s, earned } = useAccount();
   const [part, setPart] = useState<Part>('podio');
+  const live = useOpenMic();
   const [rel, setRel] = useState<Record<string, Card & { fresh?: boolean }>>({});
   // Hasta que sale quien ganó no hay nada más que mirar.
   const [done, setDone] = useState(calm());
@@ -116,7 +118,7 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
           </div>
         )}
       </section>
-      {part === 'podio' && <ReactionBar r={r} />}
+      {(part === 'podio' || live) && <ReactionBar r={r} solo={part !== 'podio'} />}
       {part === 'podio' && s?.on && !s.me && (s.google || s.mail) && <button className="btn noche" onClick={() => openSheet('entrar')}>Guardar mi resultado</button>}
       {part === 'podio' && (host ? <button className="btn grande brilla" onClick={() => { tap(); act({ type: 'again' }); }}>Otra partida</button> : <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} puede empezar otra</p>)}
       <nav className="nav" aria-label="Final" style={{ '--i': at, '--c': parts.length } as CSSProperties}>

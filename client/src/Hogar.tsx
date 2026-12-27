@@ -35,6 +35,8 @@ const fresh = () => Date.now() - born < 9000;
 const forget = () => { try { sessionStorage.removeItem('codigo'); } catch { /* modo privado */ } };
 /** El enlace de la TV ya trae el código: entra sola, una vez. */
 let direct = params.has('tv') && linkCode.length === 4;
+/** El de una invitación también, y también una sola vez: a quien sale o le sacan no se le vuelve a meter. */
+let invited = params.has('ya');
 
 /** Cuatro huecos para el código. Es un solo campo: así pegar, dictar y borrar funcionan como siempre. */
 export function Code({ value, set, auto }: { value: string; set: (v: string) => void; auto?: boolean }) {
@@ -107,6 +109,7 @@ export function Home({ signal }: { signal?: ReactNode }) {
   useEffect(() => { if (session && locked && had.current) { had.current = false; setMe({ name: '', photo: null }); } }, [session, locked]);
 
   const go = async (event: 'crear' | 'unirse' | 'tv', c = code) => {
+    invited = false;
     if (busy) return;
     if (event !== 'crear' && c.length !== 4) return setError('El código tiene 4 letras');
     setBusy(true); setError('');
@@ -117,8 +120,12 @@ export function Home({ signal }: { signal?: ReactNode }) {
     forget();
   };
   useEffect(() => { if (direct) { direct = false; history.replaceState(null, '', '/?tv'); void go('tv'); } }, []);
-  // Tocó «Entrar» en una invitación: pasa directo si ya sabemos su nombre.
-  useEffect(() => { if (params.has('ya')) { history.replaceState(null, '', '/'); if (me.name) void go('unirse'); } }, []);
+  // Tocó «Entrar» en una invitación: pasa directo en cuanto se sabe su nombre, que con mala señal llega un poco después que la pantalla.
+  useEffect(() => {
+    if (!invited) return;
+    history.replaceState(null, '', '/');
+    if (me.name || (session?.me?.name && !welcome && fresh())) void go('unirse');
+  }, [session?.me?.name]);
   const start = (e: FormEvent) => {
     e.preventDefault();
     // Con mala señal, el nombre de la cuenta puede llegar un instante después que el botón.
@@ -191,7 +198,7 @@ export function Home({ signal }: { signal?: ReactNode }) {
       {steps.step !== 'inicio' && signal}
       <div className="abajo">
         {linkCode && code === linkCode && steps.step === 'inicio' ? (
-          <><button className="btn grande brilla" disabled={busy} onClick={() => { tap(); void go('unirse'); }}>{busy ? 'Entrando…' : `Entrar a ${code}`}</button><button className="suave" onClick={() => { setCode(''); setError(''); forget(); }}>Ahora no</button></>
+          <><button className="btn grande brilla" disabled={busy} onClick={() => { tap(); void go('unirse'); }}>{busy ? 'Entrando…' : `Entrar a ${code}`}</button><button className="suave" onClick={() => { invited = false; setCode(''); setError(''); forget(); }}>Ahora no</button></>
         ) : (
           <div className="salir"><button className="btn grande brilla jugar" onClick={() => { tap(); setError(''); steps.go('juego'); }}><Jugar /> Jugar</button>
             <button className="btn blanco teclado" onClick={typeCode}><Boleto />Código</button></div>

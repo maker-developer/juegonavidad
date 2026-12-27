@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { RoomView } from '../../shared/types.ts';
 import { Hoja } from './Hoja.tsx';
 import { Cerrar, Trofeo, Volver } from './Iconos.tsx';
@@ -16,6 +16,8 @@ export function Menu({ r }: { r: RoomView }) {
   const [open, setOpen] = useState(false);
   const [out, setOut] = useState(false);
   const [sound, set] = useState(soundOn());
+  // También se enciende al abrir el micrófono.
+  useEffect(() => { const f = () => set(soundOn()); addEventListener('sonido', f); return () => removeEventListener('sonido', f); }, []);
   const host = !!r.me && r.me === r.hostId;
   const playing = r.phase !== 'podium' && r.phase !== 'lobby';
   const close = () => { setOpen(false); setOut(false); };

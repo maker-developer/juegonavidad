@@ -12,6 +12,7 @@ import { Trees } from './tree.ts';
 import { Accounts, mailer } from './cuentas.ts';
 import { openDb } from './db.ts';
 import { Faults } from './fallos.ts';
+import { Voices } from './microfono.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(import.meta.dirname, '../dist');
@@ -47,6 +48,7 @@ app.get('/foto/:code/:id', (req, res) => {
   res.set({ 'Content-Type': photo.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
   res.send(photo.data);
 });
+const voices = new Voices(io, (code) => rooms.get(code));
 const trees = new Trees(io, app, {
   newCode, parsePhoto, isRoom: (code) => rooms.has(code),
   moveScreens(seat: any, code) {
@@ -80,6 +82,7 @@ async function openAccounts(wait = 5000): Promise<void> {
     console.log('👤 Cuentas listas');
     void next.count();
     void faults.open(db);
+    void voices.open(db);
   } catch (err) {
     console.error('cuentas', (err as Error).message);
     setTimeout(() => void openAccounts(Math.min(wait * 2, 300_000)), wait).unref();
@@ -162,6 +165,7 @@ const whisper = (room: Room, event: string, data: unknown) => { io.to(room.code)
 function broadcast(room: Room) {
   accounts?.record(room);
   accounts?.turn(room);
+  voices.follow(room);
   const ids = io.sockets.adapter.rooms.get(room.code);
   if (!ids) return;
   giveHeld(room, ids);
@@ -325,6 +329,7 @@ io.on('connection', (s) => {
   if (accounts) accounts.attach(s);
   else s.on('cuenta', (_d: unknown, reply: unknown) => { if (!accounts && typeof reply === 'function') reply({ on: false }); });
   trees.attach(s, on as Parameters<Trees['attach']>[1]);
+  voices.attach(s, on);
 
   on('tv', (d, reply) => {
     if (trees.has(cleanCode(d.code))) return reply({ ok: true, code: cleanCode(d.code), tree: true });

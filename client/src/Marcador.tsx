@@ -6,6 +6,7 @@ import { useFaces } from './fx.tsx';
 import { Hoja } from './Hoja.tsx';
 import { Bote, Corona, Listo } from './Iconos.tsx';
 import { Crono, DadoLetra, Espia } from './IconosJuego.tsx';
+import { Oido } from './Microfono.tsx';
 import { serverNow } from './net.ts';
 import { tap } from './sound.ts';
 import { Figura } from './tiles.tsx';
@@ -142,7 +143,7 @@ export function Clasif({ r, from = 0 }: { r: RoomView; from?: number }) {
   const list = ranked(r).slice(from);
   return (
     <ol className="clasif" style={{ '--f': list.length, '--m': Math.ceil(list.length / 2) } as CSSProperties}>
-      {list.map((p) => <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected ? '' : 'lejos'}`}><em>{p.place}</em><Avatar r={r} p={p} /><b>{from ? brief(r, p, list.length > 6 ? 7 : 9) : p.name}</b>{r.phase !== 'podium' && <Marcas p={p} />}<strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong></li>)}
+      {list.map((p) => <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected ? '' : 'lejos'}`}><em>{p.place}</em><Avatar r={r} p={p} /><b>{from ? brief(r, p, list.length > 6 ? 7 : 9) : p.name}</b>{r.phase !== 'podium' && <Marcas p={p} />}<Oido r={r} p={p} fila /><strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong></li>)}
     </ol>
   );
 }

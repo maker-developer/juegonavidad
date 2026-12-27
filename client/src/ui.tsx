@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
 import { FRAMES, TINTS } from './marcos.ts';
+// El aro de quien está hablando se pinta sobre su foto, también en la TV.
+import './hablan.ts';
 
 export const byId = (r: RoomView, id: string | null | undefined) => r.players.find((p) => p.id === id);
 export const nameOf = (r: RoomView, id: string | null | undefined) => byId(r, id)?.name ?? 'Alguien';
@@ -58,7 +60,7 @@ export function Frame({ id }: { id: string | null | undefined }) {
 export function Avatar({ r, p, className = '' }: { r: RoomView; p: PlayerView | undefined; className?: string }) {
   if (!p) return <span className={`avatar ${className}`}><b>?</b></span>;
   return (
-    <span className={`avatar ${className} ${p.connected ? '' : 'off'} ${p.frame ? 'framed' : ''}`} style={{ '--c': p.color } as CSSProperties}>
+    <span className={`avatar ${className} ${p.connected ? '' : 'off'} ${p.frame ? 'framed' : ''}`} data-quien={p.id} style={{ '--c': p.color } as CSSProperties}>
       {p.photo ? <img src={`/foto/${r.code}/${p.id}?v=${p.photo}`} alt="" /> : <b>{[...p.name][0]?.toUpperCase()}</b>}
       <Frame id={p.frame} />
     </span>

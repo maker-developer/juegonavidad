@@ -4,6 +4,7 @@ import { Sello } from './Basta.tsx';
 import { Backdrop, busy, isDark, type Tone } from './Fondo.tsx';
 import { ReactionBar, Splash } from './fx.tsx';
 import { Hud } from './Marcador.tsx';
+import { Micro, useOpenMic } from './Microfono.tsx';
 import { Board } from './Tablero.tsx';
 
 const stolen = (r: RoomView) => !!r.turn?.thiefId && r.turn.thiefAnswer === r.turn.question?.correct;
@@ -73,6 +74,8 @@ export function Phone({ r, stage, menu, cheer }: { r: RoomView; stage: ReactNode
   const tone = toneOf(r);
   const mine = r.turn?.targetId === r.me;
   const taps = busy(r);
+  // En la votación de El impostor va al lado de «Votar», esté abierto o cerrado: ahí se discute.
+  const live = useOpenMic() && r.phase !== 'vote';
   // El tablero sale cuando alguien se mueve. Para tirar y para escoger a alguien hace falta todo el sitio.
   const board = !r.tv && ON_BOARD.includes(r.phase) && !(mine && (r.phase === 'pick' || r.phase === 'roll'));
   return (
@@ -80,7 +83,7 @@ export function Phone({ r, stage, menu, cheer }: { r: RoomView; stage: ReactNode
       <Backdrop tone={tone} rays={tone === 'mango' && (r.phase === 'difficulty' || r.phase === 'finalBet')} bar="#17113a" />
       <Hud r={r} menu={menu} />
       {board ? <div className="escenario"><Board r={r}>{stage}</Board></div> : <Fit steps>{stage}</Fit>}
-      {(!taps || r.phase === 'check') && <footer className="grada">{taps ? <Sello /> : <ReactionBar r={r} />}</footer>}
+      {(!taps || live || r.phase === 'check') && <footer className={`grada ${taps && r.phase === 'check' ? 'con-sello' : ''}`}>{taps && r.phase === 'check' ? <><Micro r={r} como="junto" /><Sello /></> : <ReactionBar r={r} solo={taps} />}</footer>}
       {cheer}
       {!r.tv && <Splash r={r} />}
     </main>

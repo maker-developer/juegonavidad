@@ -10,6 +10,7 @@ import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele } from './Iconos.tsx';
 import { leave, Menu } from './Menu.tsx';
 import { Dial, GameArt, LetraArt, RondaArt, PackArt } from './Laminas.tsx';
 import { Logo } from './Logo.tsx';
+import { Micro, Oido } from './Microfono.tsx';
 import { act } from './net.ts';
 import { PickGame, PickLetters, PickPack, PickRounds, PickTime, Step, useSteps } from './Pasos.tsx';
 import { Help } from './Reglas.tsx';
@@ -134,14 +135,14 @@ export function Lobby({ r }: { r: RoomView }) {
   const code = <Clave code={r.code} />;
   const scan = <div className="qr">{qr && <><img src={qr} alt="Código QR para entrar a la sala" /><i><img src={ave} alt="" /></i></>}</div>;
   return (
-    <main className={`sala piel ${steps.step === 'sala' ? 'ala-vista' : ''}`}>
+    <main className={`sala piel ${steps.step === 'sala' ? 'ala-vista' : ''} ${seats / cols > 2 ? 'repleta' : ''}`}>
       <Backdrop tone="anil" />
       <header><button className="redondo" aria-label="Salir de la sala" onClick={leave}><Cerrar /></button><span /><button className="redondo" aria-label="Ver en la TV" onClick={open('tele')}><Tele /></button><Help game={game} /><ChatButton room /></header>
       <section className="boleto"><div>{code}{scan}</div><hr /><button className={`btn ${solo ? '' : 'blanco'}`} onClick={open('invitar')}><Mas /> Invitar</button></section>
       <div className={`puestos ${cols > 2 ? 'juntos' : ''}`} style={{ '--n': cols, '--f': seats / cols } as CSSProperties}>
         {r.players.map((p) => { const name = cols > 2 ? brief(r, p) : p.name; return (
           <div key={p.id} className={`jugador ${p.connected ? '' : 'lejos'} ${host && p.id !== r.me ? 'saca' : ''}`} style={{ '--c': p.color } as CSSProperties}>
-            <div><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}</div><b style={{ '--l': name.length } as CSSProperties}>{name}</b>
+            <div><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}<Oido r={r} p={p} /></div><b style={{ '--l': name.length } as CSSProperties}>{name}</b>
             {host && p.id !== r.me && <button className="fuera" aria-label={`Sacar a ${p.name}`} onClick={() => ifSure(`¿Sacar a ${p.name} de la sala?`, 'Sacar', true, () => act({ type: 'kick', id: p.id }))}><Cerrar /></button>}
           </div>
         ); })}
@@ -154,7 +155,7 @@ export function Lobby({ r }: { r: RoomView }) {
             <button className="de-rato" disabled={!host} aria-label={`Duración: ${minutes} minutos`} onClick={open('rato')}><Dial m={minutes} /><b>{minutes} min</b></button></>
         )}
       </div>
-      <footer>{!host ? <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} empieza</p>
+      <footer><Micro r={r} como="junto" />{!host ? <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} empieza</p>
         : <button className={`btn grande ${solo ? 'blanco' : 'brilla'}`} disabled={!r.canStart || (missing > 0 && !solo)} onClick={() => { tap(); act({ type: 'start', game, minutes, pack: theme, letters, rounds }); }}>{!r.canStart ? (missing > 0 && !solo ? `Falta${missing > 1 ? 'n' : ''} ${missing}` : 'Falta gente') : solo ? 'Probar con robots' : <><Jugar /> ¡Empezar!</>}</button>}</footer>
       {steps.step === 'juego' && <Step key="juego" title="¿A qué jugamos?" way={steps.way} back={steps.back}><PickGame value={game} pick={(g) => change({ game: g })} /></Step>}
       {steps.step === 'letras' && <Step key="letras" title="¿Cuántas letras?" way={steps.way} back={steps.back}><PickLetters value={letters} pick={(n) => change({ letters: n })} /></Step>}

@@ -1,5 +1,5 @@
 /* Navegadores de antes de 2020 (muchas Smart TV): no separan con gap en flex ni admiten un botón en cuadrícula. Solo se descarga ahí; la clase la pone main.tsx. */
-.viejo .redondo, .viejo .chatbtn, .viejo .ajuste button, .viejo .emojis button, .viejo .puestos .libre { display: flex; align-items: center; justify-content: center; }
+.viejo .redondo, .viejo .chatbtn, .viejo .ajuste button, .viejo .emojis button, .viejo .puestos .libre, .viejo .micro { display: flex; align-items: center; justify-content: center; }
 .viejo .btn > .ico, .viejo .suave > .ico, .viejo .tiempo .ico, .viejo .tema > .ico, .viejo .ficha > .cell, .viejo .ficha > .ico, .viejo .ficha > .avatar, .viejo .signal > *, .viejo .paso-a > :first-child, .viejo .espera > :first-child { margin-right: .45em; }
 .viejo .redondo + .redondo, .viejo .puntos > * + *, .viejo .sala > header > * + * { margin-left: 8px; }
 .viejo .puerta .abajo > h2 .ico, .viejo .sola > :first-child { margin-right: 11px; } .viejo .eleccion button > .arte { margin-right: 8px; }

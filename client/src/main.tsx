@@ -16,6 +16,7 @@ import './pasos.css';
 import './reglas.css';
 import './hogar.css';
 import './horno.css';
+import './microfono.css';
 import { report, watchScreen } from './fallos.ts';
 import { Component, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';

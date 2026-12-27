@@ -7,9 +7,11 @@ import { fold, match } from '../../shared/buscar.ts';
 import { parts, typingAt, withNames } from '../../shared/menciones.ts';
 import { openSheet, toast, useAccount } from './cuenta.ts';
 import { change, discard, drafts, fix, hidePeek, joinFrom, leaveTalk, loadBack, loadOlder, loadRows, OFFLINE, playHere, post, quit, sayInRoom, send, setDraft, show, talkOf, talkTo, unreadCount, useChat, walk, type Draft } from './chat.ts';
+import { Micro as MicroVivo } from './Microfono.tsx';
 import { socket } from './net.ts';
 import { MoreTray, Parrot, PollCard, PollForm, Recorder, StoryCard, VoiceNote } from './Piezas.tsx';
 import { shrinkTo } from './photo.ts';
+import { tap } from './sound.ts';
 import { ChatFace, Face } from './Cara.tsx';
 import { Cotorra } from './Cotorra.tsx';
 import { Abajo, Avion, Callado, Cerrar, Contesta, Copia, Dado, Fichas, Fijo, Globo, Lapiz, Listo, Loro, Lupa, Mas, Micro, Papelera, PeonMas, Puntos, Reloj, Visto, Vistos, Volver } from './Figuras.tsx';
@@ -198,6 +200,20 @@ function Stickers({ pick }: { pick: (id: string) => void }) {
   return <div className="stickers">{Object.keys(STICKERS).map((id) => <button key={id} type="button" onClick={() => pick(id)}><Sticker id={id} /></button>)}</div>;
 }
 
+/**
+ * Un botón que no baja el teclado. En el iPhone, tocar fuera de donde se escribe lo baja, la pantalla se mueve y ese primer toque se pierde:
+ * aquí cuenta al levantar el dedo encima, y no llega ni el clic ni el cambio de foco. Con ratón y con teclado va por `onSubmit`, como siempre.
+ */
+const firm = (press: () => void) => ({
+  onPointerDown: (e: React.PointerEvent) => e.preventDefault(),
+  onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
+  onTouchEnd: (e: React.TouchEvent) => {
+    if (!e.cancelable) return;
+    e.preventDefault();
+    const t = e.changedTouches[0], b = e.currentTarget.getBoundingClientRect();
+    if (t.clientX > b.left - 10 && t.clientX < b.right + 10 && t.clientY > b.top - 10 && t.clientY < b.bottom + 10) { tap(.09); press(); }
+  },
+});
 type Fixing = { m: ChatMessage; text: string };
 /** Donde se escribe. Sirve para las conversaciones y para la sala. */
 function Composer({ id, onText, onSticker, onPhoto, onPoll, onVoice, reply, noReply, edit, onEdit, noEdit, onUp, people, onType, disabled, max }: {
@@ -287,7 +303,7 @@ function Composer({ id, onText, onSticker, onPhoto, onPoll, onVoice, reply, noRe
           {!edit && <button type="button" aria-label="Stickers" aria-expanded={tray === 'stickers'} onClick={() => swap('stickers')}>{tray === 'stickers' ? <Cerrar /> : <Loro />}</button>}
         </div>
         {talk ? <button type="button" key="voz" className="sendbtn mic" aria-label="Grabar una nota de voz" onClick={() => { setTray(''); ref.current?.blur(); setTaping(true); }}><Micro /></button>
-          : <button key="manda" className="sendbtn" aria-label={edit ? 'Guardar' : 'Enviar'} disabled={empty} onPointerDown={(e) => e.preventDefault()}>{edit ? <Listo /> : <Avion />}</button>}
+          : <button key="manda" className="sendbtn" aria-label={edit ? 'Guardar' : 'Enviar'} disabled={empty} {...firm(go)}>{edit ? <Listo /> : <Avion />}</button>}
       </form>}
       {tray === 'stickers' && <Stickers pick={(s) => { onSticker(s); setTray(''); }} />}
       {tray === 'mas' && <MoreTray photo={(f) => { setTray(''); onPhoto!(f); }} poll={onPoll && (() => { setTray(''); onPoll(); })} />}
@@ -295,14 +311,24 @@ function Composer({ id, onText, onSticker, onPhoto, onPoll, onVoice, reply, noRe
   );
 }
 
-function Scroller({ children, last, own, onTop }: { children: ReactNode; last: string | number; own: boolean; onTop?: () => void }) {
+/** Chrome sujeta solo lo que se está leyendo cuando algo crece debajo. Safari no. */
+const HOLDS = typeof CSS !== 'undefined' && CSS.supports('overflow-anchor: auto');
+/** `first` y `last`: el primer mensaje cargado y el último, para saber por qué lado ha crecido. */
+function Scroller({ children, first, last, own, onTop }: { children: ReactNode; first: string | number; last: string | number; own: boolean; onTop?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const size = useRef({ first, tall: 0 });
   const [away, setAway] = useState(false);
   const [news, setNews] = useState(0);
   // Con la columna invertida, cero es el fondo: lo nuevo siempre queda a la vista y lo viejo entra sin saltos.
   const down = (smooth = true) => ref.current?.scrollTo({ top: 0, behavior: smooth && !calm() ? 'smooth' : 'auto' });
   useEffect(() => { if (own || !away) down(!!last); else setNews((n) => n + 1); }, [last]);
   useEffect(() => { if (!away) setNews(0); }, [away]);
+  useLayoutEffect(() => {
+    // Se mide la lista y no lo que se desplaza: el globo que entra asoma un instante por debajo.
+    const el = ref.current!, was = size.current, tall = (el.firstElementChild as HTMLElement).offsetHeight;
+    size.current = { first, tall };
+    if (!HOLDS && away && was.first === first && tall !== was.tall) el.scrollTop -= tall - was.tall;
+  });
   return (
     <div className="flow">
       <div className="scroller" ref={ref} onScroll={(e) => {
@@ -393,7 +419,7 @@ function Conversation({ id, me, back }: { id: string; me: string; back: () => vo
     <>
       {top}
       <div className="flujo" ref={box} onDragOver={(e) => { if (c.can && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
-        onDrop={(e) => { setOver(false); if (!c.can) return; e.preventDefault(); const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) void openPhoto(f); else toast('Solo se pueden mandar fotos'); }}>{over && <p className="suelta">Suelta la foto</p>}<Scroller last={last ? last.id || (last as Draft).key : 0} own={last?.from === me} onTop={() => void loadOlder(id)}>
+        onDrop={(e) => { setOver(false); if (!c.can) return; e.preventDefault(); const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) void openPhoto(f); else toast('Solo se pueden mandar fotos'); }}>{over && <p className="suelta">Suelta la foto</p>}<Scroller first={t.list[0]?.id ?? 0} last={last ? last.id || (last as Draft).key : 0} own={last?.from === me} onTop={() => void loadOlder(id)}>
         {t.more && <p className="nota viene" aria-label="Cargando lo anterior"><i /><i /><i /></p>}
         {all.map((m, i) => {
           const fresh = !all[i - 1] || dayOf(all[i - 1].at) !== dayOf(m.at);
@@ -474,8 +500,8 @@ function RoomChat({ r, account, dock }: { r: RoomView; account: boolean; dock: b
   const say = async (kind: 'texto' | 'sticker', body: string) => { const e = await sayInRoom(kind, body); if (e) { toast(e); if (kind === 'texto') setDraft('sala', body); } };
   return (
     <>
-      <header className="chathead">{account && <button className="redondo atras" aria-label="Todos los chats" onClick={() => walk({ kind: 'lista' }, 'vuelve')}><Volver /></button>}<span className="who2"><span><b>Sala {r.code}</b>{!dock && <small>{r.players.length} jugando</small>}</span></span><button className="redondo cierra" aria-label="Cerrar" onClick={() => show(null)}><Cerrar /></button></header>
-      <Scroller last={room.at(-1)?.id ?? 0} own={room.at(-1)?.from === r.me}>
+      <header className="chathead">{account && <button className="redondo atras" aria-label="Todos los chats" onClick={() => walk({ kind: 'lista' }, 'vuelve')}><Volver /></button>}<span className="who2"><span><b>Sala {r.code}</b>{!dock && <small>{r.players.length} jugando</small>}</span></span><MicroVivo r={r} como="chico" /><button className="redondo cierra" aria-label="Cerrar" onClick={() => show(null)}><Cerrar /></button></header>
+      <Scroller first={room[0]?.id ?? 0} last={room.at(-1)?.id ?? 0} own={room.at(-1)?.from === r.me}>
         {!room.length && <Hello text="Saluda a la sala" say={() => void say('sticker', 'bola')} />}
         {room.map((m, i) => {
           const mine = m.from === r.me, first = room[i - 1]?.from !== m.from, last = room[i + 1]?.from !== m.from;

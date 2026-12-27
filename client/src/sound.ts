@@ -8,10 +8,10 @@ let on = enabled;
 export const soundOn = () => enabled;
 const wake = () => {
   if (!enabled) return;
-  try { ctx ??= new AudioContext(); if (ctx.state !== 'running') void ctx.resume(); } catch { /* sin sonido */ }
+  try { ctx ??= new AudioContext(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch { /* sin sonido */ }
 };
 /** Para medir el micrófono hace falta aunque el sonido esté apagado. Se pide dentro del toque. */
-export const audioContext = () => { try { ctx ??= new AudioContext(); if (ctx.state !== 'running') void ctx.resume(); return ctx; } catch { return null; } };
+export const audioContext = () => { try { ctx ??= new AudioContext(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); return ctx; } catch { return null; } };
 // El navegador solo deja sonar después de un toque, y con el dedo cuenta el momento de soltar.
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, { passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) wake(); });
@@ -19,6 +19,7 @@ export function setSound(v: boolean) {
   enabled = on = v;
   try { localStorage.setItem('sonido', v ? 'si' : 'nada'); } catch { /* modo privado */ }
   if (v) { wake(); tone([523, 784], 0.09); }
+  dispatchEvent(new Event('sonido'));
   return v;
 }
 /** Llegó un mensaje o una invitación. */
