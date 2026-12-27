@@ -1207,8 +1207,8 @@ export class Room implements Table {
       this.champion = { id: won, why: 'muerte súbita' };
       return;
     }
-    // Por parejas ganan dos: no hay nada que sortear.
-    if (this.engine?.pairs) return;
+    // El juego ya dice quién ganó, y pueden ser dos: no hay nada que sortear.
+    if (this.engine?.place) return;
     const [first, ...others] = this.standings().map((x) => x.p);
     const same = others.filter((p) => p.score === first.score && byEdges(p, first, this.edges) === 0);
     if (same.length) this.champion = { id: this.pickOne([first, ...same]).id, why: 'la suerte' };
@@ -1218,11 +1218,8 @@ export class Room implements Table {
 
   /** Durante la partida, los mismos puntos comparten puesto; en el podio se aplican los desempates. */
   standings(): { p: Player; place: number; edge: string | null }[] {
-    const pairs = this.engine?.pairs?.();
-    if (pairs) {
-      const place = (p: Player) => { const i = pairs.findIndex((x) => x.includes(p.id)); return i < 0 ? 0 : this.engine!.level ? 1 : i + 1; };
-      return this.players.map((p) => ({ p, place: place(p), edge: null })).sort((a, b) => (a.place || 9) - (b.place || 9));
-    }
+    const { engine } = this;
+    if (engine?.place) return this.players.map((p) => ({ p, place: engine.place!(p.id), edge: null })).sort((a, b) => (a.place || 9) - (b.place || 9));
     const over = this.phase === 'podium';
     const top = (p: Player) => (over && p.id === this.champion?.id ? 1 : 0);
     const compare = (a: Player, b: Player) => b.score - a.score || (over ? top(b) - top(a) || byEdges(a, b, this.edges) : 0);

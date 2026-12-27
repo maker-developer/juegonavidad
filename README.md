@@ -4,7 +4,7 @@ Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde
 
 ## Jugar
 1. Alguien crea la sala y comparte el código, el enlace o el QR.
-2. Los demás entran con su nombre y su foto. Para la TV: abre la web y toca **Esta pantalla es la TV**, o entra a `/?tv`.
+2. Los demás entran con su nombre y su foto. Para la TV: abre la web y toca **Esta pantalla es la TV**, o entra a `/tv`.
    Con una TV conectada, ella enseña el tablero a pantalla completa y los móviles quedan como mandos.
 3. El anfitrión 👑 elige de qué son las preguntas (Mundo, Cine, Series, Deportes, Música, Cuba o Mezcla) y la duración, y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
 
@@ -107,22 +107,30 @@ a la TV ni al impostor antes de que acabe la ronda.
 
 ## Dominó
 
-Cuatro puestos en parejas y con el doble seis: va contigo quien se sienta enfrente. Se juega hacia la derecha, a 100, 150 o 200 puntos.
-Los puestos que falten los ocupan robots; si hay más de cuatro personas, la pareja que pierde deja su sitio a quienes esperan.
+Con el juego de 28, hasta el doble seis. Se juega con quienes haya, hacia la derecha, a 100, 150 o 200 puntos y con siete fichas por persona.
+
+| Personas | Cómo se juega |
+|---|---|
+| Una | Con tres robots, en parejas |
+| Dos o tres | Cada quien por su cuenta. Las fichas que sobran son el pozo |
+| Cuatro | En parejas: va contigo quien se sienta enfrente. Si alguien se va, lo cubre un robot |
+| Más de cuatro | En parejas: la que pierde deja su sitio a quienes esperan |
 
 | Qué | Cómo |
 |---|---|
-| Salir | La primera mano la abre el doble seis; las demás, quien ganó la anterior |
-| Pasar | Solo quien no lleva. Lo hace el juego |
-| Tranque | Gana la pareja con menos puntos y sale quien menos tenga en ella. Con empate no anota nadie |
-| Puntos | La pareja que gana suma todas las fichas que quedaron |
-| Premios, si se eligen | 25 por capicúa, por el pase de salida y por hacer pasar a los tres |
+| Salir | La primera mano la abre el doble más alto que haya salido; las demás, quien ganó la anterior |
+| Robar o pasar | Quien no lleva roba del pozo hasta que una le sirva; sin pozo, pasa. Lo hace el juego |
+| Tranque | Gana quien tenga menos puntos; en parejas, sale quien menos tenga en ella. Con empate no anota nadie |
+| Puntos | Quien gana suma todas las fichas que quedaron en las manos. El pozo no cuenta |
+| Premios, si se eligen | 25 por capicúa; en parejas, también por el pase de salida y por hacer pasar a los tres |
+
+Si la partida empezó de dos o tres, quien llega después entra en la mano siguiente, con cero puntos, hasta cuatro personas.
 
 Cada jugada tiene 25 segundos; si se acaban, el juego pone una ficha que case. A quien se quedó sin señal se le espera menos.
-El servidor manda a cada persona solo sus fichas: las de los demás no llegan ni a la TV ni a otro móvil.
+El servidor manda a cada persona solo sus fichas: las de los demás, y la que alguien roba, no llegan ni a la TV ni a otro móvil.
 
 - `server/domino/index.ts` lleva la partida y `robot.ts`, los robots. `shared/domino.ts` es lo que comparten servidor y pantalla.
-- `client/src/Domino.tsx` es la mesa y el atril; `Ficha.tsx`, la ficha; `cadena.ts`, cómo se dobla la cadena para que quepa; `Mesita.tsx`, los puestos en la sala.
+- `client/src/Domino.tsx` es la mesa y el atril; `Ficha.tsx`, la ficha; `cadena.ts`, cómo se dobla la cadena para que quepa, con los dobles siempre cruzados; `Mesita.tsx`, los puestos en la sala.
 - Las fichas y la madera salen de `arte/domino.py`, `arte/fichas.py` y `arte/pareja.py`.
 
 ## Cómo está hecho
@@ -141,6 +149,23 @@ El servidor manda a cada persona solo sus fichas: las de los demás no llegan ni
 La pantalla para la entrega de regalos ya no tiene acceso desde la web: `/?arbol` abre el inicio normal. El código sigue guardado en
 `server/tree.ts`, `client/src/TreeControl.tsx`, `TreeScene.tsx`, `TreeIntro.tsx`, `treeArt.tsx`, `rain.ts` y `sparks.ts` por si hiciera falta otra vez.
 
+## Las direcciones
+
+Lo decide `server/sitio.ts`. Con `PUBLIC_URL` puesta, si fuera `ejemplo.com`:
+
+| Dirección | Qué abre |
+|---|---|
+| `ejemplo.com`, `www.ejemplo.com` | El juego |
+| `ejemplo.com/KMPT` | Una sala |
+| `ejemplo.com/@ana49` | Una persona, para agregarla |
+| `ejemplo.com/tv`, `tv.ejemplo.com` | La pantalla de la TV. Con `/tv/KMPT`, ya en esa sala |
+| La del alojamiento | «¡Nos mudamos!» (`client/mudanza.html`) |
+
+- **La vieja ya no abre el juego.** Quien lo tenía abierto o guardado en el teléfono pasa solo a esa pantalla, por la conexión (`evict`) o por `sw.js`.
+- **No dice cuál es la nueva** hasta que Alejandro quiera contarlo: ni en la pantalla ni en el código. Aquí tampoco se escribe, que el repositorio es público. Con `MUDANZA=abierta` la enseña, con un botón que lleva a ella con la cuenta abierta.
+- **Para apagarla del todo:** en Render, «Custom Domains», «Render Subdomain», «Disabled».
+- Al mandar un enlace, WhatsApp enseña `client/public/tarjeta.jpg`, que sale de `arte/tarjeta.mjs`. En el de una sala o una persona cambia el título.
+
 ## Cuentas, amistades e invitaciones
 
 Se activan con variables de entorno en el servidor:
@@ -150,7 +175,9 @@ Se activan con variables de entorno en el servidor:
 | `DATABASE_URL` | Postgres. Con `memoria` se prueba en local sin instalar nada: los códigos salen en la consola y todo se borra al cerrar. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entrar con Google. La dirección de vuelta autorizada es `https://<dominio>/entrar/google/vuelta`. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Entrar con un código por correo. Necesita un dominio propio verificado en Resend. |
-| `PUBLIC_URL` | La dirección pública, si no es la que da Render. |
+| `PUBLIC_URL` | La dirección oficial, `https://ejemplo.com`. Con ella puesta, la del alojamiento deja de abrir el juego. |
+| `MUDANZA` | `abierta`: la dirección vieja dice cuál es la nueva. Sin ella, solo que ya no está ahí. |
+| `GOOGLE_VUELTA` | `https://` y la dirección vieja, mientras en la consola de Google no esté autorizada la de vuelta de la nueva. |
 | `VOZ_MB` | Megas al mes para la voz que no puede ir directa y pasa por el servidor. Si no se pone, 2000. Con `0`, nunca pasa. |
 
 Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.

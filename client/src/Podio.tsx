@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import type { Award, Card, RoomView } from '../../shared/types.ts';
+import type { Award, Card, PlayerView, RoomView } from '../../shared/types.ts';
 import { ChatButton } from './Chat.tsx';
 import { openSheet, ask, praised, setMe, toast, useAccount } from './cuenta.ts';
 import { TROPHY } from './Logros.tsx';
@@ -26,7 +26,7 @@ function Peana({ n, children }: { n: number; children: ReactNode }) {
 
 /** Los tres escalones. Se descubren del tercero al primero. */
 function Steps({ r }: { r: RoomView }) {
-  const list = ranked(r);
+  const list = ranked(r).filter((p) => p.place > 0);
   return (
     <div className="escalones">
       {[list[1], list[0], list[2]].map((p, i) => (p ? (
@@ -39,7 +39,7 @@ function Steps({ r }: { r: RoomView }) {
   );
 }
 
-/** En el dominó gana la pareja: dos escalones, con dos personas en cada uno. */
+/** En el dominó por parejas ganan dos: dos escalones, con dos personas en cada uno. */
 const couple = (r: RoomView, n: number) => r.players.filter((p) => p.place === n);
 const both = (r: RoomView, n: number, max?: number) => couple(r, n).map((p) => brief(r, p, max)).join(' y ');
 function Duo({ r }: { r: RoomView }) {
@@ -74,19 +74,22 @@ function awards(r: RoomView): Row[] {
 }
 
 export function PodioTv({ r, menu }: { r: RoomView; menu: ReactNode }) {
-  const list = awards(r);
+  const list = awards(r), duo = !!r.domino?.pairs, played = ranked(r).filter((p) => p.place > 0);
   return (
     <main className={`fin-tv piel clara ${r.players.length < 4 && !list.length ? 'solo' : ''}`}>
       <Backdrop tone="mango" rays />
       <Confetti />
       <div className="botones">{menu}</div>
-      <h1 className={r.game === 'domino' ? 'largo' : undefined}>{r.game === 'domino' ? `¡Ganaron ${both(r, 1)}!` : `¡Ganó ${ranked(r)[0]?.name}!`}</h1>
-      {r.game === 'domino' ? <Duo r={r} /> : <Steps r={r} />}
-      <section>{r.players.length > 3 && r.game !== 'domino' && <Clasif r={r} from={3} />}<Rows list={list} /></section>
+      <h1 className={duo ? 'largo' : undefined}>{duo ? `¡Ganaron ${both(r, 1)}!` : tied(played) ? '¡Empate!' : `¡Ganó ${played[0]?.name}!`}</h1>
+      {duo ? <Duo r={r} /> : <Steps r={r} />}
+      <section>{played.length > 3 && !duo && <Clasif r={r} from={3} />}<Rows list={list} /></section>
       <Grada r={r} tv />
     </main>
   );
 }
+
+/** Solo pasa si se acaba antes de tiempo un juego que no desempata. */
+const tied = (list: PlayerView[]) => list.length > 1 && list[1].place === 1;
 
 type Part = 'podio' | 'tabla' | 'premios' | 'tarjeta' | 'gente';
 
@@ -111,14 +114,14 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const news = earned.filter((t) => s?.me && s.me.frame !== t.id).length;
   // Los trofeos recién ganados van primero: se tocan para ponérselos.
   const prizes: Row[] = s?.me ? earned.slice(0, 3).map((t) => ({ key: t.id, icon: TROPHY[t.id] ?? <Medalla />, color: '#fb4b61', title: t.name, text: s.me!.frame === t.id ? 'Lo llevas puesto' : 'Trofeo nuevo. Toca y póntelo', face: <Face c={{ ...s.me!, frame: t.id }} />, worn: s.me!.frame === t.id, wear: () => wear(t.id) })) : [];
-  const list = ranked(r), mine = byId(r, r.me)!, rows = [...prizes, ...awards(r)];
+  const list = ranked(r).filter((p) => p.place > 0), mine = byId(r, r.me)!, rows = [...prizes, ...awards(r)];
   const parts: [Part, string, ReactNode][] = [['podio', 'Podio', <Trofeo />], ['tarjeta', 'Compartir', <Avion />]];
   if (people.length) parts.push(['gente', 'Agregar', <Fichas />]);
   if (rows.length) parts.splice(1, 0, ['premios', 'Premios', <Medalla />]);
-  const duo = r.game === 'domino';
+  const duo = !!r.domino?.pairs;
   if (list.length > 3 && !duo) parts.splice(1, 0, ['tabla', 'Tabla', <Posiciones />]);
   const at = Math.max(0, parts.findIndex(([k]) => k === part));
-  const title = part === 'podio' ? (duo ? (mine.place === 1 ? '¡Ganamos!' : `¡Ganaron ${both(r, 1, 9)}!`) : list[0]?.id === r.me ? '¡Ganaste!' : `¡Ganó ${brief(r, list[0])}!`) : { tabla: 'La tabla', premios: 'Los premios', tarjeta: 'Tu tarjeta', gente: '¿Los agregas?' }[part];
+  const title = part === 'podio' ? (duo ? (mine.place === 1 ? '¡Ganamos!' : `¡Ganaron ${both(r, 1, 9)}!`) : tied(list) ? '¡Empate!' : list[0]?.id === r.me ? '¡Ganaste!' : `¡Ganó ${brief(r, list[0])}!`) : { tabla: 'La tabla', premios: 'Los premios', tarjeta: 'Tu tarjeta', gente: '¿Los agregas?' }[part];
   return (
     <main className={`fin piel clara en-${part} ${done ? 'listo' : ''}`}>
       <Backdrop tone="mango" rays={part === 'podio'} />

@@ -40,12 +40,12 @@ const IMPOSTOR: Page[] = [
 ];
 
 const DOMINO: Page[] = [
-  [() => <DobleSeis big />, '#0f8a74', 'En parejas', 'Cuatro personas, dos parejas: va contigo quien se sienta enfrente. Siete fichas para cada quien.'],
-  [() => <Mano><Ficha a={6} b={6} /><Ficha a={6} b={3} /></Mano>, '#2f6bff', 'Poner ficha', 'Abre el doble seis, y luego quien ganó la mano anterior. Une puntas iguales. Se juega hacia la derecha.'],
-  [() => <em className="paso-regla">Paso</em>, '#7a4df0', 'Pasar', 'Solo pasa quien no lleva. El juego lo hace por ti.'],
-  [() => <Mano><Ficha a={5} b={5} /><Ficha a={5} b={0} /><Ficha a={0} b={0} /></Mano>, '#d0328a', 'Dominó o tranque', 'Gana la mano quien se queda sin fichas. Si nadie puede jugar, la pareja con menos puntos.'],
-  [() => <Pieza k="diana" plan={<Diana />} />, '#d9780a', 'Los puntos', 'La pareja que gana se anota los puntos de todas las fichas que quedaron.'],
-  [() => <Medalla big />, '#2b2a8c', 'Con premios', '25 más por cerrar con capicúa, por el pase de salida y por hacer pasar a los tres.'],
+  [() => <DobleSeis big />, '#0f8a74', 'Con quién juegas', 'De cuatro, en parejas: va contigo quien se sienta enfrente. Entre dos o tres, cada quien por su cuenta.'],
+  [() => <Mano><Ficha a={6} b={6} /><Ficha a={6} b={3} /></Mano>, '#2f6bff', 'Poner ficha', 'Siete para cada quien. Abre el doble más alto, y luego quien ganó la mano anterior. El turno va a la derecha.'],
+  [() => <em className="paso-regla">Paso</em>, '#7a4df0', 'Robar o pasar', 'Si no llevas, robas del pozo hasta que una te sirva. Sin pozo, pasas. El juego lo hace por ti.'],
+  [() => <Mano><Ficha a={5} b={5} /><Ficha a={5} b={0} /><Ficha a={0} b={0} /></Mano>, '#d0328a', 'Dominó o tranque', 'Gana la mano quien se queda sin fichas. Si nadie puede jugar, quien tenga menos puntos.'],
+  [() => <Pieza k="diana" plan={<Diana />} />, '#d9780a', 'Los puntos', 'Quien gana se anota los puntos de todas las fichas que quedaron en las manos.'],
+  [() => <Medalla big />, '#2b2a8c', 'Con premios', '25 más por capicúa. En parejas, también por el pase de salida y por hacer pasar a los tres.'],
 ];
 const Mano = ({ children }: { children: ReactNode }) => <span className="mano-regla">{children}</span>;
 

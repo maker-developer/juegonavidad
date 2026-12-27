@@ -13,7 +13,7 @@ import './mesita.css';
 
 const WHERE = ['abajo', 'derecha', 'arriba', 'izquierda'];
 
-/** La mesa antes de empezar: quién se sienta dónde y con quién va. Quien manda toca a dos personas y se cambian; los demás, un puesto libre. */
+/** La mesa antes de empezar: quién se sienta dónde y, de cuatro, con quién va. Quien manda toca a dos personas y se cambian; los demás, un puesto libre. */
 export function Mesita({ r, invite }: { r: RoomView; invite?: () => void }) {
   const v = r.domino!, host = !!r.me && r.me === r.hostId, me = v.seats.indexOf(r.me), bottom = me < 0 ? 0 : me;
   const [sel, setSel] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export function Mesita({ r, invite }: { r: RoomView; invite?: () => void }) {
   const out = (p: PlayerView): ReactNode => host && p.id !== r.me && <button className="fuera" aria-label={`Sacar a ${p.name}`} onClick={() => ifSure(`¿Sacar a ${p.name} de la sala?`, 'Sacar', true, () => act({ type: 'kick', id: p.id }))}><Cerrar /></button>;
   const bench = v.bench.map((id) => byId(r, id)).filter((p): p is PlayerView => !!p);
   return (
-    <div className={`mesita ${bench.length ? 'con-banca' : ''}`}>
+    <div className={`mesita ${bench.length ? 'con-banca' : ''} ${v.pairs ? '' : 'sueltos'}`}>
       <div className="mesita-pano">
         {v.seats.map((id, i) => {
           const p = byId(r, id), at = WHERE[(i - bottom + 4) % 4];
@@ -47,7 +47,7 @@ export function Mesita({ r, invite }: { r: RoomView; invite?: () => void }) {
           );
         })}
         <div className="mesita-centro">
-          {host && r.players.length > 1 ? <button className="parejas" aria-label="Cambiar parejas" onClick={() => { tap(); setSel(null); act({ type: 'pairs' }); }}><Figura k="cambio" /><b>Cambiar parejas</b></button> : <i aria-hidden><Ficha a={6} b={4} /><Ficha a={6} b={6} /><Dorso /></i>}
+          {host && v.pairs && r.players.length > 1 ? <button className="parejas" aria-label="Cambiar parejas" onClick={() => { tap(); setSel(null); act({ type: 'pairs' }); }}><Figura k="cambio" /><b>Cambiar parejas</b></button> : <i aria-hidden><Ficha a={6} b={4} /><Ficha a={6} b={6} /><Dorso /></i>}
         </div>
       </div>
       {bench.length > 0 && <div className="banca"><small>Esperan</small><div>{bench.map((p) => <button key={p.id} disabled={!host} className={`${sel === p.id ? 'elegido' : ''} ${p.connected ? '' : 'lejos'}`} aria-label={p.name} aria-pressed={sel === p.id} onClick={() => touch(p, -1)}><Avatar r={r} p={p} /><b>{brief(r, p, 8)}</b></button>)}</div></div>}

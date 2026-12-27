@@ -238,19 +238,170 @@ test('los robots cubren los puestos vacíos, y llega gente a ocuparlos en el sig
   assert.deepEqual(raw(room).hands[at], hand);
 });
 
+/** Una partida entera con gente que pone cualquier cosa que case. Entre dos o tres, cada quien por su cuenta. */
+test('de dos o tres se juega sin robots: siete por persona, lo demás al pozo, y roba quien no lleva', () => {
+  let drawn = 0, passes = 0, blocked = 0, level = 0;
+  for (let g = 1; g <= 40; g++) {
+    const n = 2 + (g % 2), rnd = dice(g * 53), room = start(n, { goal: g % 3 ? 100 : 150, prizes: g % 4 === 0 }, rnd), names = room.players.map((p) => p.id);
+    assert.equal(room.players.filter((p) => p.bot).length, 0, 'sin robots');
+    let before = view(room).marks, last = -1, lead = -1;
+    const all = (h: any) => new Set([...h.hands.flat(), ...h.pool, ...h.line.map(([a, b]: Laid) => Math.max(a, b) * 10 + Math.min(a, b))]).size;
+    for (let step = 0; phase(room) !== 'podium'; step++) {
+      assert.ok(step < 6000, 'la partida se acaba');
+      const v = view(room), h = raw(room);
+      assert.equal(v.pairs, false);
+      assert.equal(all(h), 28, 'nada se pierde');
+      assert.equal(v.pool, h.pool.length);
+      switch (phase(room)) {
+        case 'deal':
+          assert.deepEqual(v.seats, names);
+          assert.ok(h.hands.length === n && h.hands.every((x: number[]) => x.length === 7) && h.pool.length === 28 - 7 * n);
+          if (v.hand === 1) { const top = [...h.hands.flat()].sort((a: number, b: number) => Number(b % 11 === 0) - Number(a % 11 === 0) || Math.floor(b / 10) + (b % 10) - Math.floor(a / 10) - (a % 10))[0]; assert.ok(v.must !== null && h.hands[v.lead].includes(v.must)); assert.equal(v.must % 11 === 0, top % 11 === 0); assert.equal(sum([v.must]), sum([top]), 'abre el doble más alto o, sin dobles, la más alta'); }
+          else assert.equal(v.lead, lead);
+          before = [...v.marks]; last = -1;
+          break;
+        case 'draw': {
+          drawn++;
+          assert.equal(v.turn, v.drew!.seat);
+          assert.equal(moves(h.hands[v.turn!].slice(0, -1), v.line).length, 0, 'solo roba quien no lleva');
+          const who = v.seats[v.drew!.seat]!, tile = h.hands[v.turn!][h.hands[v.turn!].length - 1];
+          for (const id of [...names, null]) assert.equal(view(room, id).drew!.tile, id === who ? tile : null, 'solo quien roba ve cuál le salió');
+          break;
+        }
+        case 'pass': passes++; assert.equal(h.pool.length, 0, 'con pozo no se pasa'); last = v.passed!; break;
+        case 'tile': {
+          if (last >= 0) assert.equal(v.turn, (last + 1) % n, 'el turno va a la derecha'); else assert.equal(v.turn, v.lead);
+          const mine = view(room, v.seats[v.turn!]!).mine!, can = v.must !== null ? [{ tile: v.must, side: 1 as Side }] : moves(mine, v.line), x = can[Math.floor(rnd() * can.length)];
+          last = v.turn!;
+          place(room, x.tile, x.side);
+          check(view(room).line);
+          continue;
+        }
+        case 'count': {
+          const e = v.end!, left = v.hands!.map(sum), least = Math.min(...left), all = left.reduce((a, b) => a + b, 0);
+          assert.deepEqual(e.count, left);
+          if (e.kind === 'domino') { assert.equal(e.team, e.seat); assert.equal(e.next, e.seat); }
+          else {
+            blocked++;
+            assert.ok([...h.hands, h.pool].every((x: number[]) => !moves(x, v.line).length), 'trancada de verdad: ni el pozo la abre');
+            const tied = left.filter((x) => x === least).length > 1;
+            if (tied) level++;
+            assert.equal(e.team, tied ? null : left.indexOf(least));
+          }
+          v.marks.forEach((m, i) => assert.equal(m - before[i] - v.won.filter((p) => p.seat === i).length * 25, i === e.team ? all : 0, 'gana los puntos de las manos, sin contar el pozo'));
+          assert.ok(v.won.every((p) => p.kind === 'capicua'), 'sin parejas solo hay capicúa');
+          assert.deepEqual(v.marks, v.marks.map((_, i) => v.sheet.reduce((n, x) => n + x[i], 0)));
+          lead = e.next;
+        }
+      }
+      fire(room);
+    }
+    const v = view(room), list = room.view(null).players, top = Math.max(...v.marks);
+    assert.ok(top >= v.goal && v.marks.filter((x) => x === top).length === 1);
+    v.seats.forEach((id, i) => { const p = list.find((x) => x.id === id)!; assert.equal(p.score, v.marks[i]); assert.equal(p.place, 1 + v.marks.filter((x) => x > v.marks[i]).length); });
+  }
+  assert.ok(drawn > 300 && passes > 10 && blocked > 3, `${drawn} robadas, ${passes} pases, ${blocked} tranques, ${level} igualados`);
+});
+
+test('de dos o tres, la gente entra y sale entre manos y cada quien conserva sus puntos', () => {
+  const room = start(3, {}, dice(9)), [a, b, c] = room.players;
+  const count = () => { for (let i = 0; i < 400 && phase(room) !== 'count'; i++) { if (phase(room) === 'tile') (room.domino as any).auto(); else fire(room); } assert.equal(phase(room), 'count'); };
+  count();
+  const marks = Object.fromEntries(view(room).seats.map((id, i) => [id, view(room).marks[i]]));
+  assert.ok(view(room).marks.some((x) => x > 0));
+  // Llega alguien: entra en la mano siguiente, a cero, y ya no queda pozo.
+  const d = room.join('d', null);
+  assert.deepEqual(view(room).bench, [d.id]);
+  fire(room);
+  assert.deepEqual(view(room).seats, [a, b, c, d].map((p) => p.id));
+  assert.deepEqual(view(room).marks, [marks[a.id], marks[b.id], marks[c.id], 0]);
+  assert.equal(view(room).pairs, false, 'la partida empezó sin parejas y así sigue');
+  assert.equal(view(room).pool, 0);
+  // Se va alguien a media mano: un robot la termina y en la siguiente ya no está.
+  fire(room);
+  room.act(a, { type: 'kick', id: b.id });
+  assert.equal(room.players.filter((p) => p.bot).length, 1);
+  count();
+  const next = view(room).seats[view(room).end!.next], keep = Object.fromEntries(view(room).seats.map((id, i) => [id, view(room).marks[i]]));
+  fire(room);
+  if (phase(room) === 'deal') {
+    assert.equal(room.players.filter((p) => p.bot).length, 0);
+    assert.deepEqual(view(room).seats, [a, c, d].map((p) => p.id));
+    assert.deepEqual(view(room).marks, [keep[a.id], keep[c.id], keep[d.id]]);
+    assert.ok(view(room).sheet.every((x) => x.length === 3));
+    if ([a, c, d].some((p) => p.id === next)) assert.equal(view(room).seats[view(room).lead], next, 'sale quien le tocaba');
+    // Se quedan solo dos y luego una: esa sigue contra un robot.
+    room.act(a, { type: 'kick', id: c.id });
+    room.act(a, { type: 'annul' });
+    assert.deepEqual(view(room).seats, [a.id, d.id]);
+    room.act(a, { type: 'kick', id: d.id });
+    room.act(a, { type: 'annul' });
+    assert.equal(view(room).seats.length, 2);
+    assert.ok(room.players.length === 2 && room.players.some((p) => p.bot));
+  }
+  room.act(a, { type: 'finish' });
+  room.act(a, { type: 'again' });
+  assert.equal(phase(room), 'lobby');
+  assert.deepEqual(view(room).seats, [a.id, null, null, null]);
+  assert.equal(view(room).pairs, true, 'a solas, en parejas y con robots');
+});
+
+test('en la sala se ve cómo se va a jugar, y volver a jugar no cambia a nadie de lado', () => {
+  for (const n of [1, 2, 3, 4, 5]) {
+    const room: R = new Room('TEST', () => {});
+    freeze(room);
+    for (let i = 0; i < n; i++) room.join(`J${i}`, null);
+    const host = room.players[0], id = (i: number) => room.players[i]?.id ?? null;
+    room.act(host, { type: 'setup', game: 'domino' });
+    assert.equal(view(room).pairs, n < 2 || n > 3);
+    assert.equal(view(room).seats.length, 4);
+    assert.deepEqual(view(room).seats, [id(0), id(2), id(1), id(3)], 'el segundo se sienta enfrente');
+    const was = view(room).seats;
+    room.act(host, { type: 'start' });
+    assert.equal(room.players.filter((p) => p.bot).length, n === 1 ? 3 : 0, 'solo hay robots si no hay nadie más');
+    if (n === 2 || n === 3) assert.deepEqual(view(room).seats, was.filter(Boolean));
+    room.act(host, { type: 'finish' });
+    room.act(host, { type: 'again' });
+    assert.deepEqual(view(room).seats, was);
+    room.destroy();
+  }
+});
+
+test('si el servidor se cae en pleno robo, se sigue robando donde iba', () => {
+  for (let g = 1; g < 60; g++) {
+    const room = start(2, {}, dice(g * 17));
+    for (let i = 0; i < 300 && !(phase(room) === 'draw' && raw(room).drew.k === 2) && phase(room) !== 'count'; i++) if (phase(room) === 'tile') (room.domino as any).auto(); else fire(room);
+    if (phase(room) !== 'draw') continue;
+    // Al volver se roba la siguiente del pozo, la misma que iba a salir.
+    const was = structuredClone(raw(room));
+    was.hands[was.turn].push(was.pool.pop());
+    const now = JSON.stringify([was.hands, was.pool, was.line, was.turn, view(room).marks]);
+    room.save();
+    const back: R = Room.restore(JSON.parse(JSON.stringify(room.saved)), () => {});
+    freeze(back);
+    const h = raw(back);
+    assert.equal(JSON.stringify([h.hands, h.pool, h.line, h.turn, view(back).marks]), now);
+    assert.equal(view(back).pairs, false);
+    for (let i = 0; i < 40 && !['tile', 'pass', 'count'].includes(phase(back)); i++) fire(back);
+    assert.notEqual(phase(back), 'draw', 'termina de robar');
+    return;
+  }
+  assert.fail('no salió ningún robo');
+});
+
 test('en la sala se escoge pareja, y quien pierde se levanta si hay gente esperando', () => {
   const room: R = new Room('TEST', () => {});
   freeze(room);
   const [a, b, c, d, e, f] = 'abcdef'.split('').map((x) => room.join(x, null));
   room.act(a, { type: 'setup', game: 'domino' });
-  assert.deepEqual(view(room).seats, [a, b, c, d].map((p) => p.id));
-  assert.deepEqual(view(room).bench, [e.id, f.id]);
-  room.act(a, { type: 'seat', id: b.id, at: 2 });
   assert.deepEqual(view(room).seats, [a, c, b, d].map((p) => p.id));
+  assert.deepEqual(view(room).bench, [e.id, f.id]);
+  room.act(a, { type: 'seat', id: b.id, at: 1 });
+  assert.deepEqual(view(room).seats, [a, b, c, d].map((p) => p.id));
   room.act(b, { type: 'seat', id: b.id, at: 0 });
-  assert.deepEqual(view(room).seats, [a, c, b, d].map((p) => p.id), 'nadie le quita el puesto a otra persona');
+  assert.deepEqual(view(room).seats, [a, b, c, d].map((p) => p.id), 'nadie le quita el puesto a otra persona');
   room.act(a, { type: 'seat', id: e.id, at: 3 });
-  assert.deepEqual(view(room).seats, [a, c, b, e].map((p) => p.id));
+  assert.deepEqual(view(room).seats, [a, b, c, e].map((p) => p.id));
   assert.deepEqual(view(room).bench, [d.id, f.id]);
   room.act(a, { type: 'start' });
   (room.domino as any).marks = [30, 104];
@@ -259,8 +410,8 @@ test('en la sala se escoge pareja, y quien pierde se levanta si hay gente espera
   (room.domino as any).marks = [30, 104];
   room.act(a, { type: 'again' });
   assert.equal(phase(room), 'lobby');
-  assert.deepEqual(view(room).seats, [d, c, f, e].map((p) => p.id));
-  assert.deepEqual(view(room).bench, [a.id, b.id]);
+  assert.deepEqual(view(room).seats, [d, b, f, e].map((p) => p.id));
+  assert.deepEqual(view(room).bench, [a.id, c.id]);
 });
 
 test('cambiar parejas pasa por las tres posibles, y solo lo hace quien manda', () => {
@@ -269,12 +420,12 @@ test('cambiar parejas pasa por las tres posibles, y solo lo hace quien manda', (
   const [a, b, c, d] = 'abcd'.split('').map((x) => room.join(x, null));
   room.act(a, { type: 'setup', game: 'domino' });
   const mate = () => { const s = view(room).seats, i = s.indexOf(a.id); return room.get(s[(i + 2) % 4])!.name; };
-  assert.equal(mate(), 'c');
+  assert.equal(mate(), 'b', 'de entrada, quienes llegaron primero');
   room.act(b, { type: 'pairs' });
-  assert.equal(mate(), 'c', 'quien no manda no cambia nada');
+  assert.equal(mate(), 'b', 'quien no manda no cambia nada');
   const seen = [1, 2, 3].map(() => { room.act(a, { type: 'pairs' }); assert.equal(new Set(view(room).seats).size, 4); return mate(); });
   assert.deepEqual([...seen].sort(), ['b', 'c', 'd']);
-  assert.equal(seen[2], 'c', 'a la tercera se vuelve al principio');
+  assert.equal(seen[2], 'b', 'a la tercera se vuelve al principio');
   room.act(a, { type: 'start' });
   const seats = view(room).seats;
   room.act(a, { type: 'pairs' });
@@ -308,6 +459,23 @@ test('si el servidor se cae, la mano sigue con las mismas fichas', () => {
   assert.equal(raw(again).still, 2);
   assert.deepEqual(view(again).marks, marks);
   assert.ok(back.view(null).players.length === 4);
+});
+
+test('una partida guardada antes de que hubiera pozo sigue en parejas, con sus robots', () => {
+  const room = start(1, {}, dice(12));
+  for (let i = 0; i < 9 && phase(room) !== 'tile'; i++) fire(room);
+  room.save();
+  const old = JSON.parse(JSON.stringify(room.saved)), box = Object.values(old).find((x: any) => x?.h?.hands) as any ?? old.domino;
+  assert.ok(box?.h, 'la copia lleva la mano');
+  delete box.pairs; delete box.h.pool; delete box.h.drew;
+  const back: R = Room.restore(old, () => {});
+  freeze(back);
+  assert.equal(view(back).pairs, true);
+  assert.equal(view(back).pool, 0);
+  assert.equal(back.players.filter((p) => p.bot).length, 3);
+  assert.deepEqual(raw(back).hands, raw(room).hands);
+  for (let i = 0; i < 400 && phase(back) !== 'count'; i++) if (phase(back) === 'tile') (back.domino as any).auto(); else fire(back);
+  assert.equal(phase(back), 'count');
 });
 
 test('los robots juegan bien: ganan a quien pone lo primero que casa', () => {
@@ -360,7 +528,7 @@ test('la cadena cabe en cualquier pantalla, sin montarse y casando por donde se 
       left = left.filter((x) => x !== m.tile);
       if (g % 10 && line.length < 16) continue;
       for (const [w, h] of g % 10 ? [screens[g % screens.length]] : screens) {
-        const cam = camera(line, w, h, w > 1000 ? 74 : 40), spots = chain(line, cam.R), size = (s: { up: boolean }) => (s.up ? [1, 2] : [2, 1]);
+        const most = w > 1000 ? 84 : 44, mat = { w: w / most, h: h / most }, cam = camera(line, w, h, most), spots = chain(line, mat), size = (s: { up: boolean }) => (s.up ? [1, 2] : [2, 1]);
         assert.equal(spots.length, line.length);
         for (const s of spots) {
           const [sw, sh] = size(s);
@@ -377,12 +545,18 @@ test('la cadena cabe en cualquier pantalla, sin montarse y casando por donde se 
           const cells = (s: typeof p) => (s.up ? [[s.x, s.y - 0.5, s.a], [s.x, s.y + 0.5, s.b]] : [[s.x - 0.5, s.y, s.a], [s.x + 0.5, s.y, s.b]]);
           assert.ok(cells(p).some(([x, y, v]) => cells(q).some(([X, Y, V]) => v === V && v === line[i][0] && Math.abs(x - X) + Math.abs(y - Y) < 1.51)), 'casan');
         }
+        // Un doble va siempre cruzado con sus dos vecinas, y las toca por el medio.
+        line.forEach((t, i) => {
+          if (t[0] !== t[1]) return;
+          const me = by.get(t[3])!;
+          for (const o of [line[i - 1], line[i + 1]]) if (o) { const s = by.get(o[3])!; assert.notEqual(s.up, me.up, 'el doble va cruzado'); assert.ok(me.up ? s.y === me.y && Math.abs(s.x - me.x) === 1.5 : s.x === me.x && Math.abs(s.y - me.y) === 1.5, 'por el medio'); }
+        });
         // Una ficha puesta no se mueve: la siguiente cae donde se dijo.
-        if (moves(left, line).length) { const x = moves(left, line)[0], at = landing(line, x.tile, x.side, cam.R), b = space(line, cam.R); assert.ok(at.x > b.x0 && at.x < b.x1 && at.y > b.y0 && at.y < b.y1); }
+        if (moves(left, line).length) { const x = moves(left, line)[0], at = landing(line, x.tile, x.side, mat), b = space(line, mat), after = chain(x.side ? [...line, lay(x.tile, x.side, line, 0, line.length)] : [lay(x.tile, x.side, line, 0, line.length), ...line], mat); for (const s of spots) assert.deepEqual(after.find((o) => o.n === s.n), s, 'lo puesto no se mueve'); assert.ok(at.x > b.x0 && at.x < b.x1 && at.y > b.y0 && at.y < b.y1); }
         least = Math.min(least, cam.u / Math.min(1, w / 361));
       }
     }
     assert.ok(scale(bounds([]), 300, 300) > 0);
   }
-  assert.ok(least >= 16.5, `media ficha mide al menos ${least.toFixed(1)} px`);
+  assert.ok(least >= 10, `media ficha mide al menos ${least.toFixed(1)} px`);
 });

@@ -24,7 +24,7 @@ export function Menu({ r }: { r: RoomView }) {
   const basta = r.game === 'basta';
   const spy = r.game === 'impostor';
   const tiles = r.game === 'domino';
-  const annul = tiles ? ['deal', 'tile', 'pass'].includes(r.phase) : spy ? ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'verdict'].includes(r.phase) : basta ? ['letter', 'write', 'stop', 'check', 'marks', 'round', 'sudden', 'suddenEnd'].includes(r.phase) : ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
+  const annul = tiles ? ['deal', 'tile', 'draw', 'pass'].includes(r.phase) : spy ? ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'verdict'].includes(r.phase) : basta ? ['letter', 'write', 'stop', 'check', 'marks', 'round', 'sudden', 'suddenEnd'].includes(r.phase) : ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
   const held = r.paused !== null;
   const item = (icon: ReactNode, name: string, fn: () => void, off = false, more?: { label?: string; stay?: boolean; className?: string }) => (
     <button className={more?.className} disabled={off} aria-label={more?.label} onClick={() => { tap(); fn(); if (!more?.stay) close(); }}>{icon}<span>{name}</span></button>

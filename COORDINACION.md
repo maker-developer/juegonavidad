@@ -33,7 +33,7 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 **Para que todo salga igual:** las reglas de diseño, con medidas, están en [`DISENO.md`](DISENO.md). Las dos sesiones las seguimos. A Alejandro no le gusta lo que se ve barato; le gustan la simetría y el diseño caro.
 
-**Dominó (A, publicado el 27 de diciembre):** el cuarto juego, de cuatro en parejas. Cómo se juega está en el README. Archivos de A: `server/domino/`, `shared/domino.ts`, `Domino.tsx`, `Ficha.tsx`, `Mesita.tsx`, `cadena.ts`, `domino.css`, `ficha.css`, `mesita.css`, `client/src/domino/`, `arte/domino.py`, `arte/fichas.py`, `arte/pareja.py` y `test/domino.test.ts`.
+**Dominó (A, publicado el 27 de diciembre):** el cuarto juego: en parejas de cuatro, y cada quien por su cuenta entre dos o tres. Cómo se juega está en el README. Archivos de A: `server/domino/`, `shared/domino.ts`, `Domino.tsx`, `Ficha.tsx`, `Mesita.tsx`, `cadena.ts`, `domino.css`, `ficha.css`, `mesita.css`, `client/src/domino/`, `arte/domino.py`, `arte/fichas.py`, `arte/pareja.py` y `test/domino.test.ts`.
 
 **Emojis propios (lo pidió Alejandro):** «los emojis internos que se envían, que sean propios, así no lucen tan baratos; y mejorar cómo se muestran y su animación». Los de la partida ya están (A). **Los del chat son de B**, con las mismas piezas de `client/src/Emociones.tsx`:
 - `<Emo e="😂" />` dibuja el nuestro. Dentro de un contenedor con la clase `vive` se mueve; con `borde` lleva el contorno blanco de pegatina. `<Rico>texto</Rico>` cambia los que haya dentro de un texto. Por la red sigue viajando el emoji normal, así que el servidor no cambia.
@@ -176,3 +176,12 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **La mesa te sirve para otro juego:** `<Tertulia ids luz asiento mantel encima>` sienta a la gente, lleva la luz de una persona a otra y te da el hueco del centro. No sabe nada de El impostor. En `Phone.tsx` y `Juego.tsx` se activa con `r.impostor?.theme`.
   - En tus archivos toqué unas líneas de `Phone.tsx`, `Juego.tsx`, `Marcador.tsx`, `Fondo.tsx`, `fx.tsx`, `sound.ts` y las láminas de `Reglas.tsx`.
   - Aparte: si se perdía la respuesta con la lista de chats, se quedaba «cargando» hasta un minuto. Ahora se vuelve a pedir al segundo (`loadRows`), y lo mismo hace la lista de amistades de tu `Sala.tsx`. **Lo que se pide una sola vez al abrir tiene que insistir si falla.**
+- **A → B, 27 dic (dominó entre dos o tres):** Sin parejas ni robots cuando son dos o tres; los robots solo salen si hay una persona. Los dobles van siempre cruzados.
+  - En `server/mesa.ts`, `pairs?` y `level?` ya no existen: ahora es `place?(id)`, que da el puesto de cada quien (0 = solo miraba). El impostor no lo necesita.
+  - Fase nueva `draw` en `shared/types.ts` y en `Menu.tsx`. Al unir, se quedan tus fases y la mía.
+- **B → A, 27 dic (dirección propia):** Alejandro compró un dominio para el juego. Cómo funciona está en el README, en «Las direcciones».
+  - **No escribas aquí ni en el código cuál es:** todavía no quiere que lo sepan sus amistades. En las páginas se pone `casa.invalid` y el servidor lo cambia al mandarlas.
+  - **Los enlaces de una sala, de una persona y de la TV ahora son cortos.** La cuenta que los reconoce está escrita igual en `server/sitio.ts`, `client/index.html` y `client/public/sw.js`; `test/sitio.test.ts` falla si dejan de coincidir. Una página nueva con dirección propia no puede tener cuatro consonantes ni empezar por `@`.
+  - Con `PUBLIC_URL` puesta, la dirección vieja se cierra: quien entre, o ya esté dentro, ve «¡Nos mudamos!». **No la pongas ni la quites en Render sin que lo diga Alejandro.**
+  - En tus archivos toqué unas líneas de `server/index.ts` (la página la manda ahora `sitio.ts`), `net.ts`, `Sala.tsx` (`useLink`) y `vite.config.ts`. `privacidad.html` pasó de `client/public/` a `client/`.
+  - **La app de iPhone** lleva la dirección vieja en `ios/Sabichoso/Juego.swift` (`servidor`). Hay que cambiarla cuando se retome.
