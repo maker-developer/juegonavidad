@@ -45,7 +45,7 @@ interface Options {
   base?: string;
   /** Los avisos solo van a los teléfonos que los activaron en esta dirección: en la vieja, cerrada, no podrían abrirlos. */
   only?: string;
-  /** La dirección a la que devuelve Google, si en su consola todavía no está anotada la oficial. */
+  /** La dirección a la que devuelve Google, si en su consola todavía no está anotada la oficial. Vacía, o la misma que la oficial, es como no ponerla. */
   back?: string;
 }
 
@@ -212,8 +212,9 @@ export class Accounts {
       res.json({ ok: true, ...(await this.chat.upload(me, req.query, req.get('content-type')!.split(';')[0], req.body, said)) });
     }));
 
-    const g = this.opt.google;
-    const uri = (req: Request) => `${this.opt.back ?? this.base(req)}/entrar/google/vuelta`;
+    const g = this.opt.google, { base, back } = this.opt;
+    const bridge = base && back && new URL(back).host !== new URL(base).host ? new URL(back) : null;
+    const uri = (req: Request) => `${bridge?.origin ?? this.base(req)}/entrar/google/vuelta`;
     /** Va firmado: así, donde devuelva Google, se sabe que lo pedimos nosotros. */
     const sign = (n: string) => `${n}.${createHmac('sha256', g!.secret).update(n).digest('base64url')}`;
     app.get('/entrar/google', (req, res) => {
@@ -227,7 +228,7 @@ export class Accounts {
     app.get('/entrar/google/vuelta', safe(async (req, res) => {
       const said = typeof req.query.state === 'string' ? req.query.state : '';
       // Google devolvió a la otra dirección: se sigue hasta la oficial, que es donde se pidió y donde está la cookie.
-      if (g && this.opt.back && this.opt.base && req.get('host') === new URL(this.opt.back).host && same(sign(said.split('.')[0]), said)) return res.redirect(this.opt.base + req.originalUrl);
+      if (g && bridge && req.get('host') === bridge.host && same(sign(said.split('.')[0]), said)) return res.redirect(base + req.originalUrl);
       const state = cookie(req, 'google');
       res.clearCookie('google', { path: '/entrar' });
       if (!g || !state || !same(state, said) || typeof req.query.code !== 'string') return res.redirect('/?cuenta=no');

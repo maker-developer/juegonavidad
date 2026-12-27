@@ -176,19 +176,23 @@ test('se llega a la nueva con la cuenta abierta, una sola vez y solo en ese apar
   }
 });
 
-test('entrar con Google en la nueva cuando Google todavía devuelve a la vieja', async () => {
+/** Alguien toca «Entrar con Google» en la nueva. `asked`: adónde se le dijo a Google que volviera. `url`: con lo que vuelve. */
+async function google(back?: string) {
   const uris: string[] = [], who = { aud: 'cliente', iss: 'https://accounts.google.com', exp: Date.now() / 1000 + 60, sub: '77', email: 'eva@prueba.test', email_verified: true, given_name: 'Eva' };
-  const back = `https://${OLD}`, site = express(), server = createServer(site);
+  const site = express(), server = createServer(site);
   const more = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], base: `https://${HOME}`, back, google: { id: 'cliente', secret: 'clave', exchange: async (_code, uri) => { uris.push(uri); return who; } } });
   site.set('trust proxy', 1);
-  const { page } = doors(site, { dist, home: `https://${HOME}`, old: back, pass: async () => '', arrive: async () => {}, game });
+  const { page } = doors(site, { dist, home: `https://${HOME}`, old: `https://${OLD}`, pass: async () => '', arrive: async () => {}, game });
   more.routes(site);
   site.use(page);
   await new Promise<void>((ok) => server.listen(0, ok));
   const go = await ask(HOME, '/entrar/google', { server }), to = new URL(go.to!), state = to.searchParams.get('state')!;
-  assert.equal(to.searchParams.get('redirect_uri'), `${back}/entrar/google/vuelta`);
-  const cookie = (go.headers['set-cookie'] as string[])[0].split(';')[0];
-  const url = `/entrar/google/vuelta?${new URLSearchParams({ state, code: 'x' })}`;
+  return { server, uris, state, asked: to.searchParams.get('redirect_uri'), cookie: (go.headers['set-cookie'] as string[])[0].split(';')[0], url: `/entrar/google/vuelta?${new URLSearchParams({ state, code: 'x' })}` };
+}
+
+test('entrar con Google en la nueva cuando Google todavía devuelve a la vieja', async () => {
+  const back = `https://${OLD}`, { server, uris, state, asked, cookie, url } = await google(back);
+  assert.equal(asked, `${back}/entrar/google/vuelta`);
   const via = await ask(OLD, url, { server });
   assert.equal(via.to, `https://${HOME}${url}`);
   const done = await ask(HOME, url, { server, cookie });
@@ -203,6 +207,19 @@ test('entrar con Google en la nueva cuando Google todavía devuelve a la vieja',
   }
   assert.equal((await ask(HOME, url, { server })).to, '/?cuenta=no');
   server.close();
+});
+
+test('entrar con Google cuando ya devuelve a la nueva', async () => {
+  // Al terminar, esa variable se vacía o se iguala a la oficial: en Render no siempre se puede borrar.
+  for (const back of [undefined, '', `https://${HOME}`, `https://${HOME}/`]) {
+    const { server, uris, asked, cookie, url } = await google(back);
+    assert.equal(asked, `https://${HOME}/entrar/google/vuelta`, String(back));
+    const done = await ask(HOME, url, { server, cookie });
+    assert.equal(done.to, '/?cuenta=si', String(back));
+    assert.ok(cookieOf(done));
+    assert.deepEqual(uris, [asked]);
+    server.close();
+  }
 });
 
 test('los enlaces cortos', async () => {

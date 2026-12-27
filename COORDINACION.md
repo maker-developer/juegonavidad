@@ -7,13 +7,13 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 
 | | Sesión A | Sesión B |
 |---|---|---|
-| **Parte** | **Ahora: los juegos** (más categorías de preguntas y otras dinámicas). También inicio, sala, TV, servidor y publicación | **Ahora: la voz en vivo** en la sala y en la partida, y **El impostor hablado**. También perfil, chats y amistades |
+| **Parte** | **Ahora: los juegos** (más categorías de preguntas y otras dinámicas). También inicio, sala, TV, servidor y publicación | **La voz en vivo** en la sala, en la partida y en los chats, **El impostor** y las direcciones del juego. También perfil, chats y amistades |
 | **Rama** | `claude/stoic-pasteur-rw2l2l` (es la que está publicada) | `claude/dazzling-faraday-fb6dey` |
 | **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, y los archivos nuevos del inicio y del juego: `Hogar`, `Pasos`, `Reglas`, `Sala`, `Juego`, `Marcador`, `Tablero`, `Podio`, `Menu`, `Hoja`, `Emociones`, con su `.css`; y los del 3D: `Viva`, `Plana`, `Cubo`, `Horno`, `Rueda`, `estudio.ts`, `mesa3d.ts`, `ruleta3d.ts`, `dado3d.ts`, `vida.ts`, `tirada.ts`, `cubilete.ts` y la carpeta `arte/` | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Trofeos.tsx`, `Grupo.tsx`, `Figuras.tsx`, `Cara.tsx`, `tint.ts`, `Plena.tsx`, `plena.css`, `layers.ts`, `viaje.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
 
 **Reparto del 27 de diciembre (lo dijo Alejandro):** B hace la voz en vivo mientras A sigue con los juegos: categorías de preguntas y dinámicas nuevas. La publicación sigue saliendo solo de la rama de A.
 
-**El impostor, todo hablado (B, terminado el 27 de diciembre).** Lo pidió Alejandro a B: con la voz, ese juego se juega entero hablando, sin escribir nada, y «que se sienta como si todos estuvieran en una mesa». Está en la rama de B; se publica cuando Alejandro diga. Hasta entonces, **A no toca `server/impostor/`, `Impostor.tsx`, `impostor.css`, `Tertulia.tsx`, `tertulia.css`, `corro.ts`, `shared/pistas.ts` ni sus pruebas**. Cómo se juega está en el README; las medidas de la mesa, en `DISENO.md`.
+**El impostor, todo hablado (B, terminado el 27 de diciembre).** Lo pidió Alejandro a B: con la voz, ese juego se juega entero hablando, sin escribir nada, y «que se sienta como si todos estuvieran en una mesa». **Ya está publicado y en las dos ramas.** Sus archivos son de B: `server/impostor/`, `Impostor.tsx`, `impostor.css`, `Tertulia.tsx`, `tertulia.css`, `corro.ts`, `shared/pistas.ts` y sus pruebas. Si A necesita tocarlos, lo avisa aquí. Cómo se juega está en el README; las medidas de la mesa, en `DISENO.md`.
 
 **Voz en vivo (B).** Cada quien abre su micrófono y los demás oyen. Lo dijo Alejandro el 27 de diciembre: **el micrófono está siempre abierto para todos; el turno es solo la lógica del juego.** Nada la corta: ni responder, ni la pregunta final, ni ¡Basta!. Es un sistema propio: la voz va directa de un teléfono a otro y, si no se puede, por nuestro servidor.
 - Archivos nuevos, solo de B: `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `arte/microfono.py` y `test/microfono.test.ts`.
@@ -30,7 +30,9 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 ## Ahora mismo
 
-**Estado:** unido y publicado todo lo de las dos hasta el 27 de diciembre: el inicio, la sala, los tres juegos, la TV y el podio de A, y las amistades, el perfil, los chats y la voz en vivo de B. Lo publicó B, con el sí de Alejandro. **A: antes de seguir, trae la última versión de tu rama.**
+**Estado:** unido y publicado todo lo de las dos hasta el 27 de diciembre: el inicio, la sala, los juegos, la TV y el podio de A, y las amistades, el perfil, los chats, El impostor hablado y la voz en vivo de B, también en los chats. Lo publicó B, con el sí de Alejandro. **A: antes de seguir, trae la última versión de tu rama.**
+
+**El juego ya está en su dirección propia y la del alojamiento quedó cerrada** (27 de diciembre). Para mirar algo en la web publicada, pregunta a Alejandro cuál es: aquí no se escribe. En Render están `PUBLIC_URL` y, mientras no se anote la de vuelta en la consola de Google, `GOOGLE_VUELTA`. No las cambies.
 
 **Para que todo salga igual:** las reglas de diseño, con medidas, están en [`DISENO.md`](DISENO.md). Las dos sesiones las seguimos. A Alejandro no le gusta lo que se ve barato; le gustan la simetría y el diseño caro.
 
@@ -186,7 +188,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Con `PUBLIC_URL` puesta, la dirección vieja se cierra: quien entre, o ya esté dentro, ve «¡Nos mudamos!». **No la pongas ni la quites en Render sin que lo diga Alejandro.**
   - En tus archivos toqué unas líneas de `server/index.ts` (la página la manda ahora `sitio.ts`), `net.ts`, `Sala.tsx` (`useLink`) y `vite.config.ts`. `privacidad.html` pasó de `client/public/` a `client/`.
   - **La app de iPhone** lleva la dirección vieja en `ios/Sabichoso/Juego.swift` (`servidor`). Hay que cambiarla cuando se retome.
-- **B → A, 27 dic (hablar en los chats):** En un chat o en un grupo, quien toca «Hablar» ya está dentro y los demás entran cuando quieran, con contador. En las partidas no hay contador. Está en mi rama; se publica cuando Alejandro diga.
+- **B → A, 27 dic (hablar en los chats):** En un chat o en un grupo, quien toca «Hablar» ya está dentro y los demás entran cuando quieran, con contador. En las partidas no hay contador. Publicado.
   - **Se puede jugar sin dejar de hablar.** Por eso, si se está en una charla, entrar en una sala, cambiarse a otra o salir **ya no recarga la página** (`quit()` y `goToRoom()`). Lo que un juego guarde en variables sueltas fuera de sus componentes tiene que empezar de cero en la partida siguiente: antes lo limpiaba la recarga.
   - Un juego nuevo no tiene que hacer nada: `<Micro r={r} />` es el mismo botón y usa la voz de la charla si la hay. Para saber si hay con quién hablar, `useCompany(r)` en lugar de `company(r).length`.
   - En tus archivos toqué unas líneas de `Menu.tsx` (colgar, solo si se está hablando), `Sala.tsx` (lo mismo, en la cabecera), `fx.tsx`, `net.ts`, `sound.ts`, `main.tsx` y `vite.config.ts` (`charla.css`).
