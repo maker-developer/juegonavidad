@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Game, Pack } from '../../shared/types.ts';
 import { Pieza } from './Horno.tsx';
 import { I, Ruleta } from './Iconos.tsx';
-import { DadoLetra, Pulsador } from './IconosJuego.tsx';
+import { Crono, DadoLetra, Espia, Pulsador } from './IconosJuego.tsx';
 
 /* Los temas. Cada uno es una pieza en 3D con su cielo detrás, los dos con el mismo centro. */
 const spark = ([x, y, s]: number[], i: number) => <path key={i} className="titila" style={{ animationDelay: `${(i * 0.53) % 2.4}s` }} d={`M${x} ${y - s}q${s * 0.18} ${s * 0.82} ${s} ${s}q${-s * 0.82} ${s * 0.18} ${-s} ${s}q${-s * 0.18} ${-s * 0.82} ${-s} ${-s}q${s * 0.82} ${-s * 0.18} ${s} ${-s}z`} fill="#fff" />;
@@ -34,12 +34,16 @@ export const PackArt = ({ k, chico }: { k: Pack; chico?: boolean }) => (
 const SALON: Record<Game, ReactNode> = {
   preguntas: <g className="destellos" fill="#fff" opacity=".17">{Array.from({ length: 12 }, (_, i) => <path key={i} d="M0 0-26-240h52z" transform={`rotate(${i * 30})`} />)}</g>,
   basta: <g fill="#fff" opacity=".2" fontFamily="Shrikhand" fontSize="25" textAnchor="middle">{([['N', -80, -20, -14], ['S', -62, 30, 9], ['P', 78, -24, 12], ['R', 66, 32, -10], ['L', -36, -34, 8], ['T', 34, -38, -7], ['C', -98, 8, 15], ['V', 100, 8, -12]] as const).map(([l, x, y, a], i) => <text key={l} className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }} x={x} y={y} transform={`rotate(${a} ${x} ${y})`}>{l}</text>)}</g>,
+  impostor: <g fill="#fff" opacity=".19">{([[-84, -18, -14, 1.1], [-58, 30, 10, .8], [82, -22, 12, .9], [62, 30, -10, 1.15], [-34, -36, 8, .7], [36, -38, -8, .7], [104, 12, -12, .8], [-106, 14, 14, .8]] as const).map(([x, y, a, k], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a}) scale(${k})`}><path className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }} fillRule="evenodd" d="M-14-5c5-4 10-3 14 0 4-3 9-4 14 0 0 8-4 12-8 11-3 0-4-4-6-4s-3 4-6 4c-4 1-8-3-8-11zM-9-1c1 3 5 3 6 1-1-3-5-3-6-1zM3 0c1 2 5 2 6-1-1-2-5-2-6 1z" /></g>)}</g>,
 };
 export const GameArt = ({ k, chico }: { k: Game; chico?: boolean }) => (
-  <i className={`arte de-${k} ${chico ? 'chico' : ''}`} aria-hidden>{!chico && <svg viewBox="-50 -50 100 100" focusable="false">{SALON[k]}</svg>}{k === 'basta' ? <Pulsador big={!chico} /> : <Ruleta big={!chico} />}</i>
+  <i className={`arte de-${k} ${chico ? 'chico' : ''}`} aria-hidden>{!chico && <svg viewBox="-50 -50 100 100" focusable="false">{SALON[k]}</svg>}{k === 'basta' ? <Pulsador big={!chico} /> : k === 'impostor' ? <Espia big={!chico} /> : <Ruleta big={!chico} />}</i>
 );
 /** Tantas losas como letras se van a jugar. */
 export const Losetas = ({ n }: { n: number }) => <i className={`esfera losetas n${n}`} aria-hidden>{[...'ABCDEFGHJLMN'.slice(0, n)].map((l) => <b key={l}>{l}</b>)}</i>;
+/** Tantas losas como rondas. */
+export const Rondas = ({ n }: { n: number }) => <i className={`esfera losetas n${n}`} aria-hidden>{Array.from({ length: n }, (_, i) => <b key={i}>{i + 1}</b>)}</i>;
+export const RondaArt = () => <i className="arte chico de-abc" aria-hidden><Crono /></i>;
 export const LetraArt = () => <i className="arte chico de-abc" aria-hidden><DadoLetra /></i>;
 export const SHADES: Record<number, [string, string]> = { 3: ['#2ec27b', '#0f7d49'], 5: ['#4a9dff', '#2563eb'], 8: ['#9a6bff', '#6433dc'], 12: ['#ff7482', '#e2304c'] };
 

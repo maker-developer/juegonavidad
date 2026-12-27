@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { GAMES, PACKS, type Card, type RoomView, type Settings } from '../../shared/types.ts';
 import { Abecedario } from './Basta.tsx';
+import { Vitrina } from './Impostor.tsx';
 import { ChatButton } from './Chat.tsx';
 import { Cotorra } from './Cotorra.tsx';
 import { invite, loadFriends, statusOf, useAccount } from './cuenta.ts';
 import { Backdrop } from './Fondo.tsx';
 import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele } from './Iconos.tsx';
 import { leave, Menu } from './Menu.tsx';
-import { Dial, GameArt, LetraArt, PackArt } from './Laminas.tsx';
+import { Dial, GameArt, LetraArt, RondaArt, PackArt } from './Laminas.tsx';
 import { Logo } from './Logo.tsx';
 import { Micro, Oido } from './Microfono.tsx';
 import { act } from './net.ts';
-import { PickGame, PickLetters, PickPack, PickTime, Step, useSteps } from './Pasos.tsx';
+import { PickGame, PickLetters, PickPack, PickRounds, PickTime, Step, useSteps } from './Pasos.tsx';
 import { Help } from './Reglas.tsx';
 import { Face } from './Cara.tsx';
 import { pop, tap } from './sound.ts';
@@ -46,7 +47,7 @@ function TvLobby({ r }: { r: RoomView }) {
   const { qr, host } = useLink(r.code);
   const n = r.players.length;
   const seats = n <= 6 ? 6 : n <= 9 ? 9 : 12;
-  const Marco = r.game === 'basta' ? Abecedario : Board;
+  const Marco = r.game === 'basta' ? Abecedario : r.game === 'impostor' ? Vitrina : Board;
   return (
     <main className="tvgame piel">
       <Backdrop tone="anil" bar="#17113a" />
@@ -113,21 +114,22 @@ function Call({ r }: { r: RoomView }) {
 }
 
 export function Lobby({ r }: { r: RoomView }) {
-  const steps = useSteps<'sala' | 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras'>('sala');
+  const steps = useSteps<'sala' | 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas'>('sala');
   const { link, tv, qr, host: address } = useLink(r.code);
   // Lo elegido se ve al momento, sin esperar a que el servidor conteste.
   const [want, setWant] = useState<Settings>({});
   const count = useRef(r.players.length);
-  useEffect(() => { setWant({}); }, [r.game, r.pack, r.minutes, r.letters]);
+  useEffect(() => { setWant({}); }, [r.game, r.pack, r.minutes, r.letters, r.rounds]);
   // Lo primero que va a salir, la ruleta o el dado de letras, se prepara aquí sin prisa.
-  useEffect(() => { const t = setTimeout(() => void (r.game === 'basta' ? warmCup().then(warmAbc) : warmWheel(r)), 900); return () => clearTimeout(t); }, [crew(r), r.game]);
+  useEffect(() => { const t = setTimeout(() => void (r.game === 'basta' ? warmCup().then(warmAbc) : r.game === 'preguntas' && warmWheel(r)), 900); return () => clearTimeout(t); }, [crew(r), r.game]);
   useEffect(() => { if (r.me && r.players.length > count.current) pop(); count.current = r.players.length; }, [r.players.length]);
   if (!r.me) return <TvLobby r={r} />;
   const host = r.me === r.hostId;
   const solo = r.players.filter((p) => p.connected).length < 2;
-  const [game, theme, minutes, letters] = [want.game ?? r.game, want.pack ?? r.pack, want.minutes ?? r.minutes, want.letters ?? r.letters];
+  const [game, theme, minutes, letters, rounds] = [want.game ?? r.game, want.pack ?? r.pack, want.minutes ?? r.minutes, want.letters ?? r.letters, want.rounds ?? r.rounds];
+  const missing = GAMES[game].min - r.players.filter((p) => p.connected).length;
   const change = (x: Settings) => { setWant({ ...want, ...x }); act({ type: 'setup', ...x }); steps.back(); };
-  const open = (to: 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras') => () => { tap(); steps.go(to); };
+  const open = (to: 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas') => () => { tap(); steps.go(to); };
   const n = r.players.length;
   const [cols, seats] = n <= 4 ? [2, 4] : n <= 6 ? [3, 6] : n <= 9 ? [3, 9] : [4, 12];
   const code = <Clave code={r.code} />;
@@ -148,15 +150,16 @@ export function Lobby({ r }: { r: RoomView }) {
       </div>
       <div className="eleccion">
         <button className="de-juego" disabled={!host} aria-label={`Juego: ${GAMES[game].name}`} onClick={open('juego')}><GameArt k={game} chico /><b>{GAMES[game].name}</b></button>
-        {game === 'basta' ? <button className="de-letras" disabled={!host} aria-label={`Se juegan ${letters} letras`} onClick={open('letras')}><LetraArt /><b>{letters} letras</b></button> : (
+        {game === 'basta' ? <button className="de-letras" disabled={!host} aria-label={`Se juegan ${letters} letras`} onClick={open('letras')}><LetraArt /><b>{letters} letras</b></button> : game === 'impostor' ? <button className="de-rondas" disabled={!host} aria-label={`Se juegan ${rounds} rondas`} onClick={open('rondas')}><RondaArt /><b>{rounds} rondas</b></button> : (
           <><button className="de-tema" disabled={!host} aria-label={`Tema: ${PACKS[theme].name}`} onClick={open('tema')}><PackArt k={theme} chico /><b>{PACKS[theme].name}</b></button>
             <button className="de-rato" disabled={!host} aria-label={`Duración: ${minutes} minutos`} onClick={open('rato')}><Dial m={minutes} /><b>{minutes} min</b></button></>
         )}
       </div>
       <footer><Micro r={r} como="junto" />{!host ? <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} empieza</p>
-        : <button className={`btn grande ${solo ? 'blanco' : 'brilla'}`} disabled={!r.canStart} onClick={() => { tap(); act({ type: 'start', game, minutes, pack: theme, letters }); }}>{!r.canStart ? 'Falta gente' : solo ? 'Probar con robots' : <><Jugar /> ¡Empezar!</>}</button>}</footer>
+        : <button className={`btn grande ${solo ? 'blanco' : 'brilla'}`} disabled={!r.canStart || (missing > 0 && !solo)} onClick={() => { tap(); act({ type: 'start', game, minutes, pack: theme, letters, rounds }); }}>{!r.canStart ? (missing > 0 && !solo ? `Falta${missing > 1 ? 'n' : ''} ${missing}` : 'Falta gente') : solo ? 'Probar con robots' : <><Jugar /> ¡Empezar!</>}</button>}</footer>
       {steps.step === 'juego' && <Step key="juego" title="¿A qué jugamos?" way={steps.way} back={steps.back}><PickGame value={game} pick={(g) => change({ game: g })} /></Step>}
       {steps.step === 'letras' && <Step key="letras" title="¿Cuántas letras?" way={steps.way} back={steps.back}><PickLetters value={letters} pick={(n) => change({ letters: n })} /></Step>}
+      {steps.step === 'rondas' && <Step key="rondas" title="¿Cuántas rondas?" way={steps.way} back={steps.back}><PickRounds value={rounds} pick={(n) => change({ rounds: n })} /></Step>}
       {steps.step === 'tema' && <Step key="tema" title="¿De qué jugamos?" way={steps.way} back={steps.back}><PickPack value={theme} pick={(pack) => change({ pack })} /></Step>}
       {steps.step === 'rato' && <Step key="rato" title="¿Cuánto rato?" way={steps.way} back={steps.back}><PickTime value={minutes} pick={(m) => change({ minutes: m })} /></Step>}
       {steps.step === 'invitar' && <Step key="invitar" title="Invitar" way={steps.way} back={steps.back}><div className="invitar">{scan}{code}<Send link={link} text={`Entra a mi sala: ${r.code}`}>Enviar enlace</Send></div><Call r={r} /></Step>}

@@ -103,3 +103,4 @@ Vacío (cotorra, un título y un botón), cargando (la forma de lo que viene, si
 1. Mirar capturas en 320×568, 375×667, 393×852, 844×390, 820×1180 y 1280×800.
 2. Comprobar con una lista vacía, con una persona y con doce.
 3. Ponerla al lado del inicio. Si se nota el salto, falta trabajo.
+- **Un `<button>` no puede ser cuadrícula en teles de hace años.** La rejilla va en un `<span>` de dentro, como `.renglon` en `impostor.css`.

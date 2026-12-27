@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
-import { GAMES, LETTERS, PACKS, type Action, type Game, type Pack, type RoomView } from '../../shared/types.ts';
+import { GAMES, LETTERS, PACKS, ROUNDS, type Action, type Game, type Pack, type RoomView } from '../../shared/types.ts';
 import { tell } from './sure.tsx';
 
 export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000, timeout: 8000 });
@@ -74,6 +74,10 @@ export const letters = {
   get: (): number => { const n = Number(read('letras')); return n in LETTERS ? n : 5; },
   set: (n: number) => write('letras', String(n)),
 };
+export const rounds = {
+  get: (): number => { const n = Number(read('rondas')); return n in ROUNDS ? n : 5; },
+  set: (n: number) => write('rondas', String(n)),
+};
 export const pack = {
   get: (): Pack => { const p = read('paquete') as Pack; return p && p in PACKS ? p : 'mundo'; },
   set: (p: Pack) => write('paquete', p),
@@ -92,7 +96,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
   await awake();
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
-      ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get() } : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
+      ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get(), rounds: rounds.get() } : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
     });
     if (leaving) return r;
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
@@ -112,7 +116,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
 let joined = false;
 let moment = '';
 let held: { a: Action; at: string; left: number } | null = null;
-const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round, r.basta?.key, r.basta?.at, r.basta?.sudden?.round].join();
+const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round, r.basta?.key, r.basta?.at, r.basta?.sudden?.round, r.impostor?.key, r.impostor?.clues.length].join();
 const once = new Set(['start', 'pause', 'skip', 'annul', 'finish', 'kick', 'again']);
 function push() {
   const h = held;

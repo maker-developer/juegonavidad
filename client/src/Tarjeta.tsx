@@ -21,7 +21,7 @@ function moment(r: RoomView, me: PlayerView): [string, string] {
   if (r.best.reflex?.id === me.id) return ['Los mejores reflejos', secs(r.best.reflex.ms)];
   const mine = (r.awards ?? []).filter((a) => a.id === me.id && a.icon !== 'comido')[0];
   // Suelto, «12 únicas» no dice nada: se cuenta en qué juego fue.
-  if (mine) return [mine.title, r.game === 'basta' ? `${mine.detail} en ${GAMES.basta.name}` : mine.detail];
+  if (mine) return [mine.title, r.game !== 'preguntas' ? `${mine.detail} en ${GAMES[r.game].name}` : mine.detail];
   if (r.best.answer?.id === me.id) return ['La respuesta más rápida', secs(r.best.answer.ms)];
   const all = ranked(r);
   const next = all[all.indexOf(me) + 1];

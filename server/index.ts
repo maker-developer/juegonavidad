@@ -378,7 +378,7 @@ io.on('connection', (s) => {
     const room = rooms.get(code);
     const p = room?.get(playerId);
     if (!room || !p) return reply({ ok: false, error: 'Ya no estás en la sala' });
-    if (deaf(room, p.id)) return reply({ ok: false, error: room.engine ? 'Ahora a escribir. El chat vuelve al terminar.' : 'Es tu turno. El chat vuelve cuando respondas.' });
+    if (deaf(room, p.id)) return reply({ ok: false, error: room.impostor ? 'Alguien está adivinando. El chat vuelve enseguida.' : room.engine ? 'Ahora a escribir. El chat vuelve al terminar.' : 'Es tu turno. El chat vuelve cuando respondas.' });
     if (room.phase === 'finalAsk' || room.phase === 'tieAsk') return reply({ ok: false, error: 'Ahora no, que se copian. Vuelve al terminar la pregunta.' });
     const sticker = d.kind === 'sticker';
     const body = sticker ? String(d.body) : typeof d.body === 'string' ? d.body.replace(/\s+/g, ' ').trim().slice(0, 200) : '';

@@ -4,7 +4,7 @@ import { useDim } from './Fondo.tsx';
 import { Pieza } from './Horno.tsx';
 import { Figura, MEANING } from './tiles.tsx';
 import { Apuesta, Ayuda, Bote, Cerrar, Dado, I, Ruleta, Trofeo } from './Iconos.tsx';
-import { DadoLetra, Medalla, Pulsador, Rubro } from './IconosJuego.tsx';
+import { DadoLetra, Espia, Medalla, Mirilla, Pulsador, Rubro } from './IconosJuego.tsx';
 import { game as last } from './net.ts';
 import { tap } from './sound.ts';
 import './reglas.css';
@@ -28,9 +28,18 @@ const BASTA: Page[] = [
   [() => <Figura k="doble" big />, '#2b2a8c', 'La última letra', 'Todo vale el doble. Si hay empate, gana la primera palabra que valga.'],
 ];
 
+const IMPOSTOR: Page[] = [
+  [() => <Espia big />, '#fb4b61', 'El secreto', 'Todos ven la misma palabra. El impostor solo sabe la categoría. Con ocho personas o más, hay dos.'],
+  [() => <Pieza k="lapiz" plan={<Mirilla />} />, '#2f6bff', 'Las pistas', 'Una palabra por turno, dos vueltas. Ni muy clara ni muy rara.'],
+  [() => <Pieza k="probable" big plan={<Mirilla />} />, '#7a4df0', 'La votación', 'Todos señalan en secreto. Cae quien tenga más votos; si hay empate, se escapa.'],
+  [() => <Mirilla />, '#d0328a', 'Última oportunidad', 'Quien cae puede adivinar la palabra y llevarse la ronda.'],
+  [() => <Medalla big />, '#d9780a', 'Los puntos', '100 por señalar al impostor. Para él, 300 si se escapa y 200 si adivina la palabra.'],
+  [() => <Figura k="doble" big />, '#2b2a8c', 'La última ronda', 'Todo vale el doble.'],
+];
+
 /** Las reglas en láminas que se pasan con el dedo. La última enseña las casillas: se toca una y dice qué hace. */
 function Laminas({ game }: { game: Game }) {
-  const PAGES = game === 'basta' ? BASTA : PREGUNTAS, tiles = game === 'preguntas';
+  const PAGES = game === 'basta' ? BASTA : game === 'impostor' ? IMPOSTOR : PREGUNTAS, tiles = game === 'preguntas';
   const [at, setAt] = useState(0);
   const [tile, setTile] = useState(2);
   const rail = useRef<HTMLDivElement>(null);

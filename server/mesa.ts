@@ -1,4 +1,4 @@
-import type { Action, Award, BastaView, Delta, Phase } from '../shared/types.ts';
+import type { Action, Award, Delta, Phase } from '../shared/types.ts';
 import type { Player } from './game.ts';
 
 /**
@@ -13,6 +13,9 @@ export interface Table {
   deltas: Delta[];
   get(id: string | null | undefined): Player | undefined;
   live(): Player[];
+  /** Lo que ya salió hoy en la sala y lo que su gente vio otros días: con esto nada se repite. */
+  used: Set<string>;
+  seen: Map<string, number>;
   rnd: () => number;
   pickOne<A>(list: A[]): A;
   shuffle<A>(list: A[]): A[];
@@ -68,6 +71,6 @@ export interface Engine {
   mark(id: string): Partial<Player> | null;
   load(x: unknown): void;
   resume(): void;
-  view(me: Player | undefined): BastaView | null;
+  view(me: Player | undefined): unknown;
   awards(): Award[];
 }

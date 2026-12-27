@@ -5,7 +5,7 @@ import { busy } from './Fondo.tsx';
 import { useFaces } from './fx.tsx';
 import { Hoja } from './Hoja.tsx';
 import { Bote, Corona, Listo } from './Iconos.tsx';
-import { Crono, DadoLetra } from './IconosJuego.tsx';
+import { Crono, DadoLetra, Espia } from './IconosJuego.tsx';
 import { Oido } from './Microfono.tsx';
 import { serverNow } from './net.ts';
 import { tap } from './sound.ts';
@@ -22,6 +22,8 @@ export function timed(r: RoomView): boolean {
     case 'miniAsk': return g!.kind !== 'reflejos' && g!.kind !== 'bomba';
     case 'difficulty': case 'bet': case 'steal': case 'roll': case 'pick': case 'finalBet': case 'finalAsk': case 'tieAsk': case 'write': case 'check': case 'sudden': return true;
     case 'toss': return !!r.basta!.thrower;
+    case 'secret': return !!r.impostor!.theme;
+    case 'clue': case 'vote': case 'guess': return true;
     default: return false;
   }
 }
@@ -58,6 +60,7 @@ export function Tiempo({ r }: { r: RoomView }) {
   const left = Math.max(0, Math.ceil(r.gameLeft / 60000));
   if (r.tie || r.final || r.basta?.sudden) return <p className="tiempo"><span>{r.final && !r.tie ? 'Gran final' : 'Desempate'}</span></p>;
   if (r.basta) return <p className="tiempo"><span>{r.basta.double && r.basta.total > 1 ? <><Figura k="doble" />Última letra</> : <><DadoLetra />{`Letra ${Math.max(1, r.basta.round)} de ${r.basta.total}`}</>}</span></p>;
+  if (r.impostor) return <p className="tiempo"><span>{r.impostor.double ? <><Figura k="doble" />Última ronda</> : <><Espia />{`Ronda ${Math.max(1, r.impostor.round)} de ${r.impostor.total}`}</>}</span></p>;
   return <p className="tiempo"><span><Crono />{left > 0 ? `${left} min` : 'Lo último'}</span>{r.pot > 0 && <span aria-label={`Bote: ${r.pot}`}><Bote /><Num value={r.pot} /></span>}</p>;
 }
 

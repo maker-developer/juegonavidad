@@ -56,6 +56,10 @@ export function busy(r: RoomView): boolean {
     case 'toss': return r.basta!.thrower === r.me;
     case 'write': case 'stop': return true;
     case 'check': return judging(r);
+    case 'secret': return !!r.impostor!.mine && !r.players.find((p) => p.id === r.me)?.done;
+    case 'clue': return r.impostor!.speaker === r.me;
+    case 'vote': return !!r.impostor!.mine && !r.impostor!.sealed.includes(r.me!);
+    case 'guess': return !!r.impostor!.caught!.includes(r.me!) && !r.impostor!.guesses[r.me!];
     case 'sudden': return r.basta!.sudden!.ids.includes(r.me!);
     default: return false;
   }

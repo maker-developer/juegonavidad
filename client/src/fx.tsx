@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { REACTIONS, type RoomView } from '../../shared/types.ts';
 import { Emo, reactionName } from './Emociones.tsx';
 import { Trofeo } from './Iconos.tsx';
-import { Crono, Pulsador } from './IconosJuego.tsx';
+import { Crono, Espia, Pulsador } from './IconosJuego.tsx';
 import { company, Micro } from './Microfono.tsx';
 import { react, socket } from './net.ts';
 import { bop } from './sound.ts';
@@ -41,6 +41,11 @@ export function Splash({ r }: { r: RoomView }) {
     const c = r.basta!.caller;
     s = c ? { title: '¡Basta!', text: `Lo gritó ${nameOf(r, c)}`, ids: [c], tone: 'coral', art: <Pulsador big /> } : { title: '¡Tiempo!', ids: [], tone: 'coral', art: <Crono big /> };
   } else if (r.phase === 'suddenIntro') s = { title: '¡Empate!', text: 'Muerte súbita', ids: r.basta!.sudden!.ids.slice(0, 4), tone: 'noche' };
+  if (r.phase === 'unmask') {
+    const { impostors, caught } = r.impostor!, who = names(r, impostors!), many = impostors!.length > 1;
+    s = caught!.length ? { title: `¡${many ? 'Eran' : 'Era'} ${who}!`, text: caught!.length < impostors!.length ? `${names(r, impostors!.filter((id) => !caught!.includes(id)))} se escapó` : undefined, ids: impostors!, tone: 'coral', art: <Espia big /> }
+      : { title: many ? '¡Se escaparon!' : '¡Se escapó!', text: `${many ? 'Eran' : 'Era'} ${who}`, ids: impostors!, tone: 'noche', art: <Espia big /> };
+  }
   if (!s) return null;
   return (
     <div className={`golpe ${s.tone}`} key={`${r.phase}${r.turn?.n}${r.move?.count}${r.basta?.key}${s.title}`} aria-hidden>
