@@ -81,9 +81,13 @@ export function preview(m: { kind: ChatMessage['kind']; body: string; deleted?: 
   return m.kind === 'foto' ? m.body || 'Foto' : m.kind === 'sticker' ? STICKERS[m.body as StickerId]?.text ?? 'Sticker' : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.kind === 'voz' ? 'Nota de voz' : m.body;
 }
 
+let insist: ReturnType<typeof setTimeout> | undefined;
 export async function loadRows() {
-  const r = await ask('chats');
-  if (!r.ok) return;
+  clearTimeout(insist);
+  const who = myId, r = await ask('chats');
+  if (who !== myId) return;
+  // Una respuesta perdida no deja la lista en blanco: mientras no haya nada que enseñar, se vuelve a pedir.
+  if (!r.ok) { if (!state.rows && myId) { clearTimeout(insist); insist = setTimeout(() => void loadRows(), 1000); } return; }
   // Una conversación recién abierta y todavía vacía no viene en la lista.
   const v = state.view;
   const blank = (state.rows ?? []).filter((x) => x.kind === 'dm' && !x.last && v && 'id' in v && v.id === x.id && !r.chats.some((y: ChatRow) => y.id === x.id));

@@ -92,9 +92,10 @@ function Call({ r }: { r: RoomView }) {
   const [sent, setSent] = useState<string[]>([]);
   useEffect(() => {
     if (!s?.me) return;
-    let live = true;
-    void loadFriends().then((x) => { if (live && x.ok) setList(x.friends.filter((c: Card) => c.rel === 'amigo')); });
-    return () => { live = false; };
+    let live = true, again: ReturnType<typeof setTimeout>;
+    const load = () => void loadFriends().then((x) => { if (!live) return; if (x.ok) setList(x.friends.filter((c: Card) => c.rel === 'amigo')); else again = setTimeout(load, 3000); });
+    load();
+    return () => { live = false; clearTimeout(again); };
   }, [s?.me?.id, version]);
   const here = new Set(r.players.map((p) => p.alias));
   const order = { libre: 0, jugando: 1, fuera: 2 };

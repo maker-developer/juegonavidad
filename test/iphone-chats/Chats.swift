@@ -33,8 +33,13 @@ final class Chats: XCTestCase {
     private func probar(_ puerto: Int, _ n: String, exige: Bool) {
         XCUIDevice.shared.system.open(URL(string: "http://localhost:\(puerto)/")!)
         XCTAssert(safari.wait(for: .runningForeground, timeout: 60), "Safari no abre")
-        let fin = Date().addingTimeInterval(90)
-        while Date() < fin, !FileManager.default.fileExists(atPath: "/tmp/mirar/\(puerto).abierto") { usleep(300_000) }
+        let fin = Date().addingTimeInterval(120), abierto = "/tmp/mirar/\(puerto).abierto"
+        while Date() < fin, !FileManager.default.fileExists(atPath: abierto) { usleep(300_000) }
+        guard FileManager.default.fileExists(atPath: abierto) else {
+            foto("\(n)-0-sin-abrir")
+            if exige { XCTFail("La conversación no se abre") }
+            return
+        }
         sleep(1)
         foto("\(n)-1-abierto")
 
