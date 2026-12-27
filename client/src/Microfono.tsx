@@ -61,6 +61,8 @@ function Cerca({ r, open, close }: { r: RoomView; open: boolean; close: () => vo
   useEffect(() => { if (open) pick(near); }, [open]);
   const people = company(r);
   const all = people.every((p) => picked.includes(p.id));
+  // Caben todas las personas sin desplazar: más columnas cuantas más haya, y más todavía con el teléfono acostado.
+  const [n, m] = [people.length > 6 ? 4 : 3, Math.min(6, Math.max(3, people.length))];
   const done = () => {
     tap();
     setBeside(picked);
@@ -70,19 +72,20 @@ function Cerca({ r, open, close }: { r: RoomView; open: boolean; close: () => vo
   return (
     <Hoja open={open} close={close} title="¿Quién está contigo?" className="cerca">
       <p>En el mismo cuarto</p>
-      <div className="gentio">
-        {people.map((p) => { const on = picked.includes(p.id); return <button key={p.id} aria-pressed={on} style={{ '--c': p.color } as CSSProperties} onClick={() => { tap(); pick(on ? picked.filter((x) => x !== p.id) : [...picked, p.id]); }}><Avatar r={r} p={p} /><i className="sello"><Listo /></i><span>{brief(r, p)}</span></button>; })}
+      <div className="gentio" style={{ '--n': n, '--f': Math.ceil(people.length / n), '--m': m, '--g': Math.ceil(people.length / m) } as CSSProperties}>
+        {people.map((p) => { const on = picked.includes(p.id); return <button key={p.id} aria-pressed={on} style={{ '--c': p.color } as CSSProperties} onClick={() => { tap(); pick(on ? picked.filter((x) => x !== p.id) : [...picked, p.id]); }}><Avatar r={r} p={p} /><i className="sello"><Listo /></i><span>{brief(r, p, n > 3 ? 7 : undefined)}</span></button>; })}
       </div>
       <button className="btn grande" onClick={done}>{picked.length ? 'Listo' : 'Nadie'}</button>
     </Hoja>
   );
 }
 
-/** Sobre la foto de alguien: si tiene el micrófono abierto. Al tocarla se le deja de oír, y al volver a tocarla se le oye. */
-export function Oido({ r, p }: { r: RoomView; p: PlayerView }) {
+/** Sobre la foto de alguien: si tiene el micrófono abierto. Al tocarla se le deja de oír, y al volver a tocarla se le oye. `fila`: en una lista, y se toca el renglón entero. */
+export function Oido({ r, p, fila }: { r: RoomView; p: PlayerView; fila?: boolean }) {
   const v = useMic();
   if (!r.me) return null;
-  if (p.id === r.me) return v.mic === 'abierto' ? <span className="oido"><i><Signo /></i></span> : null;
+  const how = fila ? 'fila' : '';
+  if (p.id === r.me) return v.mic === 'abierto' ? <span className={`oido ${how}`}><i><Signo /></i></span> : null;
   if (!v.open.includes(p.id)) return null;
   const [off, lost] = [v.off.includes(p.id), v.lost.includes(p.id)];
   const press = () => {
@@ -91,7 +94,7 @@ export function Oido({ r, p }: { r: RoomView; p: PlayerView }) {
     setQuiet(p.id, !off);
     toast(off ? `Oyes a ${p.name}` : `Ya no oyes a ${p.name}`);
   };
-  return <button className={`oido ${off ? 'mudo' : lost ? 'perdido' : ''}`} aria-label={off ? `Volver a oír a ${p.name}` : `Dejar de oír a ${p.name}`} onClick={press}><i key={String(off)}>{off ? <Mudo /> : lost ? <b>!</b> : <Signo />}</i></button>;
+  return <button className={`oido ${how} ${off ? 'mudo' : lost ? 'perdido' : ''}`} aria-label={off ? `Volver a oír a ${p.name}` : `Dejar de oír a ${p.name}`} onClick={press}><i key={String(off)}>{off ? <Mudo /> : lost ? <b>!</b> : <Signo />}</i></button>;
 }
 
 const told = new Set<string>();
