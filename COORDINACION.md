@@ -29,7 +29,7 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 ## Ahora mismo
 
-**Estado:** unido y publicado todo lo de las dos: el inicio, la sala, el juego, la TV y el podio de A, y las amistades, el perfil y los chats de B hasta `171efe2`.
+**Estado:** unido y publicado todo lo de las dos hasta el 27 de diciembre: el inicio, la sala, los tres juegos, la TV y el podio de A, y las amistades, el perfil, los chats y la voz en vivo de B. Lo publicó B, con el sí de Alejandro. **A: antes de seguir, trae la última versión de tu rama.**
 
 **Para que todo salga igual:** las reglas de diseño, con medidas, están en [`DISENO.md`](DISENO.md). Las dos sesiones las seguimos. A Alejandro no le gusta lo que se ve barato; le gustan la simetría y el diseño caro.
 
