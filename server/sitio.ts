@@ -17,6 +17,7 @@ import type { Socket } from 'socket.io';
  * En la vieja, quien entra ve esa pantalla y quien tenía el juego abierto pasa a ella solo (`evict`).
  * No dice adónde: ni en la pantalla, ni en su código, ni mandando a nadie. Con `MUDANZA=abierta` enseña la nueva y un
  * botón que lleva a ella con la cuenta abierta y lo que ese aparato recordaba.
+ * Con una fecha, `MUDANZA=2027-01-31T00:00-05:00`, la enseña hasta entonces. Después la vieja queda en blanco para siempre.
  *
  * Sin `PUBLIC_URL` (la laptop de la casa, las pruebas) no hay mudanza: solo quedan los enlaces cortos.
  */
@@ -42,6 +43,8 @@ interface Options {
   old?: string;
   /** ¿Puede decir la vieja cuál es la nueva? */
   open?: boolean;
+  /** Cuándo se apaga la vieja, en milisegundos. */
+  until?: number;
   /** Un pase para llegar con la cuenta abierta. Vacío si aquí no la tiene. */
   pass(req: Request): Promise<string>;
   /** Abre la cuenta de quien trae un pase. */
@@ -52,6 +55,8 @@ interface Options {
 interface Doors {
   /** ¿Es la dirección vieja, donde ya no se juega? */
   moved(host?: string): boolean;
+  /** ¿Se apagó ya del todo? */
+  gone(): boolean;
   /** Manda la página del juego. */
   page(req: Request, res: Response, next: NextFunction): void;
 }
@@ -81,14 +86,31 @@ export function stayAwake(home: string, every = 5 * 60_000) {
   setInterval(() => void fetch(new URL('/salud', home), { signal: AbortSignal.timeout(20_000) }).then((r) => r.text()).catch(() => {}), every).unref();
 }
 
+/**
+ * La vieja, ya apagada: ni una letra. Va con la marca del juego (`X-Sabichoso`) y sin error, porque un teléfono que lo tenía
+ * guardado, si no la ve, saca su copia (`ours`, en sw.js).
+ */
+const BLANK = '<!doctype html><html lang="es"><meta charset="utf-8"><title></title></html>';
+/** Y lo que ese teléfono tenía guardado se borra solo. */
+const FORGET = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) await caches.delete(k);
+  await self.clients.claim();
+  for (const w of await self.clients.matchAll({ type: 'window' })) if (w.navigate) w.navigate(w.url).catch(() => {});
+  await self.registration.unregister();
+})()));
+`;
+
 export function doors(app: Express, opt: Options): Doors {
   const home = opt.home ? new URL(opt.home) : null;
   const old = home && opt.old && new URL(opt.old).host !== home.host ? new URL(opt.old).host : '';
   const read = (file: string) => readFile(path.join(opt.dist, file), 'utf8');
   const html = (res: Response, text: string) => { res.set({ 'X-Sabichoso': '1', 'Cache-Control': 'no-cache' }).type('html').send(text); };
-  /** La pantalla de la mudanza, con lo suyo de cada caso y sin rastro del otro. */
-  const goodbye = async () => (await read('mudanza.html')).replace(/<!--(abierta|cerrada)-->([\s\S]*?)<!--\/\1-->/g, (_m, when: string, part: string) => ((when === 'abierta') === !!opt.open ? part : ''))
-    .replaceAll(HERE, home!.origin).replaceAll(new URL(HERE).host, home!.host);
+  const gone = () => !!opt.until && Date.now() >= opt.until;
+  /** La pantalla de la mudanza, con lo suyo de cada caso y sin rastro de los otros. */
+  const parts: Record<string, boolean> = { abierta: !!opt.open, cerrada: !opt.open, hasta: !!opt.until, siempre: !opt.until };
+  const goodbye = async () => (await read('mudanza.html')).replace(/<!--(abierta|cerrada|hasta|siempre)-->([\s\S]*?)<!--\/\1-->/g, (_m, when: string, part: string) => (parts[when] ? part : ''))
+    .replaceAll(HERE, home!.origin).replaceAll(new URL(HERE).host, home!.host).replace('data-fin=""', `data-fin="${opt.until}"`);
 
   app.disable('x-powered-by');
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -99,13 +121,21 @@ export function doors(app: Express, opt: Options): Doors {
     if (old && !opt.open) res.set('X-Robots-Tag', 'noindex');
     const asks = ['GET', 'HEAD'].includes(req.method);
     // En la vieja no se hace nada más: ni entrar con la cuenta, ni jugar, ni apuntar fallos.
-    if (old && host === old) return asks ? void leave(req, res, next).catch(next) : void res.status(410).end();
+    if (old && host === old) return gone() ? nothing(req, res) : asks ? void leave(req, res, next).catch(next) : void res.status(410).end();
     if (!home || host === home.host || !asks) return next();
     if (host === `tv.${home.host}`) return res.redirect(302, `${home.origin}/tv${ROOM.test(req.path) ? req.path.replace(/\/$/, '') : ''}`);
     if (host.endsWith(`.${home.host}`)) return res.redirect(301, home.origin + req.originalUrl);
     next();
   });
 
+  /** La dirección vieja, ya apagada. */
+  function nothing(req: Request, res: Response) {
+    res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    if (req.path === '/piezas') return void res.json([]);
+    if (req.path === '/sw.js') return void res.type('js').send(FORGET);
+    if (!['GET', 'HEAD'].includes(req.method) || !isPage(req.path)) return void res.status(410).end();
+    res.set('X-Sabichoso', '1').type('html').send(BLANK);
+  }
   /** La dirección vieja. */
   async function leave(req: Request, res: Response, next: NextFunction) {
     if (isPage(req.path)) return html(res, await goodbye());
@@ -144,5 +174,5 @@ export function doors(app: Express, opt: Options): Doors {
     }).catch(next);
   };
   app.get(['/', '/index.html', SHORT], page);
-  return { page, moved: (host = '') => !!old && host.toLowerCase() === old };
+  return { page, gone, moved: (host = '') => !!old && host.toLowerCase() === old };
 }

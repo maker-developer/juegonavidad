@@ -189,7 +189,7 @@ Lo decide `server/sitio.ts`. Con `PUBLIC_URL` puesta, si fuera `ejemplo.com`:
 | La del alojamiento | «¡Nos mudamos!» (`client/mudanza.html`) |
 
 - **La vieja ya no abre el juego.** Quien lo tenía abierto o guardado en el teléfono pasa solo a esa pantalla, por la conexión (`evict`) o por `sw.js`.
-- **No dice cuál es la nueva** hasta que Alejandro quiera contarlo: ni en la pantalla ni en el código. Aquí tampoco se escribe, que el repositorio es público. Con `MUDANZA=abierta` la enseña, con un botón que lleva a ella con la cuenta abierta.
+- **No dice cuál es la nueva** hasta que Alejandro quiera contarlo: ni en la pantalla ni en el código. Aquí tampoco se escribe, que el repositorio es público. Con `MUDANZA=abierta` la enseña, con un botón que lleva a ella con la cuenta abierta. Con una fecha la enseña hasta entonces, avisa de la hora y después se queda en blanco, también en los teléfonos que la tenían guardada.
 - **Para apagarla del todo:** en Render, «Custom Domains», «Render Subdomain», «Disabled».
 - Al mandar un enlace, WhatsApp enseña `client/public/tarjeta.jpg`, que sale de `arte/tarjeta.mjs`. En el de una sala o una persona cambia el título.
 
@@ -213,7 +213,7 @@ Se activan con variables de entorno en el servidor:
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entrar con Google. La dirección de vuelta autorizada es `https://<dominio>/entrar/google/vuelta`. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Entrar con un código por correo. Necesita un dominio propio verificado en Resend. |
 | `PUBLIC_URL` | La dirección oficial, `https://ejemplo.com`. Con ella puesta, la del alojamiento deja de abrir el juego. |
-| `MUDANZA` | `abierta`: la dirección vieja dice cuál es la nueva. Sin ella, solo que ya no está ahí. |
+| `MUDANZA` | `abierta`: la dirección vieja dice cuál es la nueva. Con una fecha, `2027-01-31T00:00-05:00`, lo dice hasta entonces y después no enseña nada. Sin ella, solo que ya no está ahí. |
 | `GOOGLE_VUELTA` | `https://` y la dirección vieja, mientras en la consola de Google no esté autorizada la de vuelta de la nueva. Después, vacía. |
 | `VOZ_MB` | Megas al mes para la voz que no puede ir directa y pasa por el servidor. Si no se pone, 2000. Con `0`, nunca pasa. |
 

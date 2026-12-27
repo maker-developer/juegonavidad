@@ -41,10 +41,11 @@ function lanUrl(): string | null {
 
 app.get('/salud', (_req, res) => { res.send('ok'); });
 const { PUBLIC_URL, RENDER_EXTERNAL_URL } = process.env;
-/** ¿Puede decir la dirección vieja cuál es la nueva? Lo decide Alejandro: hasta entonces, solo dice que ya no está. */
-const open = process.env.MUDANZA === 'abierta';
-const { moved, page } = doors(app, {
-  dist: DIST, home: PUBLIC_URL, old: RENDER_EXTERNAL_URL, open,
+/** ¿Puede decir la dirección vieja cuál es la nueva? Lo decide Alejandro. Con una fecha, lo dice hasta entonces y después se apaga. */
+const until = Date.parse(process.env.MUDANZA ?? '') || undefined;
+const open = process.env.MUDANZA === 'abierta' || !!until;
+const { moved, gone, page } = doors(app, {
+  dist: DIST, home: PUBLIC_URL, old: RENDER_EXTERNAL_URL, open, until,
   pass: async (req) => (await accounts?.pass(req)) ?? '', arrive: async (req, res, pass) => { await accounts?.arrive(req, res, pass); },
   game: (code) => { const r = rooms.get(code); return r && GAMES[r.game].name; },
 });
@@ -82,7 +83,7 @@ async function openAccounts(wait = 5000): Promise<void> {
     const next = new Accounts(db, io, {
       photo: parsePhoto, room: (code) => rooms.get(code), rooms: () => rooms.values(), voices, mail: mailer(process.env),
       google: id && secret ? { id, secret } : null, base: PUBLIC_URL ?? RENDER_EXTERNAL_URL, back: process.env.GOOGLE_VUELTA,
-      only: PUBLIC_URL && !open ? new URL(PUBLIC_URL).host : undefined,
+      only: () => (PUBLIC_URL && (!open || gone()) ? new URL(PUBLIC_URL).host : null),
     });
     await next.start();
     cuentas.set('trust proxy', 1);

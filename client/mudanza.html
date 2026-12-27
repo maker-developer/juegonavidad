@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
   Lo que se ve en la dirección vieja. Va suelta y sin módulos: tiene que abrir en cualquier tele y sin señal.
-  «cerrada»: aún no se dice cuál es la nueva. «abierta»: se enseña y se puede ir. server/sitio.ts deja solo lo de su caso.
+  «cerrada»: aún no se dice cuál es la nueva. «abierta»: se enseña y se puede ir. «hasta»: además, avisa de cuándo se apaga.
+  server/sitio.ts deja solo lo de su caso.
 -->
 <html lang="es">
   <head>
@@ -33,7 +34,7 @@
       /* La casa se apoya en la tarjeta: va por delante de su canto. */
       .sol { z-index: 2; pointer-events: none; }
       h1 { font: 400 30px/1.15 Shrikhand, serif; }
-      .carta > p { margin: 6px 0 14px; color: #57527e; font-size: 16px; text-wrap: balance; }
+      .carta > p { margin: 6px 0 14px; color: #57527e; font-size: 16px; text-wrap: balance; } .carta > p b { font-weight: 600; color: #1b1540; }
       .placa { display: block; padding: 13px 8px 14px; margin: 0 0 16px; border-radius: 20px; color: #2b2a8c; background: #ebe8fa; box-shadow: inset 0 3px 0 #1b154014; font: 600 26px/1.15 Fredoka, system-ui, sans-serif; letter-spacing: .005em; white-space: nowrap; }
       .pronto { display: block; margin: 0 0 6px; padding-top: 14px; border-top: 2px solid #ebe8fa; color: #2b2a8c; font: 600 19px/1.25 Fredoka, system-ui, sans-serif; }
       .boton { display: flex; align-items: center; justify-content: center; min-height: 66px; margin: 0 0 6px; padding-bottom: 3px; border-radius: 24px; color: #fff; font: 700 25px/1.1 Fredoka, system-ui, sans-serif; text-decoration: none; text-shadow: 0 1.5px 0 #b0233d; outline: 0; background: linear-gradient(#ff8a90, #fb4b61 64%); box-shadow: inset 0 2px 0 #ffffff80, inset 0 0 0 1.5px #ffffff24, 0 6px 0 #b0233d, 0 13px 16px -5px #0e0a2699; transition: transform .09s, box-shadow .09s; }
@@ -82,7 +83,8 @@
       </div>
       <section class="carta">
         <h1>¡Nos mudamos!</h1>
-        <p>Sabichoso ya no está disponible en esta dirección.</p>
+        <!--siempre--><p>Sabichoso ya no está disponible en esta dirección.</p><!--/siempre-->
+        <!--hasta--><p id="hasta" data-fin="">Este enlace deja de funcionar muy pronto.</p><!--/hasta-->
         <!--cerrada--><b class="pronto">Muy pronto te decimos dónde.</b><!--/cerrada-->
         <!--abierta--><b class="placa" id="nueva">casa.invalid</b>
         <a class="boton" id="ir" href="https://casa.invalid/">Entrar</a>
@@ -110,6 +112,25 @@
         document.addEventListener('touchstart', function () {}, { passive: true });
       })();
     </script><!--/abierta-->
+    <!--hasta--><script>
+      (function () {
+        var p = document.getElementById('hasta'), fin = new Date(+p.getAttribute('data-fin')), h = fin.getHours(), m = fin.getMinutes(), noche = !h && !m;
+        function dia(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+        // Con la hora de cada quien. Las 12 de la noche son del día que termina.
+        var ultimo = noche ? new Date(fin - 6e4) : fin, faltan = Math.round((dia(ultimo) - dia(new Date())) / 864e5), doce = h % 12 || 12;
+        p.innerHTML = 'Este enlace deja de funcionar <b>' + (faltan === 0 ? 'hoy' : faltan === 1 ? 'mañana' : 'el ' + ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][ultimo.getDay()])
+          + ' a la' + (doce === 1 ? ' ' : 's ') + doce + (m ? ':' + (m < 10 ? '0' : '') + m : '') + (noche ? ' de la noche' : h < 6 ? ' de la madrugada' : h < 12 ? ' de la mañana' : h === 12 ? ' del mediodía' : h < 20 ? ' de la tarde' : ' de la noche') + '</b>.';
+        // Pasada la hora, tampoco enseña nada la copia que guardó el teléfono, ni la que se quedó abierta.
+        function mira() {
+          if (new Date() < fin) return;
+          document.body.innerHTML = document.title = '';
+          document.body.style.background = document.documentElement.style.background = document.querySelector('[name=theme-color]').content = '#fff';
+        }
+        mira();
+        setInterval(mira, 15000);
+        document.addEventListener('visibilitychange', mira);
+      })();
+    </script><!--/hasta-->
     <script>
       document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       // sw.js pregunta a cada ventana si ya es esta: a la que no contesta, que es el juego, la cambia.
