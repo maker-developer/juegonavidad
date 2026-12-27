@@ -1534,8 +1534,9 @@ export class Room implements Table {
 
     const past = !['spin', 'difficulty', 'bet', 'answer', 'steal', 'stealAnswer'].includes(this.phase);
     const settled = past || this.phase === 'steal' || this.phase === 'stealAnswer';
-    // Se apuesta a ciegas, por el tema y los puntos: la pregunta le llega a todo el mundo a la vez, al abrirse la respuesta.
-    const hidden = this.phase === 'bet';
+    // Quien apuesta lee la pregunta, pero sin las opciones. Ni la TV ni quien va a responder la reciben hasta que se abre para todos.
+    const betting = this.phase === 'bet';
+    const teaser = betting && me && me.id !== t?.targetId && t?.question ? { category: t.question.category, text: t.question.text, options: [], correct: null } : null;
     const done = (p: Player) =>
       this.engine ? this.engine.done(p) : this.phase === 'bet' ? !!t?.bets.has(p.id)
         : this.phase === 'miniAsk' ? !!g?.votes.has(p.id)
@@ -1565,7 +1566,7 @@ export class Room implements Table {
       turn: t && {
         n: t.n, targetId: t.targetId, wheel: t.wheel, pool: t.pool, difficulty: t.difficulty,
         category: t.question?.category ?? null, worth: t.worth, levels: this.levels(),
-        question: hidden ? null : show(t.question, past),
+        question: betting ? teaser : show(t.question, past),
         answer: t.answer, thiefId: t.thiefId, thiefAnswer: t.thiefAnswer,
         bets: settled ? Object.fromEntries(t.bets) : null,
         myBet: (me && t.bets.get(me.id)) ?? null, targetRight: t.right, ms: t.ms,

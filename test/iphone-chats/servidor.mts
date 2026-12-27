@@ -1,7 +1,7 @@
-// Dos puertas para mirar los chats en un iPhone simulado: la 3000 es esta versión y la 3100, la que está publicada, para comparar.
-// Cada una arranca el juego con la base en memoria, dos personas y una conversación larga, y mete en la página el apuntador (apunta.js).
+// El juego para mirar los chats en un iPhone simulado, en la puerta 3000: con la base en memoria, dos personas y una conversación larga,
+// y con el apuntador (apunta.js) metido en la página. Con un POST a /leo, Leo escribe.
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import { io as connect } from 'socket.io-client';
@@ -11,10 +11,10 @@ mkdirSync(OUT, { recursive: true });
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const until = async <T,>(f: () => T | Promise<T>): Promise<T> => { for (;;) { const v = await Promise.resolve().then(f).catch(() => null); if (v) return v; await wait(150); } };
 
-async function open(port: number, cwd: string) {
+async function open(port: number) {
   const GAME = port + 1, url = `http://localhost:${GAME}`;
   let log = '';
-  const game = spawn('npx', ['tsx', 'server/index.ts'], { cwd, env: { ...process.env, PORT: String(GAME), DATABASE_URL: 'memoria' } });
+  const game = spawn('npx', ['tsx', 'server/index.ts'], { env: { ...process.env, PORT: String(GAME), DATABASE_URL: 'memoria' } });
   for (const s of [game.stdout, game.stderr]) s.on('data', (d) => { log += d; appendFileSync(`${OUT}/${port}-juego.txt`, d); });
   process.on('exit', () => game.kill());
   // «Cuentas listas» sale un momento antes de que se pueda entrar.
@@ -40,6 +40,7 @@ async function open(port: number, cwd: string) {
   const srv = http.createServer((req, res) => {
     const path = new URL(req.url!, 'http://x').pathname;
     if (path === '/apunta.js') { res.setHeader('Content-Type', 'text/javascript'); res.end(readFileSync('test/iphone-chats/apunta.js')); return; }
+    if (path === '/leo') { void B.ask('chat:enviar', { chat, kind: 'texto', body: 'Esto llegó mientras no mirabas' }).then(() => res.end('ok')); return; }
     if (path === '/apunte' || path === '/abierto') {
       let body = '';
       req.on('data', (d) => { body += d; }).on('end', () => { if (path === '/abierto') writeFileSync(`${OUT}/${port}.abierto`, ''); else appendFileSync(`${OUT}/${port}.txt`, `${body}\n`); res.end('ok'); });
@@ -69,6 +70,6 @@ async function open(port: number, cwd: string) {
   writeFileSync(`${OUT}/${port}.txt`, '');
   srv.listen(port);
 }
-await Promise.all([open(3000, '.'), existsSync('publicada') ? open(3100, 'publicada') : null]);
+await open(3000);
 writeFileSync(`${OUT}/listo`, '');
 console.log('LISTO');

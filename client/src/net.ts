@@ -192,16 +192,19 @@ export function useRoom() {
       }
       if (mine === run) setRestoring(false);
     };
-    // Al desbloquear el móvil la conexión puede estar muerta sin saberlo.
+    // Al volver (desbloquear, venir de otra app, cambiar de red) la conexión puede estar muerta sin saberlo, se esté en una sala o en los chats.
+    let asking = false;
     const wake = async () => {
-      if (document.hidden || !seat.get()) return;
+      if (document.hidden || asking) return;
       if (!socket.connected) return void socket.connect();
+      asking = true;
       try {
         const r: Reply = await socket.timeout(3000).emitWithAck('sincronizar', {});
-        if (!r.ok) void connect();
+        if (!r.ok && seat.get()) void connect();
       } catch {
-        socket.disconnect().connect();
+        if (socket.connected) socket.disconnect().connect();
       }
+      asking = false;
     };
     // Si lleva un rato sin noticias, pregunta: un mensaje perdido no deja a nadie en una pantalla vieja.
     const ask = setInterval(() => {

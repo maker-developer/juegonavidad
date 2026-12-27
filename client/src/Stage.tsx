@@ -30,7 +30,7 @@ export function Question({ q, pick, onPick, wrong, label, brief }: {
   return (
     <div className="qcard">
       <div className="enunciado">{label !== '' && <Tema>{label ?? q.category}</Tema>}<h2><Rico>{q.text}</Rico></h2></div>
-      <div className={`opciones ${q.options.every((o) => o.length < 17) ? 'cortas' : ''} ${/\S{10}/.test(q.options.join(' ')) ? 'largas' : ''}`}>
+      {q.options.length > 0 && <div className={`opciones ${q.options.every((o) => o.length < 17) ? 'cortas' : ''} ${/\S{10}/.test(q.options.join(' ')) ? 'largas' : ''}`}>
         {q.options.map((o, i) => {
           const state = q.correct === i ? 'bien' : wrong === i || (q.correct !== null && pick === i) ? 'mal' : pick === i ? 'marcada' : '';
           if (brief && !state) return null;
@@ -40,7 +40,7 @@ export function Question({ q, pick, onPick, wrong, label, brief }: {
             </button>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -179,8 +179,8 @@ export function Stage({ r }: { r: RoomView }) {
       const bets = !!r.me && !mine;
       return (
         <>
-          <Head r={r} id={t!.targetId} big>{mine ? 'Están apostando por ti' : `¿La sabrá ${target}?`}</Head>
-          <p className="tema suelto">{label}</p>
+          <Head r={r} id={t!.targetId} big={!t!.question}>{mine ? 'Están apostando por ti' : `¿La sabrá ${target}?`}</Head>
+          {t!.question ? <Question q={t!.question} label={label} /> : <p className="tema suelto">{label}</p>}
           {bets && (
             <div className={`dupla ${t!.myBet !== null ? 'hecha' : ''}`}>
               <button className="btn verde" aria-pressed={t!.myBet === true} onClick={() => { tap(); act({ type: 'bet', value: true }); }}><Listo />La sabe</button>
