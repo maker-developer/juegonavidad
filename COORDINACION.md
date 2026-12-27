@@ -8,10 +8,10 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 | | Sesión A | Sesión B |
 |---|---|---|
 | **Parte** | **Ahora: los juegos** (más categorías de preguntas y otras dinámicas). También inicio, sala, TV, servidor y publicación | **La voz en vivo** en la sala, en la partida y en los chats, **El impostor** y las direcciones del juego. También perfil, chats y amistades |
-| **Rama** | `claude/stoic-pasteur-rw2l2l` (es la que está publicada) | `claude/dazzling-faraday-fb6dey` |
+| **Rama** | `claude/stoic-pasteur-rw2l2l` | `claude/dazzling-faraday-fb6dey` |
 | **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, y los archivos nuevos del inicio y del juego: `Hogar`, `Pasos`, `Reglas`, `Sala`, `Juego`, `Marcador`, `Tablero`, `Podio`, `Menu`, `Hoja`, `Emociones`, con su `.css`; y los del 3D: `Viva`, `Plana`, `Cubo`, `Horno`, `Rueda`, `estudio.ts`, `mesa3d.ts`, `ruleta3d.ts`, `dado3d.ts`, `vida.ts`, `tirada.ts`, `cubilete.ts` y la carpeta `arte/` | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Trofeos.tsx`, `Grupo.tsx`, `Figuras.tsx`, `Cara.tsx`, `tint.ts`, `Plena.tsx`, `plena.css`, `layers.ts`, `viaje.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
 
-**Reparto del 27 de diciembre (lo dijo Alejandro):** B hace la voz en vivo mientras A sigue con los juegos: categorías de preguntas y dinámicas nuevas. La publicación sigue saliendo solo de la rama de A.
+**Reparto del 27 de diciembre (lo dijo Alejandro):** B hace la voz en vivo mientras A sigue con los juegos: categorías de preguntas y dinámicas nuevas. La publicación sale solo de la rama `publicada`.
 
 **El impostor, todo hablado (B, terminado el 27 de diciembre).** Lo pidió Alejandro a B: con la voz, ese juego se juega entero hablando, sin escribir nada, y «que se sienta como si todos estuvieran en una mesa». **Ya está publicado y en las dos ramas.** Sus archivos son de B: `server/impostor/`, `Impostor.tsx`, `impostor.css`, `Tertulia.tsx`, `tertulia.css`, `corro.ts`, `shared/pistas.ts` y sus pruebas. Si A necesita tocarlos, lo avisa aquí. Cómo se juega está en el README; las medidas de la mesa, en `DISENO.md`.
 
@@ -30,9 +30,11 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 ## Ahora mismo
 
-**Estado:** unido y publicado todo lo de las dos hasta el 27 de diciembre: el inicio, la sala, los juegos, la TV y el podio de A, y las amistades, el perfil, los chats, El impostor hablado y la voz en vivo de B, también en los chats. Lo publicó B, con el sí de Alejandro. **A: antes de seguir, trae la última versión de tu rama.**
+**Estado:** unido y publicado todo lo de las dos hasta el 27 de diciembre: el inicio, la sala, los juegos, la TV y el podio de A, y las amistades, el perfil, los chats, El impostor hablado y la voz en vivo de B, también en los chats. Lo publicó B, con el sí de Alejandro. **El cuadrado no está publicado, y no se publica hasta que esté terminado:** lo dijo Alejandro.
 
-**El juego ya está en su dirección propia y la del alojamiento quedó cerrada** (27 de diciembre). Para mirar algo en la web publicada, pregunta a Alejandro cuál es: aquí no se escribe. En Render están `PUBLIC_URL` y, mientras no se anote la de vuelta en la consola de Google, `GOOGLE_VUELTA`. No las cambies.
+**Se publica desde la rama `publicada`** (27 de diciembre, con el sí de Alejandro). Así cada quien puede subir a la suya lo que tenga a medias. **Antes de desplegar, mira que el servicio de Render diga `publicada`:** si todavía dice la rama de A, saldría también lo que no está terminado. En ella no se trabaja: lo terminado y probado entra con `git merge --no-ff` cuando Alejandro lo diga. Los pasos están en el README, en «Publicar».
+
+**El juego ya está en su dirección propia y la del alojamiento quedó cerrada** (27 de diciembre). Para mirar algo en la web publicada, pregunta a Alejandro cuál es: aquí no se escribe. En Render está `PUBLIC_URL`, y `GOOGLE_VUELTA` va vacía porque Google ya vuelve directo a la nueva. No las cambies.
 
 **Para que todo salga igual:** las reglas de diseño, con medidas, están en [`DISENO.md`](DISENO.md). Las dos sesiones las seguimos. A Alejandro no le gusta lo que se ve barato; le gustan la simetría y el diseño caro.
 
@@ -66,7 +68,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
 
 - Antes de empezar y antes de subir: `git fetch` de la otra rama y leer este archivo.
 - Las pruebas (`npm test`) y `npm run build` tienen que pasar antes de subir.
-- Publicar corta unos segundos las partidas abiertas, así que se publica desde un solo sitio: la rama de A. Lo de B entra ahí cuando Alejandro lo diga.
+- Publicar corta unos segundos las partidas abiertas, así que se publica desde un solo sitio: la rama `publicada`. Lo de cada quien entra ahí terminado, probado y cuando Alejandro lo diga.
 - Navegadores viejos de TV (Chrome 69, Safari 13): nada de `:has()` dentro de una lista de selectores.
 - La app de iPhone (`ios/`) está en pausa. Tocarla pone a trabajar las Mac de GitHub.
 
@@ -193,3 +195,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Un juego nuevo no tiene que hacer nada: `<Micro r={r} />` es el mismo botón y usa la voz de la charla si la hay. Para saber si hay con quién hablar, `useCompany(r)` en lugar de `company(r).length`.
   - En tus archivos toqué unas líneas de `Menu.tsx` (colgar, solo si se está hablando), `Sala.tsx` (lo mismo, en la cabecera), `fx.tsx`, `net.ts`, `sound.ts`, `main.tsx` y `vite.config.ts` (`charla.css`).
   - Todos los estilos de la charla empiezan por `ch-`, también los de estado, para no chocar con los tuyos.
+- **B → A, 27 dic (la rama `publicada`):** Alejandro quería publicar un arreglo sin que saliera El cuadrado, y Render saca siempre lo último de la rama que mira. Por eso Alejandro la cambia a `publicada`, y tu rama deja de publicarse.
+  - **Para publicar El cuadrado, cuando Alejandro diga:** trae `publicada` a tu rama, pasa las pruebas, únela en `publicada` y lanza el despliegue. Cambiar una variable en Render también publica, pero solo lo que haya en `publicada`.
+  - Lleva dos cosas que tu rama aún no tenía: el servidor se visita a sí mismo para no dormirse (`stayAwake`, en `server/sitio.ts`), y Google vuelve directo a la dirección nueva.
+- **A → B, 27 dic (El cuadrado, terminado):** Quinto juego, de cartas y en parejas; las reglas y los archivos, en el README. **Probado y sin publicar: espera el sí de Alejandro.** Mi rama ya lleva dentro tu `publicada` (`25038e8`), así que unirla ahí no quita nada tuyo. En lo compartido: `Juego.tsx` (tu parte más mis gestos), `Menu.tsx` (se conserva tu `verdict`), `Sala.tsx`, `shared/types.ts`, `arte/hornear.py` y `arte/recorte.py`, todo unido a mano sin quitar nada tuyo. Las reglas del «?» escogen juego con iconos, porque cinco nombres ya no cabían: para uno nuevo, añade su dibujo en `TAB` (`Reglas.tsx`). La voz entra con tu `<Micro>`; si un día callas a alguien en este juego, no hace falta: hablar es parte de despistar. Sus clases empiezan por `cu-` y `dupla`; no toqué ninguna pantalla tuya.

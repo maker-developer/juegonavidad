@@ -50,6 +50,7 @@ function personal(r: RoomView): boolean {
     case 'sudden': return !!r.basta?.sudden?.ids.includes(r.me!);
     case 'count': return true;
     case 'tile': return !!r.me && r.domino!.turn !== null && r.domino!.seats[r.domino!.turn] === r.me;
+    case 'sign': case 'swap': case 'show': return true;
     default: return false;
   }
 }
@@ -137,6 +138,8 @@ export function play(r: RoomView) {
     case 'guess': return tone([330, 262, 330, 262], 0.13, 'sawtooth', 0.08);
     case 'close': return tone([392, 523, 659, 784], 0.12);
     case 'card': return tone([392, 494, 587, 784, 988], 0.1);
+    case 'sign': return tone([494, 659, 494], 0.1, 'sine', 0.13);
+    case 'show': { const k = r.cuadrado!.end!.kind; if (k === 'corte') snip(); return k === 'cuadrado' || k === 'corte' ? void setTimeout(() => tone([523, 659, 784, 1047, 1319], 0.1, 'triangle', 0.2), k === 'corte' ? 320 : 60) : k === 'nadie' ? tone([392, 330], 0.2) : tone([370, 277, 208], 0.17, 'sawtooth', 0.08); }
     case 'miniShow': return r.mini?.duel ? tone([1200, 900, 1500], 0.07, 'square', 0.05) : tone([440], 0.2);
     case 'miniResult': return r.mini?.kind === 'bomba' ? boom() : tone(r.mini?.winners.length ? [659, 784, 1047] : [311, 233], 0.12);
     case 'landed':
@@ -218,6 +221,35 @@ export function slap(hard = false, gain = 0.5) {
     o.stop(t + len * 1.5);
   }
 }
+/** Una carta que se desliza y cae: el roce del papel y un toque muy leve de la mesa. */
+export function flick(gain = 0.34) {
+  if (!on || !ctx) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.075), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.min(1, i / (n * 0.18)) * (1 - i / n) ** 2.2;
+  const [s, f, g] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createGain()], k = 0.9 + Math.random() * 0.25;
+  s.buffer = buf;
+  f.type = 'bandpass'; f.Q.value = 0.8;
+  f.frequency.setValueAtTime(4600 * k, t);
+  f.frequency.exponentialRampToValueAtTime(1500 * k, t + 0.07);
+  g.gain.value = gain;
+  s.connect(f).connect(g).connect(ctx.destination);
+  s.start(t);
+  const [o, v] = [ctx.createOscillator(), ctx.createGain()];
+  o.type = 'sine';
+  o.frequency.setValueAtTime(260 * k, t + 0.045);
+  o.frequency.exponentialRampToValueAtTime(120, t + 0.1);
+  v.gain.setValueAtTime(0.0001, t);
+  v.gain.setValueAtTime(gain * 0.36, t + 0.045);
+  v.gain.exponentialRampToValueAtTime(0.0005, t + 0.12);
+  o.connect(v).connect(ctx.destination);
+  o.start(t); o.stop(t + 0.13);
+}
+/** Las tijeras: dos hojas que se cierran. */
+export function snip() {
+  for (const [at, f] of [[0, 2300], [150, 3100]] as const) setTimeout(() => { flick(0.4); tone([f, f * 1.5], 0.018, 'square', 0.035); }, at);
+}
+/** Ya las tengo: cuatro toques que suben. */
+export const four = () => tone([659, 784, 988, 1319], 0.075, 'triangle', 0.2);
 /** Dos toques con los nudillos en la mesa: «paso». */
 export function knock() {
   if (!on || !ctx) return;

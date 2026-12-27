@@ -31,7 +31,9 @@ export type Phase =
   | 'secret' | 'clue' | 'vote' | 'tally' | 'unmask' | 'guess' | 'verdict' | 'close'
   // Dominó: se reparte, alguien juega o pasa, y al acabar la mano se cuentan las fichas.
   | 'deal' | 'tile' | 'draw' | 'pass' | 'count'
-  | 'podium';
+  | 'podium'
+  // El cuadrado: cada pareja acuerda su seña, todos cambian cartas a la vez y, cuando alguien grita, se enseñan las manos.
+  | 'sign' | 'swap' | 'show';
 
 export interface PlayerView {
   id: string; name: string; photo: number; color: string;
@@ -99,7 +101,7 @@ export interface TieView {
   mine: number | null; winner: string | null;
 }
 export interface Award {
-  icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena' | 'lince' | 'angel' | 'golpe' | 'corazonada' | 'sospecha' | 'remate' | 'muro' | 'capicua' | 'toctoc' | 'pesada';
+  icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena' | 'lince' | 'angel' | 'golpe' | 'corazonada' | 'sospecha' | 'remate' | 'muro' | 'capicua' | 'toctoc' | 'pesada' | 'cuadro' | 'grito' | 'tijera' | 'nervios' | 'manos';
   title: string; id: string; detail: string;
 }
 
@@ -232,13 +234,48 @@ export const GOALS = [100, 150, 200];
 /** Lo que se tarda más o menos, en minutos. */
 export const GOAL_TIME: Record<number, number> = { 100: 10, 150: 15, 200: 20 };
 
-export type Game = 'preguntas' | 'basta' | 'impostor' | 'domino';
-export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 }, domino: { name: 'Dominó', min: 1 } };
+// ───────── El cuadrado ─────────
+
+export interface CuadradoEnd {
+  /** Lo cantó su pareja, lo cortó otra, se gritó sin que estuviera, se cortó a quien no lo tenía, o nadie las juntó. */
+  kind: 'cuadrado' | 'corte' | 'falso' | 'fallo' | 'nadie';
+  /** Quien gritó y de quién era la mano que se miró. */
+  by: number; of: number;
+  /** Los lados que ganan punto, y cómo iba el marcador antes. */
+  gain: number[]; marks: number[];
+  /** La seña de la pareja a la que cortaron. */
+  sign: number | null;
+}
+export interface CuadradoView {
+  /** Si se juega en parejas, con señas, o cada quien por su cuenta. */
+  pairs: boolean;
+  /** Los puestos, de dos en dos: 0 va con 1, 2 con 3… En la sala puede haber huecos. */
+  seats: (string | null)[];
+  /** Cuántos cuadrados hay que cerrar, si entre dos o tres se quieren robots para jugar en parejas, y los puntos que hacen falta. */
+  squares: number; bots: boolean; goal: number;
+  /** Los puntos de cada pareja o de cada puesto. */
+  marks: number[];
+  /** Qué ronda es, una clave que cambia con cada reparto, cuántas mesas van y cuántos cambios. */
+  round: number; key: number; lap: number; n: number;
+  table: number[] | null;
+  last: { seat: number; at: number; took: number; left: number; n: number } | null;
+  /** Mis cartas y la seña de mi pareja. Nadie más las recibe. */
+  mine: number[] | null; sign: number | null;
+  /** Cuántos de mis cambios de esta ronda ya se resolvieron, salieran o no. */
+  tries: number;
+  /** Las manos de todos, solo al acabar la ronda. */
+  hands: number[][] | null; end: CuadradoEnd | null;
+}
+/** Cuántos cuadrados se cierran, y los minutos que se tarda más o menos. */
+export const SQUARES: Record<number, number> = { 1: 5, 2: 10, 3: 15 };
+
+export type Game = 'preguntas' | 'basta' | 'impostor' | 'domino' | 'cuadrado';
+export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 }, domino: { name: 'Dominó', min: 1 }, cuadrado: { name: 'Cuadrado', min: 1 } };
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
 /** Lo que se elige antes de empezar. */
-export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean }
+export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean; squares?: number; bots?: boolean }
 /** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
   mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
@@ -261,7 +298,7 @@ export interface RoomView {
   /** Partida de prueba: no cuenta para las cuentas. */
   robots: boolean;
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
-  basta: BastaView | null; impostor: ImpostorView | null; domino: DominoView | null;
+  basta: BastaView | null; impostor: ImpostorView | null; domino: DominoView | null; cuadrado: CuadradoView | null;
   awards: Award[] | null;
 }
 
@@ -283,6 +320,8 @@ export type Action =
   | { type: 'toss' } | { type: 'basta'; words: string[]; key?: number } | { type: 'object'; value: number; on: boolean } | { type: 'agree' } | { type: 'word'; value: string }
   // El impostor, que se juega hablando: ya vi mi palabra, ya dije mi pista, a quién señalo, ya dije la palabra que creo que es, y si quien cayó la dijo.
   | { type: 'seen' } | { type: 'clue'; value?: string } | { type: 'accuse'; ids: string[] } | { type: 'guess'; value?: string } | { type: 'judge'; value: boolean }
+  // El cuadrado: qué carta cojo y cuál dejo, un gesto, cantar lo de mi pareja y cortar a otra. `key` es la ronda, para que un grito tarde no cuente en la siguiente.
+  | { type: 'sign'; value: number } | { type: 'swap'; take: number; give: number } | { type: 'gesture'; value: number } | { type: 'square'; key: number } | { type: 'cut'; side: number; key: number }
   // Dominó: qué ficha pongo y por qué lado, con la mesa en la jugada `n`; y en la sala, quién se sienta en qué puesto.
   | { type: 'tile'; tile: number; side: Side; n: number } | { type: 'seat'; id: string; at: number } | { type: 'pairs' }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
