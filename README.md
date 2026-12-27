@@ -189,8 +189,8 @@ Lo decide `server/sitio.ts`. Con `PUBLIC_URL` puesta, si fuera `ejemplo.com`:
 | La del alojamiento | «¡Nos mudamos!» (`client/mudanza.html`) |
 
 - **La vieja ya no abre el juego.** Quien lo tenía abierto o guardado en el teléfono pasa solo a esa pantalla, por la conexión (`evict`) o por `sw.js`.
-- **No dice cuál es la nueva** hasta que Alejandro quiera contarlo: ni en la pantalla ni en el código. Aquí tampoco se escribe, que el repositorio es público. Con `MUDANZA=abierta` la enseña, con un botón que lleva a ella con la cuenta abierta. Con una fecha la enseña hasta entonces, avisa de la hora y después se queda en blanco, también en los teléfonos que la tenían guardada.
-- **Para apagarla del todo:** en Render, «Custom Domains», «Render Subdomain», «Disabled».
+- **Lo que dice de la nueva** depende de `MUDANZA`. Sin ella no la nombra, ni en la pantalla ni en el código. Con `abierta` la enseña, con un botón que lleva a ella con la cuenta abierta. Con una fecha la enseña hasta entonces, avisa de la hora y después se queda en blanco, también en los teléfonos que la tenían guardada. **Así está desde el 27 de diciembre de 2026, y se apaga a las 12 de esa noche.** La variable se deja puesta: sin ella volvería a hablar de la mudanza.
+- **No la desactives en Render** («Render Subdomain») mientras quede gente que no haya vuelto a entrar: el teléfono que tenga guardado el juego de antes lo borra al entrar por ella, y si no contesta nadie, seguiría abriéndolo.
 - Al mandar un enlace, WhatsApp enseña `client/public/tarjeta.jpg`, que sale de `arte/tarjeta.mjs`. En el de una sala o una persona cambia el título.
 
 ## Publicar

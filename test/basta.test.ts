@@ -376,12 +376,20 @@ test('sin nadie conectado se espera, y con robots se juega hasta el final', asyn
 });
 
 test('20 partidas al azar con 12 personas: terminan, y los puntos cuadran', async () => {
+  const wrong: string[] = [];
   await Promise.all(Array.from({ length: 20 }, async (_, k) => {
-    const room: R = new Room('TEST', () => {});
+    const total = new Map<string, number>();
+    let last = 0, rounds = 0;
+    // Se mira cada cambio de la sala: preguntando cada tanto, con la máquina cargada se pasaría una ronda entera sin verla.
+    const room: R = new Room('TEST', () => {
+      const r = raw(room)?.r;
+      if (room.phase !== 'round' || !r || last === r.key) return;
+      last = r.key; rounds++;
+      for (const [id, g] of r.gains) total.set(id, (total.get(id) ?? 0) + g.words + g.shout);
+      for (const x of room.players) if (x.score !== (total.get(x.id) ?? 0)) wrong.push(`${x.name}: ${x.score} y sus palabras valen ${total.get(x.id) ?? 0}`);
+    });
     for (let i = 0; i < 12; i++) room.join(`J${i}`, null);
     room.act(room.players[0], { type: 'start', game: 'basta', letters: 5 } as Action);
-    const total = new Map<string, number>();
-    let last = 0;
     const limit = Date.now() + 25000;
     for (let i = 0; Date.now() < limit && room.phase !== 'podium'; i++) {
       const b = raw(room);
@@ -392,19 +400,16 @@ test('20 partidas al azar con 12 personas: terminan, y los puntos cuadran', asyn
       }
       const moves: Action[] = [{ type: 'toss' }, { type: 'object', value: i % 4, on: Math.random() < 0.8 }, { type: 'agree' }, { type: 'word', value: 'Alaska' }, { type: 'word', value: '' }];
       moves.forEach((m) => room.act(p, m));
-      if (room.phase === 'round' && last !== b.r.key) {
-        last = b.r.key;
-        for (const [id, g] of b.r.gains) total.set(id, (total.get(id) ?? 0) + g.words + g.shout);
-        for (const x of room.players) assert.equal(x.score, total.get(x.id) ?? 0, 'los puntos salen de las palabras');
-      }
       if (k < 4 && i === 300) room.act(room.players[0], { type: 'kick', id: room.players[5].id });
       if (i % 3 === 0) await wait(1);
     }
     assert.equal(room.phase, 'podium');
+    assert.equal(rounds, 5, 'se miraron las cinco rondas');
     assert.equal(new Set(raw(room).used).size, raw(room).used.length);
     assert.equal(room.standings()[0].place, 1);
     room.destroy();
   }));
+  assert.deepEqual(wrong, [], 'los puntos salen de las palabras');
 });
 
 test('en la tabla del grupo, los puntos de ¡Basta! no se comparan con los de las preguntas', () => {

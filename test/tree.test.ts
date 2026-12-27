@@ -4,12 +4,12 @@ import { test } from 'node:test';
 import { io, type Socket } from 'socket.io-client';
 import type { TreeView } from '../shared/types.ts';
 
-const URL = 'http://localhost:3978';
+const URL = 'http://localhost:3976';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const PHOTO = `data:image/jpeg;base64,${Buffer.from('una foto').toString('base64')}`;
 let server: ChildProcess;
 async function start() {
-  server = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { env: { ...process.env, PORT: '3978' }, stdio: 'ignore' });
+  server = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { env: { ...process.env, PORT: '3976' }, stdio: 'ignore' });
   for (let i = 0; i < 100; i++) {
     if (await fetch(`${URL}/salud`).then((r) => r.ok, () => false)) return;
     await wait(100);
