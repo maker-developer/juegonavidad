@@ -360,7 +360,7 @@ export class Room implements Table {
 
   changed() {
     this.touched = Date.now();
-    this.onChange(this);
+    if (!this.mounting) this.onChange(this);
   }
 
   whisper(event: string, data: unknown) { this.onWhisper(this, event, data); }
@@ -499,7 +499,15 @@ export class Room implements Table {
 
   // ───────── Turno ─────────
 
+  /** Mientras se monta la partida no se avisa a nadie: con ella a medias, ninguna pantalla sabría qué pintar. */
+  private mounting = false;
+
   private startGame(minutes: number) {
+    this.mounting = true;
+    try { this.mount(minutes); } finally { this.mounting = false; }
+    this.changed();
+  }
+  private mount(minutes: number) {
     this.minutes = minutes;
     if (!this.domino && this.humans().length === 1) for (let i = 0; i < 3; i++) this.recruit();
     this.gameEndsAt = Date.now() + minutes * 60000 * SCALE;
