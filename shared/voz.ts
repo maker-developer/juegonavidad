@@ -1,7 +1,6 @@
-import type { RoomView } from './types.ts';
-
 /*
  * La voz en vivo: lo que se dicen el servidor (`server/microfono.ts`) y los aparatos (`client/src/microfono.ts`).
+ * El micrófono no va por turnos: quien lo abre lo tiene abierto toda la partida, y se habla y se oye siempre, responda quien responda.
  *
  * `voz:hola` {tab, mic}      «aquí estoy», al entrar, al volver y cada vez que se abre o se cierra el micrófono.
  * `voz:gente` Crew           quién está, quién tiene el micrófono abierto y quién comparte casa.
@@ -10,7 +9,6 @@ import type { RoomView } from './types.ts';
  * `voz:hace-falta` {on}      a quien habla: alguien te oye por el servidor, manda también por aquí.
  * `voz:trozo`                40 ms de voz por el servidor.
  * `voz:habla` {id, on}       está hablando: su foto se ilumina, también en la TV.
- * `voz:calla` Hush           ahora no se oye, porque hay una respuesta en juego.
  * `voz:juntos` {ids}         quiénes están en mi mismo cuarto: ya se oyen en persona. Los demás de la sala, no.
  */
 
@@ -24,28 +22,7 @@ export interface Crew {
   ask: boolean;
   /** ¿Puede ir la voz por el servidor? Tiene un tope al mes. */
   relay: boolean;
-  hush: Hush;
 }
-/** `yo`: estoy respondiendo y no oigo a los demás. `todos`: respondemos todos a la vez y nadie oye a nadie. */
-export type Hush = '' | 'yo' | 'todos';
-
-/**
- * Quien está respondiendo no oye a los demás hasta que contesta: podrían soplarle. Es la regla del chat de la sala, y además quien roba
- * y los minijuegos en los que hay una respuesta buena.
- * `spot` lo dice la mesa (`room.onTheSpot`); `all`, si en ese juego responden todos a la vez. Un juego nuevo queda cubierto con eso.
- */
-export function hushOf(r: RoomView, id: string, spot: boolean, all: boolean): Hush {
-  const [t, g] = [r.turn, r.mini];
-  // En El impostor la mesa sigue hablando: solo quien cayó y adivina la palabra se queda sin oír.
-  if (r.phase === 'guess') return r.impostor?.caught?.includes(id) ? 'yo' : '';
-  if (r.phase === 'finalAsk' || r.phase === 'tieAsk' || (spot && all)) return 'todos';
-  if (spot) return r.phase === 'answer' && t && t.answer !== null ? '' : 'yo';
-  if (r.phase === 'stealAnswer') return t?.thiefId === id && t.thiefAnswer === null ? 'yo' : '';
-  // La bomba pasa de mano en mano a gritos: esa se queda abierta.
-  if (r.phase === 'miniAsk' && g && (g.question || g.range) && !g.holder && (!g.duel || g.duel.includes(id))) return r.players.find((p) => p.id === id)?.done ? '' : 'yo';
-  return '';
-}
-
 // ───────── Los trozos que pasan por el servidor ─────────
 
 /** 40 milisegundos a 16 kHz con 4 bits por muestra, y 4 bytes delante: por dónde iba la onda, el paso, y el número de trozo con la marca de «terminé». */

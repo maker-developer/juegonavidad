@@ -1,11 +1,11 @@
 import { isIPv4, isIPv6 } from 'node:net';
 import type { Server, Socket } from 'socket.io';
-import { BYTES, hushOf, type Crew, type Hush } from '../shared/voz.ts';
+import { BYTES, type Crew } from '../shared/voz.ts';
 import type { Db } from './db.ts';
 import type { Room } from './game.ts';
 
 interface Seat {
-  s: Socket; tab: string; mic: boolean; on: boolean; hush: Hush;
+  s: Socket; tab: string; mic: boolean; on: boolean;
   /** De quiénes quiere la voz por el servidor. */
   wants: Set<string>;
   /** Alguien le oye por aquí. */
@@ -45,7 +45,7 @@ export function placeOf(s: Pick<Socket, 'handshake'>): string {
 const zone = (place: string) => place.split(/[.:]/).slice(0, 2).join(' ');
 
 /**
- * La voz en vivo. Va directa de un teléfono a otro: aquí se presentan, se dice quién tiene el micrófono abierto y a quién le toca silencio.
+ * La voz en vivo. Va directa de un teléfono a otro: aquí se presentan y se dice quién tiene el micrófono abierto.
  * Si dos no logran conectarse, su voz pasa por aquí, con un tope al mes: el alojamiento gratis apaga el juego si se gasta de más.
  */
 export class Voices {
@@ -112,7 +112,7 @@ export class Voices {
     for (const [id, x] of h.seats) {
       const rest = [...h.seats].filter(([o]) => o !== id).map(([o, y]) => ({ o, said: h.side.get(duo(id, o)), home: y.place === x.place, close: zone(y.place) === zone(x.place) }));
       x.s.emit('voz:gente', {
-        people, near: rest.filter((y) => y.said ?? y.home).map((y) => y.o), ask: rest.some((y) => y.said === undefined && (y.close || parlour)), relay: h.relay, hush: x.hush,
+        people, near: rest.filter((y) => y.said ?? y.home).map((y) => y.o), ask: rest.some((y) => y.said === undefined && (y.close || parlour)), relay: h.relay,
       } satisfies Crew);
     }
     this.need(h);
@@ -130,20 +130,7 @@ export class Voices {
     x.on = on;
     this.io.to(code).emit('voz:habla', { id, on });
   }
-  private hush(room: Room, h: Hall, quiet = false) {
-    // Sin ningún micrófono abierto no hay nada que callar.
-    const live = [...h.seats.values()].some((x) => x.mic);
-    const r = live ? room.view(null) : null;
-    for (const [id, x] of h.seats) {
-      const now = r ? hushOf(r, id, room.onTheSpot(id), !!room.engine) : '';
-      if (now === x.hush) continue;
-      x.hush = now;
-      if (now === 'todos') this.speaks(room.code, id, x, false);
-      if (!quiet) x.s.emit('voz:calla', now);
-    }
-  }
-
-  /** Va antes que el estado: cuando la pregunta sale en pantalla, los demás ya no se oyen. */
+  /** Quien ya no está en la sala deja de oírse. */
   follow(room: Room) {
     const h = this.halls.get(room.code);
     if (!h) return;
@@ -154,7 +141,6 @@ export class Voices {
       h.seats.delete(id);
       gone = true;
     }
-    this.hush(room, h);
     if (gone) this.tell(room.code, h);
   }
 
@@ -168,16 +154,15 @@ export class Voices {
       const h = this.halls.get(code) ?? { seats: new Map(), side: new Map(), bytes: 0, relay: true };
       this.halls.set(code, h);
       const was = h.seats.get(id);
-      const me: Seat = was?.s === s ? was : { s, tab: '', mic: false, on: false, hush: '', wants: new Set(), needed: false, place: placeOf(s) };
+      const me: Seat = was?.s === s ? was : { s, tab: '', mic: false, on: false, wants: new Set(), needed: false, place: placeOf(s) };
       if (was && was !== me) this.speaks(code, id, was, false);
       me.tab = d.tab.slice(0, 16);
       me.mic = d.mic === true;
       h.seats.set(id, me);
       if (!me.mic) this.speaks(code, id, me, false);
-      this.hush(room, h, true);
       this.tell(code, h);
       // El aparato de antes se entera de que ya no lleva la voz.
-      if (was && was !== me && was.s.connected) was.s.emit('voz:gente', { people: this.people(h), near: [], ask: false, relay: h.relay, hush: '' } satisfies Crew);
+      if (was && was !== me && was.s.connected) was.s.emit('voz:gente', { people: this.people(h), near: [], ask: false, relay: h.relay } satisfies Crew);
       reply({ ok: true });
     });
 
@@ -205,7 +190,7 @@ export class Voices {
 
     on('voz:habla', (d) => {
       const x = this.seat(s);
-      if (x && turns()) this.speaks(x.code, x.id, x.me, d.on === true && x.me.mic && x.me.hush !== 'todos');
+      if (x && turns()) this.speaks(x.code, x.id, x.me, d.on === true && x.me.mic);
     });
 
     on('voz:juntos', (d) => {
@@ -227,7 +212,7 @@ export class Voices {
       if (!x?.me.needed || !Buffer.isBuffer(b) || b.length !== BYTES || !frames()) return;
       for (const y of x.hall.seats.values()) {
         // A quien va atrasado no se le guarda más: una voz que llega tarde ya no sirve, y le taparía el juego.
-        if (y === x.me || y.hush || !y.wants.has(x.id) || (y.s.conn as unknown as { writeBuffer: unknown[] }).writeBuffer.length > QUEUE || !this.perSecond()) continue;
+        if (y === x.me || !y.wants.has(x.id) || (y.s.conn as unknown as { writeBuffer: unknown[] }).writeBuffer.length > QUEUE || !this.perSecond()) continue;
         this.fresh += COST;
         x.hall.bytes += COST;
         y.s.emit('voz:trozo', x.id, b);

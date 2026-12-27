@@ -8,12 +8,11 @@
 .micro.abriendo > i { animation: llamando .5s infinite alternate ease-in-out; } @keyframes llamando { from { opacity: .45; transform: scale(.88); } to { transform: scale(1.02); } }
 /* Alguien ya abrió el suyo: el botón da un saltito y se queda quieto. */
 .micro.invita > i { animation: asiente .7s .25s 2 var(--suave); } @keyframes asiente { 25% { transform: rotate(-13deg) scale(1.1); } 60% { transform: rotate(10deg) scale(1.1); } }
-.micro.espera-voz > i { opacity: .5; }
 /* Su propia voz: el borde se ensancha con ella. */
 .micro::before { content: ''; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; border: 3.5px solid #6dffb9; border-radius: 30px; opacity: 0; transform: scale(.92); transition: transform .1s linear, opacity .1s linear; pointer-events: none; }
 .micro[data-habla]::before { opacity: calc(.4 + var(--voz, 0) * .6); transform: scale(calc(.97 + var(--voz, 0) * .13)); }
-/* En la esquina: que ahora no oye, que están en pausa, o la cara de quien habla. */
-.micro > em, .micro > .ese { position: absolute; right: -11px; top: -11px; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; font-style: normal; animation: brota .4s var(--bote); } .micro > em { background: linear-gradient(#ff8a90, #ee2f4a); box-shadow: 0 0 0 3px #fff; } .micro > em.todos { color: #1b1540; background: linear-gradient(#ffdc78, #ffb822); } .micro > em .ico { width: 20px; height: 20px; }
+/* En la esquina, la cara de quien habla. */
+.micro > .ese { position: absolute; right: -11px; top: -11px; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; animation: brota .4s var(--bote); }
 .micro > .ese .avatar { width: 31px; height: 31px; font-size: 14px; border: 2.5px solid transparent; background: var(--loza); }
 
 /* Al lado del botón grande de la pantalla: su misma altura, sus esquinas y su canto. */
@@ -28,7 +27,7 @@
 
 /* En una cabecera: un redondo más. */
 .micro.chico { width: 46px; height: 46px; margin-bottom: 4px; padding: 0; border-radius: 50%; background: linear-gradient(var(--luz), var(--cara) 72%); box-shadow: inset 0 1.5px 0 #ffffff66, 0 4px 0 var(--canto); } .micro.chico:active { transform: translateY(3px); box-shadow: inset 0 1.5px 0 #ffffff40, 0 1px 0 var(--canto); } .micro.chico > i > .ico { width: 34px; height: 34px; } .micro.chico::before { top: -4px; right: -4px; bottom: -4px; left: -4px; border-width: 3px; border-radius: 50%; }
-.micro.chico > em, .micro.chico > .ese { right: -6px; top: -5px; width: 22px; height: 22px; } .micro.chico > em .ico { width: 14px; height: 14px; } .micro.chico > em { box-shadow: 0 0 0 2px #fff; } .micro.chico > .ese .avatar { width: 22px; height: 22px; font-size: 10px; border-width: 2px; }
+.micro.chico > .ese { right: -6px; top: -5px; width: 22px; height: 22px; } .micro.chico > .ese .avatar { width: 22px; height: 22px; font-size: 10px; border-width: 2px; }
 
 /* En la barra de las reacciones: tres a cada lado y él en medio, sobresaliendo. Sin reacciones, la barra se queda con él. */
 .palco > .micro { position: absolute; left: 50%; top: -15px; margin-left: -34px; }
@@ -64,4 +63,4 @@
 @media (min-width: 620px) and (max-height: 480px) { .juntos .oido > i { right: auto; left: -12px; bottom: 0; } .micro.junto { width: 66px; height: 60px; border-radius: 23px; } .micro.junto::before { border-radius: 29px; } .micro.junto > i > .ico { width: 41px; height: 41px; } .cerca .gentio { --alto: min(100px, calc((94vh - 212px) / var(--g) - 13px)); } .cerca .gentio button { width: calc(100% / var(--m) - 10px); }
   .solo.con-voz > .emojis { min-height: calc(46px + env(safe-area-inset-bottom)); } .solo > .micro { top: -17px; width: 62px; height: 60px; margin-left: -31px; border-radius: 21px; } .solo > .micro::before { border-radius: 27px; } .solo > .micro > i > .ico { width: 42px; height: 42px; } }
 @media (max-width: 345px) { .partida .palco > .micro { width: 60px; margin-left: -30px; } .partida .palco > .micro > i > .ico { width: 43px; height: 43px; } .con-voz > .emojis { grid-template-columns: repeat(3, minmax(0, 1fr)) 78px repeat(3, minmax(0, 1fr)); padding-left: 3px; padding-right: 3px; } .con-voz > .emojis > button { font-size: 33px; } }
-@media (prefers-reduced-motion: reduce) { .micro, .micro > i, .micro > em, .micro > .ese, .oido > i { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .micro, .micro > i, .micro > .ese, .oido > i { animation: none !important; } }

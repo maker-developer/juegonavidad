@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { FRAME, Packer, RATE, unpack, type Crew, type Hush, type Mate } from '../../shared/voz.ts';
+import { FRAME, Packer, RATE, unpack, type Crew, type Mate } from '../../shared/voz.ts';
 import type { RoomView } from '../../shared/types.ts';
 import { toast } from './cuenta.ts';
 import { heard, measureWith } from './hablan.ts';
@@ -7,16 +7,16 @@ import { socket } from './net.ts';
 import { audioContext, setSound, soundOn } from './sound.ts';
 
 /*
- * La voz en vivo. Cada quien abre su micrófono y los demás oyen.
+ * La voz en vivo. Cada quien abre su micrófono una vez y ahí se queda: todos hablan y se oyen siempre, sea de quien sea el turno.
  *
  * Va directa de un teléfono a otro (WebRTC). Mientras dos no están conectados, o si nunca lo logran, la voz pasa por nuestro servidor:
  * así se oye desde el primer instante y un cambio de wifi a datos no la corta. El servidor (`server/microfono.ts`) presenta a la gente,
- * dice a quién le toca silencio y guarda el tope del mes. El aro de quien habla lo pinta `hablan.ts`; el botón, `Microfono.tsx`.
+ * dice quién lo tiene abierto y guarda el tope del mes. El aro de quien habla lo pinta `hablan.ts`; el botón, `Microfono.tsx`.
  */
 
 type Mic = 'cerrado' | 'abriendo' | 'abierto';
 export interface Look {
-  mic: Mic; hush: Hush;
+  mic: Mic;
   /** Quienes tienen el micrófono abierto, sin contarme. */
   open: string[];
   /** A quienes no quiero oír, y a quienes no hace falta porque están a mi lado. */
@@ -28,7 +28,7 @@ export interface Look {
   /** Antes de abrir el micrófono hay que preguntar quién está al lado. */
   ask: boolean;
 }
-const NONE: Look = { mic: 'cerrado', hush: '', open: [], off: [], near: [], lost: [], by: null, ask: false };
+const NONE: Look = { mic: 'cerrado', open: [], off: [], near: [], lost: [], by: null, ask: false };
 let look = NONE;
 const subs = new Set<() => void>();
 
@@ -41,7 +41,6 @@ const ICE: RTCConfiguration = { iceServers: [{ urls: ['stun:stun.l.google.com:19
 let code = '';
 let me = '';
 let crew: Crew | null = null;
-let hush: Hush = '';
 /** Otro aparato mío lleva la voz. */
 let passive = false;
 /** Lo que quiere la persona, aunque ahora mismo esté en pausa. */
@@ -68,7 +67,7 @@ function speaker(): string | null {
   const one = open.sort()[0];
   return !one || one === me ? null : one;
 }
-const listening = () => touched && !!code && !passive && !hush && soundOn() && !pauses.size && !speaker();
+const listening = () => touched && !!code && !passive && soundOn() && !pauses.size && !speaker();
 
 // ───────── De teléfono a teléfono ─────────
 
@@ -334,7 +333,7 @@ const clear = () => {
 
 /** Un trozo de mi voz: ¿estoy hablando? El silencio no se manda, y el umbral se ajusta solo al ruido del sitio. */
 function mine(pcm: Float32Array) {
-  const v = hush === 'todos' ? 0 : power(pcm);
+  const v = power(pcm);
   floor = v < floor ? floor * 0.8 + v * 0.2 : Math.min(0.02, floor * 1.004 + 1e-6);
   if (v > Math.max(0.008, floor * (talking ? 2 : 3))) until = Date.now() + 360;
   const now = Date.now() < until;
@@ -383,7 +382,6 @@ async function open() {
     // Mientras se pedía permiso se arrepintió, o la app se ocultó.
     if ((mic as Mic) !== 'abriendo' || !want || pauses.size || !t) { stream.getTracks().forEach((x) => x.stop()); if ((mic as Mic) === 'abriendo') mic = 'cerrado'; return refresh(); }
     track = t;
-    t.enabled = hush !== 'todos';
     // Lo quitó el sistema: otra app, un audífono que se desconecta. Se prueba una vez más y, si no, se cierra.
     t.onended = () => { if (track !== t) return; release(); mic = 'cerrado'; hello(); if (want) void open(); };
     mic = 'abierto';
@@ -443,10 +441,9 @@ function hello(tries = 6) {
     if (tries) setTimeout(() => hello(tries - 1), 900);
   });
 }
-/** Todo lo que depende de quién está, quién habla y a quién le toca silencio. Se puede llamar las veces que haga falta. */
+/** Todo lo que depende de quién está y quién habla. Se puede llamar las veces que haga falta. */
 function refresh() {
   const on = listening();
-  if (track) track.enabled = hush !== 'todos';
   const [byServer, lost]: [string[], string[]] = [[], []];
   const relay = !!crew?.relay && RELAY && socket.connected && socket.io.engine?.transport?.name === 'websocket';
   for (const m of others()) {
@@ -460,14 +457,14 @@ function refresh() {
   const s = (navigator as { audioSession?: { type: string } }).audioSession;
   try { const type = byServer.length && mic === 'cerrado' && !pauses.size ? 'playback' : 'auto'; if (s && s.type !== type) s.type = type; } catch { /* no lo permite */ }
   const next: Look = {
-    mic, hush, lost, open: others().filter((m) => m.mic).map((m) => m.id), off: others().filter((m) => quiet(m.id) || !soundOn()).map((m) => m.id), near: crew?.near ?? [],
+    mic, lost, open: others().filter((m) => m.mic).map((m) => m.id), off: others().filter((m) => quiet(m.id) || !soundOn()).map((m) => m.id), near: crew?.near ?? [],
     by: others().some((m) => m.mic && !quiet(m.id)) ? speaker() : null, ask: !!crew?.ask,
   };
   if (JSON.stringify(next) !== JSON.stringify(look)) { look = next; subs.forEach((f) => f()); }
 }
 /** Colgar del todo: salió de la sala o le sacaron. */
 function hang() {
-  code = me = ''; crew = null; hush = ''; want = passive = false; mic = 'cerrado'; feeding = false;
+  code = me = ''; crew = null; want = passive = false; mic = 'cerrado'; feeding = false;
   release();
   for (const l of [...lines.values()]) drop(l);
   rounds.clear();
@@ -498,7 +495,6 @@ socket.on('voz:gente', (c: Crew) => {
   if (!code) return;
   const mate = c.people.find((m) => m.id === me);
   crew = c;
-  hush = c.hush;
   const elsewhere = !!mate && mate.tab !== tab;
   // Si acabo de saludar, esta lista puede ser de justo antes: manda la siguiente.
   if (elsewhere && !greeting && !passive) {
@@ -509,7 +505,6 @@ socket.on('voz:gente', (c: Crew) => {
   weave();
   refresh();
 });
-socket.on('voz:calla', (h: Hush) => { hush = h; refresh(); });
 socket.on('disconnect', () => { feeding = false; refresh(); });
 // Al volver la señal, la sala me reconoce y manda el estado: es el momento de saludar otra vez.
 let again = false;
