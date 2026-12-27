@@ -39,6 +39,22 @@ function Steps({ r }: { r: RoomView }) {
   );
 }
 
+/** En el dominó gana la pareja: dos escalones, con dos personas en cada uno. */
+const couple = (r: RoomView, n: number) => r.players.filter((p) => p.place === n);
+const both = (r: RoomView, n: number, max?: number) => couple(r, n).map((p) => brief(r, p, max)).join(' y ');
+function Duo({ r }: { r: RoomView }) {
+  return (
+    <div className="escalones duo">
+      {[1, 2].map((n) => { const two = couple(r, n); return two.length ? (
+        <div key={n} className={`escalon e${n}`}>
+          <span className="retrato">{two.map((p) => <Avatar key={p.id} r={r} p={p} />)}{n === 1 && <Corona />}</span>
+          <Peana n={n}><Pieza k={`medalla${n}`} big label={`Puesto ${n}`} plan={<em>{n}</em>} />{two.map((p) => <b key={p.id} style={{ '--l': brief(r, p).length } as CSSProperties}>{brief(r, p)}</b>)}<strong>{fmt(two[0].score)}</strong></Peana>
+        </div>
+      ) : <i key={n} />; })}
+    </div>
+  );
+}
+
 type Row = { key: string; icon: ReactNode; color: string; title: string; text: string; face: ReactNode; wear?: () => void; worn?: boolean };
 /** Un premio por renglón: qué es, a quién le tocó y su foto. */
 const Rows = ({ list }: { list: Row[] }) => (
@@ -64,9 +80,9 @@ export function PodioTv({ r, menu }: { r: RoomView; menu: ReactNode }) {
       <Backdrop tone="mango" rays />
       <Confetti />
       <div className="botones">{menu}</div>
-      <h1>¡Ganó {ranked(r)[0]?.name}!</h1>
-      <Steps r={r} />
-      <section>{r.players.length > 3 && <Clasif r={r} from={3} />}<Rows list={list} /></section>
+      <h1 className={r.game === 'domino' ? 'largo' : undefined}>{r.game === 'domino' ? `¡Ganaron ${both(r, 1)}!` : `¡Ganó ${ranked(r)[0]?.name}!`}</h1>
+      {r.game === 'domino' ? <Duo r={r} /> : <Steps r={r} />}
+      <section>{r.players.length > 3 && r.game !== 'domino' && <Clasif r={r} from={3} />}<Rows list={list} /></section>
       <Grada r={r} tv />
     </main>
   );
@@ -99,16 +115,17 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const parts: [Part, string, ReactNode][] = [['podio', 'Podio', <Trofeo />], ['tarjeta', 'Compartir', <Avion />]];
   if (people.length) parts.push(['gente', 'Agregar', <Fichas />]);
   if (rows.length) parts.splice(1, 0, ['premios', 'Premios', <Medalla />]);
-  if (list.length > 3) parts.splice(1, 0, ['tabla', 'Tabla', <Posiciones />]);
+  const duo = r.game === 'domino';
+  if (list.length > 3 && !duo) parts.splice(1, 0, ['tabla', 'Tabla', <Posiciones />]);
   const at = Math.max(0, parts.findIndex(([k]) => k === part));
-  const title = part === 'podio' ? (list[0]?.id === r.me ? '¡Ganaste!' : `¡Ganó ${brief(r, list[0])}!`) : { tabla: 'La tabla', premios: 'Los premios', tarjeta: 'Tu tarjeta', gente: '¿Los agregas?' }[part];
+  const title = part === 'podio' ? (duo ? (mine.place === 1 ? '¡Ganamos!' : `¡Ganaron ${both(r, 1, 9)}!`) : list[0]?.id === r.me ? '¡Ganaste!' : `¡Ganó ${brief(r, list[0])}!`) : { tabla: 'La tabla', premios: 'Los premios', tarjeta: 'Tu tarjeta', gente: '¿Los agregas?' }[part];
   return (
     <main className={`fin piel clara en-${part} ${done ? 'listo' : ''}`}>
       <Backdrop tone="mango" rays={part === 'podio'} />
       {part === 'podio' && <Confetti />}
-      <header>{menu}<div><h1 key={part} style={{ '--l': title.length } as CSSProperties}>{title}</h1>{part === 'podio' && mine.place > 1 && <small>Quedaste en el {mine.place}.º lugar</small>}</div><ChatButton room /></header>
+      <header>{menu}<div><h1 key={part} style={{ '--l': title.length } as CSSProperties}>{title}</h1>{part === 'podio' && mine.place > 1 && !duo && <small>Quedaste en el {mine.place}.º lugar</small>}</div><ChatButton room /></header>
       <section key={part}>
-        {part === 'podio' && <Steps r={r} />}
+        {part === 'podio' && (duo ? <Duo r={r} /> : <Steps r={r} />)}
         {part === 'tabla' && <Clasif r={r} />}
         {part === 'premios' && <Rows list={rows} />}
         {part === 'tarjeta' && <Tarjeta r={r} />}

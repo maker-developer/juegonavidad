@@ -115,6 +115,8 @@ export const Rubro = ({ k, big }: { k: string; big?: boolean }) => { const x = R
 
 // ── El impostor ──
 export const Espia = pieza('impostor', <I><path d="M24 25c8 0 13 8 14 19H10c1-11 6-19 14-19z" fill="#7a4df0" /><circle cx="24" cy="21" r="9" fill={W} /><path d="M14 18h20v4c0 3-7 4-10 1-3 3-10 2-10-1z" fill={INK} /><path d="M15 14c0-7 3-9 9-9s9 2 9 9z" fill="#2a2368" /><rect x="6" y="12.500" width="36" height="5" rx="2.500" fill="#2a2368" /><path d="M15 10h18v3.500H15z" fill={MANGO} /></I>);
+// ── El dominó ──
+export const DobleSeis = pieza('domino', <I><g transform="rotate(20 32 22)"><rect x="24" y="8" width="16" height="30" rx="3.500" fill="#d9d4ee" /><circle cx="32" cy="15" r="2" fill={INK} /><path d="M27 23h10" stroke={INK} strokeWidth="1.800" /></g><g transform="rotate(-12 18 25)"><rect x="8" y="9" width="20" height="34" rx="4" fill={W} /><path d="M11 26h14" stroke={INK} strokeWidth="2" /><g fill={INK}>{[13.5, 18, 22.5, 30, 34.5, 39].map((y) => <g key={y}><circle cx="13.500" cy={y} r="1.900" /><circle cx="22.500" cy={y} r="1.900" /></g>)}</g></g></I>);
 export const Mirilla = pieza('lupa', <I><circle cx="20" cy="20" r="13" fill={W} stroke={MANGO} strokeWidth="6" /><path d="m30 30 11 11" stroke={MANGO} strokeWidth="7" strokeLinecap="round" /></I>);
 
 /** Sin foto, un punto del color del premio basta. */
@@ -122,6 +124,7 @@ const premio = (k: string, c: string) => <Pieza k={k} plan={<I><circle cx="24" c
 export const AWARD: Record<Award['icon'], [icon: ReactNode, color: string]> = {
   unicas: [premio('libro', '#2f6bff'), '#2f6bff'], dedo: [premio('basta', CORAL), '#dc2a41'], sola: [premio('lucero', MANGO), '#6a43cf'], letra: [premio('letra', CORAL), '#139257'], inventor: [premio('bombilla', MANGO), '#d0328a'], colmena: [premio('abeja', MANGO), '#2f6bff'],
   lince: [premio('lupa', MANGO), '#2f6bff'], angel: [premio('antifaz_claro', INDIGO), '#6a43cf'], golpe: [premio('impostor', CORAL), '#dc2a41'], corazonada: [premio('rayo', MANGO), '#139257'], sospecha: [premio('prohibido', CORAL), '#d9780a'],
+  remate: [premio('domino', INDIGO), '#139257'], muro: [premio('candado', INDIGO), '#dc2a41'], capicua: [premio('lucero', MANGO), '#d9780a'], toctoc: [premio('puerta', CORAL), '#6a43cf'], pesada: [premio('carbon', INK), '#d0328a'],
   acierto: [<Cerebro />, '#2f6bff'], robo: [<Figura k="robo" />, '#6a43cf'], adivino: [<Bola />, '#d0328a'], comer: [<Figura k="comer" />, '#dc2a41'], comido: [<Curita />, '#139257'], fiesta: [<Figura k="fiesta" />, '#d9780a'],
 };
 

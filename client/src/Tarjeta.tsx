@@ -23,7 +23,7 @@ function moment(r: RoomView, me: PlayerView): [string, string] {
   // Suelto, «12 únicas» no dice nada: se cuenta en qué juego fue.
   if (mine) return [mine.title, r.game !== 'preguntas' ? `${mine.detail} en ${GAMES[r.game].name}` : mine.detail];
   if (r.best.answer?.id === me.id) return ['La respuesta más rápida', secs(r.best.answer.ms)];
-  const all = ranked(r);
+  const all = ranked(r).filter((p) => p.place > 0);
   const next = all[all.indexOf(me) + 1];
   if (next) return [`Le gané a ${next.name}`, `por ${fmt(me.score - next.score)} puntos`];
   return ['Esto no se queda así', 'quiero la revancha'];
@@ -64,7 +64,7 @@ const SHRIK = "400 $ 'Shrikhand', serif", FRED = "600 $ 'Fredoka Variable', sans
 
 export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
   await Promise.all([SHRIK, FRED, NUN].map((f) => document.fonts?.load(f.replace('$', '80px'), 'Añ1').catch(() => {})));
-  const all = ranked(r);
+  const all = ranked(r).filter((p) => p.place > 0);
   const [won, last] = [me.place === 1, me.place === all.length && all.length > 2];
   const src = (p: PlayerView) => (p.photo ? load(`/foto/${r.code}/${p.id}?v=${p.photo}`) : Promise.resolve(null));
   const top = all.slice(0, 3);
@@ -89,7 +89,7 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
   circle(g, photo, me, W / 2, Y, R);
   await frame(g, me.frame, W / 2, Y, R);
 
-  const title = won ? '¡Gané!' : last ? 'Último lugar' : me.place === 2 ? 'Segundo lugar' : me.place === 3 ? 'Tercer lugar' : `Puesto ${me.place} de ${all.length}`;
+  const title = won ? (r.game === 'domino' ? '¡Ganamos!' : '¡Gané!') : last ? 'Último lugar' : me.place === 2 ? 'Segundo lugar' : me.place === 3 ? 'Tercer lugar' : `Puesto ${me.place} de ${all.length}`;
   text(g, title, W / 2, 806, 128, 960, SHRIK, won ? INK : MANGO);
   text(g, `${me.name}, ${fmt(me.score)} puntos`, W / 2, 876, 52, 940, FRED, on);
 

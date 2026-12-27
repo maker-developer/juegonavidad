@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Abecedario, Apunte, BastaStage, Subita } from './Basta.tsx';
+import { Domino } from './Domino.tsx';
 import { ImpostorStage, Vitrina } from './Impostor.tsx';
 import { warmAbc, warmCup } from './cubilete.ts';
 import { trickle } from './Horno.tsx';
@@ -58,13 +59,14 @@ const SPY = ['impostor', 'impostor-g', 'lupa', 'micro', 'micro_no', ...THEME_ICO
 const ENDING = [1, 2, 3].flatMap((n) => [`peana${n}-tapa`, `peana${n}-cuerpo`, `peana${n}-pie`, `medalla${n}-g`]);
 
 export function Game({ r }: { r: RoomView }) {
-  const basta = !!r.basta, spy = !!r.impostor;
+  // Estos no usan ni los dados ni la ruleta.
+  const basta = !!r.basta, spy = !!r.impostor || !!r.domino;
   useEffect(() => { if (spy) return; void warmCup(); if (basta) void warmAbc(); }, [basta, spy]);
   useEffect(() => { if (!basta && !spy && (!r.tv || !r.me)) void warmWheel(r); }, [crew(r), r.tv, basta]);
-  useEffect(() => { const t = setTimeout(() => void trickle(spy ? SPY : basta ? BASTA : ['boton_espera', 'boton_ya', ...SOON]), basta ? 600 : 5000); return () => clearTimeout(t); }, [basta]);
+  useEffect(() => { const t = setTimeout(() => void trickle(r.domino ? [] : spy ? SPY : basta ? BASTA : ['boton_espera', 'boton_ya', ...SOON]), basta ? 600 : 5000); return () => clearTimeout(t); }, [basta]);
   const next = r.mini?.kind === 'memoria' ? MEMO : /^(final|tie|sudden)/.test(r.phase) || (r.basta?.double && r.phase === 'check') || (r.impostor?.double && r.phase === 'vote') ? ENDING : null;
   useEffect(() => { if (next) void trickle(next); }, [next]);
-  const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.mini?.step}-${r.tie?.round}-${r.final?.question?.text}-${r.basta?.key}-${r.basta?.at}-${r.basta?.sudden?.round}-${r.impostor?.key}-${r.impostor?.speaker}-${r.impostor?.lap}`;
+  const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.mini?.step}-${r.tie?.round}-${r.final?.question?.text}-${r.basta?.key}-${r.basta?.at}-${r.basta?.sudden?.round}-${r.impostor?.key}-${r.impostor?.speaker}-${r.impostor?.lap}-${r.domino?.key}-${r.domino?.n}-${r.domino?.turn}`;
   useEffect(() => {
     play(r);
     scrollTo(0, 0);
@@ -80,6 +82,7 @@ export function Game({ r }: { r: RoomView }) {
   // En El impostor nadie se levanta de la mesa en toda la partida. En el repaso de ¡Basta!, las palabras se quedan en su sitio y cambian de color al sellarse.
   const stage = r.impostor ? <ImpostorStage r={r} /> : <div className={`stage ph-${r.phase} ${kept ? 'fija' : ''}`} key={r.phase === 'marks' ? key.replace('marks', 'check') : key}>{r.basta ? <BastaStage r={r} /> : <Stage r={r} />}</div>;
   const pause = r.paused !== null && <EnPausa r={r} />;
+  if (r.domino) return <><Domino r={r} menu={<Menu r={r} />} />{pause}</>;
   if (r.me && (r.phase === 'write' || r.phase === 'stop')) return <><Apunte key={r.basta!.key} r={r} menu={<Menu r={r} />} />{pause}</>;
   if (r.me && r.phase === 'sudden' && r.basta!.sudden!.ids.includes(r.me)) return <><Subita key={r.basta!.sudden!.round} r={r} menu={<Menu r={r} />} />{pause}</>;
   return <>{r.me ? <Phone r={r} stage={stage} menu={<Menu r={r} />} cheer={cheer} /> : <Tele r={r} stage={stage} cheer={cheer} />}{pause}</>;

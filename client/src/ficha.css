@@ -1,0 +1,4 @@
+/* La ficha de dominó: una foto de la pieza lisa y, encima, los puntos de cada mitad. La cara mide justo 1 × 2; el canto asoma por debajo. */
+.dm-ficha { position: relative; display: block; flex: none; width: var(--u); height: calc(var(--u) * 2); } .dm-ficha.larga { width: calc(var(--u) * 2); height: var(--u); }
+.dm-ficha > img { position: absolute; max-width: none; pointer-events: none; } .dm-ficha.alta > img { left: -4%; top: -2%; width: 108%; height: 114%; } .dm-ficha.larga > img { left: -2%; top: -4%; width: 104%; height: 128%; }
+.dm-ficha > i { position: absolute; left: 0; top: 0; background-size: 100% 100%; } .dm-ficha.alta > i { width: 100%; height: 50%; } .dm-ficha.alta > i + i { top: 50%; } .dm-ficha.larga > i { width: 50%; height: 100%; } .dm-ficha.larga > i + i { left: 50%; }

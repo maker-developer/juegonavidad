@@ -34,6 +34,8 @@ export interface Table {
   /** Si no queda nadie conectado, espera en pausa y luego sigue con `next`. */
   empty(phase: Phase, next: () => void): boolean;
   toPodium(): void;
+  /** Sienta a un robot en la sala. */
+  recruit(): Player;
 }
 
 /** Con los mismos puntos decide, en este orden, lo que cada quien hizo durante la partida. */
@@ -73,4 +75,7 @@ export interface Engine {
   resume(): void;
   view(me: Player | undefined): unknown;
   awards(): Award[];
+  /** En los juegos por parejas, la que va ganando y la otra. Comparten puesto, y quien solo mira no tiene. */
+  pairs?(): string[][];
+  readonly level?: boolean;
 }

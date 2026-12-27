@@ -43,6 +43,8 @@ function personal(r: RoomView): boolean {
     case 'clue': return r.impostor?.speaker === r.me;
     case 'guess': return !!r.impostor?.caught?.includes(r.me!);
     case 'sudden': return !!r.basta?.sudden?.ids.includes(r.me!);
+    case 'count': return true;
+    case 'tile': return !!r.me && r.domino!.turn !== null && r.domino!.seats[r.domino!.turn] === r.me;
     default: return false;
   }
 }
@@ -187,4 +189,46 @@ export function boom() {
   g.gain.value = 0.22;
   s.connect(f).connect(g).connect(ctx.destination);
   s.start();
+}
+/** Una ficha de dominó contra la mesa: el golpe seco del hueso y, debajo, la madera. `hard`: la última de la mano. */
+export function slap(hard = false, gain = 0.5) {
+  if (!on || !ctx) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.04), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 5;
+  const [s, f, g] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createGain()];
+  s.buffer = buf;
+  f.type = 'bandpass'; f.frequency.value = 2900 + Math.random() * 500; f.Q.value = 1.1;
+  g.gain.value = gain * (hard ? 1.5 : 1);
+  s.connect(f).connect(g).connect(ctx.destination);
+  s.start(t);
+  for (const [from, to, vol, len] of hard ? [[1180, 900, 0.1, 0.05], [190, 62, 0.62, 0.3]] : [[1320, 1010, 0.08, 0.035], [210, 96, 0.3, 0.09]]) {
+    const [o, v] = [ctx.createOscillator(), ctx.createGain()];
+    o.type = 'sine';
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(to, t + len);
+    v.gain.setValueAtTime(vol, t);
+    v.gain.exponentialRampToValueAtTime(0.001, t + len * 1.4);
+    o.connect(v).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + len * 1.5);
+  }
+}
+/** Dos toques con los nudillos en la mesa: «paso». */
+export function knock() {
+  if (!on || !ctx) return;
+  for (const at of [0, 0.15]) {
+    const [o, g, t] = [ctx.createOscillator(), ctx.createGain(), ctx.currentTime + at];
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(230, t);
+    o.frequency.exponentialRampToValueAtTime(105, t + 0.07);
+    g.gain.setValueAtTime(0.42, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + 0.14);
+  }
+}
+/** Dar agua: las fichas rozándose boca abajo mientras se revuelven. */
+export function rattle(ms = 1700) {
+  for (let t = 0; t < ms; t += 45 + Math.random() * 60) setTimeout(() => slap(false, 0.07 + Math.random() * 0.13), t);
 }

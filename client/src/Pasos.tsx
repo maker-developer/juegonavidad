@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { GAMES, LETTERS, PACKS, ROUNDS, type Game, type Pack } from '../../shared/types.ts';
+import { GAMES, GOALS, GOAL_TIME, LETTERS, PACKS, ROUNDS, type Game, type Pack } from '../../shared/types.ts';
 import { useBar } from './Fondo.tsx';
 import { Listo, Volver } from './Iconos.tsx';
-import { Dial, GameArt, HUES, Losetas, PackArt, Rondas, SHADES } from './Laminas.tsx';
-import { game, letters, minutes, pack, rounds } from './net.ts';
+import { Abanico, GOAL_SHADES, Dial, GameArt, HUES, Losetas, PackArt, Rondas, SHADES } from './Laminas.tsx';
+import { goal, game, letters, minutes, pack, rounds } from './net.ts';
 import { tap } from './sound.ts';
 import { canMorph, morph } from './transicion.ts';
 import './pasos.css';
@@ -100,6 +100,16 @@ export function PickLetters({ value, pick, busy }: { value: number; pick: (n: nu
   return (
     <div className={`ratos cuantas ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Letras">
       {Object.keys(LETTERS).map(Number).map((n) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} letras, unos ${LETTERS[n]} minutos`} style={{ '--luz': SHADES[n][0], '--cara': SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}><Losetas n={n} /><b>{n}<small>{LETTERS[n]} min</small></b><i className="sello"><Listo /></i></button>)}
+    </div>
+  );
+}
+/** A cuántos puntos se juega el dominó, y lo que se tarda. */
+export function PickGoal({ value, pick, busy }: { value: number; pick: (n: number) => void; busy?: boolean }) {
+  const [hit, choose] = useStamp<number>((n) => { goal.set(n); pick(n); });
+  const on = hit ?? value;
+  return (
+    <div className={`ratos cuantas tres ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Puntos">
+      {GOALS.map((n, i) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`A ${n} puntos, unos ${GOAL_TIME[n]} minutos`} style={{ '--luz': GOAL_SHADES[i][0], '--cara': GOAL_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Abanico n={i + 1} /><b>{n}<small>{GOAL_TIME[n]} min</small></b><i className="sello"><Listo /></i></button>)}
     </div>
   );
 }

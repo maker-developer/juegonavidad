@@ -142,7 +142,7 @@ export function useFaces(on: boolean) {
 }
 
 /** Las seis reacciones, con el micrófono en el centro. Con TV se lanzan hacia ella; sin TV, la grada está justo encima. `solo`: con las manos ocupadas, solo el micrófono. */
-export function ReactionBar({ r, solo }: { r: RoomView; solo?: boolean }) {
+export function ReactionBar({ r, solo, caras = true }: { r: RoomView; solo?: boolean; /** Sin ellas, las de los demás salen en otra parte: en el dominó, sobre cada puesto. */ caras?: boolean }) {
   const [hot, setHot] = useState<{ e: string; at: number } | null>(null);
   useEffect(() => {
     if (!hot) return;
@@ -159,7 +159,7 @@ export function ReactionBar({ r, solo }: { r: RoomView; solo?: boolean }) {
   const voz = company(r).length ? 'con-voz' : '';
   return (
     <div className={`palco ${voz} ${solo ? 'solo' : ''}`}>
-      {!r.tv && !solo && <Grada r={r} />}
+      {!r.tv && !solo && caras && <Grada r={r} />}
       <div className="emojis" role="group" aria-label="Reacciones">
         {!solo && REACTIONS.map((e) => {
           const now = hot?.e === e;

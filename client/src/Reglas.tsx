@@ -4,7 +4,9 @@ import { useDim } from './Fondo.tsx';
 import { Pieza } from './Horno.tsx';
 import { Figura, MEANING } from './tiles.tsx';
 import { Apuesta, Ayuda, Bote, Cerrar, Dado, I, Ruleta, Trofeo } from './Iconos.tsx';
-import { DadoLetra, Espia, Medalla, Mirilla, Pulsador, Rubro } from './IconosJuego.tsx';
+import { Ficha } from './Ficha.tsx';
+import { Diana } from './Figuras.tsx';
+import { DadoLetra, DobleSeis, Espia, Medalla, Mirilla, Pulsador, Rubro } from './IconosJuego.tsx';
 import { game as last } from './net.ts';
 import { tap } from './sound.ts';
 import './reglas.css';
@@ -37,9 +39,19 @@ const IMPOSTOR: Page[] = [
   [() => <Figura k="doble" big />, '#2b2a8c', 'La última ronda', 'Todo vale el doble.'],
 ];
 
+const DOMINO: Page[] = [
+  [() => <DobleSeis big />, '#0f8a74', 'En parejas', 'Cuatro personas, dos parejas: va contigo quien se sienta enfrente. Siete fichas para cada quien.'],
+  [() => <Mano><Ficha a={6} b={6} /><Ficha a={6} b={3} /></Mano>, '#2f6bff', 'Poner ficha', 'Abre el doble seis, y luego quien ganó la mano anterior. Une puntas iguales. Se juega hacia la derecha.'],
+  [() => <em className="paso-regla">Paso</em>, '#7a4df0', 'Pasar', 'Solo pasa quien no lleva. El juego lo hace por ti.'],
+  [() => <Mano><Ficha a={5} b={5} /><Ficha a={5} b={0} /><Ficha a={0} b={0} /></Mano>, '#d0328a', 'Dominó o tranque', 'Gana la mano quien se queda sin fichas. Si nadie puede jugar, la pareja con menos puntos.'],
+  [() => <Pieza k="diana" plan={<Diana />} />, '#d9780a', 'Los puntos', 'La pareja que gana se anota los puntos de todas las fichas que quedaron.'],
+  [() => <Medalla big />, '#2b2a8c', 'Con premios', '25 más por cerrar con capicúa, por el pase de salida y por hacer pasar a los tres.'],
+];
+const Mano = ({ children }: { children: ReactNode }) => <span className="mano-regla">{children}</span>;
+
 /** Las reglas en láminas que se pasan con el dedo. La última enseña las casillas: se toca una y dice qué hace. */
 function Laminas({ game }: { game: Game }) {
-  const PAGES = game === 'basta' ? BASTA : game === 'impostor' ? IMPOSTOR : PREGUNTAS, tiles = game === 'preguntas';
+  const PAGES = game === 'basta' ? BASTA : game === 'impostor' ? IMPOSTOR : game === 'domino' ? DOMINO : PREGUNTAS, tiles = game === 'preguntas';
   const [at, setAt] = useState(0);
   const [tile, setTile] = useState(2);
   const rail = useRef<HTMLDivElement>(null);
