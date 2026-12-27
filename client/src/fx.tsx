@@ -3,7 +3,7 @@ import { REACTIONS, type RoomView } from '../../shared/types.ts';
 import { Emo, reactionName } from './Emociones.tsx';
 import { Trofeo } from './Iconos.tsx';
 import { Crono, Espia, Pulsador } from './IconosJuego.tsx';
-import { company, Micro } from './Microfono.tsx';
+import { Micro, useCompany } from './Microfono.tsx';
 import { react, socket } from './net.ts';
 import { bop } from './sound.ts';
 import { Figura } from './tiles.tsx';
@@ -156,7 +156,7 @@ export function ReactionBar({ r, solo, caras = true }: { r: RoomView; solo?: boo
     react(e);
     setHot({ e, at: Date.now() });
   };
-  const voz = company(r).length ? 'con-voz' : '';
+  const voz = useCompany(r) ? 'con-voz' : '';
   return (
     <div className={`palco ${voz} ${solo ? 'solo' : ''}`}>
       {!r.tv && !solo && caras && <Grada r={r} />}

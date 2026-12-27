@@ -1,0 +1,81 @@
+/* Hablar en un chat: el botón, la franja bajo la cabecera, la pantalla con el contador, el globo que acompaña y lo que queda escrito. */
+
+/* ── En la cabecera de la conversación. En el móvil, solo el dibujo: el nombre necesita el sitio ── */
+.ch-hablar > .ico { width: 35px; height: 35px; margin: 0 -7px; }
+@media (max-width: 479px) { .ch-hablar > span, .ch-jugar > span { display: none; } }
+
+/* ── El contador. Con las letras de los títulos cada cifra lleva su casilla: al cambiar no se mueve ninguna ── */
+.ch-tiempo { white-space: nowrap; font-variant-numeric: tabular-nums; } .ch-tiempo i { font-style: normal; }
+.ch-escena .ch-tiempo i { display: inline-block; width: .7em; text-align: center; } .ch-escena .ch-tiempo .ch-dos { width: .35em; }
+.ch-puntitos { display: inline-flex; gap: 4px; margin-left: 7px; } .ch-puntitos i { width: 6px; height: 6px; }
+
+/* ── La franja: la misma tinta de la barra de abajo, montada sobre el borde de la cabecera ── */
+.ch-franja { position: relative; z-index: 2; flex: none; padding: 0 max(10px, calc(50% - 306px)); background: linear-gradient(#2b2a8c 30px, #2b2a8c00 30px); }
+.ch-franja > div { display: flex; align-items: center; min-height: 60px; padding: 4px 8px 4px 12px; border-radius: 23px; color: #fff; background: linear-gradient(#2c2366, #17113a); box-shadow: inset 0 2px 0 #ffffff33, inset 0 0 0 1.5px #ffffff1a, 0 5px 0 #0e0a2659, 0 10px 16px -4px #0e0a2666; animation: ch-baja .45s var(--muelle); } @keyframes ch-baja { from { transform: translateY(-34px); opacity: 0; } }
+.ch-franja > div > span:not(.pile), .ch-abre > span:not(.pile) { flex: 1; min-width: 0; margin: 0 10px; } .ch-franja b, .ch-franja small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ch-franja b { font: 600 1.14rem/1.2 var(--display); } .ch-franja small { color: #dfdcfb; font: 600 .92rem/1.25 var(--display); } .ch-franja small .ch-tiempo, .ch-dentro b .ch-tiempo { color: #7ff0b4; }
+.ch-franja .mini { margin-bottom: 4px; } .ch-franja .micro.chico { margin: 0 0 4px 8px; } .ch-franja.ch-dentro > div { padding-left: 0; }
+.ch-abre { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 52px; padding: 0 0 0 12px; border-radius: 23px; text-align: left; transition: opacity .1s; } .ch-abre:active { opacity: .7; }
+.ch-franja .pile .avatar { border-color: #2c2366; }
+
+/* ── La pantalla: la pared de esa persona o de ese grupo, y abajo los mandos ── */
+.ch-sala { --w: 100vw; --alto: calc(var(--h, 100vh) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ch-escena { --medio: calc(50% + 67px + env(safe-area-inset-top) / 2); position: relative; z-index: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; color: var(--letra); overflow: hidden; margin-bottom: -34px; padding-bottom: 34px; }
+.ch-escena .muro { left: 0; right: 0; top: 0; border-radius: 0; background: linear-gradient(to top, #0e0a2652, #0e0a2600 210px), radial-gradient(circle at 50% var(--medio), var(--halo), #fff0 270px), var(--tono); box-shadow: none; } .ch-escena .muro::after { content: none; } .ch-escena .muro i { top: var(--medio); bottom: auto; margin-top: -460px; }
+.ch-escena > header { position: relative; width: 100%; padding: calc(70px + env(safe-area-inset-top)) 24px 0; text-align: center; } .ch-escena h2 { font: 400 2.2rem/1.15 'Shrikhand', var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .1em .08em; } .ch-escena > header p { height: 1.3em; margin-top: 2px; font: 400 2.5rem/1.3 'Shrikhand', var(--display); } .ch-escena > header small { position: absolute; left: 0; right: 0; top: 100%; font: 600 1.12rem/1.2 var(--display); animation: brota .4s var(--bote); }
+.ch-espera { display: inline-flex; align-items: center; height: 100%; font: 600 1.3rem/1 var(--display); } .ch-espera .ch-puntitos i { width: 7px; height: 7px; }
+.ch-escena .flotan { padding-left: calc(16px + env(safe-area-inset-left)); } .ch-escena .flotan em { position: absolute; left: 34px; top: -4px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(#ff6b78, #ee2f4a); color: #fff; font: 700 .84rem var(--display); box-shadow: 0 0 0 3px var(--tono); } .ch-escena .flotan .redondo { position: relative; }
+
+/* La gente. El tamaño sale de cuántas personas hay y de la pantalla que quede. */
+.ch-gente { --c: var(--n); --r: var(--f); --hueco: 26px; --cara: min(148px, calc((var(--w) - 32px) / var(--c) - var(--hueco)), calc((var(--alto) - 306px) / var(--r) - 44px)); flex: 1; min-height: 0; width: 100%; max-width: calc(var(--c) * (var(--cara) + var(--hueco) + 20px) + 33px); display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; padding: 6px 16px; font-size: 46px; font-size: calc(var(--cara) / 2.2); }
+.ch-alguien { position: relative; width: calc((var(--w) - 32px) / var(--c)); max-width: calc(var(--cara) + var(--hueco) + 20px); display: grid; justify-items: center; align-content: start; padding: 5px 0; color: inherit; font-size: inherit; transition: transform .1s; } button.ch-alguien:active { transform: scale(.95); }
+.ch-viaja { position: relative; display: inline-grid; } .ch-viaja .avatar { font-size: 1em; border-width: 4px; border-color: #fff; box-shadow: 0 5px 0 #0e0a2640; } .ch-viaja .avatar.framed { box-shadow: none; }
+.ch-alguien > b, .ch-alguien > small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ch-alguien > b { margin-top: 7px; padding: 0 2px; font: 600 1.06rem/1.25 var(--display); } .ch-alguien > small { position: absolute; top: calc(var(--cara) * .62); padding: 2px 10px 3px; border-radius: 99px; background: #0e0a26d9; color: #fff; font: 600 .84rem/1.3 var(--display); }
+.ch-viaja > u { position: absolute; right: -2px; bottom: 0; display: grid; place-items: center; width: 34%; height: 34%; min-width: 25px; min-height: 25px; max-width: 52px; max-height: 52px; border-radius: 50%; color: #fff; text-decoration: none; background: linear-gradient(#fff, #e8e5fb); box-shadow: inset 0 1.5px 0 #fff, 0 3px 0 #0e0a2659; animation: brota .35s var(--bote); } .ch-viaja > u .ico { width: 84%; height: 84%; } .ch-viaja > .ch-mudo { background: linear-gradient(#ff8a90, #ee2f4a); } .ch-viaja > .ch-mudo .ico { width: 58%; height: 58%; }
+.ch-viaja .face { transition: filter .3s; } .ch-lejos .ch-viaja .face { filter: saturate(.6) brightness(.8); } .ch-sorda .ch-viaja .face { filter: grayscale(.85) brightness(.72); }
+/* Entre dos, su cara es la pantalla. */
+.ch-duo .ch-gente { --cara: min(236px, calc(var(--w) * .6), calc((var(--alto) - 306px) * .56)); max-width: none; } .ch-duo .ch-alguien { width: auto; max-width: none; padding: 0; } .ch-duo .ch-viaja .avatar { border-width: 6px; box-shadow: 0 8px 0 #0e0a2640, 0 22px 34px #0e0a2659; } .ch-duo .ch-viaja .avatar.framed { box-shadow: none; }
+.ch-duo .ch-lejos .ch-viaja::before, .ch-duo .ch-lejos .ch-viaja::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border: 3px solid var(--letra); border-radius: 50%; opacity: 0; animation: ch-eco 2.4s infinite cubic-bezier(.2, .6, .4, 1); } .ch-duo .ch-lejos .ch-viaja::after { animation-delay: 1.2s; } @keyframes ch-eco { from { transform: none; opacity: .55; } to { transform: scale(1.5); opacity: 0; } }
+/* Terminó: se apaga la gente y queda el tiempo. */
+.ch-fin .ch-viaja .face { filter: saturate(.6) brightness(.8); } .ch-fin .ch-mandos { pointer-events: none; } .ch-mandos > button { transition: opacity .25s, transform .09s, box-shadow .09s; } .ch-fin .ch-mandos > button { opacity: .3; } .ch-fin .ch-viaja::before, .ch-fin .ch-viaja::after { content: none !important; }
+
+/* Los mandos: tres losas iguales. */
+.ch-mandos { position: relative; z-index: 1; flex: none; display: flex; justify-content: center; padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 34px 34px 0 0; background: linear-gradient(#2c2366, #17113a 80%); box-shadow: inset 0 2.5px 0 #ffffff40, 0 -10px 22px #0e0a264d; }
+.ch-mandos .micro { width: 82px; height: 76px; margin: 0 11px 6px; padding: 0 0 3px; border-radius: 27px; box-shadow: inset 0 2px 0 #ffffff80, inset 0 0 0 1.5px #ffffff24, 0 6px 0 var(--canto), 0 13px 16px -5px #0e0a2699; } .ch-mandos .micro:active { transform: translateY(5px); box-shadow: inset 0 2px 0 #ffffff59, inset 0 0 0 1.5px #ffffff24, 0 1px 0 var(--canto), 0 3px 6px -3px #0e0a2699; } .ch-mandos .micro::before { border-radius: 33px; } .ch-mandos .micro[data-habla]::before { transform: scale(calc(.97 + var(--voz, 0) * .07)); } .ch-mandos .micro > i > .ico { width: 53px; height: 53px; }
+.micro.ch-oro { --luz: #ffdc78; --cara: #ffb822; --canto: #c57d05; } .micro.ch-coral { --luz: #ff7d89; --cara: #ee2f4a; --canto: #a3122b; }
+.micro.ch-coral > i > .ico { transform: translateY(1px); }
+
+/* ── El globo: fuera de la charla, la cara y el tiempo acompañan. Se arrastra ── */
+.ch-globo { position: fixed; z-index: 56; left: 0; left: env(safe-area-inset-left); top: 0; width: 62px; height: 78px; padding: 0; color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; view-transition-name: globito; will-change: transform; } .ch-globo.ch-vuela { transition: transform .42s var(--muelle); }
+html.conchat .plena .ch-globo { color: #fff; }
+.ch-globo > span { position: relative; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: linear-gradient(#5450d8, #2b2a8c); box-shadow: 0 0 0 3px #fff, 0 6px 0 2px #0e0a2640, 0 12px 20px #0e0a2699; transition: transform .12s; } .ch-globo:active > span { transform: scale(.94); }
+.ch-globo > span .face .avatar { width: 62px; height: 62px; font-size: 28.200px; border: 3px solid transparent; background: var(--loza); } .ch-globo > span.ch-lejos > * { opacity: .6; } .ch-globo > span > .pile { transform: scale(.92); } .ch-globo > span > i .ico { width: 46px; height: 46px; }
+.ch-globo > em { position: absolute; left: 50%; bottom: 0; display: grid; place-items: center; min-width: 50px; height: 24px; padding: 0 9px 1px; border-radius: 12px; font: 600 .88rem/1 var(--display); color: #7ff0b4; background: linear-gradient(#2c2366, #17113a); box-shadow: inset 0 1.5px 0 #ffffff33, 0 0 0 2.5px #fff, 0 3px 6px #0e0a2680; transform: translateX(-50%); } .ch-globo > em .ch-puntitos { margin: 0; color: #fff; } .ch-globo > em .ch-puntitos i { width: 5px; height: 5px; }
+.ch-globo > u { position: absolute; right: -5px; top: -5px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(#fff, #e8e5fb); box-shadow: 0 2px 5px #0e0a2680; text-decoration: none; animation: brota .35s var(--bote); } .ch-globo > u .ico { width: 23px; height: 23px; }
+.ch-globo.ch-nace > * { animation: ch-asoma .5s var(--bote); } @keyframes ch-asoma { from { opacity: 0; } }
+
+/* ── Lo que queda en la conversación ── */
+.ch-registro { margin: 12px 0; text-align: center; } .ch-registro > * { display: inline-flex; align-items: center; max-width: 100%; min-height: 40px; padding: 3px 15px 4px 7px; border-radius: 99px; color: #fff; background: #17113a8c; } .ch-registro .ico { flex: none; width: 31px; height: 31px; margin-right: 6px; } .ch-registro b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1rem/1.2 var(--display); } .ch-registro time { flex: none; margin-left: 9px; color: #dfdcfb; font: 600 .84rem/1.2 var(--display); }
+.chatapp .ch-registro > .ch-viva { min-height: 48px; margin-bottom: 4px; padding: 0 19px 3px 9px; color: #1b1540; background: linear-gradient(#62e8aa, #29c179 70%); box-shadow: inset 0 2px 0 #ffffff8c, 0 4px 0 #0e7d49; transition: transform .09s, box-shadow .09s; } .chatapp .ch-registro > .ch-viva:active { transform: translateY(4px); box-shadow: inset 0 2px 0 #ffffff59; } .ch-registro > .ch-viva .ico { width: 36px; height: 36px; } .ch-registro .ch-puntitos i { width: 5px; height: 5px; }
+
+/* ── En el menú de la partida ── */
+.piel .btn.ch-cuelga { min-height: 64px; font-size: 1.5rem; } .piel .btn.ch-cuelga > .ico { width: 44px; height: 44px; margin: -8px 0; filter: none; }
+@media (min-width: 620px) and (max-height: 480px) { .ch-menu h2 { visibility: hidden; } .cajon.ch-menu .clavesala { margin-top: -61px; } .piel .btn.ch-cuelga { min-height: 50px; } }
+
+/* ── En la lista de chats ── */
+.ch-envivo { color: #7ff0b4; font-weight: 750; } .ch-envivo .ico { display: inline-block; width: 1.5em; height: 1.5em; margin: -.2em 3px -.1em -2px; vertical-align: -.35em; } .chatrow.new .ch-envivo { color: #a6ffd2; }
+
+@media (min-height: 740px) and (max-width: 479px) { .ch-gente { --c: var(--p); --r: var(--q); } }
+
+/* Con la lista al lado, los mandos flotan sobre la pared. */
+.dos .ch-sala { --w: calc(100vw - 390px); --alto: calc(var(--h, 100vh) - 92px); position: relative; } .dos .ch-escena { margin-bottom: 0; padding-bottom: 134px; } .dos .ch-mandos { position: absolute; left: 50%; bottom: 32px; padding: 15px 9px 11px; border-radius: 40px; transform: translateX(-50%); box-shadow: inset 0 2.5px 0 #ffffff40, 0 6px 0 #0e0a2659, 0 18px 30px #0e0a2673; }
+@media (min-width: 1000px) { .dos .ch-gente { --c: var(--m); --r: var(--g); --hueco: 34px; } }
+
+/* Pantallas bajas: el teléfono acostado. La gente a la izquierda y los mandos a la derecha, de arriba abajo. */
+@media (max-height: 480px) and (min-width: 480px) {
+  .ch-sala { flex-direction: row; } .ch-escena { --medio: calc(50% + 38px); margin: 0 -34px 0 0; padding: 0 34px 0 0; } .ch-escena > header { padding: calc(8px + env(safe-area-inset-top)) 76px 0; } .ch-escena h2 { font-size: 1.6rem; } .ch-escena > header p { font-size: 1.7rem; margin-top: 0; } .ch-escena > header small { font-size: 1rem; }
+  .ch-mandos { flex-direction: column; align-items: center; padding: 10px calc(16px + env(safe-area-inset-right)) 10px 16px; border-radius: 34px 0 0 34px; background: linear-gradient(90deg, #2c2366, #17113a 80%); box-shadow: inset 2.5px 0 0 #ffffff40, -10px 0 22px #0e0a264d; } .ch-mandos .micro { width: 74px; height: 66px; margin: 6px 0; border-radius: 24px; } .ch-mandos .micro::before { border-radius: 30px; } .ch-mandos .micro > i > .ico { width: 46px; height: 46px; }
+  .ch-gente { --c: var(--m); --r: var(--g); --hueco: 22px; --cara: min(120px, calc((var(--w) - 150px) / var(--c) - var(--hueco)), calc((var(--alto) - 104px) / var(--r) - 40px)); padding: 0 16px 8px; } .ch-alguien { width: calc((var(--w) - 150px) / var(--c)); padding: 2px 0; } .ch-alguien > b { margin-top: 4px; font-size: 1rem; } .ch-duo .ch-gente { --cara: min(200px, calc((var(--alto) - 116px) * .84)); max-width: none; }
+}
+/* Teléfonos chicos */
+@media (max-height: 600px) and (max-width: 479px) { .ch-escena > header { padding: calc(17px + env(safe-area-inset-top)) 66px 0; } .ch-escena h2 { font-size: 1.5rem; line-height: 1.35; } .ch-escena > header p { font-size: 2.1rem; } .ch-gente { --cara: min(140px, calc((var(--w) - 32px) / var(--c) - var(--hueco)), calc((var(--alto) - 268px) / var(--r) - 40px)); } .ch-duo .ch-gente { --cara: min(210px, calc((var(--alto) - 290px) * .74)); } .ch-mandos { padding-top: 14px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); } .ch-mandos .micro { width: 76px; height: 66px; } }
+@media (prefers-reduced-motion: reduce) { .ch-franja > div, .ch-escena > header small, .ch-globo.ch-nace > *, .ch-viaja > u, .ch-globo > u, .ch-duo .ch-lejos .ch-viaja::before, .ch-duo .ch-lejos .ch-viaja::after { animation: none; } .ch-globo.ch-vuela { transition: none; } }

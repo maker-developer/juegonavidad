@@ -11,7 +11,10 @@ export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000, t
 socket.io.on('reconnect_attempt', (n) => socket.io.timeout(Math.min(2000 + n * 2000, 15_000)));
 let heard = Date.now();
 const hear = () => { heard = Date.now(); };
-socket.io.on('open', () => { hear(); socket.io.engine.on('packet', hear); });
+let word = Date.now();
+/** La última vez que se supo algo del servidor. */
+export const lastWord = () => word;
+socket.io.on('open', () => { hear(); socket.io.engine.on('packet', () => { hear(); word = Date.now(); }); });
 document.addEventListener('visibilitychange', hear);
 // El servidor habla como mucho cada 10 segundos: si calla más, esa conexión ya no sirve.
 setInterval(() => {
@@ -104,6 +107,7 @@ socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify([...new Se
 type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean; login?: boolean };
 export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
   await awake();
+  if ((data as { code?: string }).code === left) left = '';
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
       ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get(), rounds: rounds.get(), goal: goal.get() } : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
@@ -168,11 +172,19 @@ export const keepSheet = (id: string, words: Record<string, string>) => write('h
 export const keptSheet = (id: string): Record<string, string> => { try { const s = JSON.parse(read('hoja') ?? '{}'); return (s.id === id && s.words) || {}; } catch { return {}; } };
 export const react = (emoji: string) => socket.emit('reaccion', { emoji });
 let leaving = false;
+/** Hay algo que una recarga cortaría: se está hablando en un chat. Lo pone `microfono.ts`. */
+let stays = () => false;
+export const stayWhile = (f: () => boolean) => { stays = f; };
+/** La sala que se acaba de dejar sin recargar: lo que llegue de ella ya no cuenta. */
+let left = '';
+let empty = () => {};
 export const quit = () => {
-  const tv = !!seat.get() && !seat.get()!.token;
-  leaving = true;
+  const now = seat.get(), tv = !!now && !now.token;
+  leaving = tv || !stays();
   socket.emit('salir'); seat.set(null); write('respaldo', null);
-  location.href = tv ? '/?tv' : '/';
+  if (leaving) { location.href = tv ? '/?tv' : '/'; return; }
+  joined = false; held = null; left = now?.code ?? '';
+  empty();
 };
 
 /** Diferencia entre el reloj del servidor y el de este aparato. */
@@ -186,7 +198,8 @@ export function useRoom() {
 
   useEffect(() => {
     let fresh = Date.now();
-    const state = (r: RoomView) => { fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); if (r.phase === 'lobby' || r.phase === 'podium') write('hoja', null); setRoom(r); };
+    empty = () => setRoom(null);
+    const state = (r: RoomView) => { if (r.code === left) return; fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); if (r.phase === 'lobby' || r.phase === 'podium') write('hoja', null); setRoom(r); };
     let run = 0;
     const connect = async () => {
       setOnline(true);
