@@ -10,6 +10,7 @@ import { Cerrar, Dado, Mudo, Volver } from './Figuras.tsx';
 import { useTalking } from './hablan.ts';
 import { Abierto, Cerrado, Cuelga } from './Microfono.tsx';
 import { enterCall, hangUp, resumeCall, setMic, setQuiet, useMic } from './microfono.ts';
+import { socket } from './net.ts';
 import { colors, Wall } from './Plena.tsx';
 import { comes, goes } from './sound.ts';
 import { sure } from './sure.tsx';
@@ -50,6 +51,19 @@ export function Tiempo({ g }: { g: Going }) {
   return <Cifras ms={elapsed(g)} />;
 }
 const Cifras = ({ ms }: { ms: number }) => <span className="ch-tiempo" role="timer">{[...clock(ms)].map((x, i, all) => <i key={all.length - i} className={x === ':' ? 'ch-dos' : ''}>{x}</i>)}</span>;
+/** Sin señal y sin que llegue la voz de nadie. Un corte de un instante no se cuenta; si se siguen oyendo de teléfono a teléfono, tampoco. */
+function useCorte() {
+  const v = useMic();
+  const [off, set] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const see = () => { clearTimeout(t); if (socket.connected) set(false); else t = setTimeout(() => set(true), 900); };
+    see();
+    socket.on('connect', see).on('disconnect', see);
+    return () => { clearTimeout(t); socket.off('connect', see).off('disconnect', see); };
+  }, []);
+  return off && !!v.call && v.lost.length >= v.open.length;
+}
 const Puntitos = () => <span className="viene ch-puntitos" aria-hidden><i /><i /><i /></span>;
 
 /** En la cabecera de la conversación, junto a «Jugar». En cuanto alguien habla ahí, lo que hay que tocar está en la franja. */
@@ -63,6 +77,7 @@ export function Hablar({ c, me }: { c: ChatRow; me: string }) {
 export function Franja({ c, me }: { c: ChatRow; me: string }) {
   const { lives, mine } = useCalls();
   const v = useMic();
+  const cut = useCorte();
   const g = lives[c.id], here = mine === c.id;
   if (!g && !here) return null;
   const people = there(c, g), two = people.length > 1;
@@ -77,7 +92,7 @@ export function Franja({ c, me }: { c: ChatRow; me: string }) {
     <div className="ch-franja ch-dentro"><div>
       <button className="ch-abre" aria-label="Abrir la charla" onClick={() => openCall(c.id)}>
         <Pile people={people.filter((m) => m.id !== me)} />
-        <span><b>{two && g ? <Tiempo g={g} /> : v.inside ? 'Esperando' : 'Un momento'}{!two && <Puntitos />}</b>{two && <small>{who(people, me)}</small>}</span>
+        <span><b>{cut ? 'Sin señal' : two && g ? <Tiempo g={g} /> : v.inside ? 'Esperando' : 'Un momento'}{(cut || !two) && <Puntitos />}</b>{two && <small>{who(people, me)}</small>}</span>
       </button>
       <Silencio me={me} chico />
       <button className="micro chico ch-coral" aria-label="Colgar" onClick={hangUp}><i><Cuelga /></i></button>
@@ -114,6 +129,7 @@ function rows(n: number): CSSProperties {
 export function Llamada({ c, me }: { c: ChatRow; me: string }) {
   const { lives, mine, ended } = useCalls();
   const v = useMic();
+  const cut = useCorte();
   const here = mine === c.id, live = lives[c.id];
   // Al terminar se queda un instante con lo último que se vio: cuánto hablaron y con quién.
   const last = useRef<Going | undefined>(undefined);
@@ -135,7 +151,7 @@ export function Llamada({ c, me }: { c: ChatRow; me: string }) {
     <div className={`ch-sala ${here ? '' : 'ch-fin'} ${pal ? 'ch-duo' : ''}`} style={colors(tint(pal?.id ?? c.id))}>
       <section className="ch-escena"><Wall />
         <header><h2>{c.name}</h2>
-          <p>{!here ? talked.current ? <Cifras ms={stop.current} /> : null : g && two ? <Tiempo g={g} /> : <span className="ch-espera">{v.inside ? 'Esperando' : 'Un momento'}<Puntitos /></span>}</p>
+          <p>{!here ? talked.current ? <Cifras ms={stop.current} /> : null : g && two && !cut ? <Tiempo g={g} /> : <span className="ch-espera">{cut ? 'Sin señal' : v.inside ? 'Esperando' : 'Un momento'}<Puntitos /></span>}</p>
           {!here && talked.current && <small>Terminó</small>}
         </header>
         <div className="ch-gente" style={rows(all.length)}>{all.map((m) => <Alguien key={m.id} m={m} me={me} g={g} solo={!!pal} />)}</div>
@@ -160,6 +176,7 @@ export function Globito({ me }: { me: string }) {
   const v = useMic();
   useChat();
   const talking = useTalking();
+  const cut = useCorte();
   const c = rowOf(mine), g = lives[mine];
   const ref = useRef<HTMLButtonElement>(null);
   const from = useRef<{ x: number; y: number; ox: number; oy: number; on: boolean } | null>(null);
@@ -204,7 +221,7 @@ export function Globito({ me }: { me: string }) {
     <button ref={ref} className={`ch-globo ${fresh ? 'ch-nace' : ''}`} aria-label="Volver a la charla" {...drag} onClick={() => { if (moved.current) { moved.current = false; return; } openCall(mine); }}>
       <span className={two ? '' : 'ch-lejos'} key={face?.id ?? 'todos'}>{face ? <Face c={{ ...face, status: undefined }} quien /> : c ? <ChatFace c={c} me={me} /> : <i><Abierto /></i>}</span>
       {v.mic === 'cerrado' && <u><Cerrado /></u>}
-      <em>{two && g ? <Tiempo g={g} /> : <Puntitos />}</em>
+      <em>{two && g && !cut ? <Tiempo g={g} /> : <Puntitos />}</em>
     </button>
   );
 }

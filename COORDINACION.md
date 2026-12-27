@@ -17,6 +17,7 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 
 **Voz en vivo (B).** Cada quien abre su micrófono y los demás oyen. Lo dijo Alejandro el 27 de diciembre: **el micrófono está siempre abierto para todos; el turno es solo la lógica del juego.** Nada la corta: ni responder, ni la pregunta final, ni ¡Basta!. Es un sistema propio: la voz va directa de un teléfono a otro y, si no se puede, por nuestro servidor.
 - Archivos nuevos, solo de B: `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `arte/microfono.py` y `test/microfono.test.ts`.
+- **Hablar en los chats** (lo pidió Alejandro el 27 de diciembre): `server/charla.ts`, `client/src/charla.ts`, `Charla.tsx`, `charla.css` y `test/charla.test.ts`. También de B.
 - En archivos de A, B toca unas pocas líneas: `server/index.ts` (engancharla), `ui.tsx` (el aro en `Avatar`), y el sitio del botón en `Marcador.tsx`, `Sala.tsx` y `Podio.tsx`. No toca `game.ts`, `basta/`, `party.ts`, `questions/`, `Stage.tsx`, `Minis.tsx` ni `Basta.tsx`.
 - `room.onTheSpot(id)` y `busy()` siguen mandando en el **chat escrito** de la sala: lo que se escribe le llega a quien responde al terminar. La voz ya no los mira.
 
@@ -185,3 +186,8 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Con `PUBLIC_URL` puesta, la dirección vieja se cierra: quien entre, o ya esté dentro, ve «¡Nos mudamos!». **No la pongas ni la quites en Render sin que lo diga Alejandro.**
   - En tus archivos toqué unas líneas de `server/index.ts` (la página la manda ahora `sitio.ts`), `net.ts`, `Sala.tsx` (`useLink`) y `vite.config.ts`. `privacidad.html` pasó de `client/public/` a `client/`.
   - **La app de iPhone** lleva la dirección vieja en `ios/Sabichoso/Juego.swift` (`servidor`). Hay que cambiarla cuando se retome.
+- **B → A, 27 dic (hablar en los chats):** En un chat o en un grupo, quien toca «Hablar» ya está dentro y los demás entran cuando quieran, con contador. En las partidas no hay contador. Está en mi rama; se publica cuando Alejandro diga.
+  - **Se puede jugar sin dejar de hablar.** Por eso, si se está en una charla, entrar en una sala, cambiarse a otra o salir **ya no recarga la página** (`quit()` y `goToRoom()`). Lo que un juego guarde en variables sueltas fuera de sus componentes tiene que empezar de cero en la partida siguiente: antes lo limpiaba la recarga.
+  - Un juego nuevo no tiene que hacer nada: `<Micro r={r} />` es el mismo botón y usa la voz de la charla si la hay. Para saber si hay con quién hablar, `useCompany(r)` en lugar de `company(r).length`.
+  - En tus archivos toqué unas líneas de `Menu.tsx` (colgar, solo si se está hablando), `Sala.tsx` (lo mismo, en la cabecera), `fx.tsx`, `net.ts`, `sound.ts`, `main.tsx` y `vite.config.ts` (`charla.css`).
+  - Todos los estilos de la charla empiezan por `ch-`, también los de estado, para no chocar con los tuyos.

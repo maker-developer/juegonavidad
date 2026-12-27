@@ -10,7 +10,7 @@ import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele } from './Iconos.tsx';
 import { leave, Menu } from './Menu.tsx';
 import { PremioArt, PuntosArt, Dial, GameArt, LetraArt, RondaArt, PackArt } from './Laminas.tsx';
 import { Logo } from './Logo.tsx';
-import { Micro, Oido } from './Microfono.tsx';
+import { Colgar, Micro, Oido } from './Microfono.tsx';
 import { goal, act } from './net.ts';
 import { PickGame, PickLetters, PickPack, PickGoal, PickRounds, PickTime, Step, useSteps } from './Pasos.tsx';
 import { Help } from './Reglas.tsx';
@@ -158,7 +158,7 @@ export function Lobby({ r }: { r: RoomView }) {
   return (
     <main className={`sala piel ${steps.step === 'sala' ? 'ala-vista' : ''} ${game === 'domino' && r.domino ? 'con-mesa' : seats / cols > 2 ? 'repleta' : ''}`}>
       <Backdrop tone="anil" />
-      <header><button className="redondo" aria-label="Salir de la sala" onClick={leave}><Cerrar /></button><span /><button className="redondo" aria-label="Ver en la TV" onClick={open('tele')}><Tele /></button><Help game={game} /><ChatButton room /></header>
+      <header><button className="redondo" aria-label="Salir de la sala" onClick={leave}><Cerrar /></button><Colgar /><span /><button className="redondo" aria-label="Ver en la TV" onClick={open('tele')}><Tele /></button><Help game={game} /><ChatButton room /></header>
       <section className="boleto"><div>{code}{scan}</div><hr /><button className={`btn ${solo ? '' : 'blanco'}`} onClick={open('invitar')}><Mas /> Invitar</button></section>
       {game === 'domino' && r.domino ? <Mesita r={r} invite={open('invitar')} /> : <div className={`puestos ${cols > 2 ? 'juntos' : ''}`} style={{ '--n': cols, '--f': seats / cols } as CSSProperties}>
         {r.players.map((p) => { const name = cols > 2 ? brief(r, p) : p.name; return (

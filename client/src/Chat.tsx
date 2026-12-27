@@ -559,10 +559,13 @@ export function ChatApp({ r, children }: { r: RoomView | null; children: ReactNo
     walk({ kind: view.by ?? 'info', id: view.id }, 'vuelve');
   };
   useLayer(true, back, true);
+  const { lives, mine } = useCalls();
   if (!view) return null;
+  // Con la franja de la charla puesta, los avisos cortos salen por debajo de ella.
+  const strip = view.kind === 'chat' && (!!lives[view.id] || mine === view.id);
   const waiting = !!r && r.paused === null && busy(r);
   return (
-    <dialog ref={ref} tabIndex={-1} className={`chatapp piel v-${view.kind} ${dock ? 'dock' : 'plena'} ${two ? 'dos' : ''} ${nav ? 'con' : ''} ${still ? 'quieta' : ''}`} aria-label="Chats" onClick={(e) => { if (dock && e.target === e.currentTarget) show(null); }} {...steps(ref)} {...taps}>
+    <dialog ref={ref} tabIndex={-1} className={`chatapp piel v-${view.kind} ${dock ? 'dock' : 'plena'} ${two ? 'dos' : ''} ${nav ? 'con' : ''} ${still ? 'quieta' : ''} ${strip ? 'ch-baja' : ''}`} aria-label="Chats" onClick={(e) => { if (dock && e.target === e.currentTarget) show(null); }} {...steps(ref)} {...taps}>
       {two && <nav className="lado" aria-label="Chats"><List me={me} r={r} /></nav>}
       <div className="pane">
       {waiting && <button className="backgame" onClick={quit}>El juego te espera <b>Volver</b></button>}

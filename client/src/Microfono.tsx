@@ -115,6 +115,12 @@ export function Micro({ r, como = '' }: { r: RoomView; como?: '' | 'junto' | 'ch
   );
 }
 
+/** En la sala, colgar la charla del chat. En la partida está en el menú. */
+export function Colgar() {
+  const { call } = useMic();
+  return call ? <button className="micro chico ch-coral" aria-label="Colgar la charla" onClick={() => { tap(); hangUp(); }}><i><Cuelga /></i></button> : null;
+}
+
 /** Quienes están en el mismo cuarto ya se oyen en persona: su teléfono no repite tu voz. */
 function Cerca({ r, open, close }: { r: RoomView; open: boolean; close: () => void }) {
   const { near } = useMic();

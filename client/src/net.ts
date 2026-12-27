@@ -178,12 +178,15 @@ export const stayWhile = (f: () => boolean) => { stays = f; };
 /** La sala que se acaba de dejar sin recargar: lo que llegue de ella ya no cuenta. */
 let left = '';
 let empty = () => {};
+/** Se dejó la sala sin recargar: lo que quedaba a medias de ella no se manda a la siguiente. */
+const drop = () => { joined = false; held = null; sheet = null; clearTimeout(post); post = undefined; };
 export const quit = () => {
   const now = seat.get(), tv = !!now && !now.token;
   leaving = tv || !stays();
   socket.emit('salir'); seat.set(null); write('respaldo', null);
   if (leaving) { location.href = tv ? '/?tv' : '/'; return; }
-  joined = false; held = null; left = now?.code ?? '';
+  drop();
+  left = now?.code ?? '';
   empty();
 };
 
@@ -236,9 +239,9 @@ export function useRoom() {
       socket.timeout(8000).emit('sincronizar', {}, (err: unknown, r: Reply) => { if (!err && !r.ok && joined) void connect(); });
     }, 2000);
     // Tráfico regular para que el alojamiento gratis no duerma el servidor.
-    const stir = setInterval(() => { if (seat.get()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
+    const stir = setInterval(() => { if (seat.get() || stays()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
     const disconnect = () => setOnline(false);
-    const kicked = () => { seat.set(null); setRoom(null); void tell('Te sacaron de la sala'); };
+    const kicked = () => { drop(); seat.set(null); setRoom(null); void tell('Te sacaron de la sala'); };
     socket.on('estado', state).on('connect', connect).on('disconnect', disconnect).on('expulsado', kicked);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);

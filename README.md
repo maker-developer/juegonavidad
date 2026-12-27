@@ -211,6 +211,15 @@ python arte/recorte.py fotos client/src/horno   # las recorta y las deja en WebP
 
 Es un sistema propio, sin proveedor ni cuenta. La voz va directa y cifrada de un teléfono a otro; como en cualquier llamada, para encontrarse cada teléfono conoce la dirección de internet del otro. Cuando no pueden, pasa por el servidor, que no guarda nada y para al llegar a `VOZ_MB`. A quien está en el mismo cuarto no se le repite la voz por el altavoz. `test/microfono.test.ts` cubre el servidor.
 
+**Hablar en los chats.** En un chat o en un grupo, quien toca «Hablar» ya está dentro; los demás lo ven en la conversación, en la lista y en un aviso, y entran cuando quieran. No suena ningún timbre. `server/charla.ts` lleva quién está (hasta 12 personas), el contador y lo que queda escrito («Hablaron 12:34»); en el teléfono, `client/src/charla.ts` guarda lo que dice el servidor, `microfono.ts` lleva la voz y `Charla.tsx` lo que se ve.
+
+- El tiempo corre mientras hay dos personas o más, y es el mismo en todos los teléfonos. En las partidas no hay contador: la voz de una sala dura lo que se esté en ella.
+- Se habla en un solo sitio a la vez. En la charla de un chat se puede jugar: el micrófono de la sala es entonces el de la charla, y entrar o salir de una sala no recarga la página.
+- Entre dos, si alguien cuelga se acaba. En un grupo sigue mientras quede alguien; a solas se cierra a los 5 minutos, y sin que nadie diga nada, a la media hora.
+- A quien pierde la señal se le guarda el sitio 45 segundos. Si se reinicia el servidor, la charla sigue por donde iba.
+
+`test/charla.test.ts` cubre el servidor.
+
 ### Mensajes
 
 `server/chat.ts` y `client/src/chat.ts`, `Chat.tsx`. Chats privados entre amistades y grupos de hasta 30 personas, con fotos, stickers, notas de voz, encuestas, respuestas, reacciones, «visto» y «escribiendo». Se guardan en la base de datos; las fotos se sirven en `/chat-foto/:id` solo a quien está en la conversación. El chat de la sala vive en memoria y desaparece con ella: a quien le toca responder le llega al terminar, para que nadie le sople.
