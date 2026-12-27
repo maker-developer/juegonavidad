@@ -108,6 +108,7 @@ Se activan con variables de entorno en el servidor:
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entrar con Google. La dirección de vuelta autorizada es `https://<dominio>/entrar/google/vuelta`. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Entrar con un código por correo. Necesita un dominio propio verificado en Resend. |
 | `PUBLIC_URL` | La dirección pública, si no es la que da Render. |
+| `VOZ_MB` | Megas al mes para la voz que no puede ir directa y pasa por el servidor. Si no se pone, 2000. Con `0`, nunca pasa. |
 
 Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.
 
@@ -133,6 +134,12 @@ python arte/recorte.py fotos client/src/horno   # las recorta y las deja en WebP
 ### Fallos
 
 `client/src/fallos.ts` avisa a `POST /api/fallo` y `server/fallos.ts` los agrupa en la tabla `faults`, sin nombres, correos ni direcciones. Al arrancar, el servidor escribe en su registro (🐞) los de la última semana.
+
+### La voz en vivo
+
+`server/microfono.ts`, `shared/voz.ts` y, en el teléfono, `client/src/microfono.ts` y `Microfono.tsx`. En la sala y en la partida, quien toca el micrófono lo deja abierto y los demás le oyen, aunque tengan el suyo cerrado. No hay turnos: el turno es solo del juego. Tocar una foto deja de oír a esa persona, y la foto de quien habla se ilumina (`hablan.ts`).
+
+Es un sistema propio, sin proveedor ni cuenta. La voz va directa y cifrada de un teléfono a otro; como en cualquier llamada, para encontrarse cada teléfono conoce la dirección de internet del otro. Cuando no pueden, pasa por el servidor, que no guarda nada y para al llegar a `VOZ_MB`. A quien está en el mismo cuarto no se le repite la voz por el altavoz. `test/microfono.test.ts` cubre el servidor.
 
 ### Mensajes
 
