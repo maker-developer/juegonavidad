@@ -4,9 +4,11 @@ import type { Server, Socket } from 'socket.io';
 import webpush from 'web-push';
 import { FRAME_RANK, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Stats, type Trophy } from '../shared/types.ts';
 import { fold, match } from '../shared/buscar.ts';
+import type { Times } from './charla.ts';
 import { Chat } from './chat.ts';
 import type { Db } from './db.ts';
 import type { Player, Room } from './game.ts';
+import type { Voices } from './microfono.ts';
 import { tell } from './tabla.ts';
 
 const DAY = 86_400_000;
@@ -34,8 +36,11 @@ interface Options {
   mail?: Mail | null;
   /** Milisegundos que se espera antes de dar por ida a una persona: un corte de wifi no la apaga y la enciende. */
   calm?: number;
+  /** La voz en vivo, para hablar también desde los chats. */
+  voices?: Voices;
   /** Para las pruebas. */
   push?: typeof webpush.sendNotification;
+  times?: Partial<Times>;
   google?: { id: string; secret: string; exchange?: (code: string, uri: string) => Promise<Record<string, unknown>> } | null;
   base?: string;
   /** Los avisos solo van a los teléfonos que los activaron en esta dirección: en la vieja, cerrada, no podrían abrirlos. */
@@ -78,7 +83,7 @@ export class Accounts {
     this.opt = opt;
     this.chat = new Chat(db, {
       limit: this.limit, photo: opt.photo, room: opt.room, sockets: (id) => this.live.get(id) ?? [], status: (id) => this.status(id),
-      push: (id, body, ttl) => this.push(id, body, ttl),
+      push: (id, body, ttl) => this.push(id, body, ttl), voices: opt.voices, times: opt.times,
     });
   }
 
@@ -525,7 +530,7 @@ export class Accounts {
     }
     if (op === 'quitar') {
       const gone = await this.db.query(`delete from friends where a = $1 and b = $2 and state <> 'bloqueo' returning a`, [a, b]);
-      if (gone.length) this.changed([me.id, id], s);
+      if (gone.length) { this.changed([me.id, id], s); this.chat.calls.close(`d:${a}:${b}`); }
       return { ok: true, rel: null };
     }
     if (op === 'bloquear') {
@@ -533,6 +538,7 @@ export class Accounts {
         on conflict (a, b) do update set state = 'bloqueo', by_id = case when friends.state = 'bloqueo' then friends.by_id else $3 end`, [a, b, me.id]);
       // A la otra persona le llega lo mismo que si solo la quitaran: no se le dice que la bloquearon.
       this.changed([me.id, id], s);
+      this.chat.calls.close(`d:${a}:${b}`);
       return { ok: true, rel: null };
     }
     if (op === 'desbloquear') {

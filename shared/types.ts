@@ -359,8 +359,8 @@ export type StickerId = keyof typeof STICKERS;
 export interface Member { id: string; alias: string; name: string; photo: number; frame: string | null; status: 'libre' | 'jugando' | 'fuera'; read: number; rel?: Relation; blocked?: boolean }
 export interface ChatMessage {
   id: number; chat: string; from: string; name: string;
-  /** `nota`: lo que pasa en el grupo. `invitacion`: el cuerpo es el código de la sala. `cronica`: la escribe la cotorra, sin remitente. */
-  kind: 'texto' | 'foto' | 'sticker' | 'invitacion' | 'nota' | 'voz' | 'encuesta' | 'cronica';
+  /** `nota`: lo que pasa en el grupo. `invitacion`: el cuerpo es el código de la sala. `cronica`: la escribe la cotorra, sin remitente. `charla`: alguien se puso a hablar. */
+  kind: 'texto' | 'foto' | 'sticker' | 'invitacion' | 'nota' | 'voz' | 'encuesta' | 'cronica' | 'charla';
   body: string; at: number; deleted: boolean; w?: number; h?: number;
   /** La sala de la invitación sigue abierta. */
   open?: boolean;
@@ -369,6 +369,8 @@ export interface ChatMessage {
   /** Encuesta: la pregunta va en el cuerpo; `votes` dice quién escogió cada opción. */
   poll?: { options: string[]; votes: string[][] };
   story?: Story;
+  /** Charla: cuánto hablaron, quiénes pasaron por ella y si sigue. */
+  call?: { ms: number; who: string[]; live: boolean };
   reactions: { emoji: string; by: string[] }[];
   reply: { id: number; from: string; name: string; kind: ChatMessage['kind']; body: string; deleted: boolean } | null;
   key?: string;
@@ -378,6 +380,17 @@ export interface ChatMessage {
   to?: string[];
 }
 export interface Voice { ms: number; wave: number[] }
+/** Hasta cuántas personas hablan a la vez en una charla: la voz va de cada teléfono a todos los demás. */
+export const CALL_MAX = 12;
+/** La charla de un chat ahora mismo. */
+export interface Live {
+  /** Lo que lleva el contador al mandar esto, y si corre: solo mientras hay dos o más. */
+  ms: number; runs: boolean;
+  /** Quiénes están, por orden de llegada. En `away`, quienes perdieron la señal hace un momento: su sitio espera. */
+  people: string[]; away: string[];
+}
+/** `live` vacío: terminó. `why`: nadie más entró o se fueron todos, nadie decía nada, se cortó o alguien colgó. */
+export interface CallEvent { chat: string; live: Live | null; ms: number; why?: 'solo' | 'silencio' | 'corte' | 'fin' }
 export const VOICE_MAX = 60_000;
 export const POLL_MAX = 8;
 export interface StoryLine { icon: 'corona' | 'robo' | 'ridiculo' | 'rayo'; text: string }
@@ -403,6 +416,8 @@ export interface ChatRow {
   unread: number; muted: boolean; can: boolean; pinned: boolean;
   /** Entre lo que falta por leer, alguien le nombró. */
   mention: boolean;
+  /** Están hablando. */
+  live?: Live | null;
 }
 /** Lo que han jugado juntas dos amistades. En `streak`, positivo si las últimas seguidas son de quien pregunta. */
 export interface Rivalry { games: number; streak: number; last: { at: number; place: number; score: number; theirPlace: number; theirScore: number; players: number }[] }

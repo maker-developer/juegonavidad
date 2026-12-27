@@ -6,12 +6,14 @@ import express from 'express';
 import { Server, type Socket as Peer } from 'socket.io';
 import { io as connect, type Socket } from 'socket.io-client';
 import type { Account, ChatEvent, ChatMessage, Session, Trophy } from '../shared/types.ts';
+import type { Times } from '../server/charla.ts';
 
-/** Un servidor de cuentas de verdad con la base en memoria. Con TEST_DATABASE, contra un Postgres vacío. */
-export async function world() {
+/** Un servidor de cuentas de verdad con la base en memoria. Con TEST_DATABASE, contra un Postgres vacío. `times`: lo que esperan las charlas. */
+export async function world(times?: Partial<Times>) {
   const { Accounts } = await import('../server/cuentas.ts');
   const { openDb } = await import('../server/db.ts');
   const { Room } = await import('../server/game.ts');
+  const { Voices } = await import('../server/microfono.ts');
   const db = (await openDb(process.env.TEST_DATABASE ?? 'memoria'))!;
   const app = express();
   const http = createServer(app);
@@ -19,17 +21,22 @@ export async function world() {
   const rooms = new Map<string, any>();
   const mails = new Map<string, string>();
   const pushed: { endpoint: string; body: string }[] = [];
+  const voices = new Voices(io, (c) => rooms.get(c));
   const accounts = new Accounts(db, io, {
-    photo: () => null, room: (c) => rooms.get(c), rooms: () => rooms.values(), mail: { send: async (to, code) => { mails.set(to, code); } }, google: null,
+    voices, times, photo: () => null, room: (c) => rooms.get(c), rooms: () => rooms.values(), mail: { send: async (to, code) => { mails.set(to, code); } }, google: null,
     push: (async (sub: any, body: string) => { pushed.push({ endpoint: sub.endpoint, body }); }) as any,
   });
   const peers: Peer[] = [];
   const open: Socket[] = [];
-  const w = { db, app, accounts, rooms, pushed, url: '', login, befriend, game };
+  const w = { db, io, app, accounts, voices, rooms, pushed, url: '', login, phone, befriend, game };
   before(async () => {
     await accounts.start();
     accounts.routes(app);
-    io.on('connection', (s) => { peers.push(s); accounts.attach(s); });
+    io.on('connection', (s) => {
+      peers.push(s);
+      accounts.attach(s);
+      voices.attach(s, (event, fn) => s.on(event, (d: unknown, reply: unknown) => fn(d && typeof d === 'object' ? d : {}, typeof reply === 'function' ? (reply as any) : () => {})));
+    });
     await new Promise<void>((ok) => http.listen(0, ok));
     w.url = `http://localhost:${(http.address() as AddressInfo).port}`;
   });
@@ -37,11 +44,17 @@ export async function world() {
 
   async function login(name: string): Promise<User> {
     const email = `${name.toLowerCase()}@prueba.test`;
+    // Aquí entran más personas desde una misma dirección de las que se permiten en una hora.
+    const { hits } = (accounts as any).limit as { hits: Map<string, unknown> };
+    for (const k of [...hits.keys()]) if (k.startsWith('ip:')) hits.delete(k);
     const post = (path: string, body: object) => fetch(w.url + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     await post('/api/codigo', { email });
     const r = await post('/api/entrar', { email, code: mails.get(email), name });
     assert.equal(r.status, 200);
-    const cookie = r.headers.getSetCookie().find((c) => c.startsWith('sesion='))!.split(';')[0];
+    return phone(r.headers.getSetCookie().find((c) => c.startsWith('sesion='))!.split(';')[0]);
+  }
+  /** Un aparato con esa cuenta abierta. */
+  async function phone(cookie: string): Promise<User> {
     const s = connect(w.url, { extraHeaders: { cookie }, transports: ['websocket'], forceNew: true });
     open.push(s);
     await new Promise<void>((ok) => s.on('connect', ok));
