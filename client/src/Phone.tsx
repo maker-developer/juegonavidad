@@ -74,7 +74,8 @@ export function Phone({ r, stage, menu, cheer }: { r: RoomView; stage: ReactNode
   const tone = toneOf(r);
   const mine = r.turn?.targetId === r.me;
   const taps = busy(r);
-  const live = useOpenMic();
+  // En la votación de El impostor va al lado de «Votar», esté abierto o cerrado: ahí se discute.
+  const live = useOpenMic() && r.phase !== 'vote';
   // El tablero sale cuando alguien se mueve. Para tirar y para escoger a alguien hace falta todo el sitio.
   const board = !r.tv && ON_BOARD.includes(r.phase) && !(mine && (r.phase === 'pick' || r.phase === 'roll'));
   return (

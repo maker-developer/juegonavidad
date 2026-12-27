@@ -8,6 +8,7 @@ import { Pieza } from './Horno.tsx';
 import { Listo } from './Iconos.tsx';
 import { Espia, Mirilla } from './IconosJuego.tsx';
 import { Clock, Tiempo, timed } from './Marcador.tsx';
+import { Micro } from './Microfono.tsx';
 import { act } from './net.ts';
 import { ding, tap } from './sound.ts';
 import { Head, Results } from './Stage.tsx';
@@ -95,7 +96,7 @@ function Votacion({ r, v }: { r: RoomView; v: ImpostorView }) {
     <>
       <h2 className="titular">{v.count > 1 ? '¿Quiénes son?' : '¿Quién es?'}</h2>
       <Mesa r={r} v={v} pick={list} onPick={can ? touchOne : undefined} />
-      <div className="urna"><Chuleta v={v} />{can ? <button className={`btn grande ${full ? 'brilla' : ''}`} disabled={!full} onClick={() => { tap(); act({ type: 'accuse', ids: list }); }}>{v.count > 1 && !full ? `Señala a ${v.count - list.length}` : 'Votar'}</button>
+      <div className="urna">{can && <Micro r={r} como="junto" />}<Chuleta v={v} />{can ? <button className={`btn grande ${full ? 'brilla' : ''}`} disabled={!full} onClick={() => { tap(); act({ type: 'accuse', ids: list }); }}>{v.count > 1 && !full ? `Señala a ${v.count - list.length}` : 'Votar'}</button>
         : <p className="susurro">{v.sealed.length} de {v.order.length} ya votaron</p>}</div>
     </>
   );

@@ -135,7 +135,7 @@ export function Lobby({ r }: { r: RoomView }) {
   const code = <Clave code={r.code} />;
   const scan = <div className="qr">{qr && <><img src={qr} alt="Código QR para entrar a la sala" /><i><img src={ave} alt="" /></i></>}</div>;
   return (
-    <main className={`sala piel ${steps.step === 'sala' ? 'ala-vista' : ''}`}>
+    <main className={`sala piel ${steps.step === 'sala' ? 'ala-vista' : ''} ${seats / cols > 2 ? 'repleta' : ''}`}>
       <Backdrop tone="anil" />
       <header><button className="redondo" aria-label="Salir de la sala" onClick={leave}><Cerrar /></button><span /><button className="redondo" aria-label="Ver en la TV" onClick={open('tele')}><Tele /></button><Help game={game} /><ChatButton room /></header>
       <section className="boleto"><div>{code}{scan}</div><hr /><button className={`btn ${solo ? '' : 'blanco'}`} onClick={open('invitar')}><Mas /> Invitar</button></section>

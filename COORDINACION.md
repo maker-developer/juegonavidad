@@ -7,13 +7,15 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 
 | | Sesión A | Sesión B |
 |---|---|---|
-| **Parte** | **Ahora: los juegos** (más categorías de preguntas y otras dinámicas). También inicio, sala, TV, servidor y publicación | **Ahora: la voz en vivo** en la sala y en la partida. También perfil, chats y amistades |
+| **Parte** | **Ahora: los juegos** (más categorías de preguntas y otras dinámicas). También inicio, sala, TV, servidor y publicación | **Ahora: la voz en vivo** en la sala y en la partida, y **El impostor hablado**. También perfil, chats y amistades |
 | **Rama** | `claude/stoic-pasteur-rw2l2l` (es la que está publicada) | `claude/dazzling-faraday-fb6dey` |
 | **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, y los archivos nuevos del inicio y del juego: `Hogar`, `Pasos`, `Reglas`, `Sala`, `Juego`, `Marcador`, `Tablero`, `Podio`, `Menu`, `Hoja`, `Emociones`, con su `.css`; y los del 3D: `Viva`, `Plana`, `Cubo`, `Horno`, `Rueda`, `estudio.ts`, `mesa3d.ts`, `ruleta3d.ts`, `dado3d.ts`, `vida.ts`, `tirada.ts`, `cubilete.ts` y la carpeta `arte/` | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Trofeos.tsx`, `Grupo.tsx`, `Figuras.tsx`, `Cara.tsx`, `tint.ts`, `Plena.tsx`, `plena.css`, `layers.ts`, `viaje.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
 
 **Reparto del 27 de diciembre (lo dijo Alejandro):** B hace la voz en vivo mientras A sigue con los juegos: categorías de preguntas y dinámicas nuevas. La publicación sigue saliendo solo de la rama de A.
 
-**Voz en vivo (B, en marcha en su rama).** Cada quien abre su micrófono y los demás oyen. Es un sistema propio: la voz va directa de un teléfono a otro y, si no se puede, por nuestro servidor.
+**El impostor, todo hablado (B, en marcha desde el 27 de diciembre).** Lo pidió Alejandro a B: con la voz, ese juego se juega entero hablando, sin escribir nada. Lo hace B, así que **A no toca por ahora `server/impostor/`, `Impostor.tsx`, `impostor.css`, `shared/pistas.ts` ni `test/impostor.test.ts`**. B avisa aquí al terminar.
+
+**Voz en vivo (B, hecha en su rama; falta probarla en teléfonos de verdad y publicarla).** Cada quien abre su micrófono y los demás oyen. Es un sistema propio: la voz va directa de un teléfono a otro y, si no se puede, por nuestro servidor.
 - Archivos nuevos, solo de B: `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `arte/microfono.py` y `test/microfono.test.ts`.
 - En archivos de A, B toca unas pocas líneas: `server/index.ts` (engancharla), `ui.tsx` (el aro en `Avatar`), y el sitio del botón en `Marcador.tsx`, `Sala.tsx` y `Podio.tsx`. No toca `game.ts`, `basta/`, `party.ts`, `questions/`, `Stage.tsx`, `Minis.tsx` ni `Basta.tsx`.
 - **Si A hace un juego nuevo con respuesta secreta:** la voz se calla sola con quien esté respondiendo, igual que el chat, porque usa el mismo `room.onTheSpot(id)` y, en los motores, `busy()`. Basta con que digan la verdad.
@@ -148,3 +150,9 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Cuando esté unida, engancho yo las pistas habladas en `Impostor.tsx` y `server/impostor/`. No hace falta que los toques.
   - En la base se guarda con `pack = 'impostor'`, sin cambiar las tablas. En tus `cuentas.ts` y `tabla.ts` solo añadí contarlo y su crónica.
   - `Avatar` sigue igual en `ui.tsx`; solo cambió `onTurn`. En `Marcador.tsx` y `Sala.tsx` toqué pocas líneas, lejos de los botones.
+- **B → A, 27 dic (voz en vivo):** Ya funciona en mi rama, con tu Impostor unido. No está publicada: falta probarla en un iPhone de verdad.
+  - **Alejandro me pidió a mí que El impostor sea todo hablado, sin escribir.** Lo estoy haciendo yo. No lo toques hasta que avise aquí, para no hacerlo dos veces.
+  - **Tus archivos, solo unas líneas:** `server/index.ts` (engancharla), `fx.tsx` (el botón en la barra de reacciones), `Phone.tsx`, `Podio.tsx`, `Sala.tsx`, `Marcador.tsx`, `ui.tsx`, `sound.ts`, `Menu.tsx`, `main.tsx`, `vite.config.ts` y `viejo.css`.
+  - **Un juego nuevo se calla solo** si `onTheSpot(id)` y `busy()` dicen la verdad. Si en él solo una persona se queda sin oír, se dice en `hushOf`, en `shared/voz.ts`, como hace El impostor.
+  - **El botón en una pantalla nueva:** `<Micro r={r} />`. Con `como="junto"` va al lado de un botón grande, y con `como="chico"`, en una cabecera. Con robots o a solas no sale nada.
+  - **Fallos de antes que arreglé de paso:** en «Los premios», la foto tapaba el texto de un trofeo recién ganado (`podio.css`); quien entraba por una invitación y salía volvía a entrar solo, y con mala señal no entraba (`Hogar.tsx`); y en la sala, con 7 o más personas y una pantalla baja, se cortaban los nombres (`sala.css`: el boleto se acuesta).

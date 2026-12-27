@@ -108,6 +108,9 @@ test('silencio: quien responde no oye, y en lo que responden todos nadie oye a n
   assert.equal(say('b', { phase: 'finalAsk' }), 'todos');
   assert.equal(say('b', { phase: 'tieAsk' }), 'todos');
   assert.equal(say('b', { phase: 'write' }, true, true), 'todos', '¡Basta! y cualquier juego nuevo que diga que están ocupados');
+  const impostor = { caught: ['b'] };
+  assert.deepEqual(players.map((p) => say(p.id, { phase: 'guess', impostor }, true, true)), ['', 'yo', ''], 'quien cayó adivina sin oír, y los demás siguen hablando');
+  assert.deepEqual(['clue', 'vote'].map((phase) => say('b', { phase, impostor: { caught: null } }, false, true)), ['', ''], 'dando pistas y votando, discutir es el juego');
   const mini = { kind: 'relampago', question: {}, range: null, holder: null, duel: null };
   assert.equal(say('a', { phase: 'miniAsk', mini }), 'yo');
   assert.equal(say('c', { phase: 'miniAsk', mini }), '', 'quien ya contestó sí oye');
