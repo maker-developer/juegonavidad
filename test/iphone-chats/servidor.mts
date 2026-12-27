@@ -17,7 +17,8 @@ async function open(port: number, cwd: string) {
   const game = spawn('npx', ['tsx', 'server/index.ts'], { cwd, env: { ...process.env, PORT: String(GAME), DATABASE_URL: 'memoria' } });
   for (const s of [game.stdout, game.stderr]) s.on('data', (d) => { log += d; appendFileSync(`${OUT}/${port}-juego.txt`, d); });
   process.on('exit', () => game.kill());
-  await until(() => log.includes('Cuentas listas'));
+  // «Cuentas listas» sale un momento antes de que se pueda entrar.
+  await until(() => log.includes('Juego listo'));
   const login = async (name: string) => {
     const email = `${name.toLowerCase()}@prueba.test`;
     const post = (path: string, body: object) => fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
