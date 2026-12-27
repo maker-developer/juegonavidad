@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffb627" />
+    <title>Privacidad · Sabichoso</title>
+    <link rel="icon" type="image/svg+xml" href="/src/ave.svg" />
+    <style>
+      @font-face { font-family: Shrikhand; src: url(@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+      @font-face { font-family: Fredoka; font-weight: 300 700; src: url(@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2) format('woff2'); font-display: swap; }
+      @font-face { font-family: Nunito; font-weight: 200 1000; src: url(@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2) format('woff2'); font-display: swap; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { background: #ffb627; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+      body { min-height: 100vh; background: linear-gradient(#2b2a8c, #231f72); color: #1b1540; font: 500 17px/1.55 Nunito, system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      header { position: relative; height: 178px; padding-top: 22px; height: calc(178px + env(safe-area-inset-top)); padding-top: calc(22px + env(safe-area-inset-top)); text-align: center; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 34px 34px; background: radial-gradient(circle at 50% 120%, #fff3bd 0, #ffdf73 120px, #ffc638 280px, #ffb627 520px); box-shadow: 0 8px 0 #1b154059; }
+      header a { display: inline-block; } header img { display: block; width: 214px; height: auto; -webkit-filter: drop-shadow(0 5px 5px #8a500038); filter: drop-shadow(0 5px 5px #8a500038); }
+      main { position: relative; max-width: 680px; margin: -78px auto 0; padding: 0 16px 32px; padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+      article { padding: 28px 24px 26px; border-radius: 28px; background: linear-gradient(#fff, #f6f4fe 240px); box-shadow: inset 0 2px 0 #fff, 0 7px 0 #0e0a2666, 0 20px 34px -8px #0e0a26b3; }
+      h1 { font: 400 31px/1.15 Shrikhand, serif; text-align: center; margin-bottom: 20px; }
+      h2 { font: 600 20px/1.2 Fredoka, system-ui, sans-serif; color: #2b2a8c; margin: 22px 0 5px; }
+      p + p { margin-top: 9px; }
+      .volver { display: flex; align-items: center; justify-content: center; min-height: 60px; margin-top: 28px; padding-bottom: 3px; border-radius: 22px; color: #fff; font: 700 23px/1.1 Fredoka, system-ui, sans-serif; text-decoration: none; text-shadow: 0 1.5px 0 #b0233d; background: linear-gradient(#ff8a90, #fb4b61 64%); box-shadow: inset 0 2px 0 #ffffff80, 0 6px 0 #b0233d, 0 13px 16px -5px #0e0a2640; transition: transform .09s, box-shadow .09s; }
+      .volver:active { transform: translateY(5px); box-shadow: inset 0 2px 0 #ffffff59, 0 1px 0 #b0233d; }
+      footer { padding: 24px 8px 0; text-align: center; font-size: 14px; color: #d9d6fb; }
+      @media (min-width: 620px) { article { padding: 38px 44px 40px; } h1 { font-size: 38px; } }
+    </style>
+  </head>
+  <body>
+    <header><a href="/"><img src="/src/mudanza-logo.svg" width="578" height="144" alt="Sabichoso" /></a></header>
+    <main>
+      <article>
+        <h1>Privacidad</h1>
+        <h2>Tu cuenta</h2>
+        <p>Guardamos tu nombre, tu correo, tu foto, tus amistades y los resultados de tus partidas. Google nos da tu nombre y tu correo, nunca tu contraseña.</p>
+        <p>Tu nombre y tu foto los ven quienes juegan contigo o te buscan. Tu correo no se lo enseñamos a nadie. No vendemos tus datos ni ponemos publicidad.</p>
+        <h2>Tus chats</h2>
+        <p>Los guardamos, con sus fotos, notas de voz y encuestas, para que los encuentres al volver. En el juego solo los ve quien está en cada conversación, y se guardan sin cifrado de extremo a extremo. El chat de la sala no se guarda.</p>
+        <h2>Tu voz</h2>
+        <p>El micrófono solo funciona cuando lo abres. Lo que se habla en vivo no se graba ni se guarda: va directo entre los teléfonos, que para eso se dan su dirección de internet, y pasa por nuestro servidor cuando no hay otro camino.</p>
+        <h2>Si algo falla</h2>
+        <p>Nos llega qué se rompió y en qué tipo de teléfono, sin tu nombre ni tu cuenta.</p>
+        <h2>Borrarlo todo</h2>
+        <p>Cuando quieras: en tu perfil, toca «Borrar mi cuenta».</p>
+        <h2>Edad</h2>
+        <p>Para tener cuenta hay que tener 13 años o más.</p>
+        <a class="volver" href="/">Volver al juego</a>
+      </article>
+      <footer>Sabichoso es un juego creado por Alejandro y es de su propiedad.<br />© 2026 Alejandro. Todos los derechos reservados.</footer>
+    </main>
+    <script>document.addEventListener('touchstart', function () {}, { passive: true });</script>
+  </body>
+</html>

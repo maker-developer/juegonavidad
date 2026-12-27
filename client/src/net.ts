@@ -93,6 +93,12 @@ export const minutes = {
 const used = (): string[] => { try { return JSON.parse(read('usadas') ?? '[]'); } catch { return []; } };
 socket.on('respaldo', (copy: string) => write('respaldo', copy));
 socket.on('disconnect', (why) => { if (why === 'io server disconnect') socket.connect(); });
+/** En la dirección vieja ya no se juega (server/sitio.ts): se suelta lo que este aparato guardó para abrir sin señal y se vuelve a cargar, que ahí ya hay otra pantalla. */
+socket.on('mudanza', () => {
+  socket.disconnect();
+  const go = () => location.reload();
+  if (window.caches) caches.keys().then((all) => Promise.all(all.map((k) => caches.delete(k)))).then(go, go); else go();
+});
 socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify([...new Set([...used(), ...ids])].slice(-1500))));
 
 type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean; login?: boolean };
