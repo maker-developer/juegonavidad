@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { GAMES, GOALS, GOAL_TIME, LETTERS, PACKS, ROUNDS, type Game, type Pack } from '../../shared/types.ts';
+import { GAMES, GOALS, GOAL_TIME, LETTERS, PACKS, ROUNDS, SQUARES, type Game, type Pack } from '../../shared/types.ts';
 import { useBar } from './Fondo.tsx';
 import { Listo, Volver } from './Iconos.tsx';
-import { Abanico, GOAL_SHADES, Dial, GameArt, HUES, Losetas, PackArt, Rondas, SHADES } from './Laminas.tsx';
-import { goal, game, letters, minutes, pack, rounds } from './net.ts';
+import { Abanico, GOAL_SHADES, Dial, GameArt, HUES, Losetas, Marcos, PackArt, Rondas, SHADES, SQUARE_SHADES } from './Laminas.tsx';
+import { goal, game, letters, minutes, pack, rounds, squares } from './net.ts';
 import { tap } from './sound.ts';
 import { canMorph, morph } from './transicion.ts';
 import './pasos.css';
@@ -110,6 +110,16 @@ export function PickGoal({ value, pick, busy }: { value: number; pick: (n: numbe
   return (
     <div className={`ratos cuantas tres ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Puntos">
       {GOALS.map((n, i) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`A ${n} puntos, unos ${GOAL_TIME[n]} minutos`} style={{ '--luz': GOAL_SHADES[i][0], '--cara': GOAL_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Abanico n={i + 1} /><b>{n}<small>{GOAL_TIME[n]} min</small></b><i className="sello"><Listo /></i></button>)}
+    </div>
+  );
+}
+/** Cuántos cuadrados hay que cerrar para ganar, y lo que se tarda. */
+export function PickSquares({ value, pick, busy }: { value: number; pick: (n: number) => void; busy?: boolean }) {
+  const [hit, choose] = useStamp<number>((n) => { squares.set(n); pick(n); });
+  const on = hit ?? value;
+  return (
+    <div className={`ratos cuantas tres ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Cuadrados">
+      {Object.keys(SQUARES).map(Number).map((n, i) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} cuadrado${n > 1 ? 's' : ''}, unos ${SQUARES[n]} minutos`} style={{ '--luz': SQUARE_SHADES[i][0], '--cara': SQUARE_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Marcos n={n} /><b>{n}<small>{SQUARES[n]} min</small></b><i className="sello"><Listo /></i></button>)}
     </div>
   );
 }

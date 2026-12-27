@@ -5,10 +5,12 @@ from PIL import Image, ImageFilter
 
 SMALL, BIG = 160, 400
 # Los que también se ven grandes: láminas de reglas, avisos, cartas, minijuegos, relojes y final.
-WIDE = set('domino dado ruleta apuesta bote trofeo robo rato15 rato30 rato45 rato60 pausa estrella regalo carbon escudo doble cambio sorpresa cohete carcel pasos vuelta comer probable reflejos bomba memoria minoria lluvia robin terremoto marea taxi cumple invita casa fiesta espadas rayo diana antifaz_claro corona crono podio medalla etiqueta huella lugar pizza paraguas'.split())
+WIDE = set('robot guino cejas lengua beso silbido bostezo tijera cuadrado domino dado ruleta apuesta bote trofeo robo rato15 rato30 rato45 rato60 pausa estrella regalo carbon escudo doble cambio sorpresa cohete carcel pasos vuelta comer probable reflejos bomba memoria minoria lluvia robin terremoto marea taxi cumple invita casa fiesta espadas rayo diana antifaz_claro corona crono podio medalla etiqueta huella lugar pizza paraguas'.split())
 INK = (27, 21, 64)
+# Las caras de los gestos van todas con el mismo recorte, para que midan igual lleven o no algo al lado.
+FACES = set('guino cejas lengua beso silbido bostezo'.split())
 # Los que no miden lo mismo que los demás.
-MEDIUM = {**dict.fromkeys('manzana lucero pez luna llave inflable limon'.split(), 280), **dict.fromkeys(('medalla1', 'medalla2', 'medalla3'), 260), **dict.fromkeys('mundo cine series deportes musica cuba mezcla basta letra impostor domino'.split(), 520)}
+MEDIUM = {**dict.fromkeys('manzana lucero pez luna llave inflable limon'.split(), 280), **dict.fromkeys(('medalla1', 'medalla2', 'medalla3'), 260), **dict.fromkeys('mundo cine series deportes musica cuba mezcla basta letra impostor domino cuadrado'.split(), 520)}
 
 
 def box(im, edge=10):
@@ -45,7 +47,7 @@ def strip(files, px, out, q, room):
 
 def still(f, dst):
     """Un icono, en chico y, si hace falta, en grande."""
-    k = os.path.basename(f)[:-4]; im = Image.open(f).convert('RGBA'); at = frame(box(im), .9 if k == 'corona' else .95)
+    k = os.path.basename(f)[:-4]; im = Image.open(f).convert('RGBA'); at = (im.width * .248, im.height * .236, im.width * .528) if k in FACES else frame(box(im), .9 if k == 'corona' else .95)
     for px, name, q in ((SMALL, k, 76), (BIG, k + '-g', 70)):
         if px == BIG:
             if k not in WIDE and k not in MEDIUM: continue

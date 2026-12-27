@@ -1,5 +1,6 @@
 import type { GroupTable, Story, StoryLine, TableRow } from '../shared/types.ts';
 import type { Basta } from './basta/index.ts';
+import type { Cuadrado } from './cuadrado/index.ts';
 import type { Domino } from './domino/index.ts';
 import type { Impostor } from './impostor/index.ts';
 import type { Room } from './game.ts';
@@ -11,7 +12,7 @@ export interface PlayedRow {
 interface Person { id: string; name: string }
 
 /** Los juegos que no son de preguntas, como quedan guardados. */
-const OTHER = new Set(['basta', 'impostor', 'domino']);
+const OTHER = new Set(['basta', 'impostor', 'domino', 'cuadrado']);
 
 /**
  * La tabla de un grupo, con las partidas en que coincidieron al menos dos de sus personas.
@@ -95,6 +96,7 @@ export function tell(room: Room): Story | null {
   if (room.basta) return tellBasta(room, room.basta);
   if (room.impostor) return tellImpostor(room, room.impostor);
   if (room.domino) return tellDomino(room, room.domino);
+  if (room.cuadrado) return tellCuadrado(room, room.cuadrado);
   const all = room.standings();
   const asked = all.reduce((n, x) => n + x.p.stats.asked, 0);
   if (!room.gameId || all.length < 2 || asked < 3) return null;
@@ -241,6 +243,30 @@ function tellDomino(room: Room, domino: Domino): Story | null {
   if (deaf.stats.knocks > 1) lines.push({ icon: 'ridiculo', text: pick([`${deaf.name} pasó ${deaf.stats.knocks} veces. La mesa ya se sabe sus nudillos.`, `${deaf.name} tocó la mesa ${deaf.stats.knocks} veces: no llevaba nada.`], seed + 'r') });
   return {
     title: pick(['¡Ficha y a la mesa!', '¡Se trancó la noche!', '¡Dominó!'], seed),
+    top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
+    people: all.length, lines,
+  };
+}
+
+function tellCuadrado(room: Room, game: Cuadrado): Story | null {
+  const all = room.standings().filter((x) => x.place > 0);
+  if (!room.gameId || all.length < 2 || !game.n) return null;
+  const seed = room.gameId;
+  const both = (list: { name: string }[]) => [list.slice(0, -1).map((p) => p.name).join(', '), list[list.length - 1].name].filter(Boolean).join(' y ');
+  const up = all.filter((x) => x.place === 1).map((x) => x.p), plural = up.length > 1;
+  const [won, lost] = [...game.marks].sort((a, b) => b - a);
+  const most = (value: (x: (typeof all)[number]['p']) => number) => [...all].sort((x, y) => value(y.p) - value(x.p))[0].p;
+  const lines: StoryLine[] = [];
+  lines.push({ icon: 'corona', text: !lost && won
+    ? `${both(up)} ${plural ? 'cerraron' : 'cerró'} el cuadrado y los demás se quedaron en cero.`
+    : won - lost <= 1 ? `${both(up)} ${plural ? 'ganaron' : 'ganó'} ${won} a ${lost}, por la mínima.` : `${both(up)} ${plural ? 'ganaron' : 'ganó'} ${won} a ${lost} en ${times(game.n, 'ronda', 'rondas')}.` });
+  const spy = most((p) => p.stats.cuts), quick = most((p) => p.stats.squares);
+  if (spy.stats.cuts > 0) lines.push({ icon: 'robo', text: spy.stats.cuts > 1 ? `${spy.name} cortó ${spy.stats.cuts} veces. Con esa mirada no hay seña que valga.` : `${spy.name} descubrió una seña y la cortó.` });
+  if (quick.stats.squares > 1) lines.push({ icon: 'rayo', text: `${quick.name} juntó cuatro iguales ${quick.stats.squares} veces.` });
+  const loud = most((p) => p.stats.blunders);
+  if (loud.stats.blunders > 0) lines.push({ icon: 'ridiculo', text: loud.stats.blunders > 1 ? `${loud.name} gritó en falso ${loud.stats.blunders} veces. Pura emoción.` : pick([`${loud.name} gritó y no había nada.`, `${loud.name} vio una seña donde no la había.`], seed + 'r') });
+  return {
+    title: pick(['¡Cuadrado!', '¡Corto cuadrado!', '¡Se les vio la seña!'], seed),
     top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
     people: all.length, lines,
   };

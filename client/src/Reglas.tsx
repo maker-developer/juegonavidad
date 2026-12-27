@@ -6,7 +6,10 @@ import { Figura, MEANING } from './tiles.tsx';
 import { Apuesta, Ayuda, Bote, Cerrar, Dado, I, Ruleta, Trofeo } from './Iconos.tsx';
 import { Ficha } from './Ficha.tsx';
 import { Diana } from './Figuras.tsx';
-import { DadoLetra, DobleSeis, Espia, Medalla, Mirilla, Pulsador, Rubro } from './IconosJuego.tsx';
+import { CuatroCartas, DadoLetra, DobleSeis, Espia, Medalla, Mirilla, Pulsador, Rubro, Tijeras } from './IconosJuego.tsx';
+import { Gesto } from './Gestos.tsx';
+import { Carta } from './Naipe.tsx';
+import { Lados } from './Lados.tsx';
 import { game as last } from './net.ts';
 import { tap } from './sound.ts';
 import './reglas.css';
@@ -47,11 +50,19 @@ const DOMINO: Page[] = [
   [() => <Pieza k="diana" plan={<Diana />} />, '#d9780a', 'Los puntos', 'Quien gana se anota los puntos de todas las fichas que quedaron en las manos.'],
   [() => <Medalla big />, '#2b2a8c', 'Con premios', '25 más por capicúa. En parejas, también por el pase de salida y por hacer pasar a los tres.'],
 ];
+const CUADRADO: Page[] = [
+  [() => <CuatroCartas big />, '#6a3cd6', 'Cuatro iguales', 'Junta cuatro cartas del mismo número. De cuatro personas o más, en parejas: va contigo quien tienes enfrente.'],
+  [() => <Mano><Carta c={6} /><Carta c={19} /><Carta c={32} /></Mano>, '#2f6bff', 'Cambiar', 'No hay turnos. Todos cambian a la vez una carta suya por una de la mesa: se la lleva quien la toca antes.'],
+  [() => <span className="seis">{[0, 1, 2, 3, 4, 5].map((n) => <Gesto key={n} n={n} />)}</span>, '#d0328a', 'La seña', 'Cada pareja escoge un gesto en secreto y lo hace al juntar las cuatro. Los demás gestos son para despistar.'],
+  [() => <CuatroCartas big />, '#d9780a', '¡Cuadrado!', 'Si ves la seña de tu pareja, grítalo: el punto es para ustedes. Sin pareja, gritas tú.'],
+  [() => <Tijeras big />, '#dc2a41', '¡Corto!', '¿Le viste la seña a otra pareja? Córtala y el punto es tuyo. Quien se equivoca al gritar se lo da a los rivales.'],
+  [() => <span className="lados-regla"><Lados n={3} goal={4} /></span>, '#139257', 'El cuadrado', 'Cada punto dibuja un lado. Gana quien cierra antes los suyos.'],
+];
 const Mano = ({ children }: { children: ReactNode }) => <span className="mano-regla">{children}</span>;
 
 /** Las reglas en láminas que se pasan con el dedo. La última enseña las casillas: se toca una y dice qué hace. */
 function Laminas({ game }: { game: Game }) {
-  const PAGES = game === 'basta' ? BASTA : game === 'impostor' ? IMPOSTOR : game === 'domino' ? DOMINO : PREGUNTAS, tiles = game === 'preguntas';
+  const PAGES = game === 'basta' ? BASTA : game === 'impostor' ? IMPOSTOR : game === 'domino' ? DOMINO : game === 'cuadrado' ? CUADRADO : PREGUNTAS, tiles = game === 'preguntas';
   const [at, setAt] = useState(0);
   const [tile, setTile] = useState(2);
   const rail = useRef<HTMLDivElement>(null);

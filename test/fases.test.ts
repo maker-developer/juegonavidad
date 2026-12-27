@@ -9,10 +9,11 @@ const OWN: Record<Exclude<Game, 'preguntas'>, Phase[]> = {
   basta: ['toss', 'letter', 'write', 'stop', 'check', 'marks', 'round', 'suddenIntro', 'sudden', 'suddenEnd'],
   impostor: ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'close'],
   domino: ['deal', 'tile', 'draw', 'pass', 'count'],
+  cuadrado: ['sign', 'swap', 'show'],
 };
 
 test('al empezar, ningún aviso lleva la fase de otro juego ni una partida a medias', () => {
-  for (const game of ['preguntas', 'basta', 'impostor', 'domino'] as const) for (let people = 1; people <= 6; people++) {
+  for (const game of ['preguntas', 'basta', 'impostor', 'domino', 'cuadrado'] as const) for (let people = 1; people <= 6; people++) {
     const seen: string[] = [];
     const room = new Room('AAAA', (r) => {
       const v = r.view(r.players[0]?.id ?? null);

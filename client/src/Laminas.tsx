@@ -5,7 +5,8 @@ import { Figura } from './tiles.tsx';
 import { Ficha } from './Ficha.tsx';
 import { Pieza } from './Horno.tsx';
 import { I, Ruleta } from './Iconos.tsx';
-import { Crono, DadoLetra, Espia, DobleSeis, Pulsador, Medalla } from './IconosJuego.tsx';
+import { Crono, CuatroCartas, DadoLetra, Espia, DobleSeis, Pulsador, Medalla, Robot } from './IconosJuego.tsx';
+import { PALOS } from './Naipe.tsx';
 
 /* Los temas. Cada uno es una pieza en 3D con su cielo detrás, los dos con el mismo centro. */
 const spark = ([x, y, s]: number[], i: number) => <path key={i} className="titila" style={{ animationDelay: `${(i * 0.53) % 2.4}s` }} d={`M${x} ${y - s}q${s * 0.18} ${s * 0.82} ${s} ${s}q${-s * 0.82} ${s * 0.18} ${-s} ${s}q${-s * 0.18} ${-s * 0.82} ${-s} ${-s}q${s * 0.82} ${-s * 0.18} ${s} ${-s}z`} fill="#fff" />;
@@ -42,9 +43,10 @@ const SALON: Record<Game, ReactNode> = {
   basta: <g fill="#fff" opacity=".2" fontFamily="Shrikhand" fontSize="25" textAnchor="middle">{([['N', -80, -20, -14], ['S', -62, 30, 9], ['P', 78, -24, 12], ['R', 66, 32, -10], ['L', -36, -34, 8], ['T', 34, -38, -7], ['C', -98, 8, 15], ['V', 100, 8, -12]] as const).map(([l, x, y, a], i) => <text key={l} className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }} x={x} y={y} transform={`rotate(${a} ${x} ${y})`}>{l}</text>)}</g>,
   impostor: <g fill="#fff" opacity=".19">{([[-84, -18, -14, 1.1], [-58, 30, 10, .8], [82, -22, 12, .9], [62, 30, -10, 1.15], [-34, -36, 8, .7], [36, -38, -8, .7], [104, 12, -12, .8], [-106, 14, 14, .8]] as const).map(([x, y, a, k], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a}) scale(${k})`}><path className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }} fillRule="evenodd" d="M-14-5c5-4 10-3 14 0 4-3 9-4 14 0 0 8-4 12-8 11-3 0-4-4-6-4s-3 4-6 4c-4 1-8-3-8-11zM-9-1c1 3 5 3 6 1-1-3-5-3-6-1zM3 0c1 2 5 2 6-1-1-2-5-2-6 1z" /></g>)}</g>,
   domino: <g fill="#fff" opacity=".17">{([[-86, -20, -16, 1, 5, 2], [-60, 28, 12, .8, 3, 6], [84, -22, 14, .9, 4, 1], [62, 30, -12, 1.05, 6, 5], [-36, -38, 9, .65, 2, 2], [38, -40, -9, .65, 1, 3], [106, 14, -14, .8, 5, 4], [-108, 16, 16, .8, 1, 6]] as const).map(([x, y, a, k, p, q], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a}) scale(${k})`}><path className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }} fillRule="evenodd" d={`M-9-20H9a3 3 0 0 1 3 3v34a3 3 0 0 1-3 3H-9a3 3 0 0 1-3-3v-34a3 3 0 0 1 3-3zM-8-1V1H8V-1z${PINTAS[p]('-10')}${PINTAS[q]('10')}`} /></g>)}</g>,
+  cuadrado: <g fill="#fff" opacity=".19">{([[-86, -20, -14, 1.1, 0], [-60, 28, 10, .85, 1], [84, -22, 12, .95, 2], [62, 30, -10, 1.1, 3], [-36, -38, 8, .7, 2], [38, -40, -8, .7, 0], [106, 14, -12, .85, 1], [-108, 16, 14, .85, 3]] as const).map(([x, y, a, k, p], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a}) scale(${k})`}><path className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : undefined }} transform="translate(-13 -13)" d={PALOS[p]} /></g>)}</g>,
 };
 export const GameArt = ({ k, chico }: { k: Game; chico?: boolean }) => (
-  <i className={`arte de-${k} ${chico ? 'chico' : ''}`} aria-hidden>{!chico && <svg viewBox="-50 -50 100 100" focusable="false">{SALON[k]}</svg>}{k === 'basta' ? <Pulsador big={!chico} /> : k === 'impostor' ? <Espia big={!chico} /> : k === 'domino' ? <DobleSeis big={!chico} /> : <Ruleta big={!chico} />}</i>
+  <i className={`arte de-${k} ${chico ? 'chico' : ''}`} aria-hidden>{!chico && <svg viewBox="-50 -50 100 100" focusable="false">{SALON[k]}</svg>}{k === 'basta' ? <Pulsador big={!chico} /> : k === 'impostor' ? <Espia big={!chico} /> : k === 'domino' ? <DobleSeis big={!chico} /> : k === 'cuadrado' ? <CuatroCartas big={!chico} /> : <Ruleta big={!chico} />}</i>
 );
 /** Tantas losas como letras se van a jugar. */
 export const Losetas = ({ n }: { n: number }) => <i className={`esfera losetas n${n}`} aria-hidden>{[...'ABCDEFGHJLMN'.slice(0, n)].map((l) => <b key={l}>{l}</b>)}</i>;
@@ -52,6 +54,12 @@ export const Losetas = ({ n }: { n: number }) => <i className={`esfera losetas n
 export const Rondas = ({ n }: { n: number }) => <i className={`esfera losetas n${n}`} aria-hidden>{Array.from({ length: n }, (_, i) => <b key={i}>{i + 1}</b>)}</i>;
 /** Más fichas cuanto más larga la partida. */
 export const Abanico = ({ n }: { n: number }) => <i className={`esfera abanico n${n}`} aria-hidden>{([[6, 6], [5, 3], [4, 1]] as const).slice(0, n).map(([a, b]) => <Ficha key={a} a={a} b={b} />)}</i>;
+/** Tantos cuadrados como hay que cerrar. */
+export const Marcos = ({ n }: { n: number }) => <i className={`esfera marcos n${n}`} aria-hidden>{Array.from({ length: n }, (_, i) => <svg key={i} viewBox="0 0 40 40" focusable="false"><path d="M8 4H32M36 8V32M32 36H8M4 32V8" /></svg>)}</i>;
+export const SQUARE_SHADES: [string, string][] = [['#b48bff', '#7639e0'], ['#ff86ad', '#dd3a78'], ['#ffb545', '#ee7414']];
+export const CuadrosArt = () => <i className="arte chico de-cuadros" aria-hidden><svg className="ico" viewBox="0 0 40 40" focusable="false"><path d="M8 5H32" /><path d="M35 8V32" /><path d="M32 35H8" /><path d="M5 32V8" /></svg></i>;
+export const CambioArt = () => <i className="arte chico de-cambio" aria-hidden><Pieza k="cambio" plan={<Diana />} /></i>;
+export const RobotArt = ({ on }: { on: boolean }) => <i className={`arte chico de-robots ${on ? '' : 'sin'}`} aria-hidden><Robot /></i>;
 export const GOAL_SHADES: [string, string][] = [['#2fc3a0', '#0b7a66'], ['#4a9dff', '#2563eb'], ['#9a6bff', '#6433dc']];
 export const PuntosArt = () => <i className="arte chico de-puntos" aria-hidden><Pieza k="diana" plan={<Diana />} /></i>;
 export const PremioArt = ({ on }: { on: boolean }) => <i className={`arte chico de-premios ${on ? '' : 'sin'}`} aria-hidden><Medalla /></i>;
