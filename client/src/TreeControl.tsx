@@ -38,7 +38,7 @@ function mix(people: Person[]) {
 export async function treeFromGame(r: RoomView) {
   const old = load();
   if (old.people.length && !confirm('Ya tienes un árbol en este móvil. ¿Hacer uno nuevo con el ranking de esta partida?')) return void (location.href = '/?arbol');
-  const people = await Promise.all([...r.players].filter((p) => !p.name.includes('(robot)')).sort((a, b) => a.place - b.place).map(async (p) => {
+  const people = await Promise.all([...r.players].sort((a, b) => (a.place || 99) - (b.place || 99)).map(async (p) => {
     let photo: string | null = null;
     if (p.photo) {
       try {

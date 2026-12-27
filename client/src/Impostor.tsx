@@ -197,12 +197,12 @@ function Centro({ r, v, box, bajo, pick }: { r: RoomView; v: ImpostorView; box: 
     }
     case 'close': {
       const [bad, caught] = [v.impostors!, v.caught!], free = bad.filter((id) => !caught.includes(id)), many = caught.length > 1;
-      const ok = caught.some((id) => v.guesses[id]?.ok), tried = caught.map((id) => v.guesses[id]).find((g) => g?.text && !g.ok);
+      const ok = caught.some((id) => v.guesses[id]);
       return (
         <>
           <Palabra v={v} box={box} />
           {titulo(!caught.length ? (free.length > 1 ? '¡Se escaparon!' : '¡Se escapó!') : ok ? (many ? '¡La adivinaron!' : '¡La adivinó!') : many ? '¡Cayeron!' : '¡Cayó!', 0.17)}
-          {caught.length > 0 && free.length > 0 ? <p className="susurro">{`${names(r, free)} se escapó`}</p> : tried && <p className="susurro">{`Dijo «${tried.text}»`}</p>}
+          {caught.length > 0 && free.length > 0 && <p className="susurro">{`${names(r, free)} se escapó`}</p>}
         </>
       );
     }
@@ -249,7 +249,6 @@ export function ImpostorStage({ r }: { r: RoomView }) {
   const away = !!v.impostors && r.phase !== 'unmask';
   const asiento = (id: string): Asiento => {
     const p = byId(r, id)!, bad = v.impostors?.includes(id), n = got(id), gain = v.gains?.[id] ?? 0, said = v.verdict[id];
-    const words = v.clues.filter((x) => x.id === id && x.text).map((x) => x.text!);
     return {
       className: `${can && id !== r.me ? 'a-tiro' : ''} ${pick.includes(id) && r.phase === 'vote' ? 'senalada' : ''} ${bad ? 'culpable' : v.impostors ? 'inocente' : ''} ${r.phase === 'tally' && n > 0 && n === top ? 'lider' : ''}`,
       marca: r.phase === 'verdict' && said !== undefined ? <i key={String(said)} className={`hecho ${said ? '' : 'nones'}`}>{said ? <Listo /> : <Cerrar />}</i>
@@ -258,7 +257,6 @@ export function ImpostorStage({ r }: { r: RoomView }) {
         {bad && <i className="careta"><Espia /></i>}
         {r.phase === 'tally' && n > 0 && <b className="cuenta" style={{ animationDelay: slow }}>{n}</b>}
         {r.phase === 'close' && gain > 0 && <b className="cobra">+{gain}</b>}
-        {words.length > 0 && ['clue', 'vote'].includes(r.phase) && <span className="globos">{words.map((x) => <b key={x}>{x}</b>)}</span>}
       </>,
       toca: can && id !== r.me ? { label: `Señalar a ${p.name}`, on: pick.includes(id), press: () => point(id) } : undefined,
     };

@@ -8,7 +8,7 @@ import { invite, loadFriends, statusOf, useAccount } from './cuenta.ts';
 import { Backdrop } from './Fondo.tsx';
 import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele } from './Iconos.tsx';
 import { leave, Menu } from './Menu.tsx';
-import { CambioArt, CuadrosArt, PremioArt, PuntosArt, Dial, GameArt, LetraArt, RobotArt, RondaArt, PackArt } from './Laminas.tsx';
+import { CambioArt, CuadrosArt, PremioArt, PuntosArt, Dial, GameArt, LetraArt, RondaArt, PackArt } from './Laminas.tsx';
 import { Logo } from './Logo.tsx';
 import { Colgar, Micro, Oido } from './Microfono.tsx';
 import { goal, act, squares } from './net.ts';
@@ -138,19 +138,17 @@ export function Lobby({ r }: { r: RoomView }) {
   // Lo elegido se ve al momento, sin esperar a que el servidor conteste.
   const [want, setWant] = useState<Settings>({});
   const count = useRef(r.players.length);
-  useEffect(() => { setWant({}); }, [r.game, r.pack, r.minutes, r.letters, r.rounds, r.domino?.goal, r.domino?.prizes, r.cuadrado?.squares, r.cuadrado?.bots]);
+  useEffect(() => { setWant({}); }, [r.game, r.pack, r.minutes, r.letters, r.rounds, r.domino?.goal, r.domino?.prizes, r.cuadrado?.squares]);
   // Lo primero que va a salir, la ruleta o el dado de letras, se prepara aquí sin prisa.
   useEffect(() => { const t = setTimeout(() => void (r.game === 'basta' ? warmCup().then(warmAbc) : r.game === 'preguntas' && warmWheel(r)), 900); return () => clearTimeout(t); }, [crew(r), r.game]);
   useEffect(() => { if (r.me && r.players.length > count.current) pop(); count.current = r.players.length; }, [r.players.length]);
   if (!r.me) return <TvLobby r={r} />;
   const host = r.me === r.hostId;
-  const solo = r.players.filter((p) => p.connected).length < 2;
+  const here = r.players.filter((p) => p.connected).length, solo = here < 2;
   const [game, theme, minutes, letters, rounds] = [want.game ?? r.game, want.pack ?? r.pack, want.minutes ?? r.minutes, want.letters ?? r.letters, want.rounds ?? r.rounds];
   const [points, prizes] = [want.goal ?? r.domino?.goal ?? goal.get(), want.prizes ?? r.domino?.prizes ?? false];
-  const [count4, bots] = [want.squares ?? r.cuadrado?.squares ?? squares.get(), want.bots ?? r.cuadrado?.bots ?? false];
-  /** A estos se juega con quienes haya; solo quien está sin nadie más lo hace con robots. */
-  const robots = (game === 'domino' || game === 'cuadrado') && solo ? 3 : 0;
-  const missing = GAMES[game].min - r.players.filter((p) => p.connected).length;
+  const count4 = want.squares ?? r.cuadrado?.squares ?? squares.get();
+  const missing = GAMES[game].min - here, short = `Falta${missing > 1 ? 'n' : ''} ${missing}`;
   const change = (x: Settings) => { setWant({ ...want, ...x }); act({ type: 'setup', ...x }); steps.back(); };
   const open = (to: 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas' | 'puntos' | 'cuadrados') => () => { tap(); steps.go(to); };
   const n = r.players.length;
@@ -176,15 +174,14 @@ export function Lobby({ r }: { r: RoomView }) {
         {game === 'domino' ? <><button className="de-puntos-a" disabled={!host} aria-label={`A ${points} puntos`} onClick={open('puntos')}><PuntosArt /><b>{points} puntos</b></button>
           <button className="de-extras" disabled={!host} aria-pressed={prizes} aria-label={prizes ? 'Con premios: quitarlos' : 'Sin premios: ponerlos'} onClick={() => { tap(); setWant({ ...want, prizes: !prizes }); act({ type: 'setup', prizes: !prizes }); }}><PremioArt on={prizes} /><b>{prizes ? 'Con premios' : 'Sin premios'}</b></button></>
         : game === 'cuadrado' ? <><button className="de-cuadros-a" disabled={!host} aria-label={`A ${count4} cuadrado${count4 > 1 ? 's' : ''}`} onClick={open('cuadrados')}><CuadrosArt /><b>{count4} cuadrado{count4 > 1 && 's'}</b></button>
-          {n > 3 ? <button className="de-extras" disabled={!host} aria-label="Cambiar las parejas" onClick={() => { tap(); act({ type: 'pairs' }); }}><CambioArt /><b>Otras parejas</b></button>
-            : n > 1 && <button className="de-extras" disabled={!host} aria-pressed={bots} aria-label={bots ? 'En parejas, con robots: quitarlos' : 'Sin robots: ponerlos y jugar en parejas'} onClick={() => { tap(); setWant({ ...want, bots: !bots }); act({ type: 'setup', bots: !bots }); }}><RobotArt on={bots} /><b>{bots ? 'Con robots' : 'Sin robots'}</b></button>}</>
+          {n > 3 && <button className="de-extras" disabled={!host} aria-label="Cambiar las parejas" onClick={() => { tap(); act({ type: 'pairs' }); }}><CambioArt /><b>Otras parejas</b></button>}</>
         : game === 'basta' ? <button className="de-letras" disabled={!host} aria-label={`Se juegan ${letters} letras`} onClick={open('letras')}><LetraArt /><b>{letters} letras</b></button> : game === 'impostor' ? <button className="de-rondas" disabled={!host} aria-label={`Se juegan ${rounds} rondas`} onClick={open('rondas')}><RondaArt /><b>{rounds} rondas</b></button> : (
           <><button className="de-tema" disabled={!host} aria-label={`Tema: ${PACKS[theme].name}`} onClick={open('tema')}><PackArt k={theme} chico /><b>{PACKS[theme].name}</b></button>
             <button className="de-rato" disabled={!host} aria-label={`Duración: ${minutes} minutos`} onClick={open('rato')}><Dial m={minutes} /><b>{minutes} min</b></button></>
         )}
       </div>
-      <footer><Micro r={r} como="junto" />{!host ? <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} empieza</p>
-        : <button className={`btn grande ${solo ? 'blanco' : 'brilla'} ${robots ? 'con-robots' : ''}`} disabled={!r.canStart || (missing > 0 && !solo)} onClick={() => { tap(); act({ type: 'start', game, minutes, pack: theme, letters, rounds, ...(game === 'domino' && { goal: points, prizes }), ...(game === 'cuadrado' && { squares: count4, bots }) }); }}>{!r.canStart ? (missing > 0 && !solo ? `Falta${missing > 1 ? 'n' : ''} ${missing}` : 'Falta gente') : robots ? (`Jugar con ${robots} robot${robots > 1 ? 's' : ''}`) : solo ? 'Probar con robots' : <><Jugar /> ¡Empezar!</>}</button>}</footer>
+      <footer><Micro r={r} como="junto" />{!host ? <p className="espera"><i /><i /><i />{missing > 0 ? short : `${nameOf(r, r.hostId)} empieza`}</p>
+        : <button className={`btn grande ${missing > 0 ? '' : 'brilla'}`} disabled={missing > 0} onClick={() => { tap(); act({ type: 'start', game, minutes, pack: theme, letters, rounds, ...(game === 'domino' && { goal: points, prizes }), ...(game === 'cuadrado' && { squares: count4 }) }); }}>{missing > 0 ? short : <><Jugar /> ¡Empezar!</>}</button>}</footer>
       {steps.step === 'juego' && <Step key="juego" title="¿A qué jugamos?" way={steps.way} back={steps.back}><PickGame value={game} pick={(g) => change({ game: g })} /></Step>}
       {steps.step === 'letras' && <Step key="letras" title="¿Cuántas letras?" way={steps.way} back={steps.back}><PickLetters value={letters} pick={(n) => change({ letters: n })} /></Step>}
       {steps.step === 'rondas' && <Step key="rondas" title="¿Cuántas rondas?" way={steps.way} back={steps.back}><PickRounds value={rounds} pick={(n) => change({ rounds: n })} /></Step>}

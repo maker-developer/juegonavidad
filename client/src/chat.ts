@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { sure } from './sure.tsx';
 import { STICKERS, type ChatEvent, type ChatMessage, type ChatRow, type RoomMessage, type StickerId } from '../../shared/types.ts';
 import { ask, clearNotes, goToRoom, openSheet, sheetNow, toast } from './cuenta.ts';
 import { calling, forgetCalls, know, learn } from './charla.ts';
-import { enter, profile, seat, socket } from './net.ts';
+import { askLeave, enter, profile, seat, socket } from './net.ts';
 import { pop, rings } from './sound.ts';
 import { withNames } from '../../shared/menciones.ts';
 import { travel, type Trip } from './viaje.ts';
@@ -290,10 +289,8 @@ export async function playHere(chat: string) {
 
 /** Entra a la sala de una invitación. */
 export async function joinFrom(code: string) {
-  if (seat.get()?.token) {
-    if (seat.get()!.code === code) return show(null);
-    if (!(await sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala'))) return;
-  }
+  if (seat.get()?.token && seat.get()!.code === code) return show(null);
+  if (!(await askLeave(true))) return;
   // Hablando no se recarga la página: lo que tapa la sala se quita aquí.
   if (calling()) show(null);
   void goToRoom(code);

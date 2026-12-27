@@ -1,3 +1,4 @@
+import { listed } from '../shared/texto.ts';
 import { LEFT, type GroupTable, type Story, type StoryLine, type TableRow } from '../shared/types.ts';
 import type { Basta } from './basta/index.ts';
 import type { Cuadrado } from './cuadrado/index.ts';
@@ -92,8 +93,7 @@ const times = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
 export const points = (n: number) => `${String(n).replace('-', '−')} puntos`;
 
-/** «Ana, Leo y Papo». */
-export const both = (list: { name: string }[]) => [list.slice(0, -1).map((p) => p.name).join(', '), list[list.length - 1].name].filter(Boolean).join(' y ');
+export const both = (list: { name: string }[]) => listed(list.map((p) => p.name));
 /** Cómo acabó cada quien. Quien se fue va detrás. */
 type Result = { p: Player; place: number };
 const results = (room: Room): Result[] => [

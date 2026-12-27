@@ -10,11 +10,10 @@ import { Cotorra } from './Cotorra.tsx';
 import { Campana, Cerrar } from './Figuras.tsx';
 import { Friends } from './Friends.tsx';
 import { useVoz } from './Microfono.tsx';
-import { profile } from './net.ts';
+import { askLeave, profile } from './net.ts';
 import { Profile, Toggle } from './Perfil.tsx';
 import { busy as mustPlay } from './Fondo.tsx';
 import { Screen, useBrowserBack } from './Plena.tsx';
-import { sure } from './sure.tsx';
 import './piezas.css';
 
 export { Face };
@@ -127,7 +126,7 @@ export function Social({ r }: { r: RoomView | null }) {
       {n && !(sheet === 'amigos' && !sub && n.kind === 'solicitud') && (
         <div className="notice" role="alert"><Face c={n.from} />
           <p>{n.kind === 'invitacion' ? <><b>{n.from.name}</b> te invita</> : n.kind === 'solicitud' ? <><b>{n.from.name}</b> quiere agregarte</> : <><b>{n.from.name}</b> ya está en tus amistades</>}</p>
-          {n.kind === 'invitacion' ? <button className="mini go" onClick={() => void (r ? sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala') : Promise.resolve(true)).then((ok) => { if (!ok) return; if (talking) show(null); void goToRoom(n.code); })}>Entrar</button>
+          {n.kind === 'invitacion' ? <button className="mini go" onClick={() => void askLeave(true).then((ok) => { if (!ok) return; if (talking) show(null); void goToRoom(n.code); })}>Entrar</button>
             : n.kind === 'solicitud' && <button className="mini go" onClick={() => { seen(); show(null); openSheet('amigos'); }}>Ver</button>}
           <button className="mini" aria-label="Cerrar" onClick={seen}><Cerrar /></button>
         </div>

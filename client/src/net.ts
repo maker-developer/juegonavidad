@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
 import { GAMES, GOALS, LETTERS, PACKS, ROUNDS, SQUARES, type Action, type Game, type Pack, type RoomView } from '../../shared/types.ts';
-import { tell } from './sure.tsx';
+import { sure, tell } from './sure.tsx';
 
 export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000, timeout: 8000 });
 /**
@@ -108,9 +108,12 @@ socket.on('mudanza', () => {
 });
 socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify([...new Set([...used(), ...ids])].slice(-1500))));
 
-type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean; login?: boolean };
+/** Por qué la sala ya no cuenta con alguien: se fue, tardó demasiado en volver, le sacaron o, sin estar jugando, su sitio ya no está. */
+type Why = 'sale' | 'tiempo' | 'sacado' | 'fuera';
+type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean; why?: Why; login?: boolean };
 export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
   await awake();
+  await farewell();
   if ((data as { code?: string }).code === left) left = '';
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
@@ -118,6 +121,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: o
     });
     if (leaving) return r;
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
+    if (r.ok && event !== 'tv') { own = r.token ?? (data as Seat).token!; if (bye?.code === r.code) part(null); }
     if (r.tree) return { ok: false, error: 'No existe esa sala. Revisa el código.' };
     if (r.ok && event === 'tv') seat.set({ code: r.code! });
     if (r.ok) { joined = true; again(); mail(); }
@@ -184,14 +188,50 @@ let left = '';
 let empty = () => {};
 /** Se dejó la sala sin recargar: lo que quedaba a medias de ella no se manda a la siguiente. */
 const drop = () => { joined = false; held = null; sheet = null; clearTimeout(post); post = undefined; };
-export const quit = () => {
-  const now = seat.get(), tv = !!now && !now.token;
+
+/**
+ * La despedida de una sala. Hasta que el servidor la reciba, a quienes siguen jugando se les queda esperando a alguien que no va a volver:
+ * se guarda aquí y, si no había señal, sale en cuanto la haya, aunque la página se haya recargado entre medias.
+ */
+let bye: Seat | null = (() => { try { return JSON.parse(read('adios') ?? 'null'); } catch { return null; } })();
+const part = (s: Seat | null) => { bye = s; write('adios', s && JSON.stringify(s)); };
+let parting: Promise<void> | null = null;
+const farewell = () => (parting ??= (async () => {
+  for (let s = bye; s; s = bye) {
+    try { await socket.timeout(5000).emitWithAck('salir', s); } catch { return; }
+    if (bye === s) part(null);
+  }
+})().finally(() => { parting = null; }));
+/** El puesto con el que está esta pestaña. El guardado es de todas: otra puede haber entrado ya en otra sala. */
+let own = '';
+const forget = (token = own) => { if (seat.get()?.token === token) seat.set(null); };
+/** Deja la sala. Antes de recargar se espera un momento a que el servidor lo sepa. */
+export const goodbye = async () => {
+  const s = seat.get();
+  seat.set(null); write('respaldo', null);
+  if (!s?.token) return void socket.emit('salir');
+  part(s);
+  await Promise.race([farewell(), new Promise((ok) => setTimeout(ok, 1200))]);
+};
+export const quit = async () => {
+  const s = seat.get(), tv = !!s && !s.token;
   leaving = tv || !stays();
-  socket.emit('salir'); seat.set(null); write('respaldo', null);
-  if (leaving) { location.href = tv ? '/?tv' : '/'; return; }
+  const told = goodbye();
+  if (leaving) { await told; location.href = tv ? '/?tv' : '/'; return; }
   drop();
-  left = now?.code ?? '';
+  left = s?.code ?? '';
   empty();
+};
+/** Lo último que se sabe de la sala. */
+let last: RoomView | null = null;
+/**
+ * Antes de dejar la sala se pregunta. A media partida, irse es perderla, y se dice; cuando ya acabó no se pierde nada y no se pregunta.
+ * `other`: es para entrar en otra.
+ */
+export const askLeave = async (other = false) => {
+  if (!seat.get()?.token || last?.phase === 'podium') return true;
+  if (last?.stake) return sure('¿Abandonar la partida?', 'Abandonar', true, 'Cuenta como derrota');
+  return other ? sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala') : sure('¿Salir de la sala?', 'Salir', true);
 };
 
 /** Diferencia entre el reloj del servidor y el de este aparato. */
@@ -205,11 +245,22 @@ export function useRoom() {
 
   useEffect(() => {
     let fresh = Date.now();
-    empty = () => setRoom(null);
-    const state = (r: RoomView) => { if (r.code === left) return; fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); if (r.phase === 'lobby' || r.phase === 'podium') write('hoja', null); setRoom(r); };
+    empty = () => { last = null; setRoom(null); };
+    const state = (r: RoomView) => { if (r.code === left) return; last = r; fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); if (r.phase === 'lobby' || r.phase === 'podium') write('hoja', null); setRoom(r); };
+    /** La sala sigue, pero ya sin esta persona: se le dice por qué y, si puede entrar otra vez, se le ofrece. Quien se fue porque quiso ya lo sabe. */
+    const out = async (code: string, why?: Why) => {
+      if (why === 'sacado') return void tell('Te sacaron de la sala');
+      // Con el enlace de otra sala delante, la de antes ya da igual.
+      const link = new URLSearchParams(location.search).get('sala')?.toUpperCase();
+      if ((why !== 'tiempo' && why !== 'fuera') || (link && link !== code)) return;
+      if (!(await sure(why === 'tiempo' ? 'Perdiste la partida' : 'La sala siguió sin ti', 'Volver a la sala', false, 'Estuviste demasiado rato fuera', 'Ir al inicio'))) return;
+      const { name, photo } = profile.get(), r = await enter('unirse', { code, name, photo });
+      if (!r.ok) void tell(r.error!);
+    };
     let run = 0;
     const connect = async () => {
       setOnline(true);
+      void farewell();
       const mine = ++run;
       const s = seat.get();
       // Solo se abandona la sala si el servidor dice que ya no existe; con mala señal se insiste.
@@ -217,7 +268,7 @@ export function useRoom() {
         const r = await enter(s.token ? 'volver' : 'tv', s);
         if (mine !== run) return;
         if (r.ok) break;
-        if (r.gone) { seat.set(null); setRoom(null); break; }
+        if (r.gone) { if (s.token) forget(s.token); else seat.set(null); empty(); void out(s.code, r.why); break; }
         await new Promise((ok) => setTimeout(ok, 1200));
       }
       if (mine === run) setRestoring(false);
@@ -245,7 +296,7 @@ export function useRoom() {
     // Tráfico regular para que el alojamiento gratis no duerma el servidor.
     const stir = setInterval(() => { if (seat.get() || stays()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
     const disconnect = () => setOnline(false);
-    const kicked = () => { drop(); seat.set(null); setRoom(null); void tell('Te sacaron de la sala'); };
+    const kicked = ({ why }: { why?: Why } = {}) => { const code = last?.code; drop(); forget(); empty(); if (code) void out(code, why ?? 'sacado'); };
     socket.on('estado', state).on('connect', connect).on('disconnect', disconnect).on('expulsado', kicked);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);

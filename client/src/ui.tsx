@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { listed } from '../../shared/texto.ts';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
 import { FRAMES, TINTS } from './marcos.ts';
 // El aro de quien está hablando se pinta sobre su foto, también en la TV.
 import './hablan.ts';
 
-export const byId = (r: RoomView, id: string | null | undefined) => r.players.find((p) => p.id === id);
+/** También quien ya se fue de la partida: su cara sigue saliendo donde jugó. */
+export const byId = (r: RoomView, id: string | null | undefined): PlayerView | undefined => r.players.find((p) => p.id === id) ?? r.gone.find((p) => p.id === id);
 export const nameOf = (r: RoomView, id: string | null | undefined) => byId(r, id)?.name ?? 'Alguien';
-/** «Ana, Leo y Papo». */
-export const names = (r: RoomView, ids: string[]) => ids.map((id) => nameOf(r, id)).join(', ').replace(/, ([^,]*)$/, ' y $1');
+export const names = (r: RoomView, ids: string[]) => listed(ids.map((id) => nameOf(r, id)));
 /** En la tira del móvil solo cabe el primer nombre, si con él basta para saber quién es. */
 export function brief(r: RoomView, p: PlayerView | undefined, max = 9): string {
   if (!p) return 'Alguien';

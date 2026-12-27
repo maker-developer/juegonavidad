@@ -118,17 +118,3 @@ def tijera():
     a = join(half(1, CORAL), (0, 0, .09), (0, 0, math.radians(24)), 1.); b = join(half(-1, CORAL), (0, 0, -.09), (0, 0, math.radians(-24)), 1.)
     pin = plate([circle(.15)], gold(), .42, .05, (0, .02, 0))
     stand([join([a, b, pin], (0, .02, 0))], -14, -10, -24, .94); studio(10, 0, 17, 100)
-
-
-@icon
-def robot():
-    """Quien ocupa un puesto vacío: cabeza de esmalte, pantalla oscura y antena."""
-    front = lambda loops, m, t, r, y, z=0., x=0.: plate(loops, m, t, r, (x, y, z), (math.radians(90), 0, 0))
-    box_ = lambda w, h, r: rounded([(-w, -h), (w, -h), (w, h), (-w, h)], r, 12)
-    skin = mat('#dfe3ff', .3, 0, 1., .1, name='chapa'); blue = enamel(SKY); lamp = mat('#6bffd0', .25, 0, 0, 0, name='luz')
-    body = [front([box_(1.22, .98, .42)], skin, 1.5, .24, 0), front([box_(.94, .62, .3)], ink(), .16, .07, -.76, -.02), front([box_(1.0, .68, .34), box_(.9, .58, .28)[::-1]], blue, .16, .05, -.79, -.02)]
-    eyes = [o for s in (-1, 1) for o in [front([rounded([(-.13, -.21), (.13, -.21), (.13, .21), (-.13, .21)], .13, 10)], lamp, .1, .04, -.88, .1, s * .4)]]
-    smile = [wire([(-.24, -.9, -.27), (-.12, -.91, -.36), (0, -.92, -.385), (.12, -.91, -.36), (.24, -.9, -.27)], .045, lamp)]
-    ears = [plate([circle(.34)], enamel(CORAL), .3, .08, (s * 1.32, 0, -.02), (0, math.radians(90), 0)) for s in (-1, 1)]
-    top = [wire([(0, 0, .9), (0, 0, 1.2), (0, 0, 1.45)], .07, steel()), ball((0, 0, 1.58), .22, enamel(MANGO)), plate([circle(.26)], blue, .14, .05, (0, 0, 1.02))]
-    pose([*body, *eyes, *smile, *ears, *top], -20, -7, -5)

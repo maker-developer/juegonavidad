@@ -20,7 +20,7 @@
 /* Lo elegido */
 .eleccion { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 11px; } .eleccion button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; height: 88px; padding: 0 5px 2px; border-radius: 23px; color: #fff; background: linear-gradient(#ffffff40, #ffffff1f); box-shadow: inset 0 1.5px 0 #ffffff73, 0 5px 0 #0e0a2659; transition: transform .09s, box-shadow .09s; } .eleccion button:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 1.5px 0 #ffffff40, 0 1px 0 #0e0a2659; } .eleccion button:disabled { background: #ffffff1f; box-shadow: none; }
 .eleccion b { max-width: 100%; white-space: nowrap; font: 600 1.02rem/1.1 var(--display); font-size: clamp(.84rem, 4vw, 1.06rem); } .eleccion .arte { flex: none; width: 46px; height: 46px; border-radius: 15px; box-shadow: 0 0 0 2.5px #fff; }
-.sala > footer { flex: none; } .sala > footer .btn { margin-bottom: 6px; } .sala > footer .btn.con-robots { font-size: min(1.5rem, 5.1vw); }
+.sala > footer { flex: none; } .sala > footer .btn { margin-bottom: 6px; }
 .espera { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 74px; font: 600 1.25rem var(--display); } .espera i { width: 11px; height: 11px; border-radius: 50%; background: #ffc42e; animation: late 1.1s infinite; } .espera i:nth-child(2) { animation-delay: .16s; } .espera i:nth-child(3) { animation-delay: .32s; margin-right: 8px; } @keyframes late { 40% { transform: translateY(-9px); } 80% { transform: none; } }
 
 /* Invitar y la TV */

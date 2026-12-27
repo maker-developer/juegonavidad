@@ -108,7 +108,7 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
   useEffect(() => praised, []);
   const others = r.players.filter((p) => p.alias && p.id !== r.me);
   useEffect(() => {
-    if (s?.me && !r.robots) for (const p of others) void ask('amigos:alias', { alias: p.alias }).then((x) => { if (x.ok) setRel((o) => ({ ...o, [p.id]: x.card })); });
+    if (s?.me) for (const p of others) void ask('amigos:alias', { alias: p.alias }).then((x) => { if (x.ok) setRel((o) => ({ ...o, [p.id]: x.card })); });
   }, [s?.me?.id, others.map((p) => p.alias).join()]);
   const people = Object.entries(rel).filter(([, c]) => c.rel !== 'amigo' || c.fresh);
   const add = (id: string, c: Card) => { tap(); void ask('amigos:cambiar', { op: c.rel === 'recibida' ? 'aceptar' : 'pedir', id: c.id }).then((x) => (x.ok ? setRel((o) => ({ ...o, [id]: { ...c, rel: x.rel!, fresh: true } })) : toast(x.error!))); };

@@ -26,7 +26,7 @@ import { Listo } from './Iconos.tsx';
 import { lastMe, quit, seat, useAsleep, useRoom } from './net.ts';
 import { boot } from './cuenta.ts';
 import { bringSocial, useSocial } from './aparte.ts';
-import { bootChat } from './chat.ts';
+import { bootChat, joinFrom } from './chat.ts';
 import { Backdrop } from './Fondo.tsx';
 import { bringTable, cradle } from './Escena.tsx';
 import { Home } from './Hogar.tsx';
@@ -44,6 +44,8 @@ const bring: Partial<Record<Screen, () => Promise<void>>> = {
 const ready = (s: Screen) => !bring[s] || !!parts[s];
 
 const params = new URLSearchParams(location.search);
+/** Se abrió el enlace de una sala con el sitio puesto en otra: primero se vuelve a la suya y allí se le pregunta. */
+let link = seat.get()?.token && !params.has('tv') ? (params.get('sala') ?? '').toUpperCase() : '';
 /** Pantalla de arranque: la misma que pinta el navegador antes de cargar nada. */
 function Boot({ text, exit }: { text?: string; exit?: string }) {
   const [slow, setSlow] = useState(false);
@@ -100,6 +102,13 @@ function App() {
     if (ready(next)) turn(); else load();
     return () => { live = false; clearTimeout(t); };
   }, [screen, next]);
+  useEffect(() => {
+    if (!link || restoring) return;
+    const to = link;
+    link = '';
+    // Si la suya ya no existe, el enlace es cosa del inicio.
+    if (room?.me) { history.replaceState(null, '', '/'); if (to !== room.code) void joinFrom(to); }
+  }, [restoring, !!room]);
   const Part = parts[screen];
   // La pantalla no se apaga mientras se juega.
   useEffect(() => {
