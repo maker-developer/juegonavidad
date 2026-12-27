@@ -128,8 +128,8 @@ function Atril({ r, hand, turn, may, picked, pick, hover, play, well }: {
   const [order, setOrder] = useState<{ key: number; list: number[] }>({ key: -1, list: [] });
   const [held, setHeld] = useState<number | null>(null);
   const [no, setNo] = useState<{ t: number; at: number } | null>(null);
-  // De mayor a menor hasta que la persona las ordene a su gusto.
-  const list = order.key === v.key ? order.list.filter((t) => hand.includes(t)) : [...hand].sort((a, b) => b - a);
+  // Como vinieron al repartir, igual que en una mesa: ordenarlas es cosa de cada quien. Tampoco se marca cuáles sirven.
+  const list = order.key === v.key ? order.list.filter((t) => hand.includes(t)) : hand;
   const all = [...list, ...hand.filter((t) => !list.includes(t))];
   const deal = r.phase === 'deal', late = deal ? gone(r) : 0, fit = useRack(all.length), drew = v.drew?.tile ?? null;
   const step = () => box.current!.querySelector<HTMLElement>('.dm-regla')!.offsetWidth || 52;
@@ -211,9 +211,9 @@ function Atril({ r, hand, turn, may, picked, pick, hover, play, well }: {
       {fit.rows > 1 && <i className="dm-grada" aria-hidden />}
       {/* Siempre en el mismo orden en la página: si se moviera la ficha que se arrastra, el navegador soltaría el dedo. Su sitio lo dicen --x y --y. */}
       {[...hand].sort((a, b) => b - a).map((t) => {
-        const [a, b] = halves(t), s = may(t), i = all.indexOf(t), [x, row] = fit.at(i), up2 = fit.rows - 1 - row;
+        const [a, b] = halves(t), i = all.indexOf(t), [x, row] = fit.at(i), up2 = fit.rows - 1 - row;
         return (
-          <button key={t} data-t={t} className={`${turn && !s.length ? 'no' : ''} ${picked === t ? 'alzada' : ''} ${held === t ? 'cogida' : ''} ${deal ? 'llega' : ''} ${t === drew ? 'roba' : ''} ${up2 ? 'detras' : ''}`} aria-label={spoken(t)} aria-pressed={picked === t}
+          <button key={t} data-t={t} className={`${picked === t ? 'alzada' : ''} ${held === t ? 'cogida' : ''} ${deal ? 'llega' : ''} ${t === drew ? 'roba' : ''} ${up2 ? 'detras' : ''}`} aria-label={spoken(t)} aria-pressed={picked === t}
             style={{ '--x': x, '--y': up2, '--d': `${1950 + i * 120 - late}ms` } as CSSProperties} onPointerDown={down(t)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={(e) => e.preventDefault()}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); touch(t); } }}>
             <span key={no?.t === t ? no.at : 0} className={no?.t === t ? 'niega' : ''}><Ficha a={a} b={b} />{(deal || t === drew) && <Dorso />}</span>
