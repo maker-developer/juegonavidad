@@ -286,7 +286,8 @@ export class Accounts {
     let done = this.recorded.get(room);
     if (!done) this.recorded.set(room, (done = new Set()));
     const gameId = room.gameId;
-    const rows = room.standings().filter((x) => x.p.user && !done.has(`${gameId}:${x.p.user.id}`)).map(({ p, place }) => [
+    // En el dominó, quien se quedó esperando puesto no tiene lugar.
+    const rows = room.standings().filter((x) => x.place > 0 && x.p.user && !done.has(`${gameId}:${x.p.user.id}`)).map(({ p, place }) => [
       gameId, p.user!.id, place, p.score, p.stats.asked, p.stats.right, p.stats.steals, p.stats.betsWon, p.log.fast, p.log.reflex,
       JSON.stringify(p.log.topics), JSON.stringify(p.log.victims),
     ]);
@@ -539,7 +540,8 @@ export class Accounts {
   turn(room: Room) {
     this.presences(room);
     const t = room.phase === 'difficulty' ? room.turn : null;
-    const key = room.phase === 'lobby' ? 'sala' : t ? `turno${t.n}` : '';
+    const tiles = room.phase === 'tile' ? room.domino!.playing : null;
+    const key = room.phase === 'lobby' ? 'sala' : t ? `turno${t.n}` : tiles ? `ficha${tiles.n}` : '';
     const before = this.told.get(room);
     if (room.phase === 'lobby') { this.told.set(room, key); return; }
     const url = `/?sala=${room.code}&ya`;
@@ -554,6 +556,10 @@ export class Accounts {
       this.told.set(room, key);
       const p = room.get(t.targetId);
       if (p) tell(p, { title: '¡Te toca!', body: 'La pregunta es para ti. Vuelve antes de que se acabe el tiempo.', go: 'Jugar' });
+    } else if (tiles && before !== key) {
+      this.told.set(room, key);
+      const p = room.get(tiles.id);
+      if (p) tell(p, { title: '¡Te toca!', body: 'La mesa espera tu ficha.', go: 'Jugar' });
     }
   }
   /** Manda un aviso a los teléfonos de esa persona y dice a cuántos llegó. */

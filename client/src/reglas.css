@@ -16,3 +16,7 @@
 .vivo { animation: brinca .7s var(--muelle); } @keyframes brinca { from { transform: scale(.55) rotate(-10deg); } }
 @media (min-width: 620px) { .reglas { margin: auto; border-radius: 34px; } } @media (max-height: 480px) { .reglas { height: 96vh; } .riel section { flex-direction: row; flex-wrap: wrap; column-gap: 24px; } .riel section > i { width: 90px; height: 90px; margin: 0; } .riel h3 { font-size: 1.6rem; } .casillas > div { gap: 6px; } .casillas button { width: calc(100% / 13 - 6px); } .casillas p { min-height: 0; } }
 @media (prefers-reduced-motion: reduce) { .vivo, .vivo *, .reglas[open] { animation: none; } }
+
+/* Las fichas de las láminas del dominó. */
+.mano-regla { --u: min(7vh, 58px); display: flex; align-items: center; justify-content: center; } .mano-regla > .dm-ficha { filter: drop-shadow(0 6px 5px #0e0a2659); } .mano-regla > .dm-ficha + .dm-ficha { margin-left: calc(var(--u) * .16); } .mano-regla > :nth-child(1) { transform: rotate(-8deg); } .mano-regla > :nth-child(2) { transform: rotate(4deg); } .mano-regla > :nth-child(3) { transform: rotate(-3deg); }
+.paso-regla { padding: .28em .7em .34em; border-radius: .55em; font: 700 min(8vh, 64px)/1 var(--display); color: #2a150c; background: linear-gradient(#fff8e6, #ecd9b0); box-shadow: 0 .1em 0 #a98448, 0 .24em .3em #0e0a2666; }

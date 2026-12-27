@@ -94,6 +94,26 @@ La partida está en `server/impostor/index.ts`, lo que vale como pista en `share
 Las palabras son `server/impostor/palabras.txt`: `# Categoría|dibujo` y debajo `palabra/otro nombre/…`. El servidor nunca manda la palabra
 a la TV ni al impostor antes de que acabe la ronda.
 
+## Dominó
+
+Cuatro puestos en parejas y con el doble seis: va contigo quien se sienta enfrente. Se juega hacia la derecha, a 100, 150 o 200 puntos.
+Los puestos que falten los ocupan robots; si hay más de cuatro personas, la pareja que pierde deja su sitio a quienes esperan.
+
+| Qué | Cómo |
+|---|---|
+| Salir | La primera mano la abre el doble seis; las demás, quien ganó la anterior |
+| Pasar | Solo quien no lleva. Lo hace el juego |
+| Tranque | Gana la pareja con menos puntos y sale quien menos tenga en ella. Con empate no anota nadie |
+| Puntos | La pareja que gana suma todas las fichas que quedaron |
+| Premios, si se eligen | 25 por capicúa, por el pase de salida y por hacer pasar a los tres |
+
+Cada jugada tiene 25 segundos; si se acaban, el juego pone una ficha que case. A quien se quedó sin señal se le espera menos.
+El servidor manda a cada persona solo sus fichas: las de los demás no llegan ni a la TV ni a otro móvil.
+
+- `server/domino/index.ts` lleva la partida y `robot.ts`, los robots. `shared/domino.ts` es lo que comparten servidor y pantalla.
+- `client/src/Domino.tsx` es la mesa y el atril; `Ficha.tsx`, la ficha; `cadena.ts`, cómo se dobla la cadena para que quepa; `Mesita.tsx`, los puestos en la sala.
+- Las fichas y la madera salen de `arte/domino.py`, `arte/fichas.py` y `arte/pareja.py`.
+
 ## Cómo está hecho
 - `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.
 - `client/`: React + Vite. Solo pinta el estado que recibe.

@@ -61,6 +61,7 @@ export function busy(r: RoomView): boolean {
     case 'vote': return !!r.impostor!.mine && !r.impostor!.sealed.includes(r.me!);
     case 'guess': return !!r.impostor!.caught!.includes(r.me!) && !r.impostor!.guesses[r.me!];
     case 'sudden': return r.basta!.sudden!.ids.includes(r.me!);
+    case 'tile': return r.domino!.seats[r.domino!.turn!] === r.me;
     default: return false;
   }
 }

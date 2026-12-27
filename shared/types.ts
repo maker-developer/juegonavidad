@@ -1,3 +1,5 @@
+import type { Laid, Side } from './domino.ts';
+
 export type Difficulty = 1 | 2 | 3;
 export const POINTS: Record<Difficulty, number> = { 1: 100, 2: 200, 3: 300 };
 export const DIFF_NAME: Record<Difficulty, string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
@@ -27,6 +29,8 @@ export type Phase =
   | 'toss' | 'letter' | 'write' | 'stop' | 'check' | 'marks' | 'round' | 'suddenIntro' | 'sudden' | 'suddenEnd'
   // El impostor: cada quien mira su palabra, se dan las pistas por turnos, se vota, se cuentan los votos, se sabe quién era, prueba suerte y se cobra.
   | 'secret' | 'clue' | 'vote' | 'tally' | 'unmask' | 'guess' | 'close'
+  // Dominó: se reparte, alguien juega o pasa, y al acabar la mano se cuentan las fichas.
+  | 'deal' | 'tile' | 'pass' | 'count'
   | 'podium';
 
 export interface PlayerView {
@@ -95,7 +99,7 @@ export interface TieView {
   mine: number | null; winner: string | null;
 }
 export interface Award {
-  icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena' | 'lince' | 'angel' | 'golpe' | 'corazonada' | 'sospecha';
+  icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena' | 'lince' | 'angel' | 'golpe' | 'corazonada' | 'sospecha' | 'remate' | 'muro' | 'capicua' | 'toctoc' | 'pesada';
   title: string; id: string; detail: string;
 }
 
@@ -177,13 +181,55 @@ export interface ImpostorView {
 export const ROUNDS: Record<number, number> = { 3: 9, 5: 15, 8: 24, 12: 36 };
 
 /** A qué se juega en la sala. `min`: la gente que hace falta. */
-export type Game = 'preguntas' | 'basta' | 'impostor';
-export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 } };
+// ───────── Dominó ─────────
+
+/** Lo que vale aparte: cerrar por los dos lados, que el siguiente pase en la salida o que pasen los otros tres. */
+export interface DominoPrize { kind: 'capicua' | 'salida' | 'corrido'; seat: number; points: number; n: number; still: number }
+export interface DominoEnd {
+  kind: 'domino' | 'tranque';
+  /** Quien puso la última ficha. */
+  seat: number;
+  /** La pareja que ganó la mano, o nadie si el tranque quedó igualado. */
+  team: 0 | 1 | null;
+  /** Lo que le quedó en la mano a cada puesto, y lo que se anota la pareja. */
+  count: number[]; points: number;
+  /** Quien sale en la siguiente, y cómo iba el marcador antes de esta cuenta. */
+  next: number; marks: [number, number];
+}
+export interface DominoView {
+  /** Los cuatro puestos en el orden del turno; 0 y 2 son pareja, 1 y 3 la otra. En la sala puede haber huecos. */
+  seats: (string | null)[];
+  /** Quienes esperan para sentarse, por orden. */
+  bench: string[];
+  goal: number; prizes: boolean; marks: [number, number];
+  /** La libreta: lo que anotó cada pareja en cada mano ya jugada. */
+  sheet: [number, number][];
+  /** Qué mano es, y una clave que cambia con cada reparto. */
+  hand: number; key: number;
+  lead: number; must: number | null;
+  line: Laid[];
+  /** Cuántas jugadas van. */
+  n: number;
+  left: number[]; turn: number | null;
+  last: { seat: number; tile: number; side: Side; n: number; auto: boolean } | null;
+  /** Mis fichas. Quien solo mira, nada. */
+  mine: number[] | null;
+  passed: number | null; won: DominoPrize[];
+  /** Las manos de todos, solo al acabar. */
+  hands: number[][] | null; end: DominoEnd | null;
+}
+/** A cuántos puntos se puede jugar. */
+export const GOALS = [100, 150, 200];
+/** Lo que se tarda más o menos, en minutos. */
+export const GOAL_TIME: Record<number, number> = { 100: 10, 150: 15, 200: 20 };
+
+export type Game = 'preguntas' | 'basta' | 'impostor' | 'domino';
+export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 }, domino: { name: 'Dominó', min: 1 } };
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
 /** Lo que se elige antes de empezar. */
-export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number }
+export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean }
 /** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
   mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
@@ -206,7 +252,7 @@ export interface RoomView {
   /** Partida de prueba: no cuenta para las cuentas. */
   robots: boolean;
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
-  basta: BastaView | null; impostor: ImpostorView | null;
+  basta: BastaView | null; impostor: ImpostorView | null; domino: DominoView | null;
   awards: Award[] | null;
 }
 
@@ -228,6 +274,8 @@ export type Action =
   | { type: 'toss' } | { type: 'basta'; words: string[]; key?: number } | { type: 'object'; value: number; on: boolean } | { type: 'agree' } | { type: 'word'; value: string }
   // El impostor: ya vi mi palabra, mi pista, a quién señalo y qué palabra creo que es.
   | { type: 'seen' } | { type: 'clue'; value: string } | { type: 'accuse'; ids: string[] } | { type: 'guess'; value: string }
+  // Dominó: qué ficha pongo y por qué lado, con la mesa en la jugada `n`; y en la sala, quién se sienta en qué puesto.
+  | { type: 'tile'; tile: number; side: Side; n: number } | { type: 'seat'; id: string; at: number } | { type: 'pairs' }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
   | { type: 'kick'; id: string } | { type: 'again' };
 

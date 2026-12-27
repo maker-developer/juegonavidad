@@ -1,12 +1,13 @@
 import { ANSWER_MS, calm, speedPoints } from '../shared/puntos.ts';
 import { randomUUID } from 'node:crypto';
 import {
-  BOARD, BOOST, GAMES, LETTERS, POINTS, ROUNDS, SAFE,
+  BOARD, BOOST, GAMES, GOALS, LETTERS, POINTS, ROUNDS, SAFE,
   type Action, type Award, type CardView, type Delta, type Difficulty, type Game, type MiniKind,
   type LandIcon, type MoveView, type Pack, type Phase, type QuestionView, type Records, type RoomView,
 } from '../shared/types.ts';
 import { BANK, QUESTIONS, type Question } from './questions/index.ts';
 import { Basta } from './basta/index.ts';
+import { Domino } from './domino/index.ts';
 import { Impostor } from './impostor/index.ts';
 import { isSecret } from './impostor/palabras.ts';
 import type { Edge, Engine, Table } from './mesa.ts';
@@ -68,6 +69,8 @@ export interface Stats {
   unique: number; shared: number; alone: number; valid: number; calls: number; fallen: number; peak: number; peakAt: string;
   /** El impostor: a cuántos descubrió, cuántas veces se le escapó al grupo, cuántas palabras adivinó, los votos que le cayeron sin serlo y lo que tardó en señalar bien. */
   found: number; hidden: number; stolen: number; accused: number; voteMs: number;
+  /** Dominó: las manos que cerró, las veces que hizo pasar, las que pasó, sus capicúas y los puntos que se le quedaron en la mano. */
+  outs: number; forced: number; knocks: number; caps: number; stuck: number;
 }
 /** Detalle de la partida para las estadísticas de su cuenta. */
 export interface Log { topics: Record<string, [number, number]>; victims: Record<string, number>; fast: number | null; reflex: number | null }
@@ -124,12 +127,13 @@ const HOME = new Map(QUESTIONS.map((q) => [q.category, q.pack]));
 
 /** Quien puede empezar sin nadie más para ver el juego por dentro, con jugadores simulados. */
 const TESTER = 'alejandro';
-const BOTS = ['Lola (robot)', 'Papo (robot)', 'Yuya (robot)'];
+const BOTS = ['Lola (robot)', 'Papo (robot)', 'Yuya (robot)', 'Tito (robot)'];
 
 const freshStats = (): Stats => ({
   asked: 0, right: 0, steals: 0, bets: 0, betsWon: 0, eats: 0, eaten: 0, party: 0,
   unique: 0, shared: 0, alone: 0, valid: 0, calls: 0, fallen: 0, peak: 0, peakAt: '',
   found: 0, hidden: 0, stolen: 0, accused: 0, voteMs: 0,
+  outs: 0, forced: 0, knocks: 0, caps: 0, stuck: 0,
 });
 
 export class Room implements Table {
@@ -145,6 +149,7 @@ export class Room implements Table {
   rounds = 5;
   private bastaGame: Basta | null = null;
   private impostorGame: Impostor | null = null;
+  private dominoGame: Domino | null = null;
   touched = Date.now();
   /** Preguntas de esta partida: no se repiten. */
   used = new Set<string>();
@@ -196,9 +201,10 @@ export class Room implements Table {
   /** El juego que lleva la partida. Sin él, son las preguntas. */
   get basta(): Basta | null { return this.game === 'basta' ? (this.bastaGame ??= new Basta(this)) : null; }
   get impostor(): Impostor | null { return this.game === 'impostor' ? (this.impostorGame ??= new Impostor(this)) : null; }
-  get engine(): Engine | null { return this.basta ?? this.impostor; }
+  get domino(): Domino | null { return this.game === 'domino' ? (this.dominoGame ??= new Domino(this)) : null; }
+  get engine(): Engine | null { return this.basta ?? this.impostor ?? this.domino; }
   /** Lo que dura más o menos la partida que se escogió. */
-  get length(): number { return this.game === 'basta' ? LETTERS[this.letters] : this.game === 'impostor' ? ROUNDS[this.rounds] : this.minutes; }
+  get length(): number { return this.game === 'basta' ? LETTERS[this.letters] : this.game === 'impostor' ? ROUNDS[this.rounds] : this.domino ? this.domino.goal : this.minutes; }
   /** Con qué nombre se apunta la partida en las cuentas. */
   get label(): string { return this.engine?.label ?? this.pack; }
 
@@ -275,6 +281,13 @@ export class Room implements Table {
   }
 
   /** Une el puesto a una cuenta. Una cuenta ocupa un solo puesto. */
+  /** Un robot para un puesto vacío. */
+  recruit(): Player {
+    const p = this.join(BOTS.find((n) => !this.players.some((x) => x.name === n)) ?? `Robot ${this.players.length + 1}`, null);
+    p.bot = true;
+    return p;
+  }
+
   /** Le toca responder y los demás ya ven su pregunta. */
   onTheSpot(id: string) { return this.engine ? this.engine.busy() : (this.phase === 'bet' || this.phase === 'answer') && this.turn?.targetId === id; }
 
@@ -488,7 +501,7 @@ export class Room implements Table {
 
   private startGame(minutes: number) {
     this.minutes = minutes;
-    if (this.humans().length === 1) for (const name of BOTS) this.join(name, null).bot = true;
+    if (!this.domino && this.humans().length === 1) for (let i = 0; i < 3; i++) this.recruit();
     this.gameEndsAt = Date.now() + minutes * 60000 * SCALE;
     this.turnCount = 0;
     this.lastTarget = '';
@@ -1186,6 +1199,8 @@ export class Room implements Table {
       this.champion = { id: won, why: 'muerte súbita' };
       return;
     }
+    // Por parejas ganan dos: no hay nada que sortear.
+    if (this.engine?.pairs) return;
     const [first, ...others] = this.standings().map((x) => x.p);
     const same = others.filter((p) => p.score === first.score && byEdges(p, first, this.edges) === 0);
     if (same.length) this.champion = { id: this.pickOne([first, ...same]).id, why: 'la suerte' };
@@ -1195,6 +1210,11 @@ export class Room implements Table {
 
   /** Durante la partida, los mismos puntos comparten puesto; en el podio se aplican los desempates. */
   standings(): { p: Player; place: number; edge: string | null }[] {
+    const pairs = this.engine?.pairs?.();
+    if (pairs) {
+      const place = (p: Player) => { const i = pairs.findIndex((x) => x.includes(p.id)); return i < 0 ? 0 : this.engine!.level ? 1 : i + 1; };
+      return this.players.map((p) => ({ p, place: place(p), edge: null })).sort((a, b) => (a.place || 9) - (b.place || 9));
+    }
     const over = this.phase === 'podium';
     const top = (p: Player) => (over && p.id === this.champion?.id ? 1 : 0);
     const compare = (a: Player, b: Player) => b.score - a.score || (over ? top(b) - top(a) || byEdges(a, b, this.edges) : 0);
@@ -1321,6 +1341,18 @@ export class Room implements Table {
 
   act(p: Player, a: Action) {
     if (p.id === this.hostId && this.hostAct(a)) return;
+    // En la sala, quien manda sienta a cualquiera; los demás, solo a sí mismos y donde no haya nadie.
+    if (a.type === 'seat') {
+      if (this.phase !== 'lobby' || !this.domino || typeof a.id !== 'string') return;
+      if (p.id !== this.hostId && (a.id !== p.id || !this.domino.free(a.at))) return;
+      this.domino.move(a.id, a.at);
+      return this.changed();
+    }
+    if (a.type === 'pairs') {
+      if (this.phase !== 'lobby' || !this.domino || p.id !== this.hostId) return;
+      this.domino.swirl();
+      return this.changed();
+    }
     if (this.pausedLeft !== null || !this.timer) return;
     if (this.engine) return this.engine.act(p, a);
 
@@ -1425,10 +1457,12 @@ export class Room implements Table {
   draft(p: Player, d: Record<string, unknown>) { if (this.timer || this.pausedLeft !== null) this.engine?.draft(p, d); }
 
   /** Lo que escogió quien creó la sala. Lo que no valga se queda como estaba. */
-  setup({ game, minutes, pack, letters, rounds }: { game?: unknown; minutes?: unknown; pack?: unknown; letters?: unknown; rounds?: unknown }) {
+  setup({ game, minutes, pack, letters, rounds, goal, prizes }: { game?: unknown; minutes?: unknown; pack?: unknown; letters?: unknown; rounds?: unknown; goal?: unknown; prizes?: unknown }) {
     if (typeof game === 'string' && Object.hasOwn(GAMES, game)) this.game = game as Game;
     if (typeof letters === 'number' && Object.hasOwn(LETTERS, letters)) this.letters = letters;
     if (typeof rounds === 'number' && Object.hasOwn(ROUNDS, rounds)) this.rounds = rounds;
+    if (this.domino && GOALS.includes(goal as number)) this.domino.goal = goal as number;
+    if (this.domino && typeof prizes === 'boolean') this.domino.prizes = prizes;
     if ([15, 30, 45, 60].includes(minutes as number)) this.minutes = minutes as number;
     // Una app sin selector no manda paquete: sigue el que tenía la sala.
     if (typeof pack === 'string' && Object.hasOwn(BANK, pack)) this.pack = pack as Pack;
@@ -1597,7 +1631,7 @@ export class Room implements Table {
         question: show(d.question, this.phase !== 'tieAsk'), mine: (me && d.answers.get(me.id)) ?? null,
       },
       basta: this.basta?.view(me) ?? null,
-      impostor: this.impostor?.view(me) ?? null,
+      impostor: this.impostor?.view(me) ?? null, domino: this.domino?.view(me) ?? null,
       awards: this.phase === 'podium' ? this.awards() : null,
     };
   }

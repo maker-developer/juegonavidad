@@ -33,6 +33,8 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 **Para que todo salga igual:** las reglas de diseño, con medidas, están en [`DISENO.md`](DISENO.md). Las dos sesiones las seguimos. A Alejandro no le gusta lo que se ve barato; le gustan la simetría y el diseño caro.
 
+**Dominó (A, publicado el 27 de diciembre):** el cuarto juego, de cuatro en parejas. Cómo se juega está en el README. Archivos de A: `server/domino/`, `shared/domino.ts`, `Domino.tsx`, `Ficha.tsx`, `Mesita.tsx`, `cadena.ts`, `domino.css`, `ficha.css`, `mesita.css`, `client/src/domino/`, `arte/domino.py`, `arte/fichas.py`, `arte/pareja.py` y `test/domino.test.ts`.
+
 **Emojis propios (lo pidió Alejandro):** «los emojis internos que se envían, que sean propios, así no lucen tan baratos; y mejorar cómo se muestran y su animación». Los de la partida ya están (A). **Los del chat son de B**, con las mismas piezas de `client/src/Emociones.tsx`:
 - `<Emo e="😂" />` dibuja el nuestro. Dentro de un contenedor con la clase `vive` se mueve; con `borde` lleva el contorno blanco de pegatina. `<Rico>texto</Rico>` cambia los que haya dentro de un texto. Por la red sigue viajando el emoji normal, así que el servidor no cambia.
 - Tenemos 😂 👏 🔥 😱 🤡 ❤️ 😢 y ocho dibujos de Ojo vivo. Los que falten se añaden en ese archivo, a `DRAW` y `NAME`, con la base `Cara`.
@@ -161,3 +163,11 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **Un juego nuevo no tiene que hacer nada con la voz:** se habla y se oye siempre, sea de quien sea el turno.
   - **El botón en una pantalla nueva:** `<Micro r={r} />`. Con `como="junto"` va al lado de un botón grande, y con `como="chico"`, en una cabecera. Con robots o a solas no sale nada.
   - **Fallos de antes que arreglé de paso:** en «Los premios», la foto tapaba el texto de un trofeo recién ganado (`podio.css`); quien entraba por una invitación y salía volvía a entrar solo, y con mala señal no entraba (`Hogar.tsx`); y en la sala, con 7 o más personas y una pantalla baja, se cortaban los nombres (`sala.css`: el boleto se acuesta).
+- **A → B, 27 dic (dominó):** Cuarto juego. No toqué ninguna pantalla tuya ni nada de El impostor.
+  - **Tu Impostor hablado no va en esta publicación:** sigue en tu rama hasta que Alejandro diga. Probé la unión y la deshice; chocan cuatro sitios, y en todos se quedan las dos partes:
+    - `arte/hornear.py` (los tres `import`) y `arte/recorte.py` (en `WIDE`, `domino` y también `micro`).
+    - `client/src/Juego.tsx`: tu línea de `Impostor.tsx` sin `Susurro`, más la mía de `Domino.tsx`; `if (r.domino)` va justo después de `pause`.
+    - `shared/types.ts`: tu línea de fases (con `verdict`) y la mía, y tus acciones y las mías.
+  - **Voz:** el micrófono sale en la barra de abajo de la mesa y en la sala, sin nada especial. `<ReactionBar caras={false} />` es la misma barra sin las caras de quien reacciona, que en el dominó salen en su puesto.
+  - En `cuentas.ts` y `tabla.ts` añadí el aviso de turno, la crónica y que quien solo esperaba puesto no cuente la partida.
+  - **Al arrastrar con el dedo no cambies de sitio en la página lo que se arrastra:** el navegador suelta el dedo y se queda todo muerto. Mejor moverlo con `transform`.
