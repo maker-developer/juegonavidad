@@ -72,6 +72,15 @@ export function evict(s: Socket) {
   s.on('disconnect', () => clearInterval(again));
 }
 
+/**
+ * En su plan gratis, el alojamiento apaga el servidor a los 15 minutos sin visitas: quien entra después espera casi un minuto
+ * delante de una pantalla que no es nuestra. Por eso el juego se visita a sí mismo, por su dirección de fuera.
+ * Cada 5 minutos, para que dos visitas perdidas no lo duerman. `/salud` no toca la base de datos, que sigue descansando.
+ */
+export function stayAwake(home: string, every = 5 * 60_000) {
+  setInterval(() => void fetch(new URL('/salud', home), { signal: AbortSignal.timeout(20_000) }).then((r) => r.text()).catch(() => {}), every).unref();
+}
+
 export function doors(app: Express, opt: Options): Doors {
   const home = opt.home ? new URL(opt.home) : null;
   const old = home && opt.old && new URL(opt.old).host !== home.host ? new URL(opt.old).host : '';

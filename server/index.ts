@@ -13,7 +13,7 @@ import { Accounts, mailer } from './cuentas.ts';
 import { openDb } from './db.ts';
 import { Faults } from './fallos.ts';
 import { Voices } from './microfono.ts';
-import { doors, evict } from './sitio.ts';
+import { doors, evict, stayAwake } from './sitio.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(import.meta.dirname, '../dist');
@@ -48,6 +48,7 @@ const { moved, page } = doors(app, {
   pass: async (req) => (await accounts?.pass(req)) ?? '', arrive: async (req, res, pass) => { await accounts?.arrive(req, res, pass); },
   game: (code) => { const r = rooms.get(code); return r && GAMES[r.game].name; },
 });
+if (PUBLIC_URL && RENDER_EXTERNAL_URL) stayAwake(PUBLIC_URL);
 const faults = new Faults();
 faults.routes(app);
 app.get('/api/red', (_req, res) => { res.json({ url: lanUrl() }); });
