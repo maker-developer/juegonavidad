@@ -1,9 +1,9 @@
-import type { GroupTable, Story, StoryLine, TableRow } from '../shared/types.ts';
+import { LEFT, type GroupTable, type Story, type StoryLine, type TableRow } from '../shared/types.ts';
 import type { Basta } from './basta/index.ts';
 import type { Cuadrado } from './cuadrado/index.ts';
 import type { Domino } from './domino/index.ts';
 import type { Impostor } from './impostor/index.ts';
-import type { Room } from './game.ts';
+import type { Player, Room } from './game.ts';
 
 export interface PlayedRow {
   game_id: string; user_id: string; place: number; score: number; asked: number; right_: number; steals: number; bets_won: number;
@@ -26,7 +26,7 @@ export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
 
   // Cada juego puntúa a su manera: el récord de puntos es de las preguntas, salvo que el grupo nunca las haya jugado.
   const trivia = [...games.values()].some(([r]) => !OTHER.has(r.pack));
-  const counts = (r: PlayedRow) => !trivia || !OTHER.has(r.pack);
+  const counts = (r: PlayedRow) => r.place < LEFT && (!trivia || !OTHER.has(r.pack));
 
   const table = new Map<string, TableRow>();
   const duels = new Map<string, { a: string; b: string; won: number; lost: number }>();
@@ -78,7 +78,8 @@ export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
     // Delante va siempre quien gana.
     duels: [...duels.values()].map((d) => (d.lost > d.won ? { a: d.b, b: d.a, won: d.lost, lost: d.won } : d)),
     records,
-    last: [...games.values()].slice(0, 5).map((list) => {
+    // Una que dejaron todos los del grupo no tuvo quien la ganara aquí.
+    last: [...games.values()].filter((list) => list.some((r) => r.place < LEFT)).slice(0, 5).map((list) => {
       const top = [...list].sort((x, y) => x.place - y.place)[0];
       return { at: +new Date(top.ended_at), id: top.user_id, place: top.place, score: top.score, people: list.length };
     }),
@@ -91,13 +92,46 @@ const times = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
 export const points = (n: number) => `${String(n).replace('-', '−')} puntos`;
 
+/** «Ana, Leo y Papo». */
+export const both = (list: { name: string }[]) => [list.slice(0, -1).map((p) => p.name).join(', '), list[list.length - 1].name].filter(Boolean).join(' y ');
+/** Cómo acabó cada quien. Quien se fue va detrás. */
+type Result = { p: Player; place: number };
+const results = (room: Room): Result[] => [
+  ...room.standings().filter((x) => x.place > 0),
+  ...room.cast.filter((p) => !room.get(p.id)).map((p) => ({ p, place: LEFT })),
+];
+
+/** Quién ganó y por cuánto, si se juega por lados: lo del lado que se fue no cuenta. Sin perdedores, hubo empate. */
+function sides(all: Result[]) {
+  const up = all.filter((x) => x.place === 1).map((x) => x.p), down = all.filter((x) => x.place > 1 && x.place < LEFT).map((x) => x.p);
+  const won = up[0]?.score ?? 0, lost = down.length ? Math.max(...down.map((p) => p.score)) : won;
+  return { up, down, won, lost, tied: !down.length, plural: up.length > 1 };
+}
+
 /** Lo que la cotorra cuenta en el grupo al terminar una partida. */
 export function tell(room: Room): Story | null {
-  if (room.basta) return tellBasta(room, room.basta);
-  if (room.impostor) return tellImpostor(room, room.impostor);
-  if (room.domino) return tellDomino(room, room.domino);
-  if (room.cuadrado) return tellCuadrado(room, room.cuadrado);
-  const all = room.standings();
+  const all = results(room);
+  const story = room.basta ? tellBasta(room, room.basta, all) : room.impostor ? tellImpostor(room, room.impostor, all)
+    : room.domino ? tellDomino(room, room.domino, all) : room.cuadrado ? tellCuadrado(room, room.cuadrado, all) : tellTrivia(room, all);
+  if (!story) return null;
+  // Quien se va hace el ridículo, sin discusión.
+  const won = all.filter((x) => x.place === 1).map((x) => x.p), left = all.filter((x) => x.place === LEFT).map((x) => x.p), many = left.length > 1;
+  const rest = story.lines.filter((x) => x.icon !== 'ridiculo');
+  if (room.forfeit) {
+    story.forfeit = true;
+    story.title = won.length > 1 ? '¡Se quedaron sin rivales!' : '¡Se quedó sin rivales!';
+    story.lines = [
+      { icon: 'corona', text: `${both(won)} se ${won.length > 1 ? 'quedaron' : 'quedó'} hasta el final. Aguantar también es ganar.` },
+      { icon: 'ridiculo', text: `${both(left)} se ${many ? 'fueron' : 'fue'} a media partida. Quien se va, pierde.` },
+      ...rest.filter((x) => x.icon !== 'corona'),
+    ];
+  } else if (left.length) story.lines = [...rest, { icon: 'ridiculo', text: `${both(left)} se ${many ? 'fueron' : 'fue'} a media partida. Quien se va, pierde.` }];
+  story.top = all.filter((x) => x.place < LEFT).slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score }));
+  story.people = all.length;
+  return story;
+}
+
+function tellTrivia(room: Room, all: Result[]): Story | null {
   const asked = all.reduce((n, x) => n + x.p.stats.asked, 0);
   if (!room.gameId || all.length < 2 || asked < 3) return null;
   const seed = room.gameId;
@@ -137,19 +171,17 @@ export function tell(room: Room): Story | null {
     `${last.p.name} cerró la fila, pero con mucha dignidad.`, `${last.p.name} quedó al final. Dice que estaba calentando.`,
   ], seed) });
 
-  const quick = room.best.answer && room.get(room.best.answer.id);
+  const quick = room.best.answer && room.face(room.best.answer.id);
   if (quick) lines.push({ icon: 'rayo', text: `${quick.name} acertó en ${secs(room.best.answer!.ms)}. Ni leyó la pregunta.` });
 
   return {
     title: pick(['¡Se acabó lo que se daba!', '¡Esto fue lo que pasó!', '¡Se formó!', '¡Qué clase de partida!'], seed),
-    top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
-    people: all.length, lines,
+    top: [], people: 0, lines,
   };
 }
 
 /** Con lo que escribieron de verdad: nada da más risa que eso. */
-function tellBasta(room: Room, basta: Basta): Story | null {
-  const all = room.standings();
+function tellBasta(room: Room, basta: Basta, all: Result[]): Story | null {
   if (!room.gameId || all.length < 2 || all.reduce((n, x) => n + x.p.stats.valid, 0) < 3) return null;
   const seed = room.gameId;
   const [first, second] = all;
@@ -168,12 +200,12 @@ function tellBasta(room: Room, basta: Basta): Story | null {
     : `${loud.name} gritó ¡Basta! ${loud.stats.calls} veces. Nadie terminaba de escribir.` });
 
   // Lo más gracioso: una palabra que el grupo no se creyó.
-  const fallen = basta.fallen.filter((x) => room.get(x.id) && x.text.length > 3);
+  const fallen = basta.fallen.filter((x) => room.face(x.id) && x.text.length > 3);
   if (fallen.length) {
     const x = pick(fallen, seed + 'f');
     lines.push({ icon: 'ridiculo', text: pick([
-      `${room.get(x.id)!.name} puso «${x.text}» en ${x.cat}. El grupo no se lo creyó.`,
-      `En ${x.cat}, ${room.get(x.id)!.name} escribió «${x.text}» con toda confianza. No coló.`,
+      `${room.face(x.id)!.name} puso «${x.text}» en ${x.cat}. El grupo no se lo creyó.`,
+      `En ${x.cat}, ${room.face(x.id)!.name} escribió «${x.text}» con toda confianza. No coló.`,
     ], seed + 'r') });
   } else {
     const twin = most((p) => p.stats.shared);
@@ -186,13 +218,11 @@ function tellBasta(room: Room, basta: Basta): Story | null {
 
   return {
     title: pick(['¡Basta para todos!', '¡Se acabaron las letras!', '¡Esto fue lo que pasó!'], seed),
-    top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
-    people: all.length, lines,
+    top: [], people: 0, lines,
   };
 }
 
-function tellImpostor(room: Room, impostor: Impostor): Story | null {
-  const all = room.standings();
+function tellImpostor(room: Room, impostor: Impostor, all: Result[]): Story | null {
   if (!room.gameId || all.length < 3 || all.reduce((n, x) => n + x.p.stats.found + x.p.stats.hidden + x.p.stats.stolen, 0) < 2) return null;
   const seed = room.gameId;
   const [first, second] = all;
@@ -203,7 +233,7 @@ function tellImpostor(room: Room, impostor: Impostor): Story | null {
     ? `${first.p.name} y ${second.p.name} empataron a puntos y hubo que desempatar.`
     : gap <= 100 ? `Por ${times(gap, 'punto', 'puntos')} no ganó ${second.p.name}. Un voto y era otra historia.`
       : `${second.p.name} se quedó a ${gap} puntos.` });
-  const thief = impostor.best && room.get(impostor.best.id);
+  const thief = impostor.best && room.face(impostor.best.id);
   if (thief) lines.push({ icon: 'robo', text: `Pillaron a ${thief.name}, y aun así adivinó «${impostor.best!.word}» y se llevó la ronda.` });
   const sly = most((p) => p.stats.hidden);
   if (sly.stats.hidden > 0) lines.push({ icon: 'rayo', text: sly.stats.hidden === 1
@@ -215,25 +245,18 @@ function tellImpostor(room: Room, impostor: Impostor): Story | null {
     : `${all[all.length - 1].p.name} cerró la fila, pero con mucha dignidad.` });
   return {
     title: pick(['¡Nadie es de fiar!', '¡Había un impostor!', '¡Se cayeron las caretas!'], seed),
-    top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
-    people: all.length, lines,
+    top: [], people: 0, lines,
   };
 }
 
-function tellDomino(room: Room, domino: Domino): Story | null {
-  // Quien se quedó esperando puesto no jugó.
-  const all = room.standings().filter((x) => x.place > 0);
+function tellDomino(room: Room, domino: Domino, all: Result[]): Story | null {
   const hands = domino.sheet.length;
   if (!room.gameId || all.length < 2 || !hands) return null;
   const seed = room.gameId;
-  const side = (n: number) => all.filter((x) => x.place === n).map((x) => x.p);
-  const both = (list: { name: string }[]) => [list.slice(0, -1).map((p) => p.name).join(', '), list[list.length - 1].name].filter(Boolean).join(' y ');
-  const up = side(1), zero = all.filter((x) => !x.p.score).map((x) => x.p);
-  const [won, lost] = [...domino.marks].sort((a, b) => b - a);
+  const { up, down, won, lost, tied, plural } = sides(all), zero = down.filter((p) => !p.score);
   const most = (value: (x: (typeof all)[number]['p']) => number) => [...all].sort((x, y) => value(y.p) - value(x.p))[0].p;
   const lines: StoryLine[] = [];
-  const plural = up.length > 1;
-  lines.push({ icon: 'corona', text: won && zero.length
+  lines.push({ icon: 'corona', text: tied ? `Empate a ${points(won)}. Esto pide revancha.` : won && zero.length
     ? `${both(up)} ${plural ? 'dejaron' : 'dejó'} en cero a ${both(zero)}. Eso no se perdona.`
     : won - lost <= 15 ? `${both(up)} ${plural ? 'ganaron' : 'ganó'} ${won} a ${lost}, por la mínima.` : `${both(up)} ${plural ? 'ganaron' : 'ganó'} ${won} a ${lost} en ${times(hands, 'mano', 'manos')}.` });
   const out = most((p) => p.stats.outs);
@@ -243,21 +266,17 @@ function tellDomino(room: Room, domino: Domino): Story | null {
   if (deaf.stats.knocks > 1) lines.push({ icon: 'ridiculo', text: pick([`${deaf.name} pasó ${deaf.stats.knocks} veces. La mesa ya se sabe sus nudillos.`, `${deaf.name} tocó la mesa ${deaf.stats.knocks} veces: no llevaba nada.`], seed + 'r') });
   return {
     title: pick(['¡Ficha y a la mesa!', '¡Se trancó la noche!', '¡Dominó!'], seed),
-    top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
-    people: all.length, lines,
+    top: [], people: 0, lines,
   };
 }
 
-function tellCuadrado(room: Room, game: Cuadrado): Story | null {
-  const all = room.standings().filter((x) => x.place > 0);
+function tellCuadrado(room: Room, game: Cuadrado, all: Result[]): Story | null {
   if (!room.gameId || all.length < 2 || !game.n) return null;
   const seed = room.gameId;
-  const both = (list: { name: string }[]) => [list.slice(0, -1).map((p) => p.name).join(', '), list[list.length - 1].name].filter(Boolean).join(' y ');
-  const up = all.filter((x) => x.place === 1).map((x) => x.p), plural = up.length > 1;
-  const [won, lost] = [...game.marks].sort((a, b) => b - a);
+  const { up, won, lost, tied, plural } = sides(all);
   const most = (value: (x: (typeof all)[number]['p']) => number) => [...all].sort((x, y) => value(y.p) - value(x.p))[0].p;
   const lines: StoryLine[] = [];
-  lines.push({ icon: 'corona', text: !lost && won
+  lines.push({ icon: 'corona', text: tied ? `Empate a ${times(won, 'lado', 'lados')}. Esto pide revancha.` : !lost && won
     ? `${both(up)} ${plural ? 'cerraron' : 'cerró'} el cuadrado y los demás se quedaron en cero.`
     : won - lost <= 1 ? `${both(up)} ${plural ? 'ganaron' : 'ganó'} ${won} a ${lost}, por la mínima.` : `${both(up)} ${plural ? 'ganaron' : 'ganó'} ${won} a ${lost} en ${times(game.n, 'ronda', 'rondas')}.` });
   const spy = most((p) => p.stats.cuts), quick = most((p) => p.stats.squares);
@@ -267,7 +286,6 @@ function tellCuadrado(room: Room, game: Cuadrado): Story | null {
   if (loud.stats.blunders > 0) lines.push({ icon: 'ridiculo', text: loud.stats.blunders > 1 ? `${loud.name} gritó en falso ${loud.stats.blunders} veces. Pura emoción.` : pick([`${loud.name} gritó y no había nada.`, `${loud.name} vio una seña donde no la había.`], seed + 'r') });
   return {
     title: pick(['¡Cuadrado!', '¡Corto cuadrado!', '¡Se les vio la seña!'], seed),
-    top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
-    people: all.length, lines,
+    top: [], people: 0, lines,
   };
 }

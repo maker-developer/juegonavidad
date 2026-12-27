@@ -318,18 +318,19 @@ test('anular, terminar y sacar a alguien no dejan puntos a medias', () => {
   const gone = room.players[1];
   draft(room, 1, good(room)); draft(room, 2, good(room, 1)); until(room, 'marks');
   room.act(room.players[0], { type: 'kick', id: gone.id });
-  assert.ok(!JSON.stringify(room.view(null).basta).includes(gone.id));
+  assert.ok(!raw(room).r.gains.has(gone.id) && !raw(room).r.sheets.has(gone.id), 'su hoja ya no puntúa');
+  assert.deepEqual(room.view(null).gone.map((p) => [p.id === gone.id, p.why]), [[false, 'sacado'], [true, 'sacado']]);
   room.act(room.players[0], { type: 'finish' });
   assert.equal(room.phase, 'podium');
   assert.deepEqual(scores(room), after.slice(0, 1).concat(after.slice(3)).slice(0, room.players.length));
   room.destroy();
 });
 
-test('quien sale de la sala no deja rastro, sea cual sea el momento y aunque le tocara tirar o gritara', () => {
-  for (const phase of ['toss', 'letter', 'write', 'stop', 'check', 'marks', 'round']) for (const role of ['tira', 'grita']) {
+test('se va alguien, sea cual sea el momento y aunque le tocara tirar o gritara: la partida sigue y todo lo que se ve tiene dueño', () => {
+  for (const phase of ['toss', 'letter', 'write', 'stop', 'check', 'marks', 'round']) for (const role of ['tira', 'grita']) for (const how of ['sale', 'sacado']) {
     const room = start(4, 5);
     until(room, phase === 'toss' || phase === 'letter' ? 'toss' : 'write');
-    const who = room.players.find((p) => p.id === (role === 'tira' ? raw(room).r.thrower : room.players[2].id))!;
+    const who = room.players.find((p) => p.id === (role === 'tira' ? raw(room).r.thrower : room.players[2].id))!, where = `${role} en ${phase} (${how})`;
     if (!['toss', 'letter', 'write'].includes(phase)) {
       // Una palabra que nadie conoce, para que haya votación.
       const odd = room.players.findIndex((p) => p !== who);
@@ -337,9 +338,17 @@ test('quien sale de la sala no deja rastro, sea cual sea el momento y aunque le 
       room.act(who, { type: 'basta', words: good(room, 3) });
     }
     until(room, phase);
-    room.act(room.players[0] === who ? who : room.players[0], { type: 'kick', id: who.id });
-    if (room.players.length === 3) assert.ok(!JSON.stringify(room.view(null).basta).includes(who.id), `${role} en ${phase}`);
+    if (how === 'sale') room.quit(who.id); else room.act(room.players[0], { type: 'kick', id: who.id });
+    // Quien manda no se saca a sí mismo.
+    if (room.players.length === 4) { room.destroy(); continue; }
+    const seen = () => { const v = room.view(room.players[0].id), known = [...v.players, ...v.gone].map((p) => p.id); for (const id of JSON.stringify(v.basta).match(/"[0-9a-f]{8}"/g) ?? []) assert.ok(known.includes(id.slice(1, -1)), `${where}: ${id} no tiene nombre`); return v; };
+    seen();
+    if (phase === 'toss') assert.ok(room.get(raw(room).r.thrower), 'tira alguien que está');
+    // En la letra siguiente ya no queda nada suyo.
+    until(room, 'round'); fire(room);
+    assert.ok(!JSON.stringify(seen().basta).includes(who.id), where);
     until(room, 'podium');
+    assert.deepEqual([room.view(null).forfeit, room.standings().map((x) => x.place).includes(1)], [false, true]);
     room.destroy();
   }
 });
@@ -360,18 +369,20 @@ test('si el servidor se cae, la letra empieza otra vez con los puntos que había
   back.destroy();
 });
 
-test('sin nadie conectado se espera, y con robots se juega hasta el final', async () => {
+test('entre dos: si a una se le va la señal, la letra se para y nadie pierde su hoja; si no vuelve, gana la otra', async () => {
   const room: R = new Room('TEST', () => {});
-  const me = room.join('Alejandro', null);
-  room.act(me, { type: 'start', game: 'basta', letters: 3 } as Action);
-  assert.deepEqual([room.phase, room.players.length, me.score], ['toss', 4, 0]);
-  room.setConnected(me, false);
-  assert.notEqual(room.view(null).paused, null);
-  room.setConnected(me, true);
-  const limit = Date.now() + 15000;
-  while (room.phase !== 'podium' && Date.now() < limit) await wait(2);
-  assert.equal(room.phase, 'podium');
-  assert.ok(room.players.some((p) => p.bot && p.stats.valid > 5));
+  const [a, b] = ['A', 'B'].map((x) => room.join(x, null));
+  room.act(a, { type: 'start', game: 'basta', letters: 3 } as Action);
+  assert.deepEqual([room.phase, room.players.length, a.score], ['toss', 2, 0]);
+  room.setConnected(b, false);
+  assert.deepEqual([room.view(null).paused !== null, room.view(null).wait?.ids], [true, [b.id]]);
+  room.setConnected(b, true);
+  assert.deepEqual([room.view(null).paused, room.view(null).wait], [null, null]);
+  room.setConnected(b, false);
+  // Un minuto, que aquí son 120 milésimas.
+  await wait(200);
+  assert.deepEqual([room.phase, room.view(null).forfeit, room.standings().map((x) => [x.p.id, x.place])], ['podium', true, [[a.id, 1]]]);
+  assert.deepEqual(room.view(null).gone.map((p) => [p.id, p.why]), [[b.id, 'tiempo']]);
   room.destroy();
 });
 

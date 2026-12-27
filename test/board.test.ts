@@ -167,9 +167,22 @@ test('duelo con dos personas, y si alguien se va gana quien queda o se cierra', 
   two.room.fire();
   assert.equal(two.room.phase, 'miniAsk', 'sin público no hay a quién esperar');
   two.room.act(two.p, { type: 'mini', value: (right(two.room) + 1) % 4 });
+  // Entre dos no se puede seguir a solas: se le espera, y si vuelve sigue donde estaba.
   two.room.setConnected(two.rest[0], false);
-  assert.equal(two.room.phase, 'miniResult');
+  assert.deepEqual([two.room.phase, two.room.view(null).wait.ids], ['miniAsk', [two.rest[0].id]]);
+  two.room.setConnected(two.rest[0], true);
+  assert.deepEqual([two.room.phase, two.room.view(null).paused], ['miniAsk', null]);
+  two.room.quit(two.rest[0].id);
+  assert.deepEqual([two.room.phase, two.room.view(null).forfeit], ['podium', true], 'si se va, gana quien queda');
   two.room.destroy();
+  // Con más gente, el duelo se cierra y la partida sigue.
+  const three = game(3);
+  three.room.startDuel(three.p, three.rest[0]); three.room.fire(); three.room.fire();
+  assert.equal(three.room.phase, 'miniAsk');
+  three.room.act(three.p, { type: 'mini', value: (right(three.room) + 1) % 4 });
+  three.room.setConnected(three.rest[0], false);
+  assert.equal(three.room.phase, 'miniResult');
+  three.room.destroy();
   const g = game(4);
   g.room.players[0] === g.rest[0] && g.rest.reverse();
   g.room.startDuel(g.p, g.rest[0]);

@@ -7,7 +7,7 @@ import { Calls, type Times } from './charla.ts';
 import type { Db } from './db.ts';
 import type { Room } from './game.ts';
 import type { Voices } from './microfono.ts';
-import { groupTable, points, type PlayedRow } from './tabla.ts';
+import { both, groupTable, points, type PlayedRow } from './tabla.ts';
 
 const PAGE = 40;
 const TEXT_MAX = 1000;
@@ -315,8 +315,9 @@ export class Chat {
        order by count(*) desc limit 8`, [players, players.length, game.code, game.at - 6 * 3_600_000]);
     // Si la partida se armó desde un grupo, se cuenta ahí y no en los demás.
     const groups = all.some((c) => c.invited) ? all.filter((c) => c.invited) : all;
-    const [first] = story.top;
-    const headline = `Ganó ${first.name} con ${points(first.score)}`;
+    // En el dominó y el cuadrado ganan juntas dos personas, o tres.
+    const won = story.top.filter((x) => x.place === 1), who = `${won.length > 1 ? 'Ganaron' : 'Ganó'} ${both(won)}`;
+    const headline = story.forfeit ? `${who}: ${story.people - won.length > 1 ? 'los demás se fueron' : 'su rival se fue'}` : `${who} con ${points(won[0].score)}`;
     for (const c of groups) {
       const [m] = await this.db.query(
         `insert into messages (chat_id, user_id, kind, body, key, data) values ($1, null, 'cronica', $2, $3, $4::jsonb) on conflict do nothing returning id`,

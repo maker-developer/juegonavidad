@@ -194,7 +194,7 @@ type Said = Pick<Read, 'key' | 'known'>;
 export const same = (cat: List, a: Said, b: Said) => a.key === b.key || (!cat.exact && (plural(a.key, b.key) || plural(b.key, a.key) || (!a.known && !b.known && sound(a.key) === sound(b.key))));
 /** Todas las que se conocen con esa letra. */
 export const known = (cat: List, letter: string) => [...new Map([...cat.words.get(letter)!.values()].map((e) => [e.key, e.text])).values()];
-/** Las que conoce casi todo el mundo: las que el juego enseña y las que escriben los robots. */
+/** Las que conoce casi todo el mundo: las que el juego enseña de ejemplo. */
 export const usual = (cat: List, letter: string) => [...new Map([...cat.words.get(letter)!.values()].filter((e) => e.usual).map((e) => [e.key, e.text])).values()];
 /** Valen si alguien las escribe, pero el juego no las enseña de ejemplo: se juega en familia. */
 const SHY = new Set(['ano', 'condon', 'escroto', 'genitales', 'pene', 'pezon', 'preservativo', 'recto', 'testiculo', 'vagina']);

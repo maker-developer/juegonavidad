@@ -29,5 +29,5 @@ export function lay(t: number, side: Side, line: Laid[], seat: number, n: number
 export const team = (seat: number): 0 | 1 => (seat % 2) as 0 | 1;
 /** Con quién suma puntos un puesto: con su pareja o, si no las hay, consigo. */
 export const sideOf = (pairs: boolean, seat: number) => (pairs ? team(seat) : seat);
-/** De cuatro se juega en parejas, y a quien está sin nadie más lo acompañan robots. Entre dos o tres, cada quien por su cuenta. */
-export const inPairs = (people: number) => people < 2 || people > 3;
+/** De cuatro se juega en parejas. Entre dos o tres, cada quien por su cuenta. */
+export const inPairs = (people: number) => people > 3;

@@ -2,7 +2,7 @@ import { rank, square } from '../../shared/cuadrado.ts';
 
 const count = (list: number[], r: number) => list.filter((c) => rank(c) === r).length;
 
-/** Qué cambiaría un robot: junta el número que más tiene y suelta lo que menos le sirve. */
+/** Qué cambiaría la mano de quien no está, para no dejar a su pareja sin jugar: junta el número que más tiene y suelta lo que menos le sirve. */
 export function trade(hand: number[], table: number[], rnd: () => number): { take: number; give: number } | null {
   if (square(hand)) return null;
   const mine = [...new Set(hand.map(rank))];

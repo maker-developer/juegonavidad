@@ -1,6 +1,9 @@
 import { ends, halves, isDouble, pips, SET, sideOf, sides, type Laid, type Side } from '../../shared/domino.ts';
 
-/** Lo que un robot sabe: sus fichas, la mesa, cuántas le quedan a cada quien, a qué números pasó y si se va en parejas. Nunca lo que hay en las otras manos ni en el pozo. */
+/**
+ * La jugada que hace el juego por alguien: se le acabó el tiempo, se quedó sin señal o se fue a media mano. Solo sabe lo que vería esa
+ * persona: sus fichas, la mesa, cuántas le quedan a cada quien, a qué números pasó y si se va en parejas. Nunca las otras manos ni el pozo.
+ */
 export interface Sight { seat: number; hand: number[]; line: Laid[]; left: number[]; voids: number[][]; pairs?: boolean }
 export interface Move { tile: number; side: Side }
 

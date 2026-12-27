@@ -6,7 +6,7 @@ import path from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
-import { MAX_PLAYERS, Room, type Player, type Snapshot } from './game.ts';
+import { MAX_PLAYERS, Room, SCALE, type Gone, type Player, type Snapshot } from './game.ts';
 import { GAMES, REACTIONS, STICKERS, type Action, type RoomMessage } from '../shared/types.ts';
 import { Trees } from './tree.ts';
 import { Accounts, mailer } from './cuentas.ts';
@@ -18,7 +18,8 @@ import { doors, evict, stayAwake } from './sitio.ts';
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(import.meta.dirname, '../dist');
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
-const HOST_GRACE = 25_000;
+/** Lo que se aguanta una conexión caída antes de dar a alguien por ausente: recargar la página o cambiar de red no se nota. */
+const BLINK = 4000 * SCALE;
 const ROOM_TTL = 3 * 60 * 60 * 1000;
 
 const rooms = new Map<string, Room>();
@@ -54,7 +55,7 @@ const faults = new Faults();
 faults.routes(app);
 app.get('/api/red', (_req, res) => { res.json({ url: lanUrl() }); });
 app.get('/foto/:code/:id', (req, res) => {
-  const photo = rooms.get(req.params.code)?.get(req.params.id)?.photo;
+  const photo = rooms.get(req.params.code)?.face(req.params.id)?.photo;
   if (!photo) { res.status(404).end(); return; }
   res.set({ 'Content-Type': photo.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
   res.send(photo.data);
@@ -189,11 +190,11 @@ function broadcast(room: Room) {
   for (const id of ids) {
     const s = io.sockets.sockets.get(id);
     if (!s) continue;
-    const pid: string | null = s.data.playerId ?? null;
-    if (pid && !room.get(pid)) {
+    const pid: string | null = s.data.playerId ?? null, p = room.get(pid);
+    if (pid && (!p || p.out)) {
       s.leave(room.code);
       s.data = {};
-      s.emit('expulsado');
+      s.emit('expulsado', { why: room.gone.find((x) => x.p.id === pid)?.why ?? 'sacado' });
       continue;
     }
     s.emit('estado', room.view(pid));
@@ -231,11 +232,22 @@ function newCode() {
   return code;
 }
 
-/** `gone`: la sala o el puesto ya no existen, no vale la pena reintentar. */
-type Reply = (r: { ok: true; code: string; token?: string; tree?: boolean } | { ok: false; error: string; gone?: boolean; login?: boolean }) => void;
+/**
+ * `gone`: la sala o el puesto ya no existen, no vale la pena reintentar. `why`: la sala sigue, pero sin esa persona; la dejó, se le acabó
+ * el tiempo para volver, la sacaron o, si no estaba jugando, simplemente ya no está.
+ */
+type Reply = (r: { ok: true; code: string; token?: string; tree?: boolean } | { ok: false; error: string; gone?: boolean; login?: boolean; why?: Gone['why'] | 'fuera' }) => void;
+
+/** Las conexiones de un puesto: puede haber más de una, si tiene el juego abierto en dos pestañas. */
+const holding = (code: string, id: string) =>
+  [...(io.sockets.adapter.rooms.get(code) ?? [])].flatMap((x) => { const s = io.sockets.sockets.get(x); return s?.data.playerId === id ? [s] : []; });
 
 function enter(s: Socket, room: Room, player: Player | null) {
-  leave(s);
+  const { code, playerId } = s.data as { code?: string; playerId?: string | null };
+  const before = code && code !== room.code ? rooms.get(code) : undefined, was = before?.get(playerId);
+  // Entrar en otra sala es irse de la que tenía.
+  if (before && was) quit(before, was, s);
+  else leave(s);
   s.data = { code: room.code, playerId: player?.id ?? null };
   s.join(room.code);
   if (player) accounts?.link(s, room, player);
@@ -247,21 +259,27 @@ function enter(s: Socket, room: Room, player: Player | null) {
   if (player) s.emit('sala:chats', deaf(room, player.id) ? [] : talks.get(room) ?? []);
 }
 
+/** Esta conexión deja la sala. Si era la última de su puesto y no vuelve enseguida, esa persona está sin señal. */
 function leave(s: Socket) {
   const { code, playerId } = s.data as { code?: string; playerId?: string | null };
   s.data = {};
   if (!code) return;
   s.leave(code);
-  const room = rooms.get(code);
-  if (playerId === null) return room?.setTv(false);
-  const p = room?.get(playerId);
-  if (!room || !p) return;
-  // El mismo jugador puede tener otra pestaña abierta.
-  for (const id of io.sockets.adapter.rooms.get(code) ?? []) {
-    if (id !== s.id && io.sockets.sockets.get(id)?.data.playerId === p.id) return;
+  if (!playerId) return rooms.get(code)?.setTv(false);
+  setTimeout(() => {
+    const room = rooms.get(code), p = room?.get(playerId);
+    if (room && p && !holding(code, playerId).length) room.setConnected(p, false);
+  }, BLINK).unref();
+}
+
+/** Se va porque quiere, con todas sus pestañas. A media partida, la pierde. */
+function quit(room: Room, p: Player, s: Socket) {
+  for (const x of holding(room.code, p.id)) {
+    x.leave(room.code);
+    x.data = {};
+    if (x !== s) x.emit('expulsado', { why: 'sale' });
   }
-  room.setConnected(p, false);
-  if (room.hostId === p.id) setTimeout(() => room.ensureHost(), HOST_GRACE);
+  room.quit(p.id);
 }
 
 io.on('connection', (s) => {
@@ -309,13 +327,16 @@ io.on('connection', (s) => {
     // Quien se quedó fuera (otro navegador, otro móvil) recupera su puesto con su cuenta o, sin ella, con su mismo nombre.
     const mine = user && room.players.find((p) => p.user?.id === user.id);
     const same = mine || room.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
-    if (same && !same.bot && (mine || (!same.connected && (!user || !same.user)))) {
+    if (same && (mine || (!holding(room.code, same.id).length && (!user || !same.user)))) {
       const photo = parsePhoto(d.photo);
       if (photo) Object.assign(same, { photo, photoV: same.photoV + 1 });
       enter(s, room, same);
       return reply({ ok: true, code: room.code, token: same.token });
     }
-    if (room.players.length >= MAX_PLAYERS) return reply({ ok: false, error: `La sala está llena (${MAX_PLAYERS})` });
+    if (room.playing && room.gone.some(({ p, why }) => why === 'sacado' && (user && p.user ? p.user.id === user.id : p.name.toLowerCase() === name.toLowerCase()))) {
+      return reply({ ok: false, error: 'Te sacaron de esta partida. Puedes entrar cuando termine.' });
+    }
+    if (room.players.filter((p) => !p.out).length >= MAX_PLAYERS) return reply({ ok: false, error: `La sala está llena (${MAX_PLAYERS})` });
     if (same) {
       return reply({ ok: false, error: 'Ya hay alguien con ese nombre. Usa otro.' });
     }
@@ -327,8 +348,8 @@ io.on('connection', (s) => {
 
   on('volver', (d, reply) => {
     const room = findRoom(d.code, d.backup);
-    const p = room?.players.find((x) => x.token === d.token);
-    if (!room || !p) return reply({ ok: false, gone: true, error: 'Esa partida ya terminó' });
+    const p = room?.players.find((x) => x.token === d.token && !x.out);
+    if (!room || !p) return reply({ ok: false, gone: true, error: 'Esa partida ya terminó', why: room && (room.gone.find((x) => x.p.token === d.token)?.why ?? 'fuera') });
     if (!p.photo) {
       p.photo = parsePhoto(d.photo);
       if (p.photo) p.photoV++;
@@ -409,7 +430,14 @@ io.on('connection', (s) => {
     reply({ ok: true, code });
   });
 
-  on('salir', () => leave(s));
+  // Con `token` vale también desde fuera: quien se fue sin señal lo dice en cuanto la recupera.
+  on('salir', (d, reply) => {
+    const room = rooms.get(d.token ? cleanCode(d.code) : s.data.code);
+    const p = d.token ? room?.players.find((x) => x.token === d.token) : room?.get(s.data.playerId);
+    if (room && p) quit(room, p, s);
+    else if (!d.token || s.data.code === room?.code) leave(s);
+    reply({ ok: true, code: room?.code ?? '' });
+  });
   s.on('disconnect', () => leave(s));
 });
 

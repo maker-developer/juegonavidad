@@ -185,7 +185,8 @@ export class Basta implements Engine {
   }
   /** Quienes pueden decir que no vale: los demás que sigan en la sala. */
   private judges(w: Word) { return this.t.live().filter((p) => !w.ids.includes(p.id)); }
-  private open(r: Round) { return r.words[r.at].filter((w) => w.ok === null && this.judges(w).length > 0); }
+  /** Lo que queda por votar. Lo de quien ya se fue no se discute: no hay a quién darle los puntos. */
+  private open(r: Round) { return r.words[r.at].filter((w) => w.ok === null && w.ids.some((id) => this.t.get(id)) && this.judges(w).length > 0); }
 
   private cell(): void {
     const r = this.r!;
@@ -329,6 +330,7 @@ export class Basta implements Engine {
   }
   busy() { return ['write', 'stop', 'sudden'].includes(this.t.phase); }
 
+  /** Sin repasar, su hoja ya no cuenta. En el repaso sus palabras se quedan en la mesa, como cuando las escribió, pero no puntúan ni votan. */
   left(id: string) {
     const { r, sudden: s } = this;
     this.turns = this.turns.filter((x) => x !== id);
@@ -336,16 +338,14 @@ export class Basta implements Engine {
       r.sheets.delete(id);
       r.filled.delete(id);
       r.agreed.delete(id);
-      for (const cell of r.words) for (const w of cell) { w.ids = w.ids.filter((x) => x !== id); w.against.delete(id); }
-      r.words = r.words.map((cell) => cell.filter((w) => w.ids.length));
-      if (r.caller === id) r.caller = null;
       r.gains.delete(id);
+      for (const w of r.words.flat()) w.against.delete(id);
       // Si le tocaba tirar, tira otra persona. Después ya da igual quién tiró.
-      if (r.thrower === id) r.thrower = this.t.phase === 'toss' && this.t.live().length ? this.t.pickOne(this.t.live()).id : '';
+      if (r.thrower === id && this.t.phase === 'toss' && this.t.live().length) r.thrower = this.t.pickOne(this.t.live()).id;
     }
     if (s) {
       s.ids = s.ids.filter((x) => x !== id);
-      if (s.ids.length < 2 && this.t.phase !== 'podium') return this.t.toPodium();
+      if (s.ids.length < 2) this.t.toPodium();
     }
   }
   annul() {
@@ -385,41 +385,6 @@ export class Basta implements Engine {
   }
   /** Unos segundos para que vuelvan todos los móviles. La letra que se estaba jugando empieza otra vez. */
   resume() { this.t.go('toss', 9000, () => this.next()); }
-
-  // ───────── Robots ─────────
-
-  wake() {
-    const { r, sudden: s } = this;
-    const rnd = this.t.rnd;
-    for (const p of this.t.live()) {
-      if (!p.bot) continue;
-      switch (this.t.phase) {
-        case 'toss': if (r?.thrower === p.id) this.t.later(1400 + rnd() * 1200, () => this.act(p, { type: 'toss' })); break;
-        case 'write': this.scribble(r!, p); break;
-        case 'check':
-          this.t.later(1500 + rnd() * 2500, () => {
-            r!.words[r!.at].forEach((w, value) => { if (w.ok === null && rnd() < 0.15) this.act(p, { type: 'object', value, on: true }); });
-            this.act(p, { type: 'agree' });
-          });
-          break;
-        case 'sudden':
-          if (s!.ids.includes(p.id)) this.t.later(6000 + rnd() * 9000, () => this.act(p, { type: 'word', value: this.t.pickOne(usual(s!.cat, s!.letter)) }));
-      }
-    }
-  }
-  private scribble(r: Round, p: Player) {
-    const sheet = r.cats.map(() => '');
-    let at = 0;
-    for (const i of this.t.shuffle(r.cats.map((_, k) => k))) {
-      at += 6000 + this.t.rnd() * 7000;
-      this.t.later(at, () => {
-        const luck = this.t.rnd();
-        if (luck > 0.1) sheet[i] = luck < 0.2 ? `${r.letter}${this.t.pickOne(['atrulo', 'olifante', 'ubinado', 'elerico'])}` : this.t.pickOne(usual(r.cats[i], r.letter));
-        this.fill(r, p, sheet);
-      });
-    }
-    this.t.later(at + 2500 + this.t.rnd() * 3000, () => this.act(p, { type: 'basta', words: sheet }));
-  }
 
   // ───────── Lo que ve cada quien ─────────
 

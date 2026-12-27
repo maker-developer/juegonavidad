@@ -18,12 +18,12 @@ export const SIGNS = [
   { k: 'beso', name: 'Beso' }, { k: 'silbido', name: 'Silbido' }, { k: 'bostezo', name: 'Bostezo' },
 ] as const;
 
-/** Los puestos van de dos en dos: 0 con 1, 2 con 3… Sin parejas, cada puesto es su propio lado. */
-export const sideOf = (pairs: boolean, seat: number) => (pairs ? seat >> 1 : seat);
-export const mate = (seat: number) => seat ^ 1;
-/** Con quién se juega: en parejas desde cuatro; entre dos o tres, cada quien por su cuenta, salvo que se quieran robots. */
-export const inPairs = (people: number, robots: boolean) => people < 2 || people > 3 || robots;
-/** Los puestos que hacen falta en la mesa. */
-export const seatsFor = (people: number, robots: boolean) => (inPairs(people, robots) ? Math.max(4, people + (people % 2)) : people);
+/** Los puestos van de dos en dos: 0 con 1, 2 con 3… Con gente impar, quien sobra va con la última pareja y son tres. Sin parejas, cada puesto es su propio lado. */
+export const sideOf = (pairs: boolean, seat: number, seats: number) => (pairs ? Math.min(seat >> 1, Math.max(0, (seats >> 1) - 1)) : seat);
+/** Los puestos de un lado, y quienes acompañan a un puesto. */
+export const crew = (pairs: boolean, side: number, seats: number) => Array.from({ length: seats }, (_, i) => i).filter((i) => sideOf(pairs, i, seats) === side);
+export const mates = (pairs: boolean, seat: number, seats: number) => crew(pairs, sideOf(pairs, seat, seats), seats).filter((i) => i !== seat);
+/** En parejas desde cuatro. Entre dos o tres, cada quien por su cuenta. */
+export const inPairs = (people: number) => people > 3;
 /** Cada punto es un lado del cuadrado: con cuatro se cierra. */
 export const SIDES = 4;

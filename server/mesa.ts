@@ -23,7 +23,7 @@ export interface Table {
   /** Abre una fase con su reloj. Al acabarse el tiempo, o si alguien la cierra antes con `fire`, sigue `next`. */
   go(phase: Phase, ms: number, next: () => void): void;
   fire(): void;
-  /** Lo que haga un robot dentro de un rato, si para entonces la fase es la misma. */
+  /** Algo que pasa dentro de un rato, si para entonces la fase es la misma. En pausa, espera. */
   later(ms: number, fn: () => void): void;
   /** Le cuenta a todos cómo va la partida. */
   changed(): void;
@@ -31,11 +31,9 @@ export interface Table {
   whisper(event: string, data: unknown): void;
   /** Guarda el punto seguro al que se vuelve si el servidor se cae. */
   save(): void;
-  /** Si no queda nadie conectado, espera en pausa y luego sigue con `next`. */
+  /** Si falta gente para seguir, espera en pausa a que vuelva y luego sigue con `next`. */
   empty(phase: Phase, next: () => void): boolean;
   toPodium(): void;
-  /** Sienta a un robot en la sala. */
-  recruit(): Player;
 }
 
 /** Con los mismos puntos decide, en este orden, lo que cada quien hizo durante la partida. */
@@ -47,20 +45,24 @@ export interface Engine {
   readonly edges: Edge[];
   /** Quien ganó la muerte súbita, si la hubo. */
   readonly champion: string | null;
+  /** Quien llega con la partida empezada espera a que se reparta otra vez. Entonces el juego le pone `in`. */
+  readonly queue?: boolean;
+  /** Los bandos que hacen falta para seguir jugando. Sin decirlo, dos. */
+  readonly least?: number;
+  /** Cuántos bandos hay entre esta gente. Sin decirlo, cada quien que juega es el suyo. */
+  camps?(people: Player[]): number;
   start(): void;
   /** Lo que hace cada persona. Lo de quien manda lo resuelve la mesa. */
   act(p: Player, a: Action): void;
   /** Lo que va escribiendo cada quien, que llega aparte y a menudo. */
   draft(p: Player, d: Record<string, unknown>): void;
-  /** Alguien se fue: por si ya no hay a quién esperar. */
+  /** Alguien perdió la señal o volvió: por si ya no hay a quién esperar, o lo contrario. */
   check(): void;
   /** Ya hizo lo que le tocaba en esta fase. */
   done(p: Player): boolean;
   /** Todos tienen algo entre manos: el chat espera. */
   busy(): boolean;
-  /** Empieza una fase: hora de que se muevan los robots. */
-  wake(): void;
-  /** La persona ya no está en la sala. */
+  /** La persona ya no está en la sala, y quedan bastantes para seguir sin ella. */
   left(id: string): void;
   annul(): void;
   finish(): void;

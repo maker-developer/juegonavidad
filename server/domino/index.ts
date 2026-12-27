@@ -2,9 +2,10 @@ import type { Action, Award, DominoEnd, DominoPrize, DominoView } from '../../sh
 import { ends, halves, HAND, inPairs, isDouble, lay, pips, SET, sideOf, sides, sum, type Laid, type Side } from '../../shared/domino.ts';
 import type { Player } from '../game.ts';
 import type { Edge, Engine, Table } from '../mesa.ts';
-import { doubles, think } from './robot.ts';
+import { doubles, think } from './jugada.ts';
 
-const T = { deal: 4600, tile: 25000, away: 7000, draw: 1000, again: 640, pass: 1500, count: 12000, back: 33000 };
+/** `away`: lo que se espera la jugada de quien está sin señal. `gone`: la de quien se fue, que la hace el juego enseguida. */
+const T = { deal: 4600, tile: 25000, away: 7000, gone: 1500, draw: 1000, again: 640, pass: 1500, count: 12000, back: 33000 };
 export const DOMINO_PRIZE = 25;
 /** Con tantos dobles en una mano se vuelve a repartir. */
 const HEAVY = 5;
@@ -39,11 +40,13 @@ interface Saved { pairs?: boolean; seats: (string | null)[]; bench: string[]; ma
  * Dominó con el doble seis y siete fichas por persona. De cuatro se juega en parejas, con quien está enfrente. Entre dos o tres, cada
  * quien por su cuenta: lo que no se reparte queda en el pozo y quien no lleva roba hasta que le sirva. El turno va a la derecha.
  * Gana la mano quien suelta su última ficha o, si nadie puede jugar, quien tenga menos puntos.
+ * Si alguien se va, sus fichas se siguen jugando solas hasta que acaba la mano; en el siguiente reparto se rehace la mesa.
  */
 export class Domino implements Engine {
   readonly label = 'domino';
   readonly edges: Edge[] = [];
   readonly champion = null;
+  readonly queue = true;
   private t: Table;
   pairs = true;
   goal = 100;
@@ -60,25 +63,23 @@ export class Domino implements Engine {
   private h: Hand | null = null;
   private seen = new Set<string>();
   private naps = new Map<string, number>();
+  /** A quien le toca se le espera menos: está sin señal, o lleva varios turnos sin jugar. */
   private hurried = false;
-  private slow = 0;
   private falls = 0;
 
   constructor(t: Table) { this.t = t; }
 
   // ───────── Los puestos ─────────
 
-  /** Pone al día los puestos con la gente que hay: quien llega ocupa el primero libre y, si no hay, espera. */
-  private sit() {
+  /** Pone al día los puestos con la gente que hay: en la sala, quien llega ocupa el primero libre; con la partida empezada, espera. */
+  private sit(lobby = this.t.phase === 'lobby') {
     const here = new Set(this.t.players.map((p) => p.id));
-    this.seats = this.seats.map((id) => (id && here.has(id) ? id : null));
+    // A media partida, el puesto de quien se fue sigue siendo suyo hasta que se reparte otra vez.
+    if (lobby) this.seats = this.seats.map((id) => (id && here.has(id) ? id : null));
     this.bench = this.bench.filter((id) => here.has(id) && !this.seats.includes(id));
-    for (const p of this.t.players) if (!p.bot && !this.seats.includes(p.id) && !this.bench.includes(p.id)) this.bench.push(p.id);
-    if (this.t.phase !== 'lobby') return;
-    for (const i of CHAIRS) if (!this.seats[i] && this.bench.length) this.seats[i] = this.bench.shift()!;
+    for (const p of this.t.players) if (!this.seats.includes(p.id) && !this.bench.includes(p.id)) this.bench.push(p.id);
+    if (lobby) for (const i of CHAIRS) if (!this.seats[i] && this.bench.length) this.seats[i] = this.bench.shift()!;
   }
-  /** Cuántas personas hay delante de la mesa ahora mismo. */
-  private get people() { return this.t.players.filter((p) => !p.bot && p.connected).length; }
   /** Otras parejas: el primer puesto se queda y los otros tres dan una vuelta. En tres toques salen las tres que hay. */
   swirl() {
     this.sit();
@@ -100,75 +101,72 @@ export class Domino implements Engine {
   private at(seat: number): Player | undefined { return this.t.get(this.seats[seat]); }
   private seatOf(id: string) { return this.seats.indexOf(id); }
   private side(seat: number) { return sideOf(this.pairs, seat); }
+  /** ¿Queda alguien en ese lado? Los puntos de quien se fue ya no compiten. */
+  private alive(side: number) { return this.seats.some((_, i) => this.side(i) === side && this.at(i)); }
+  /** Entre cuántos lados se juega con esta gente. */
+  camps(people: Player[]) { return new Set(people.flatMap((p) => { const s = this.seatOf(p.id); return s < 0 ? [] : this.side(s); })).size; }
   /** La primera persona que espera, si está. */
   private call(): string | undefined {
     const id = this.bench.find((x) => this.t.get(x)?.connected);
     if (id) this.bench = this.bench.filter((x) => x !== id);
     return id;
   }
-  /** Quién juega la mano que viene. */
+  /** Quién juega la mano que viene: en el sitio de quien se fue se sienta quien estaba esperando. */
   private fill() {
     this.sit();
-    if (this.pairs) this.cover(); else this.gather();
+    if (this.pairs) {
+      for (let i = 0; i < 4; i++) if (!this.at(i)) this.seats[i] = this.call() ?? null;
+      // Falta alguien y nadie espera puesto: se acaban las parejas y cada quien sigue por su cuenta, con los puntos de la suya.
+      if (this.seats.includes(null)) {
+        const carry = (row: number[]) => this.seats.map((_, i) => row[this.side(i)] ?? 0), [marks, sheet] = [carry(this.marks), this.sheet.map(carry)];
+        Object.assign(this, { marks, sheet, pairs: false });
+      }
+    }
+    if (!this.pairs) this.gather();
     this.tally();
   }
-  /** En parejas, los robots cubren lo que falte; si hay gente esperando, se sienta en el puesto de un robot. */
-  private cover() {
-    for (let i = 0; i < 4; i++) {
-      const now = this.at(i);
-      if (now && !now.bot) continue;
-      const next = this.call();
-      if (next) {
-        this.seats[i] = next;
-        if (now) this.dismiss(now);
-      } else if (!now) this.seats[i] = this.t.recruit().id;
-    }
-  }
-  /** Por su cuenta juega quien esté, hasta cuatro; quien llega entra a cero. Si se queda una sola persona, sigue contra un robot. */
+  /** Por su cuenta juega quien esté, hasta cuatro; quien llega entra a cero. */
   private gather() {
-    const at = this.seats.map((_, i) => i).filter((i) => this.at(i)), stay = at.filter((i) => !this.at(i)!.bot), bots = at.filter((i) => this.at(i)!.bot), fresh: string[] = [];
+    const stay = this.seats.map((_, i) => i).filter((i) => this.at(i)), fresh: string[] = [];
     while (stay.length + fresh.length < 4) { const id = this.call(); if (!id) break; fresh.push(id); }
-    if (stay.length + fresh.length < 2) {
-      if (bots.length) stay.push(bots.shift()!); else fresh.push(this.t.recruit().id);
-      stay.sort((a, b) => a - b);
-    }
-    for (const i of bots) this.dismiss(this.at(i)!);
     // Cada puesto se lleva sus puntos y su columna de la libreta.
     const keep = (row: number[]) => [...stay.map((i) => row[i] ?? 0), ...fresh.map(() => 0)];
     this.marks = keep(this.marks);
     this.sheet = this.sheet.map(keep);
     this.seats = [...stay.map((i) => this.seats[i]), ...fresh];
   }
-  private dismiss(p: Player) { this.t.players = this.t.players.filter((x) => x !== p); }
-  /** Los puntos son de la pareja, si la hay; quien mira no tiene. */
+  /** Los puntos son de la pareja, si la hay; quien mira no tiene, y si se va no pierde nada. */
   private tally() {
-    for (const p of this.t.players) { const s = this.seatOf(p.id); p.score = s < 0 ? 0 : this.marks[this.side(s)]; }
+    for (const p of this.t.players) { const s = this.seatOf(p.id); p.in = s >= 0; p.score = s < 0 ? 0 : this.marks[this.side(s)]; }
   }
 
   // ───────── La mano ─────────
 
   start() {
-    this.sit();
-    this.pairs = inPairs(this.people);
-    if (!this.pairs) {
-      // Se juega con quienes están; a quien se le fue la señal, se le guarda sitio en la mano siguiente.
-      const here = [...this.seats, ...this.bench].filter((id): id is string => !!this.t.get(id)?.connected);
-      this.bench = [...this.seats, ...this.bench].filter((id): id is string => !!id && !here.includes(id));
-      this.seats = here;
-    }
+    this.seats = [0, 1, 2, 3].map((i) => this.seats[i] ?? null);
+    this.sit(true);
+    // Se juega con quienes están. A quien se le fue la señal se le guarda sitio entre quienes esperan.
+    const here = (id: string | null): id is string => !!this.t.get(id)?.connected, all = [...this.seats, ...this.bench];
+    this.pairs = inPairs(all.filter(here).length);
+    if (this.pairs) {
+      const wait = this.bench.filter(here);
+      this.seats = this.seats.map((id) => (here(id) ? id : wait.shift()!));
+    } else this.seats = all.filter(here);
+    this.bench = all.filter((id): id is string => !!id && !this.seats.includes(id));
     this.marks = this.pairs ? [0, 0] : this.seats.map(() => 0);
     this.n = 0;
     this.sheet = [];
     this.h = null;
     this.naps.clear();
     this.falls = 0;
+    this.tally();
     this.next();
   }
 
   private next(): void {
     if (this.t.empty('deal', () => this.next())) return;
-    const top = Math.max(...this.marks);
-    if (top >= this.goal && this.marks.filter((x) => x === top).length === 1) return this.t.toPodium();
+    const marks = this.marks.filter((_, side) => this.alive(side)), top = Math.max(...marks);
+    if (top >= this.goal && marks.filter((x) => x === top).length === 1) return this.t.toPodium();
     const end = this.h?.end;
     this.n++;
     this.deal(end ? end.next : null);
@@ -229,8 +227,8 @@ export class Domino implements Engine {
   private ask(back: boolean) {
     const h = this.h!, p = this.at(h.turn);
     this.hurried = !p?.connected || (this.naps.get(p.id) ?? 0) >= ASLEEP;
-    this.t.go('tile', back ? T.back : this.hurried ? T.away : T.tile, () => {
-      if (p && !p.bot) this.naps.set(p.id, (this.naps.get(p.id) ?? 0) + 1);
+    this.t.go('tile', !p ? T.gone : back ? T.back : this.hurried ? T.away : T.tile, () => {
+      if (p) this.naps.set(p.id, (this.naps.get(p.id) ?? 0) + 1);
       this.auto();
     });
   }
@@ -238,7 +236,7 @@ export class Domino implements Engine {
   private auto() {
     const h = this.h!;
     const move = h.must !== null ? { tile: h.must, side: 1 as Side } : think({ seat: h.turn, hand: h.hands[h.turn], line: h.line, left: h.hands.map((x) => x.length), voids: h.voids, pairs: this.pairs }, this.t.rnd);
-    this.put(h.turn, move.tile, move.side, !this.at(h.turn)?.bot);
+    this.put(h.turn, move.tile, move.side, true);
   }
 
   private put(seat: number, tile: number, side: Side, auto: boolean) {
@@ -272,9 +270,10 @@ export class Domino implements Engine {
 
   private close(kind: 'domino' | 'tranque', seat: number) {
     const h = this.h!, count = h.hands.map(sum), all = count.reduce((n, x) => n + x, 0);
-    const totals = this.marks.map((_, side) => count.reduce((n, x, i) => (this.side(i) === side ? n + x : n), 0)), least = Math.min(...totals);
+    // Los puntos de quien se fue y no dejó pareja cuentan para quien gane, pero ya no puede ganar.
+    const totals = this.marks.map((_, side) => (this.alive(side) ? count.reduce((n, x, i) => (this.side(i) === side ? n + x : n), 0) : Infinity)), least = Math.min(...totals);
     // En el tranque gana quien tenga menos puntos. Si empatan, nadie anota y sale el siguiente.
-    const winner = kind === 'domino' ? this.side(seat) : totals.filter((x) => x === least).length > 1 ? null : totals.indexOf(least);
+    const winner = kind === 'domino' ? (this.alive(this.side(seat)) ? this.side(seat) : null) : totals.filter((x) => x === least).length > 1 ? null : totals.indexOf(least);
     const next = kind === 'domino' ? seat : winner === null ? this.after(h.lead) : count.map((_, i) => i).filter((i) => this.side(i) === winner).reduce((a, b) => (count[b] < count[a] ? b : a));
     h.end = { kind, seat, team: winner, count, points: winner === null ? 0 : all, next, marks: [...this.marks] };
     if (winner !== null) this.gain(winner, all);
@@ -311,7 +310,7 @@ export class Domino implements Engine {
   }
   /** Cuando ya vieron la cuenta quienes juegan, se reparte. */
   private ready() {
-    const people = this.t.live().filter((p) => !p.bot && this.seatOf(p.id) >= 0);
+    const people = this.t.live().filter((p) => this.seatOf(p.id) >= 0);
     if (!people.length || !people.every((p) => this.seen.has(p.id))) return false;
     this.t.fire();
     return true;
@@ -319,22 +318,16 @@ export class Domino implements Engine {
   draft() { /* Aquí nadie escribe. */ }
   check() {
     if (this.t.phase === 'count') return void this.ready();
-    if (this.t.phase !== 'tile' || this.hurried || this.at(this.h!.turn)?.connected) return;
-    // Se le fue la señal a quien le toca: se le espera un poco y sigue la partida.
-    this.ask(false);
+    if (this.t.phase !== 'tile') return;
+    // A quien le toca se le fue la señal: se le espera un poco y sigue la partida. Si vuelve a tiempo, tiene su turno entero.
+    const p = this.at(this.h!.turn), awake = !!p?.connected && (this.naps.get(p.id) ?? 0) < ASLEEP;
+    if (this.hurried === awake) this.ask(false);
   }
   done(p: Player) { return this.t.phase === 'count' && this.seen.has(p.id); }
   busy() { return false; }
 
-  left(id: string) {
-    const seat = this.seatOf(id), h = this.h;
-    this.sit();
-    if (seat < 0 || !h) return;
-    // Un robot sigue con sus fichas; en el próximo reparto puede sentarse quien esté esperando.
-    this.seats[seat] = this.t.recruit().id;
-    this.tally();
-    if (this.t.phase === 'tile' && h.turn === seat) this.ask(false);
-  }
+  /** Su puesto se queda en la mesa hasta que se reparta otra vez, y sus fichas las juega el juego: de eso se da cuenta `check`. */
+  left() { this.sit(); }
   annul() {
     if (!this.h || this.h.end) return;
     this.undo();
@@ -353,7 +346,7 @@ export class Domino implements Engine {
         if (!next) break;
         const out = this.at(i);
         this.seats[i] = next;
-        if (out && !out.bot) this.bench.push(out.id);
+        if (out) this.bench.push(out.id);
       }
     }
     // De vuelta a la sala, cada quien en el mismo lado de la mesa en que estaba.
@@ -372,7 +365,7 @@ export class Domino implements Engine {
   }
 
   /** Cada pareja comparte puesto, y quien solo mira no tiene. */
-  place(id: string) { const s = this.seatOf(id); return s < 0 ? 0 : 1 + this.marks.filter((x) => x > this.marks[this.side(s)]).length; }
+  place(id: string) { const s = this.seatOf(id); return s < 0 ? 0 : 1 + this.marks.filter((x, side) => x > this.marks[this.side(s)] && this.alive(side)).length; }
   /** A quién le toca poner, y un número que cambia en cada jugada. */
   get playing(): { id: string; n: string } | null { const h = this.h, id = h && this.seats[h.turn]; return h && id ? { id, n: `${h.key}-${h.plays}` } : null; }
 
@@ -389,21 +382,11 @@ export class Domino implements Engine {
   }
   /** La mano sigue donde estaba, con unos segundos de más para que vuelvan todos. */
   resume() {
-    this.slow = 6000;
     if (!this.h) return this.next();
     if (this.h.end) return this.t.go('count', T.count, () => this.next());
     if (this.h.passing) return this.turn(this.after(this.h.turn));
     if (this.can(this.h.turn, this.h)) return this.ask(true);
     this.turn(this.h.turn);
-  }
-
-  // ───────── Robots ─────────
-
-  wake() {
-    const h = this.h, wait = this.slow;
-    this.slow = 0;
-    if (this.t.phase !== 'tile' || !h || !this.at(h.turn)?.bot) return;
-    this.t.later(wait + 1100 + this.t.rnd() * 1500 + (h.plays ? 0 : 500), () => this.auto());
   }
 
   // ───────── Lo que ve cada quien ─────────
@@ -413,7 +396,7 @@ export class Domino implements Engine {
     const h = this.t.phase === 'lobby' ? null : this.h, seat = me ? this.seatOf(me.id) : -1;
     const over = !!h?.end, drew = h && this.t.phase === 'draw' ? h.drew : null;
     return {
-      pairs: this.t.phase === 'lobby' ? inPairs(this.people) : this.pairs, seats: [...this.seats], bench: [...this.bench], goal: this.goal, prizes: this.prizes, marks: [...this.marks], sheet: this.sheet, hand: this.n,
+      pairs: this.t.phase === 'lobby' ? inPairs(this.t.live().length) : this.pairs, seats: [...this.seats], bench: [...this.bench], goal: this.goal, prizes: this.prizes, marks: [...this.marks], sheet: this.sheet, hand: this.n,
       key: h?.key ?? 0, lead: h?.lead ?? 0, must: h?.must ?? null, line: h?.line ?? [], n: h?.plays ?? 0,
       left: h ? h.hands.map((x) => x.length) : this.seats.map(() => 0), turn: h && !over ? h.turn : null, last: h?.last ?? null,
       mine: h && seat >= 0 ? [...h.hands[seat]] : null,

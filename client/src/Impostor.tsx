@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { THEME_ICONS } from '../../shared/pistas.ts';
+import { THEME_ICONS } from '../../shared/impostor.ts';
 import type { ImpostorView, RoomView } from '../../shared/types.ts';
 import { NAIPE, type Caja, type Corro } from './corro.ts';
 import { Pieza } from './Horno.tsx';

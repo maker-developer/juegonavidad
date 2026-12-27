@@ -7,7 +7,7 @@ import { ImpostorStage, Vitrina } from './Impostor.tsx';
 import { warmAbc, warmCup } from './cubilete.ts';
 import { trickle } from './Horno.tsx';
 import { warmWheel } from './Rueda.tsx';
-import { THEME_ICONS } from '../../shared/pistas.ts';
+import { THEME_ICONS } from '../../shared/impostor.ts';
 import type { RoomView } from '../../shared/types.ts';
 import { Fit, Phone, toneOf } from './Phone.tsx';
 import { Backdrop, isDark, TONES } from './Fondo.tsx';
