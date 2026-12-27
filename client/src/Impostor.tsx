@@ -103,8 +103,9 @@ function tiros(r: RoomView, v: ImpostorView, c: Corro, ids: string[], votes: Rec
   return { k, list: ids.flatMap((id, i) => {
     const by = turn.filter((x) => votes[x].includes(id)), s = c.sitios[i];
     const cols = Math.min(by.length, by.length > 6 ? 4 : 3), rows = Math.ceil(by.length / cols), w = (cols - 1) * step + k, h = (rows - 1) * step + k;
-    // Pegadas a la foto, por dentro de la mesa y encima de su carta. A mí, por encima de la mía.
-    const t = id === r.me && c.carta.h && c.carta.x === s.x ? s.y - c.carta.y + c.carta.h / 2 + h / 2 + 3 : s.fin + (Math.abs(s.dx) * w + Math.abs(s.dy) * h) / 2 - 3;
+    // Pegadas a la foto, por dentro de la mesa y encima de su carta. A mí, por encima de la mía. Abajo, dejan sitio al número, que va en esa esquina.
+    const libre = s.dy < -0.5 && by.length - (rows - 1) * cols > 1 ? c.u * 0.12 + 5 : 0;
+    const t = id === r.me && c.carta.h && c.carta.x === s.x ? s.y - c.carta.y + c.carta.h / 2 + h / 2 + 3 : s.fin + libre + (Math.abs(s.dx) * w + Math.abs(s.dy) * h) / 2 - 3;
     const to = { x: s.x + s.dx * t, y: s.y + s.dy * t };
     return by.flatMap((who, n) => {
       const from = c.sitios[ids.indexOf(who)], row = Math.floor(n / cols), wide = Math.min(cols, by.length - row * cols);
@@ -131,7 +132,7 @@ function Fichas({ r, list, k, all }: { r: RoomView; list: Voto[]; k: number; all
 // ───────── El centro de la mesa ─────────
 
 const Palabra = ({ v, box }: { v: ImpostorView; box: Caja }) => {
-  const w = Math.min(box.w + 10, 300);
+  const w = Math.min(box.w - 6, 300);
   return <div className="destapada" style={{ width: w }}><small>La palabra era</small><strong style={{ fontSize: talla(v.word!, w - 30, Math.min(w * 0.17, box.h * 0.16)) }}>{v.word}</strong></div>;
 };
 

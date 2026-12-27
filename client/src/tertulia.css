@@ -15,9 +15,12 @@
 .busto { position: absolute; left: calc(var(--u) / -2); top: calc(var(--u) / -2); display: grid; width: var(--u); height: var(--u); border-radius: 50%; box-shadow: 0 5px 10px #0e0a2680; transform-origin: 50% 88%; transition: transform .45s var(--muelle), opacity .3s; animation: sentarse .5s calc(var(--i) * .045s) var(--muelle) backwards; } @keyframes sentarse { from { transform: scale(0); } }
 .busto > .avatar { width: 100%; height: 100%; font-size: calc(var(--u) / 2.2); border-width: calc(var(--u) * .055); border-color: transparent; background: var(--loza); transition: box-shadow .2s; }
 .busto > .ico { position: absolute; z-index: 1; left: 50%; top: calc(var(--u) * -.25); width: calc(var(--u) * .42); height: calc(var(--u) * .42); margin-left: calc(var(--u) * -.21); }
+/* Mi corona, ladeada: delante de mí va mi carta. */
+.yo .busto > .ico { left: 12%; top: calc(var(--u) * -.13); transform: rotate(-32deg); }
 .rotulo { position: absolute; z-index: 1; left: 0; top: calc(var(--u) / 2 - .7em); display: grid; justify-items: center; width: -webkit-max-content; width: max-content; min-width: 3.54em; max-width: 84px; max-width: var(--rot); padding: .23em .62em .31em; border-radius: .85em; font-size: .8125em; transform: translateX(-50%); pointer-events: none; background: linear-gradient(#40358f, #1b1445); box-shadow: inset 0 1.5px 0 #ffffff4d, 0 2.5px 0 #0b0722; transition: transform .45s var(--muelle); animation: brota .4s calc(var(--i) * .045s + .12s) var(--bote) backwards; }
 .rotulo b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1em/1.16 var(--display); } .rotulo em { color: #ffcf55; font: 700 1em/1.08 var(--display); font-variant-numeric: tabular-nums; } .rotulo .neg { color: #ff9aa5; }
-.asiento.lejos .rotulo { opacity: .6; }
+/* Quien se fue se apaga, sin dejar ver la mesa a través de su foto. */
+.asiento.lejos .busto > .avatar { opacity: 1; filter: grayscale(1) brightness(.6); } .asiento.lejos .rotulo > * { opacity: .55; }
 .alumbra .busto { transform: scale(1.13); } .alumbra .busto > .avatar { --aro: #ffc42e; } .alumbra .rotulo { transform: translate(-50%, 2px) scale(1.06); background: linear-gradient(#ffdc78, #ffb822); box-shadow: inset 0 1.5px 0 #ffffffb3, 0 2.5px 0 #b06f00; color: #1b1540; } .alumbra .rotulo em { color: #7a3d00; }
 .senalar { position: absolute; z-index: 1; top: -4px; right: -4px; bottom: -24px; left: -4px; padding: 0; border-radius: 28px; }
 /* Aquí lo normal es tener el micrófono abierto: solo se señala a quien no se oye. */

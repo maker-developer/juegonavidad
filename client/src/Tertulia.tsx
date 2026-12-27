@@ -85,7 +85,7 @@ export function Tertulia({ r, ids, luz, carta, asiento, mantel, encima, children
             if (!p) return null;
             const on = luz.includes(id);
             return (
-              <li key={id} className={`asiento ${on ? 'alumbra' : ''} ${id === r.me ? 'yo' : ''} ${s.dx > 0.3 ? 'zurda' : ''} ${p.connected ? '' : 'lejos'} ${a.className ?? ''}`} style={{ transform: `translate(${s.x}px, ${s.y}px)`, '--c': p.color, '--i': i } as CSSProperties} aria-label={`${p.name}, ${p.score} puntos`}>
+              <li key={id} className={`asiento ${on ? 'alumbra' : ''} ${id === r.me ? 'yo' : ''} ${s.dx > 0.3 ? 'zurda' : ''} ${s.dy > 0.9 ? 'enfrente' : ''} ${p.connected ? '' : 'lejos'} ${a.className ?? ''}`} style={{ transform: `translate(${s.x}px, ${s.y}px)`, '--c': p.color, '--i': i } as CSSProperties} aria-label={`${p.name}, ${p.score} puntos`}>
                 <span className="busto">
                   <Avatar r={r} p={p} />
                   {p.place === 1 && lead && <Corona />}

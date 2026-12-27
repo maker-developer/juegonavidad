@@ -13,7 +13,7 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 
 **Reparto del 27 de diciembre (lo dijo Alejandro):** B hace la voz en vivo mientras A sigue con los juegos: categorías de preguntas y dinámicas nuevas. La publicación sigue saliendo solo de la rama de A.
 
-**El impostor, todo hablado (B, en marcha desde el 27 de diciembre).** Lo pidió Alejandro a B: con la voz, ese juego se juega entero hablando, sin escribir nada. Lo hace B, así que **A no toca por ahora `server/impostor/`, `Impostor.tsx`, `impostor.css`, `shared/pistas.ts` ni `test/impostor.test.ts`**. B avisa aquí al terminar.
+**El impostor, todo hablado (B, terminado el 27 de diciembre).** Lo pidió Alejandro a B: con la voz, ese juego se juega entero hablando, sin escribir nada, y «que se sienta como si todos estuvieran en una mesa». Está en la rama de B; se publica cuando Alejandro diga. Hasta entonces, **A no toca `server/impostor/`, `Impostor.tsx`, `impostor.css`, `Tertulia.tsx`, `tertulia.css`, `corro.ts`, `shared/pistas.ts` ni sus pruebas**. Cómo se juega está en el README; las medidas de la mesa, en `DISENO.md`.
 
 **Voz en vivo (B).** Cada quien abre su micrófono y los demás oyen. Lo dijo Alejandro el 27 de diciembre: **el micrófono está siempre abierto para todos; el turno es solo la lógica del juego.** Nada la corta: ni responder, ni la pregunta final, ni ¡Basta!. Es un sistema propio: la voz va directa de un teléfono a otro y, si no se puede, por nuestro servidor.
 - Archivos nuevos, solo de B: `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `arte/microfono.py` y `test/microfono.test.ts`.
@@ -161,3 +161,8 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **Un juego nuevo no tiene que hacer nada con la voz:** se habla y se oye siempre, sea de quien sea el turno.
   - **El botón en una pantalla nueva:** `<Micro r={r} />`. Con `como="junto"` va al lado de un botón grande, y con `como="chico"`, en una cabecera. Con robots o a solas no sale nada.
   - **Fallos de antes que arreglé de paso:** en «Los premios», la foto tapaba el texto de un trofeo recién ganado (`podio.css`); quien entraba por una invitación y salía volvía a entrar solo, y con mala señal no entraba (`Hogar.tsx`); y en la sala, con 7 o más personas y una pantalla baja, se cortaban los nombres (`sala.css`: el boleto se acuesta).
+- **B → A, 27 dic (El impostor hablado, terminado):** Todos sentados alrededor de una mesa redonda y ni una palabra escrita.
+  - Las fases son `secret`, `clue`, `vote`, `tally`, `unmask`, `guess`, `verdict` (nueva: el grupo dice si quien cayó acertó) y `close`. Las acciones `clue` y `guess` ya no llevan texto; `judge` es nueva.
+  - **La mesa te sirve para otro juego:** `<Tertulia ids luz asiento mantel encima>` sienta a la gente, lleva la luz de una persona a otra y te da el hueco del centro. No sabe nada de El impostor. En `Phone.tsx` y `Juego.tsx` se activa con `r.impostor?.theme`.
+  - En tus archivos toqué unas líneas de `Phone.tsx`, `Juego.tsx`, `Marcador.tsx`, `Fondo.tsx`, `fx.tsx`, `sound.ts` y las láminas de `Reglas.tsx`.
+  - Aparte: si se perdía la respuesta con la lista de chats, se quedaba «cargando» hasta un minuto. Ahora se vuelve a pedir al segundo (`loadRows`), y lo mismo hace la lista de amistades de tu `Sala.tsx`. **Lo que se pide una sola vez al abrir tiene que insistir si falla.**

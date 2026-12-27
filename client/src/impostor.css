@@ -44,9 +44,9 @@
 .inocente .busto > .avatar { filter: brightness(.55) saturate(.6); } .culpable .busto { transform: scale(1.14); box-shadow: 0 0 0 4px #ff5a6b, 0 0 30px 10px #ff5a6b99; } .asiento.culpable { z-index: 2; }
 .careta { position: absolute; z-index: 2; left: 50%; top: calc(var(--u) * -.36); width: calc(var(--u) * .8); height: calc(var(--u) * .8); margin-left: calc(var(--u) * -.4); animation: caecareta .7s var(--bote) backwards; } .careta .ico { width: 100%; height: 100%; filter: drop-shadow(0 3px 3px #0e0a2699); } @keyframes caecareta { from { transform: translateY(-90px) rotate(-30deg) scale(1.6); opacity: 0; } }
 /* Los robots no hablan: su palabra sale escrita. */
-.globos { position: absolute; z-index: 2; left: 50%; bottom: calc(100% - 6px); display: grid; justify-items: center; grid-gap: 3px; transform: translateX(-50%); } .globos b { padding: .14em .64em .21em; border-radius: .8em; color: #1b1540; font: 600 .87em/1.3 var(--display); white-space: nowrap; background: linear-gradient(#fff, #e8e5fb); box-shadow: 0 2.5px 0 #a39cd6, 0 5px 8px #0e0a2666; animation: brota .4s var(--bote); }
+.globos { position: absolute; z-index: 2; left: 50%; bottom: calc(100% - 6px); display: grid; justify-items: center; grid-gap: 3px; transform: translateX(-50%); } .enfrente .globos { grid-auto-flow: column; } .globos b { padding: .14em .64em .21em; border-radius: .8em; color: #1b1540; font: 600 .87em/1.3 var(--display); white-space: nowrap; background: linear-gradient(#fff, #e8e5fb); box-shadow: 0 2.5px 0 #a39cd6, 0 5px 8px #0e0a2666; animation: brota .4s var(--bote); }
 
 /* ── La TV ── */
 .vitrina .tecla .ico { width: 8.6vh; height: 8.6vh; } .vitrina .tecla:not(.prendida) .ico { opacity: .92; }
 
-@media (prefers-reduced-motion: reduce) { .naipe, .naipe span, .cartita, .cartita span, .moneda, .moneda u, .traza u, .careta, .cuenta, .cobra, .nucleo > *, .busto, .rotulo, .asiento, .resplandor, .ondas u, .globos b { animation: none !important; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .naipe, .naipe span, .cartita, .cartita span, .moneda, .moneda u, .traza u, .careta, .cuenta, .cobra, .nucleo > *, .ranura > *, .globos b, .busto, .rotulo, .asiento, .resplandor, .ondas u, .globos b { animation: none !important; transition: none; } }

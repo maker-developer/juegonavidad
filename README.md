@@ -80,9 +80,18 @@ las reconexiones y la copia de respaldo son los mismos para todos. Se añade su 
 
 ## El impostor
 
-De 4 a 12 personas. Todas reciben la misma palabra menos el impostor, que solo sabe la categoría; desde 8 hay dos, y se conocen.
-Cada quien da una pista de una palabra, en dos vueltas. Luego se vota en secreto y a la vez: cae quien tenga más votos y, si hay
-empate en el corte, se escapa. Quien cae puede adivinar la palabra y llevarse la ronda. Son 3, 5, 8 o 12 rondas; la última vale el doble.
+De 4 a 12 personas, y **se juega hablando: nadie escribe nada**. Todas reciben la misma palabra menos el impostor, que solo sabe la
+categoría; desde 8 hay dos, y se conocen. La pantalla es una mesa redonda: cada quien se ve abajo, y a los demás donde estarían si se
+sentaran juntos. Nadie cambia de sitio en toda la partida.
+
+1. **La carta.** Llega boca abajo, se toca, se mira y se deja delante. Se puede volver a levantar; se tapa sola a los tres segundos.
+2. **Las pistas.** Cada quien dice una palabra en voz alta, en dos vueltas. La luz corre de una persona a la siguiente. Si se le va la
+   señal en su turno, se le esperan seis segundos.
+3. **La votación.** Se discute con todos los micrófonos abiertos y se señala tocando una foto. Los votos cruzan la mesa a la vez: cae
+   quien tenga más y, si hay empate en el corte, se escapa.
+4. **La última oportunidad.** Quien cae dice qué palabra era. La palabra se enseña y quienes la sabían tocan Sí o No; en la duda, a su favor.
+
+Son 3, 5, 8 o 12 rondas; la última vale el doble. Con un televisor, la mesa se ve allí y cada teléfono sigue con la suya.
 
 | Qué | Puntos |
 |---|---|
@@ -90,7 +99,9 @@ empate en el corte, se escapa. Quien cae puede adivinar la palabra y llevarse la
 | Ser impostor y que no te descubran | 300 |
 | Caer y adivinar la palabra (quien votó bien no suma) | 200 |
 
-La partida está en `server/impostor/index.ts`, lo que vale como pista en `shared/pistas.ts` y las pantallas en `client/src/Impostor.tsx`.
+La partida está en `server/impostor/index.ts` y las cartas, los votos y el centro, en `client/src/Impostor.tsx`. La mesa es aparte, por si otro
+juego la quiere: `corro.ts` calcula dónde se sienta cada quien y cuánto sitio queda en el centro, y `Tertulia.tsx` la dibuja. Los robots no
+hablan: su pista sale escrita, y `shared/pistas.ts` cuida que valga.
 Las palabras son `server/impostor/palabras.txt`: `# Categoría|dibujo` y debajo `palabra/otro nombre/…`. El servidor nunca manda la palabra
 a la TV ni al impostor antes de que acabe la ronda.
 

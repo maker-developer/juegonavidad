@@ -83,7 +83,8 @@ test('la palabra no se le escapa a nadie: ni al impostor, ni a la TV, ni a quien
   const clean = (id: string | null) => {
     const v = room.view(id);
     assert.equal(v.impostor!.word, null);
-    assert.ok(!JSON.stringify(v).includes(JSON.stringify(r.secret.names[0])), `${phase(room)}: se ve la palabra`);
+    // El dibujo de la categoría es el mismo para todas sus palabras: que haya una «pizza» en Comida no delata nada.
+    assert.ok(!JSON.stringify({ ...v, impostor: { ...v.impostor!, theme: null } }).includes(JSON.stringify(r.secret.names[0])), `${phase(room)}: se ve la palabra`);
     if (id !== bad) assert.equal(v.impostor!.mine?.guilty ?? false, false);
   };
   const all = () => { clean(null); clean(bad); clean(late.id); };
@@ -156,6 +157,37 @@ test('las pistas se dicen por turnos, y solo pasa el turno quien lo tiene', () =
   while (phase(room) === 'clue') { assert.notEqual(view(room, null).speaker, gone.id); say(room); }
   assert.equal(phase(room), 'vote');
   assert.deepEqual(r.clues.map((c: any) => c.id), [...order, ...order]);
+  room.destroy();
+});
+
+test('a quien se le va la señal cuando le toca se le espera un poco, y si vuelve no pierde su turno', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pass = (ms: number) => t.mock.timers.tick(Math.ceil(ms * Number(process.env.TIME_SCALE)));
+  const room = start(5);
+  const r = raw(room);
+  for (const id of r.order.slice()) room.act(who(room, id), { type: 'seen' });
+  const [a, b] = r.order.map((id: string) => who(room, id));
+  room.setConnected(a, false);
+  pass(3000);
+  assert.equal(view(room, null).speaker, a.id, 'se le espera');
+  room.setConnected(a, true);
+  pass(10_000);
+  assert.equal(view(room, null).speaker, a.id, 'volvió: sigue siendo su turno');
+  room.act(a, { type: 'clue' });
+  room.setConnected(b, false);
+  pass(6500);
+  assert.notEqual(view(room, null).speaker, b.id, 'no vuelve: habla la siguiente persona');
+  assert.equal(r.clues.at(-1).text, null);
+  room.setConnected(b, true);
+  while (phase(room) === 'clue') say(room);
+  accuse(room, r.impostors);
+  fire(room);
+  const bad = who(room, r.impostors[0]);
+  assert.equal(phase(room), 'guess');
+  room.setConnected(bad, false);
+  assert.equal(phase(room), 'guess', 'un parpadeo no le quita su última oportunidad');
+  pass(6500);
+  assert.equal(phase(room), 'close');
   room.destroy();
 });
 
@@ -291,7 +323,8 @@ test('irse, anular y quedarse sin gente', () => {
   toVote(room); accuse(room, [bad]); fire(room);
   assert.equal(phase(room), 'guess');
   room.setConnected(who(room, bad), false);
-  assert.equal(phase(room), 'close');
+  fire(room);
+  assert.equal(phase(room), 'close', 'si no vuelve, no se le pregunta a nadie');
   room.setConnected(who(room, bad), true);
   while (room.players.length > 2) room.act(room.players[0], { type: 'kick', id: room.players[room.players.length - 1].id });
   while (phase(room) === 'close') fire(room);

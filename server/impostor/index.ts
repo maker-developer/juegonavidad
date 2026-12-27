@@ -9,6 +9,8 @@ const T = { secret: 16000, clue: 25000, clueMany: 19000, tally: 5200, unmask: 46
 const DEBATE = (n: number) => 55000 + n * 4000;
 export const IMPOSTOR_POINTS = { vote: 100, hidden: 300, stolen: 200 };
 const LAPS = 2;
+/** A quien se le va la señal cuando le toca se le espera un poco, por si vuelve. */
+const AWAY = 6000;
 /** Con menos gente no hay a quién acusar. */
 export const IMPOSTOR_MIN = 4;
 const PAIR_FROM = 8;
@@ -262,6 +264,11 @@ export class Impostor implements Engine {
   }
   draft() { /* Aquí nadie escribe. */ }
 
+  /** Les toca hablar y no están: unos segundos y se sigue. */
+  private hold(ids: string[]) {
+    const out = () => !ids.some((id) => this.t.get(id)?.connected);
+    if (out()) this.t.later(AWAY, () => { if (out()) this.t.fire(); });
+  }
   /** Cuando nadie falta por hacer lo suyo, no se espera al reloj. */
   check() {
     const r = this.r;
@@ -269,7 +276,8 @@ export class Impostor implements Engine {
     const all = (ids: string[], did: { has(id: string): boolean }) => ids.every((id) => did.has(id) || !this.t.get(id)?.connected);
     if (this.t.phase === 'secret' && all(r.order, r.seen)) this.t.fire();
     else if (this.t.phase === 'vote' && all(r.order, r.sealed)) this.t.fire();
-    else if (this.t.phase === 'guess' && !r.caught.some((id) => this.t.get(id)?.connected)) this.t.fire();
+    else if (this.t.phase === 'clue') this.hold([this.speaker!]);
+    else if (this.t.phase === 'guess') this.hold(r.caught);
     else if (this.t.phase === 'verdict') {
       const n = this.judges(r).length, yes = [...r.verdict.values()].filter(Boolean).length;
       if (r.verdict.size >= n || Math.max(yes, r.verdict.size - yes) * 2 > n) this.t.fire();
@@ -286,7 +294,7 @@ export class Impostor implements Engine {
       default: return false;
     }
   }
-  /** Mientras alguien intenta adivinar la palabra, nadie se la puede soplar. */
+  /** Mientras alguien intenta adivinar la palabra, el chat escrito espera. La voz sigue abierta: el juego es hablar. */
   busy() { return this.t.phase === 'guess'; }
 
   left(id: string) {

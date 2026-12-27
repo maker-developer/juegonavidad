@@ -92,6 +92,20 @@ Vale para las dos sesiones. Si una pantalla no cumple esto, no está terminada.
 
 Vacío (cotorra, un título y un botón), cargando (la forma de lo que viene, sin palabras), error (qué pasó y un botón), tocado, desactivado y con el nombre más largo posible.
 
+## La mesa redonda
+
+La de El impostor, y la de cualquier juego donde se esté sentado con los demás (`Tertulia.tsx`):
+
+- Cada quien se ve abajo, en el medio. Los demás, a la misma distancia unos de otros por el borde, y nunca cambian de sitio.
+- La mesa llena lo que hay entre la barra de arriba y la de abajo. Con el teléfono acostado, el tiempo, el micrófono y las reacciones van a la izquierda.
+- La foto se mete en el borde de la mesa y el rótulo va debajo, con el nombre y los puntos. En la TV, solo el nombre: los puntos están en el ranking.
+- Quien habla tiene la luz, y la luz **va** de una persona a la siguiente: no se apaga aquí para encenderse allá.
+- El centro es para una sola cosa: un título de hasta tres palabras, un renglón y un botón. Si hace falta más sitio, se recogen las cartas.
+- Lo que se tiene en la mano va delante de todo, grande y con la mesa a oscuras detrás.
+- Las señales van en la esquina de fuera de cada foto (`.zurda` las cambia de lado): por dentro cruzan las cartas y los votos.
+- Una foto apagada se oscurece con `filter`, nunca con `opacity`: se vería el borde de la mesa a través de la cara.
+- Lo mide `test/corro.test.ts`: de 4 a 12 personas, en diez pantallas, nadie pisa a nadie y en el centro cabe lo que se dice.
+
 ## Estilos que no chocan
 - Todo el CSS es global y se va sumando: inicio, sala, juego, podio. Antes de estrenar una clase o un `@keyframes`, busca que no exista: `.renglon` de
   ¡Basta! descolocaba las filas del chat, y con El impostor volvió a pasar ya publicado. Lo vigila `test/estilos.test.ts`.
@@ -105,4 +119,4 @@ Vacío (cotorra, un título y un botón), cargando (la forma de lo que viene, si
 1. Mirar capturas en 320×568, 375×667, 393×852, 844×390, 820×1180 y 1280×800.
 2. Comprobar con una lista vacía, con una persona y con doce.
 3. Ponerla al lado del inicio. Si se nota el salto, falta trabajo.
-- **Un `<button>` no puede ser cuadrícula en teles de hace años.** La rejilla va en un `<span>` de dentro, como `.fila-silla` en `impostor.css`.
+- **Un `<button>` no puede ser cuadrícula en teles de hace años.** La rejilla va en un `<span>` de dentro.
