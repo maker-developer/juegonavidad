@@ -26,6 +26,11 @@ export function setSound(v: boolean) {
 /** El toque de cada reacción en la TV. Sube de tono cuando se arma la ola. */
 export const bop = (n: number) => tone([392 * 2 ** (Math.min(n, 12) / 12), 587 * 2 ** (Math.min(n, 12) / 12)], 0.05, 'sine', 0.07);
 export const pop = () => { const was = on; on = enabled; tone([740, 988], 0.06, 'sine', 0.12); on = was; };
+/** Alguien quiere hablar: el mismo aviso, más largo y dos veces. */
+export const rings = () => { const was = on; on = enabled; tone([659, 784, 988, 0, 659, 784, 988], 0.13, 'sine', 0.13); on = was; };
+/** Alguien entra a la charla, o se va: dos notas que suben o que bajan, flojas para no pisar a quien habla. */
+export const comes = () => { const was = on; on = enabled; tone([523, 784], 0.09, 'sine', 0.09); on = was; };
+export const goes = () => { const was = on; on = enabled; tone([587, 392], 0.1, 'sine', 0.08); on = was; };
 /** Lo que está pasando es cosa de este móvil. */
 function personal(r: RoomView): boolean {
   const t = r.turn;
@@ -122,9 +127,12 @@ export function play(r: RoomView) {
     case 'sudden': return tone([523, 659, 784], 0.1, 'triangle', 0.22);
     case 'suddenEnd': return r.basta?.sudden?.winner ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
     case 'secret': return tone([330, 415, 494, 622], 0.12);
-    case 'clue': return r.me && r.impostor?.speaker === r.me ? tone([523, 659, 784, 1047, 784, 1047], 0.1, 'triangle', 0.24) : tone([587], 0.06);
+    // Corto: enseguida hay alguien hablando.
+    case 'clue': return r.me && r.impostor?.speaker === r.me ? tone([659, 988], 0.09, 'triangle', 0.2) : tone([587], 0.06);
     case 'vote': return tone([392, 392, 523], 0.12);
-    case 'tally': return drum();
+    // Cada voto suena al caer.
+    case 'tally': return;
+    case 'verdict': return tone([494, 659], 0.07);
     case 'unmask': return r.impostor!.caught!.length ? tone([523, 659, 784, 1047], 0.11) : tone([392, 311, 233, 175], 0.16, 'sawtooth', 0.08);
     case 'guess': return tone([330, 262, 330, 262], 0.13, 'sawtooth', 0.08);
     case 'close': return tone([392, 523, 659, 784], 0.12);

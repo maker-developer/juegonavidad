@@ -10,7 +10,7 @@ import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele } from './Iconos.tsx';
 import { leave, Menu } from './Menu.tsx';
 import { PremioArt, PuntosArt, Dial, GameArt, LetraArt, RondaArt, PackArt } from './Laminas.tsx';
 import { Logo } from './Logo.tsx';
-import { Micro, Oido } from './Microfono.tsx';
+import { Colgar, Micro, Oido } from './Microfono.tsx';
 import { goal, act } from './net.ts';
 import { PickGame, PickLetters, PickPack, PickGoal, PickRounds, PickTime, Step, useSteps } from './Pasos.tsx';
 import { Help } from './Reglas.tsx';
@@ -33,14 +33,16 @@ function useLink(code: string) {
     // En la laptop de la casa, el enlace debe llevar la dirección del wifi.
     if (['localhost', '127.0.0.1'].includes(location.hostname)) fetch('/api/red').then((x) => x.json()).then((x) => x.url && setBase(x.url)).catch(() => {});
   }, []);
-  const link = `${base}/?sala=${code}`;
+  const link = `${base}/${code}`;
   useEffect(() => {
     let live = true;
     // Con corrección alta se lee igual aunque la cotorra tape el centro.
     void import('qrcode').then((q) => q.default.toString(link, { type: 'svg', margin: 0, errorCorrectionLevel: 'Q', color: { dark: '#1b1540', light: '#ffffff' } })).then((d) => { if (live) setQr(`data:image/svg+xml,${encodeURIComponent(d)}`); }, () => {});
     return () => { live = false; };
   }, [link]);
-  return { link, tv: `${base}/?tv&sala=${code}`, qr, host: base.replace(/^https?:\/\//, '') };
+  const host = base.replace(/^https?:\/\//, '');
+  // Con dominio propio, la TV tiene el suyo: es lo que se escribe con el mando. En la casa, /tv.
+  return { link, tv: `${base}/tv/${code}`, qr, host, tele: /^[a-z-]+\.[a-z]+$/.test(host) ? `tv.${host}` : `${host}/tv` };
 }
 
 /** En la TV el tablero ya se ve mientras llega la gente: a la izquierda cómo entrar, a la derecha quién llegó. */
@@ -107,9 +109,10 @@ function Call({ r }: { r: RoomView }) {
   const [sent, setSent] = useState<string[]>([]);
   useEffect(() => {
     if (!s?.me) return;
-    let live = true;
-    void loadFriends().then((x) => { if (live && x.ok) setList(x.friends.filter((c: Card) => c.rel === 'amigo')); });
-    return () => { live = false; };
+    let live = true, again: ReturnType<typeof setTimeout>;
+    const load = () => void loadFriends().then((x) => { if (!live) return; if (x.ok) setList(x.friends.filter((c: Card) => c.rel === 'amigo')); else again = setTimeout(load, 3000); });
+    load();
+    return () => { live = false; clearTimeout(again); };
   }, [s?.me?.id, version]);
   const here = new Set(r.players.map((p) => p.alias));
   const order = { libre: 0, jugando: 1, fuera: 2 };
@@ -130,7 +133,7 @@ function Call({ r }: { r: RoomView }) {
 
 export function Lobby({ r }: { r: RoomView }) {
   const steps = useSteps<'sala' | 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas' | 'puntos'>('sala');
-  const { link, tv, qr, host: address } = useLink(r.code);
+  const { link, tv, qr, tele } = useLink(r.code);
   // Lo elegido se ve al momento, sin esperar a que el servidor conteste.
   const [want, setWant] = useState<Settings>({});
   const count = useRef(r.players.length);
@@ -155,7 +158,7 @@ export function Lobby({ r }: { r: RoomView }) {
   return (
     <main className={`sala piel ${steps.step === 'sala' ? 'ala-vista' : ''} ${game === 'domino' && r.domino ? 'con-mesa' : seats / cols > 2 ? 'repleta' : ''}`}>
       <Backdrop tone="anil" />
-      <header><button className="redondo" aria-label="Salir de la sala" onClick={leave}><Cerrar /></button><span /><button className="redondo" aria-label="Ver en la TV" onClick={open('tele')}><Tele /></button><Help game={game} /><ChatButton room /></header>
+      <header><button className="redondo" aria-label="Salir de la sala" onClick={leave}><Cerrar /></button><Colgar /><span /><button className="redondo" aria-label="Ver en la TV" onClick={open('tele')}><Tele /></button><Help game={game} /><ChatButton room /></header>
       <section className="boleto"><div>{code}{scan}</div><hr /><button className={`btn ${solo ? '' : 'blanco'}`} onClick={open('invitar')}><Mas /> Invitar</button></section>
       {game === 'domino' && r.domino ? <Mesita r={r} invite={open('invitar')} /> : <div className={`puestos ${cols > 2 ? 'juntos' : ''}`} style={{ '--n': cols, '--f': seats / cols } as CSSProperties}>
         {r.players.map((p) => { const name = cols > 2 ? brief(r, p) : p.name; return (
@@ -186,7 +189,7 @@ export function Lobby({ r }: { r: RoomView }) {
       {steps.step === 'invitar' && <Step key="invitar" title="Invitar" way={steps.way} back={steps.back}><div className="invitar">{scan}{code}<Send link={link} text={`Entra a mi sala: ${r.code}`}>Enviar enlace</Send></div><Call r={r} /></Step>}
       {steps.step === 'tele' && (
         <Step key="tele" title="En la TV" way={steps.way} back={steps.back}>
-          <div className="invitar"><div className="asoma"><Cotorra mood="feliz" look={[0, 1]} /></div><div className="tele"><div><small>Abre en el navegador</small><b>{address}<wbr />/?tv</b><small>y escribe</small>{code}</div><i /></div><Send link={tv} text={`Sabichoso en la TV: ${r.code}`}>Enviar enlace</Send></div>
+          <div className="invitar"><div className="asoma"><Cotorra mood="feliz" look={[0, 1]} /></div><div className="tele"><div><small>Abre en el navegador</small><b>{tele}</b><small>y escribe</small>{code}</div><i /></div><Send link={tv} text={`Sabichoso en la TV: ${r.code}`}>Enviar enlace</Send></div>
         </Step>
       )}
     </main>

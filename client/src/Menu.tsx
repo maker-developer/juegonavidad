@@ -3,6 +3,8 @@ import type { RoomView } from '../../shared/types.ts';
 import { Hoja } from './Hoja.tsx';
 import { Cerrar, Trofeo, Volver } from './Iconos.tsx';
 import { Altavoz, Esquinas, Libro, Otra, Pausa, Puerta, Rayas, Sacar, Saltar, Seguir } from './IconosJuego.tsx';
+import { Cuelga } from './Microfono.tsx';
+import { hangUp, useMic } from './microfono.ts';
 import { act, quit } from './net.ts';
 import { Help } from './Reglas.tsx';
 import { setSound, soundOn, tap } from './sound.ts';
@@ -16,6 +18,7 @@ export function Menu({ r }: { r: RoomView }) {
   const [open, setOpen] = useState(false);
   const [out, setOut] = useState(false);
   const [sound, set] = useState(soundOn());
+  const { call } = useMic();
   // También se enciende al abrir el micrófono.
   useEffect(() => { const f = () => set(soundOn()); addEventListener('sonido', f); return () => removeEventListener('sonido', f); }, []);
   const host = !!r.me && r.me === r.hostId;
@@ -24,7 +27,7 @@ export function Menu({ r }: { r: RoomView }) {
   const basta = r.game === 'basta';
   const spy = r.game === 'impostor';
   const tiles = r.game === 'domino';
-  const annul = tiles ? ['deal', 'tile', 'draw', 'pass'].includes(r.phase) : spy ? ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess'].includes(r.phase) : basta ? ['letter', 'write', 'stop', 'check', 'marks', 'round', 'sudden', 'suddenEnd'].includes(r.phase) : ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
+  const annul = tiles ? ['deal', 'tile', 'draw', 'pass'].includes(r.phase) : spy ? ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'verdict'].includes(r.phase) : basta ? ['letter', 'write', 'stop', 'check', 'marks', 'round', 'sudden', 'suddenEnd'].includes(r.phase) : ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
   const held = r.paused !== null;
   const item = (icon: ReactNode, name: string, fn: () => void, off = false, more?: { label?: string; stay?: boolean; className?: string }) => (
     <button className={more?.className} disabled={off} aria-label={more?.label} onClick={() => { tap(); fn(); if (!more?.stay) close(); }}>{icon}<span>{name}</span></button>
@@ -34,7 +37,7 @@ export function Menu({ r }: { r: RoomView }) {
     <>
       <button className="redondo" onClick={() => { tap(); setOpen(true); }} aria-label="Menú"><Rayas /></button>
       {!r.me && <button className="redondo" onClick={quit} aria-label="Salir de esta sala"><Cerrar /></button>}
-      <Hoja open={open} close={close} title={out ? '¿A quién sacas?' : 'Sala'} className="menu-sala" left={out ? <button className="redondo" aria-label="Volver" onClick={() => setOut(false)}><Volver /></button> : undefined}>
+      <Hoja open={open} close={close} title={out ? '¿A quién sacas?' : 'Sala'} className={`menu-sala ${call && !out ? 'ch-menu' : ''}`} left={out ? <button className="redondo" aria-label="Volver" onClick={() => setOut(false)}><Volver /></button> : undefined}>
         {out ? (
           <div className="gentio">{others.map((p) => <button key={p.id} style={{ '--c': p.color } as CSSProperties} onClick={() => { close(); ifSure(`¿Sacar a ${p.name} de la partida?`, 'Sacar', true, () => act({ type: 'kick', id: p.id })); }}><Avatar r={r} p={p} /><span>{brief(r, p)}</span></button>)}</div>
         ) : (
@@ -56,6 +59,7 @@ export function Menu({ r }: { r: RoomView }) {
               )}
               {item(<Puerta />, 'Salir', () => (r.me ? leave() : quit()), false, { label: 'Salir de la sala' })}
             </div>
+            {call && <button className="btn grande ch-cuelga" aria-label="Colgar la charla" onClick={() => { tap(); hangUp(); close(); }}><Cuelga />Colgar</button>}
           </>
         )}
       </Hoja>

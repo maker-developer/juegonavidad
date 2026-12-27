@@ -1,4 +1,4 @@
-"""El micrófono de la voz en vivo: abierto, con su rejilla de acero y su aro de oro, y apagado, gris y con la raya de «quitado»."""
+"""El micrófono de la voz en vivo: abierto, con su rejilla de acero y su aro de oro, y apagado, gris y con la raya de «quitado». Y el auricular de colgar."""
 from basta import *
 
 
@@ -34,6 +34,20 @@ def micro(): join(mic(enamel(CORAL), gold(), steel(), gold()), rot=(math.radians
 
 @icon
 def micro_no(): join([join(mic(grey(), steel(), steel(), steel()))] + slash(-.02, -1.4), rot=(math.radians(-6), 0, 0)); studio(9, 0, 17, 100, (0, 0, -.02))
+
+
+def cup(x, lean, body, trim):
+    """Un extremo del auricular: la copa mira hacia abajo, con su aro de oro."""
+    g = [lathe([(0, -.5), (.56, -.5), (.72, -.45), (.78, -.32), (.78, -.1), (.7, .16), (.44, .4), (0, .5)], [body]), ring(.765, .1, trim, (0, 0, -.2))]
+    return join(g, (x, 0, -.3), (0, math.radians(lean), 0))
+
+
+@icon
+def auricular():
+    """Colgado: las dos copas hacia abajo, como descansa en su sitio."""
+    body = china(); arc = [(-1.3, 0, -.1), (-1.22, 0, .2), (-.92, 0, .48), (-.46, 0, .62), (0, 0, .66), (.46, 0, .62), (.92, 0, .48), (1.22, 0, .2), (1.3, 0, -.1)]
+    handle = wire(arc, .46, body, taper=[1.2, 1.16, 1.02, .92, .88, .92, 1.02, 1.16, 1.2]); handle.scale = (1, 1.1, 1)
+    join([handle, cup(-1.24, 12, body, gold()), cup(1.24, -12, body, gold())], rot=(math.radians(-6), math.radians(6), math.radians(-20))); studio(14, 0, 15, 100, (0, 0, .02), power=.93)
 
 
 if __name__ == '__main__':

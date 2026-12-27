@@ -1,8 +1,11 @@
 /*
  * La voz en vivo: lo que se dicen el servidor (`server/microfono.ts`) y los aparatos (`client/src/microfono.ts`).
  * El micrófono no va por turnos: quien lo abre lo tiene abierto toda la partida, y se habla y se oye siempre, responda quien responda.
+ * En la charla de un chat (`server/charla.ts`) es la misma voz: cambia por dónde se entra y que lleva contador.
  *
- * `voz:hola` {tab, mic}      «aquí estoy», al entrar, al volver y cada vez que se abre o se cierra el micrófono.
+ * `voz:hola` {tab, mic}      en una sala: «aquí estoy», al entrar, al volver y cada vez que se abre o se cierra el micrófono.
+ * `charla:entrar` {chat, tab, mic, back}   lo mismo en la charla de un chat. `back`: ya estaba dentro y vuelve de un corte. Se sale con `charla:salir`.
+ * `voz:micro` {on}           en una charla: me silencio o vuelvo a hablar.
  * `voz:gente` Crew           quién está, quién tiene el micrófono abierto y quién comparte casa.
  * `voz:a` / `voz:de`         lo que dos teléfonos necesitan para conectarse entre sí. El servidor solo lo pasa.
  * `voz:pide` {ids}           a quiénes hay que traerme por el servidor, porque directo no llegan (todavía).
@@ -15,6 +18,8 @@
 /** Alguien de la sala con la voz lista. `tab`: desde qué aparato; si abre el juego en otro, manda el último. */
 export interface Mate { id: string; tab: string; mic: boolean; on: boolean }
 export interface Crew {
+  /** De qué sala o de qué chat se habla. */
+  at: string;
   people: Mate[];
   /** Quienes están a mi lado: el teléfono no repite su voz. Lo dijo alguien o, mientras nadie lo diga, entran por mi misma conexión. */
   near: string[];
@@ -23,6 +28,12 @@ export interface Crew {
   /** ¿Puede ir la voz por el servidor? Tiene un tope al mes. */
   relay: boolean;
 }
+/** El contador de una charla: 0:07, 12:34, 1:02:03. */
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000)), two = (n: number) => String(n).padStart(2, '0');
+  return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+
 // ───────── Los trozos que pasan por el servidor ─────────
 
 /** 40 milisegundos a 16 kHz con 4 bits por muestra, y 4 bytes delante: por dónde iba la onda, el paso, y el número de trozo con la marca de «terminé». */

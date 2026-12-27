@@ -11,7 +11,10 @@ export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000, t
 socket.io.on('reconnect_attempt', (n) => socket.io.timeout(Math.min(2000 + n * 2000, 15_000)));
 let heard = Date.now();
 const hear = () => { heard = Date.now(); };
-socket.io.on('open', () => { hear(); socket.io.engine.on('packet', hear); });
+let word = Date.now();
+/** La última vez que se supo algo del servidor. */
+export const lastWord = () => word;
+socket.io.on('open', () => { hear(); socket.io.engine.on('packet', () => { hear(); word = Date.now(); }); });
 document.addEventListener('visibilitychange', hear);
 // El servidor habla como mucho cada 10 segundos: si calla más, esa conexión ya no sirve.
 setInterval(() => {
@@ -93,11 +96,18 @@ export const minutes = {
 const used = (): string[] => { try { return JSON.parse(read('usadas') ?? '[]'); } catch { return []; } };
 socket.on('respaldo', (copy: string) => write('respaldo', copy));
 socket.on('disconnect', (why) => { if (why === 'io server disconnect') socket.connect(); });
+/** En la dirección vieja ya no se juega (server/sitio.ts): se suelta lo que este aparato guardó para abrir sin señal y se vuelve a cargar, que ahí ya hay otra pantalla. */
+socket.on('mudanza', () => {
+  socket.disconnect();
+  const go = () => location.reload();
+  if (window.caches) caches.keys().then((all) => Promise.all(all.map((k) => caches.delete(k)))).then(go, go); else go();
+});
 socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify([...new Set([...used(), ...ids])].slice(-1500))));
 
 type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean; login?: boolean };
 export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
   await awake();
+  if ((data as { code?: string }).code === left) left = '';
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
       ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get(), rounds: rounds.get(), goal: goal.get() } : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
@@ -162,11 +172,22 @@ export const keepSheet = (id: string, words: Record<string, string>) => write('h
 export const keptSheet = (id: string): Record<string, string> => { try { const s = JSON.parse(read('hoja') ?? '{}'); return (s.id === id && s.words) || {}; } catch { return {}; } };
 export const react = (emoji: string) => socket.emit('reaccion', { emoji });
 let leaving = false;
+/** Hay algo que una recarga cortaría: se está hablando en un chat. Lo pone `microfono.ts`. */
+let stays = () => false;
+export const stayWhile = (f: () => boolean) => { stays = f; };
+/** La sala que se acaba de dejar sin recargar: lo que llegue de ella ya no cuenta. */
+let left = '';
+let empty = () => {};
+/** Se dejó la sala sin recargar: lo que quedaba a medias de ella no se manda a la siguiente. */
+const drop = () => { joined = false; held = null; sheet = null; clearTimeout(post); post = undefined; };
 export const quit = () => {
-  const tv = !!seat.get() && !seat.get()!.token;
-  leaving = true;
+  const now = seat.get(), tv = !!now && !now.token;
+  leaving = tv || !stays();
   socket.emit('salir'); seat.set(null); write('respaldo', null);
-  location.href = tv ? '/?tv' : '/';
+  if (leaving) { location.href = tv ? '/?tv' : '/'; return; }
+  drop();
+  left = now?.code ?? '';
+  empty();
 };
 
 /** Diferencia entre el reloj del servidor y el de este aparato. */
@@ -180,7 +201,8 @@ export function useRoom() {
 
   useEffect(() => {
     let fresh = Date.now();
-    const state = (r: RoomView) => { fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); if (r.phase === 'lobby' || r.phase === 'podium') write('hoja', null); setRoom(r); };
+    empty = () => setRoom(null);
+    const state = (r: RoomView) => { if (r.code === left) return; fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); if (r.phase === 'lobby' || r.phase === 'podium') write('hoja', null); setRoom(r); };
     let run = 0;
     const connect = async () => {
       setOnline(true);
@@ -196,16 +218,19 @@ export function useRoom() {
       }
       if (mine === run) setRestoring(false);
     };
-    // Al desbloquear el móvil la conexión puede estar muerta sin saberlo.
+    // Al volver (desbloquear, venir de otra app, cambiar de red) la conexión puede estar muerta sin saberlo, se esté en una sala o en los chats.
+    let asking = false;
     const wake = async () => {
-      if (document.hidden || !seat.get()) return;
+      if (document.hidden || asking) return;
       if (!socket.connected) return void socket.connect();
+      asking = true;
       try {
         const r: Reply = await socket.timeout(3000).emitWithAck('sincronizar', {});
-        if (!r.ok) void connect();
+        if (!r.ok && seat.get()) void connect();
       } catch {
-        socket.disconnect().connect();
+        if (socket.connected) socket.disconnect().connect();
       }
+      asking = false;
     };
     // Si lleva un rato sin noticias, pregunta: un mensaje perdido no deja a nadie en una pantalla vieja.
     const ask = setInterval(() => {
@@ -214,9 +239,9 @@ export function useRoom() {
       socket.timeout(8000).emit('sincronizar', {}, (err: unknown, r: Reply) => { if (!err && !r.ok && joined) void connect(); });
     }, 2000);
     // Tráfico regular para que el alojamiento gratis no duerma el servidor.
-    const stir = setInterval(() => { if (seat.get()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
+    const stir = setInterval(() => { if (seat.get() || stays()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
     const disconnect = () => setOnline(false);
-    const kicked = () => { seat.set(null); setRoom(null); void tell('Te sacaron de la sala'); };
+    const kicked = () => { drop(); seat.set(null); setRoom(null); void tell('Te sacaron de la sala'); };
     socket.on('estado', state).on('connect', connect).on('disconnect', disconnect).on('expulsado', kicked);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);

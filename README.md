@@ -4,7 +4,7 @@ Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde
 
 ## Jugar
 1. Alguien crea la sala y comparte el código, el enlace o el QR.
-2. Los demás entran con su nombre y su foto. Para la TV: abre la web y toca **Esta pantalla es la TV**, o entra a `/?tv`.
+2. Los demás entran con su nombre y su foto. Para la TV: abre la web y toca **Esta pantalla es la TV**, o entra a `/tv`.
    Con una TV conectada, ella enseña el tablero a pantalla completa y los móviles quedan como mandos.
 3. El anfitrión 👑 elige de qué son las preguntas (Mundo, Cine, Series, Deportes, Música, Cuba o Mezcla) y la duración, y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
 
@@ -80,9 +80,18 @@ las reconexiones y la copia de respaldo son los mismos para todos. Se añade su 
 
 ## El impostor
 
-De 4 a 12 personas. Todas reciben la misma palabra menos el impostor, que solo sabe la categoría; desde 8 hay dos, y se conocen.
-Cada quien da una pista de una palabra, en dos vueltas. Luego se vota en secreto y a la vez: cae quien tenga más votos y, si hay
-empate en el corte, se escapa. Quien cae puede adivinar la palabra y llevarse la ronda. Son 3, 5, 8 o 12 rondas; la última vale el doble.
+De 4 a 12 personas, y **se juega hablando: nadie escribe nada**. Todas reciben la misma palabra menos el impostor, que solo sabe la
+categoría; desde 8 hay dos, y se conocen. La pantalla es una mesa redonda: cada quien se ve abajo, y a los demás donde estarían si se
+sentaran juntos. Nadie cambia de sitio en toda la partida.
+
+1. **La carta.** Llega boca abajo, se toca, se mira y se deja delante. Se puede volver a levantar; se tapa sola a los tres segundos.
+2. **Las pistas.** Cada quien dice una palabra en voz alta, en dos vueltas. La luz corre de una persona a la siguiente. Si se le va la
+   señal en su turno, se le esperan seis segundos.
+3. **La votación.** Se discute con todos los micrófonos abiertos y se señala tocando una foto. Los votos cruzan la mesa a la vez: cae
+   quien tenga más y, si hay empate en el corte, se escapa.
+4. **La última oportunidad.** Quien cae dice qué palabra era. La palabra se enseña y quienes la sabían tocan Sí o No; en la duda, a su favor.
+
+Son 3, 5, 8 o 12 rondas; la última vale el doble. Con un televisor, la mesa se ve allí y cada teléfono sigue con la suya.
 
 | Qué | Puntos |
 |---|---|
@@ -90,7 +99,9 @@ empate en el corte, se escapa. Quien cae puede adivinar la palabra y llevarse la
 | Ser impostor y que no te descubran | 300 |
 | Caer y adivinar la palabra (quien votó bien no suma) | 200 |
 
-La partida está en `server/impostor/index.ts`, lo que vale como pista en `shared/pistas.ts` y las pantallas en `client/src/Impostor.tsx`.
+La partida está en `server/impostor/index.ts` y las cartas, los votos y el centro, en `client/src/Impostor.tsx`. La mesa es aparte, por si otro
+juego la quiere: `corro.ts` calcula dónde se sienta cada quien y cuánto sitio queda en el centro, y `Tertulia.tsx` la dibuja. Los robots no
+hablan: su pista sale escrita, y `shared/pistas.ts` cuida que valga.
 Las palabras son `server/impostor/palabras.txt`: `# Categoría|dibujo` y debajo `palabra/otro nombre/…`. El servidor nunca manda la palabra
 a la TV ni al impostor antes de que acabe la ronda.
 
@@ -138,6 +149,23 @@ El servidor manda a cada persona solo sus fichas: las de los demás, y la que al
 La pantalla para la entrega de regalos ya no tiene acceso desde la web: `/?arbol` abre el inicio normal. El código sigue guardado en
 `server/tree.ts`, `client/src/TreeControl.tsx`, `TreeScene.tsx`, `TreeIntro.tsx`, `treeArt.tsx`, `rain.ts` y `sparks.ts` por si hiciera falta otra vez.
 
+## Las direcciones
+
+Lo decide `server/sitio.ts`. Con `PUBLIC_URL` puesta, si fuera `ejemplo.com`:
+
+| Dirección | Qué abre |
+|---|---|
+| `ejemplo.com`, `www.ejemplo.com` | El juego |
+| `ejemplo.com/KMPT` | Una sala |
+| `ejemplo.com/@ana49` | Una persona, para agregarla |
+| `ejemplo.com/tv`, `tv.ejemplo.com` | La pantalla de la TV. Con `/tv/KMPT`, ya en esa sala |
+| La del alojamiento | «¡Nos mudamos!» (`client/mudanza.html`) |
+
+- **La vieja ya no abre el juego.** Quien lo tenía abierto o guardado en el teléfono pasa solo a esa pantalla, por la conexión (`evict`) o por `sw.js`.
+- **No dice cuál es la nueva** hasta que Alejandro quiera contarlo: ni en la pantalla ni en el código. Aquí tampoco se escribe, que el repositorio es público. Con `MUDANZA=abierta` la enseña, con un botón que lleva a ella con la cuenta abierta.
+- **Para apagarla del todo:** en Render, «Custom Domains», «Render Subdomain», «Disabled».
+- Al mandar un enlace, WhatsApp enseña `client/public/tarjeta.jpg`, que sale de `arte/tarjeta.mjs`. En el de una sala o una persona cambia el título.
+
 ## Cuentas, amistades e invitaciones
 
 Se activan con variables de entorno en el servidor:
@@ -147,7 +175,9 @@ Se activan con variables de entorno en el servidor:
 | `DATABASE_URL` | Postgres. Con `memoria` se prueba en local sin instalar nada: los códigos salen en la consola y todo se borra al cerrar. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entrar con Google. La dirección de vuelta autorizada es `https://<dominio>/entrar/google/vuelta`. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Entrar con un código por correo. Necesita un dominio propio verificado en Resend. |
-| `PUBLIC_URL` | La dirección pública, si no es la que da Render. |
+| `PUBLIC_URL` | La dirección oficial, `https://ejemplo.com`. Con ella puesta, la del alojamiento deja de abrir el juego. |
+| `MUDANZA` | `abierta`: la dirección vieja dice cuál es la nueva. Sin ella, solo que ya no está ahí. |
+| `GOOGLE_VUELTA` | `https://` y la dirección vieja, mientras en la consola de Google no esté autorizada la de vuelta de la nueva. |
 | `VOZ_MB` | Megas al mes para la voz que no puede ir directa y pasa por el servidor. Si no se pone, 2000. Con `0`, nunca pasa. |
 
 Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.
@@ -180,6 +210,15 @@ python arte/recorte.py fotos client/src/horno   # las recorta y las deja en WebP
 `server/microfono.ts`, `shared/voz.ts` y, en el teléfono, `client/src/microfono.ts` y `Microfono.tsx`. En la sala y en la partida, quien toca el micrófono lo deja abierto y los demás le oyen, aunque tengan el suyo cerrado. No hay turnos: el turno es solo del juego. Tocar una foto deja de oír a esa persona, y la foto de quien habla se ilumina (`hablan.ts`).
 
 Es un sistema propio, sin proveedor ni cuenta. La voz va directa y cifrada de un teléfono a otro; como en cualquier llamada, para encontrarse cada teléfono conoce la dirección de internet del otro. Cuando no pueden, pasa por el servidor, que no guarda nada y para al llegar a `VOZ_MB`. A quien está en el mismo cuarto no se le repite la voz por el altavoz. `test/microfono.test.ts` cubre el servidor.
+
+**Hablar en los chats.** En un chat o en un grupo, quien toca «Hablar» ya está dentro; los demás lo ven en la conversación, en la lista y en un aviso, y entran cuando quieran. No suena ningún timbre. `server/charla.ts` lleva quién está (hasta 12 personas), el contador y lo que queda escrito («Hablaron 12:34»); en el teléfono, `client/src/charla.ts` guarda lo que dice el servidor, `microfono.ts` lleva la voz y `Charla.tsx` lo que se ve.
+
+- El tiempo corre mientras hay dos personas o más, y es el mismo en todos los teléfonos. En las partidas no hay contador: la voz de una sala dura lo que se esté en ella.
+- Se habla en un solo sitio a la vez. En la charla de un chat se puede jugar: el micrófono de la sala es entonces el de la charla, y entrar o salir de una sala no recarga la página.
+- Entre dos, si alguien cuelga se acaba. En un grupo sigue mientras quede alguien; a solas se cierra a los 5 minutos, y sin que nadie diga nada, a la media hora.
+- A quien pierde la señal se le guarda el sitio 45 segundos. Si se reinicia el servidor, la charla sigue por donde iba.
+
+`test/charla.test.ts` cubre el servidor.
 
 ### Mensajes
 

@@ -1,13 +1,16 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { FRAME, Packer, RATE, unpack, type Crew, type Mate } from '../../shared/voz.ts';
-import type { RoomView } from '../../shared/types.ts';
+import type { Live, RoomView } from '../../shared/types.ts';
+import { calling, know, liveOf, onCall, setCalling } from './charla.ts';
+import { rowOf } from './chat.ts';
 import { toast } from './cuenta.ts';
-import { heard, measureWith } from './hablan.ts';
-import { socket } from './net.ts';
+import { alsoAs, hush, heard, measureWith } from './hablan.ts';
+import { lastWord, socket, stayWhile } from './net.ts';
 import { audioContext, setSound, soundOn } from './sound.ts';
 
 /*
  * La voz en vivo. Cada quien abre su micrófono una vez y ahí se queda: todos hablan y se oyen siempre, sea de quien sea el turno.
+ * Se habla en la sala en la que se juega o en la charla de un chat, y nunca en las dos a la vez: mientras dura la charla, manda ella.
  *
  * Va directa de un teléfono a otro (WebRTC). Mientras dos no están conectados, o si nunca lo logran, la voz pasa por nuestro servidor:
  * así se oye desde el primer instante y un cambio de wifi a datos no la corta. El servidor (`server/microfono.ts`) presenta a la gente,
@@ -16,6 +19,11 @@ import { audioContext, setSound, soundOn } from './sound.ts';
 
 type Mic = 'cerrado' | 'abriendo' | 'abierto';
 export interface Look {
+  /** El chat en cuya charla estoy. Vacío: la voz, si la hay, es la de la sala. */
+  call: string;
+  /** Ya estoy sentado en ella; antes de eso, entrando. */
+  inside: boolean;
+  /** En una charla, silenciarse también es «cerrado»: por dentro sigue abierto, para que volver sea al momento. */
   mic: Mic;
   /** Quienes tienen el micrófono abierto, sin contarme. */
   open: string[];
@@ -27,24 +35,34 @@ export interface Look {
   by: string | null;
   /** Antes de abrir el micrófono hay que preguntar quién está al lado. */
   ask: boolean;
+  /** Se intentó abrir y no se pudo: no tiene, o no se dio permiso. */
+  no: boolean;
 }
-const NONE: Look = { mic: 'cerrado', open: [], off: [], near: [], lost: [], by: null, ask: false };
+const NONE: Look = { call: '', inside: false, mic: 'cerrado', open: [], off: [], near: [], lost: [], by: null, ask: false, no: false };
 let look = NONE;
 const subs = new Set<() => void>();
 
 /** Este aparato. Si la misma persona abre el juego en otro, la voz se va con el último. */
 const tab = Math.random().toString(36).slice(2, 12);
+const COARSE = () => matchMedia('(pointer: coarse)').matches;
 const DIRECT = 'RTCPeerConnection' in window && 'RTCRtpTransceiver' in window;
 const RELAY = 'AudioWorkletNode' in window;
 const ICE: RTCConfiguration = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], bundlePolicy: 'max-bundle' };
 
+/** Dónde se habla: en la sala, que se llama por sus letras, o en la charla de un chat. Ahí tengo un nombre interno distinto en cada caso. */
 let code = '';
 let me = '';
 let crew: Crew | null = null;
+/** La charla en la que estoy. `hushed`: en silencio. `inside`: el servidor ya me sentó, y saludar otra vez es volver. */
+interface Call { chat: string; me: string; hushed: boolean; inside: boolean }
+let call: Call | null = null;
+/** La sala en la que se está, también mientras se habla en una charla. */
+let room: RoomView | null = null;
 /** Otro aparato mío lleva la voz. */
 let passive = false;
 /** Lo que quiere la persona, aunque ahora mismo esté en pausa. */
 let want = false;
+let failed = false;
 let mic: Mic = 'cerrado';
 let track: MediaStreamTrack | null = null;
 /** Por qué el micrófono está en pausa: la app está oculta o se graba una nota de voz. */
@@ -67,7 +85,10 @@ function speaker(): string | null {
   const one = open.sort()[0];
   return !one || one === me ? null : one;
 }
-const listening = () => touched && !!code && !passive && soundOn() && !pauses.size && !speaker();
+// Quien apagó los sonidos del juego y entra en una charla quiere oírla igual.
+const listening = () => touched && !!code && !passive && (!!call || soundOn()) && !pauses.size && !speaker();
+/** Lo que digo le llega a alguien. */
+const speaking = () => mic === 'abierto' && !call?.hushed;
 
 // ───────── De teléfono a teléfono ─────────
 
@@ -83,16 +104,16 @@ const rounds = new Map<string, number>();
 /** Propone siempre la misma de las dos partes, para que no se crucen. */
 const leads = (id: string) => me < id;
 const sounds = (l?: Line) => !!l?.live && !!l.el && !l.el.paused;
-/** Si no se logra, se vuelve a intentar enseguida una vez, y luego con más calma: hay redes que no dejan, y para eso está el servidor. */
 /**
  * En iPhone cada reproductor necesita su propio toque para poder sonar. En el primero se prepara uno por persona:
  * así la voz de quien hable después sale directa y al momento.
  */
 const players: HTMLAudioElement[] = [];
-function ready() {
+function ready(n = others().length) {
   const used = [...lines.values()].filter((l) => l.el).length;
-  while (used + players.length < others().length) { const el = new Audio(); el.load(); players.push(el); }
+  while (used + players.length < n) { const el = new Audio(); el.load(); players.push(el); }
 }
+/** Si no se logra, se vuelve a intentar enseguida una vez, y luego con más calma: hay redes que no dejan, y para eso está el servidor. */
 const PATIENCE = [12_000, 12_000, 30_000, 60_000, 120_000];
 const later = (l: Line) => { l.next = Date.now() + PATIENCE[Math.min(l.tries++, PATIENCE.length - 1)]; };
 
@@ -156,7 +177,7 @@ function offer(l: Line, again = false) {
     tell(l, { sdp: l.pc.localDescription });
   }).catch(() => {});
 }
-function call(m: Mate) {
+function dial(m: Mate) {
   const n = (rounds.get(m.id) ?? 0) + 1;
   rounds.set(m.id, n);
   offer(connect(m, n));
@@ -193,23 +214,24 @@ socket.on('voz:de', (x: { from: string; tab: string; d: string }) => {
   }).catch(() => {});
 });
 
-/** Hace falta una conexión con cada quien mientras uno de los dos tenga el micrófono abierto, salvo que estén juntos. */
-const needs = (m: Mate) => (mic !== 'cerrado' || m.mic) && !beside(m.id);
+/** Hace falta una conexión con cada quien mientras uno de los dos tenga el micrófono abierto, salvo que estén juntos. En una charla, siempre. */
+const needs = (m: Mate) => !!call || ((mic !== 'cerrado' || m.mic) && !beside(m.id));
 function weave() {
   if (passive || pauses.has('oculta')) return;
   const now = Date.now();
   const people = new Map(others().map((m) => [m.id, m]));
+  const seated = call && liveOf(call.chat)?.people;
   for (const l of [...lines.values()]) {
     const m = people.get(l.id);
-    // Un corte de señal de unos segundos no deshace una conexión que sigue sonando.
-    if (!m) { l.gone ||= now; if (now - l.gone > 15_000) drop(l); continue; }
+    // Un corte de señal de unos segundos no deshace una conexión que sigue sonando. En una charla, mientras le guarden el sitio.
+    if (!m) { l.gone ||= now; if (seated ? !seated.includes(l.id) : now - l.gone > 15_000) drop(l); continue; }
     l.gone = 0;
     if (m.tab !== l.tab) { drop(l); continue; }
     if (needs(m)) l.idle = 0;
     else { l.idle ||= now; if (now - l.idle > 90_000) { drop(l, true); continue; } }
     if (!l.live && !l.idle && now > l.next && socket.connected) { if (leads(l.id)) offer(l, true); else { later(l); tell(l, { again: true }); } }
   }
-  if (DIRECT) for (const m of people.values()) if (leads(m.id) && !lines.has(m.id) && needs(m)) call(m);
+  if (DIRECT) for (const m of people.values()) if (leads(m.id) && !lines.has(m.id) && needs(m)) dial(m);
 }
 measureWith((id) => { const l = lines.get(id); return sounds(l) ? l!.pc.getReceivers()[0]?.getSynchronizationSources?.()[0]?.audioLevel : undefined; });
 
@@ -333,6 +355,7 @@ const clear = () => {
 
 /** Un trozo de mi voz: ¿estoy hablando? El silencio no se manda, y el umbral se ajusta solo al ruido del sitio. */
 function mine(pcm: Float32Array) {
+  if (call?.hushed) return;
   const v = power(pcm);
   floor = v < floor ? floor * 0.8 + v * 0.2 : Math.min(0.02, floor * 1.004 + 1e-6);
   if (v > Math.max(0.008, floor * (talking ? 2 : 3))) until = Date.now() + 360;
@@ -370,7 +393,9 @@ function release() {
   talking = false; until = 0; before = [];
   carry();
 }
-async function open() {
+let opening: Promise<void> | null = null;
+const open = () => (opening = unlock());
+async function unlock() {
   if (mic !== 'cerrado' || !want || pauses.size) return;
   mic = 'abriendo';
   refresh();
@@ -382,16 +407,19 @@ async function open() {
     // Mientras se pedía permiso se arrepintió, o la app se ocultó.
     if ((mic as Mic) !== 'abriendo' || !want || pauses.size || !t) { stream.getTracks().forEach((x) => x.stop()); if ((mic as Mic) === 'abriendo') mic = 'cerrado'; return refresh(); }
     track = t;
+    t.enabled = !call?.hushed;
     // Lo quitó el sistema: otra app, un audífono que se desconecta. Se prueba una vez más y, si no, se cierra.
-    t.onended = () => { if (track !== t) return; release(); mic = 'cerrado'; hello(); if (want) void open(); };
+    t.onended = () => { if (track !== t) return; release(); mic = 'cerrado'; told(); if (want) void open(); };
     mic = 'abierto';
+    failed = false;
     // En iPhone, abrir el micrófono puede dejar dormido el sonido del juego.
     audioContext();
     plug(stream).catch(() => {});
     carry();
-    hello();
+    told();
   } catch (err) {
     want = false;
+    failed = true;
     if ((mic as Mic) === 'abriendo') mic = 'cerrado';
     toast(why(err));
   }
@@ -401,22 +429,36 @@ function shut() {
   if (mic === 'cerrado') return;
   mic = 'cerrado';
   release();
-  hello();
+  told();
   refresh();
+}
+/** Cambió mi micrófono: que lo sepan los demás. */
+function told() {
+  if (!call) return hello();
+  if (call.inside && socket.connected) socket.emit('voz:micro', { on: speaking() });
 }
 /** Dentro del toque: el navegador solo deja abrir el micrófono y sonar así. Quien quiere hablar quiere oír: si el sonido estaba apagado, se enciende. */
 export function setMic(on: boolean) {
+  if (call) {
+    call.hushed = !on;
+    if (track) track.enabled = on;
+    talking = false; until = 0; before = [];
+    if (on && mic === 'cerrado') { want = true; void open(); }
+    told();
+    return refresh();
+  }
   want = on;
   passive = false;
   if (on && !soundOn()) setSound(true);
   if (on) void open(); else shut();
 }
 /** Quiénes están en mi mismo cuarto. Los demás, no. */
-export const setBeside = (ids: string[]) => { if (crew) crew = { ...crew, near: ids, ask: false }; socket.emit('voz:juntos', { ids }); weave(); refresh(); };
+export const setBeside = (ids: string[]) => { if (call) return; if (crew) crew = { ...crew, near: ids, ask: false }; socket.emit('voz:juntos', { ids }); weave(); refresh(); };
 /** Dejar de oír a alguien o volver a oírle. Querer oír a quien está al lado es decir que no está al lado. */
 export function setQuiet(id: string, v: boolean) {
+  if (call) id = playerIn(id) ?? id;
   if (v) mute.add(id); else mute.delete(id);
-  if (!v && !soundOn()) setSound(true);
+  if (!v && !call && !soundOn()) setSound(true);
   try { sessionStorage.setItem('oidos', JSON.stringify([code, [...mute]])); } catch { /* modo privado */ }
   if (!v && beside(id)) setBeside(crew!.near.filter((x) => x !== id)); else refresh();
 }
@@ -426,19 +468,44 @@ function pause(why: string, on: boolean) {
   refresh();
 }
 
-// ───────── La sala ─────────
+// ───────── Dónde se habla ─────────
 
 let greeting = false;
+/** Cada saludo lleva su número: solo cuenta la respuesta al último. */
+let turn = 0;
 /** «Aquí estoy.» Si todavía no me dejan entrar, se repite: justo al volver la señal, la sala tarda un instante en reconocerme. */
 function hello(tries = 6) {
   if (!code || !socket.connected || passive) return;
   greeting = true;
-  const at = code;
+  const mine = ++turn, at = code;
+  if (call) return sit(call, mine, tries);
   socket.timeout(4000).emit('voz:hola', { tab, mic: mic === 'abierto' }, (err: unknown, r?: { ok: boolean }) => {
+    if (mine !== turn) return;
     greeting = false;
-    if (code !== at) return;
     if (!err && r?.ok) { sent = '?'; return refresh(); }
-    if (tries) setTimeout(() => hello(tries - 1), 900);
+    if (tries) setTimeout(() => { if (code === at) hello(tries - 1); }, 900);
+  });
+}
+/** Lo mismo en la charla de un chat: sentarme, o decir que sigo ahí tras un corte. */
+function sit(c: Call, mine: number, tries: number) {
+  const on = speaking();
+  socket.timeout(8000).emit('charla:entrar', { chat: c.chat, tab, mic: on, back: c.inside }, (err: unknown, r?: { ok: boolean; over?: boolean; error?: string; live?: Live }) => {
+    // Colgó mientras le abrían la puerta: se avisa otra vez, que el primer adiós llegó antes de tiempo.
+    if (call !== c) { if (!err && r?.ok && calling() !== c.chat) socket.emit('charla:salir', { chat: c.chat }, () => {}); return; }
+    if (mine !== turn) return;
+    greeting = false;
+    if (!err && r?.ok) {
+      c.inside = true;
+      sent = '?';
+      know(c.chat, r.live);
+      if (speaking() !== on) told();
+      weave();
+      return refresh();
+    }
+    if (!err && (r?.over || !c.inside)) return close(r?.error ?? 'La charla ya terminó');
+    // Quien ya estaba dentro insiste. Quien entra prueba un par de veces y, si no hay manera, se le dice.
+    if (tries && (c.inside || tries > 4)) setTimeout(() => { if (call === c) hello(tries - 1); }, 900);
+    else if (!c.inside) close('No hay conexión. Prueba otra vez.');
   });
 }
 /** Todo lo que depende de quién está y quién habla. Se puede llamar las veces que haga falta. */
@@ -457,46 +524,51 @@ function refresh() {
   const s = (navigator as { audioSession?: { type: string } }).audioSession;
   try { const type = byServer.length && mic === 'cerrado' && !pauses.size ? 'playback' : 'auto'; if (s && s.type !== type) s.type = type; } catch { /* no lo permite */ }
   const next: Look = {
-    mic, lost, open: others().filter((m) => m.mic).map((m) => m.id), off: others().filter((m) => quiet(m.id) || !soundOn()).map((m) => m.id), near: crew?.near ?? [],
-    by: others().some((m) => m.mic && !quiet(m.id)) ? speaker() : null, ask: !!crew?.ask,
+    call: call?.chat ?? '', inside: !!call?.inside, mic: call?.hushed && mic === 'abierto' ? 'cerrado' : mic,
+    lost, open: others().filter((m) => m.mic).map((m) => m.id), off: others().filter((m) => quiet(m.id) || (!call && !soundOn())).map((m) => m.id), near: crew?.near ?? [],
+    by: others().some((m) => m.mic && !quiet(m.id)) ? speaker() : null, ask: !!crew?.ask, no: failed,
   };
   if (JSON.stringify(next) !== JSON.stringify(look)) { look = next; subs.forEach((f) => f()); }
 }
-/** Colgar del todo: salió de la sala o le sacaron. */
-function hang() {
-  code = me = ''; crew = null; want = passive = false; mic = 'cerrado'; feeding = false;
-  release();
-  for (const l of [...lines.values()]) drop(l);
-  rounds.clear();
+/** Levantarse de donde se hablaba. `keep`: el micrófono sigue abierto, que se va a hablar a otro sitio. */
+function rise(keep = false) {
+  for (const l of [...lines.values()]) drop(l, true);
+  code = me = ''; crew = null; passive = feeding = greeting = false; turn++;
   clearInterval(beat);
-  refresh();
+  hush();
+  if (!keep) { want = false; mic = 'cerrado'; release(); }
 }
 let beat: ReturnType<typeof setInterval> | undefined;
+function settle(key: string, id: string) {
+  [code, me] = [key, id];
+  try { const [at, list] = JSON.parse(sessionStorage.getItem('oidos') ?? '[]'); mute = new Set(at === code ? list : []); } catch { mute = new Set(); }
+  clearInterval(beat);
+  beat = setInterval(() => {
+    weave();
+    for (const [id, e] of ears) if (Date.now() - e.at > 8000) deafen(id);
+    if (!greeting && !passive && !pauses.has('oculta') && socket.connected && crew && !crew.people.some((m) => m.id === me)) hello(0);
+    remember();
+  }, 1000);
+}
+/** Colgar del todo: salió de la sala o le sacaron. */
+function hang() { rise(); refresh(); }
 function attend(r: RoomView | null) {
-  if (!r?.me) { if (code) hang(); return; }
-  if (r.code !== code || r.me !== me) {
-    if (code) hang();
-    [code, me] = [r.code, r.me];
-    try { const [at, list] = JSON.parse(sessionStorage.getItem('oidos') ?? '[]'); mute = new Set(at === code ? list : []); } catch { mute = new Set(); }
-    clearInterval(beat);
-    beat = setInterval(() => {
-      weave();
-      for (const [id, e] of ears) if (Date.now() - e.at > 8000) deafen(id);
-      if (!greeting && !passive && !pauses.has('oculta') && socket.connected && crew && !crew.people.some((m) => m.id === me)) hello(0);
-    }, 1000);
-    hello();
-  }
+  room = r?.me ? r : null;
+  if (call) return;
+  if (!room) { if (code) hang(); return; }
+  if (room.code !== code || room.me !== me) { if (code) hang(); settle(room.code, room.me!); hello(); }
   // A quien sacan de la sala se le corta ya, sin esperar.
-  const here = new Set(r.players.map((p) => p.id));
+  const here = new Set(room.players.map((p) => p.id));
   for (const l of [...lines.values()]) if (!here.has(l.id)) drop(l);
 }
 
 socket.on('voz:gente', (c: Crew) => {
-  if (!code) return;
+  if (!code || c.at !== code) return;
   const mate = c.people.find((m) => m.id === me);
   crew = c;
   const elsewhere = !!mate && mate.tab !== tab;
   // Si acabo de saludar, esta lista puede ser de justo antes: manda la siguiente.
+  if (elsewhere && !greeting && call) return close('Sigues en tu otro aparato');
   if (elsewhere && !greeting && !passive) {
     passive = true; want = false; mic = 'cerrado';
     release();
@@ -505,12 +577,122 @@ socket.on('voz:gente', (c: Crew) => {
   weave();
   refresh();
 });
-socket.on('disconnect', () => { feeding = false; refresh(); });
+/** Hasta cuándo supe del servidor antes de perderlo. Un teléfono guardado en el bolsillo se entera al despertar. */
+let lost = Date.now();
+/** La última charla, colgada sin señal: se dice al volver. */
+let owed = '';
+socket.on('disconnect', () => { lost = lastWord(); feeding = false; refresh(); });
 // Al volver la señal, la sala me reconoce y manda el estado: es el momento de saludar otra vez.
 let again = false;
-socket.on('connect', () => { again = true; });
-socket.on('estado', () => { if (again && code) { again = false; hello(); } });
-socket.on('expulsado', hang);
+socket.on('connect', () => {
+  again = true;
+  if (owed) { socket.emit('charla:salir', { chat: owed }, () => {}); owed = ''; }
+  // En una charla no hay que esperar a la sala. Tras mucho rato fuera no se vuelve a abrir el micrófono de nadie sin que lo toque.
+  if (!call) return;
+  if (call.inside && Date.now() - lost > 120_000) return close('Se cortó la charla');
+  // Hasta que me vuelvan a sentar no estoy: si esta vez no contestan, se insiste.
+  if (crew) crew = { ...crew, people: others() };
+  hello();
+});
+socket.on('estado', () => { if (again && code) { again = false; if (!call) hello(); } });
+socket.on('expulsado', () => { room = null; if (!call) hang(); });
+
+// ───────── La charla de un chat ─────────
+
+/** La pantalla no se apaga mientras se habla: en algunos teléfonos, con ella se iría la voz. */
+let lamp: { release(): Promise<void>; released: boolean } | null = null;
+const lit = async () => {
+  const off = () => !!call && !document.hidden && (!lamp || lamp.released);
+  try { if (off()) { const l = await (navigator as any).wakeLock?.request('screen'); if (off()) lamp = l; else void l?.release(); } } catch { /* no disponible */ }
+};
+/** Si la página se recarga en mitad de una charla, al volver se sigue en ella. */
+const remember = () => { try { if (call?.inside) sessionStorage.setItem('charla', JSON.stringify({ chat: call.chat, me, hushed: call.hushed, at: Date.now() })); } catch { /* modo privado */ } };
+const forget = () => { try { sessionStorage.removeItem('charla'); } catch { /* modo privado */ } };
+
+/**
+ * Entrar a hablar en un chat. Dentro del toque: el navegador solo deja abrir el micrófono y sonar así.
+ * Si nadie hablaba todavía, primero se abre el micrófono: no se llama a nadie para que no se oiga nada. Si ya hay gente, se entra y se abre a la vez.
+ * `off`: a quienes no se quiere oír. `back`: se vuelve a una en la que ya se estaba.
+ */
+export async function enterCall(chat: string, id: string, { off = [] as string[], back = false, hushed = false } = {}) {
+  if (call?.chat === chat) return;
+  if (call) socket.emit('charla:salir', { chat: call.chat }, () => {});
+  pauses.clear();
+  rise(true);
+  const c: Call = { chat, me: id, hushed, inside: back }, going = liveOf(chat);
+  call = c;
+  settle(chat, id);
+  for (const x of off) mute.add(x);
+  want = true; failed = false;
+  if (track) track.enabled = !hushed;
+  audioContext();
+  if (DIRECT) ready(Math.max(going?.people.length ?? 0, 3));
+  void lit();
+  if (mic === 'cerrado') void open();
+  setCalling(chat);
+  refresh();
+  if (!going && !back) {
+    await opening;
+    if (call !== c) return;
+    if (mic !== 'abierto') return close();
+  }
+  hello();
+  // Sin señal no se queda «entrando» para siempre.
+  setTimeout(() => { if (call === c && !c.inside) close('No hay conexión. Prueba otra vez.'); }, 15_000);
+}
+/** Se acabó la charla en este teléfono: se suelta todo y, si se está en una sala, la voz vuelve a ser la de ella. */
+function close(text = '') {
+  if (!call) return;
+  call = null;
+  rise();
+  forget();
+  void lamp?.release(); lamp = null;
+  if (text) toast(text);
+  refresh();
+  setCalling('');
+  // Escondida, la sala se atiende al volver: el micrófono sigue como si se acabara de guardar el teléfono.
+  if (document.hidden && COARSE()) { pauses.add('oculta'); away = Date.now(); }
+  attend(room);
+}
+export function hangUp() {
+  if (!call) return;
+  const { chat } = call;
+  close();
+  if (socket.connected) socket.emit('charla:salir', { chat }, () => {}); else owed = chat;
+}
+/** Al abrir la página: si se recargó en mitad de una charla, sigue en ella. */
+export function resumeCall(id: string) {
+  let was: { chat: string; me: string; hushed: boolean; at: number } | null = null;
+  try { was = JSON.parse(sessionStorage.getItem('charla') ?? 'null'); } catch { /* dañado */ }
+  forget();
+  if (was?.me === id && Date.now() - was.at < 90_000) void enterCall(was.chat, id, { back: true, hushed: was.hushed });
+}
+onCall((e) => {
+  if (!call || e.chat !== call.chat) return;
+  // Terminó para todos, o me sacaron del grupo.
+  if (!e.live || (call.inside && !greeting && !e.live.people.includes(call.me))) return close();
+  weave();
+  refresh();
+});
+// Salir de una partida recarga la página, y eso cortaría la voz: mientras se habla, se sale sin recargar.
+stayWhile(() => !!call);
+
+/** Quien habla en la charla y además juega en la misma sala: ahí tiene otro nombre interno. Se reconoce por su alias. */
+export function inRoom(id: string): string | undefined {
+  if (!call || !room) return undefined;
+  if (id === call.me) return room.me!;
+  const alias = rowOf(call.chat)?.members.find((m) => m.id === id)?.alias;
+  return alias && room.players.find((p) => p.alias === alias)?.id;
+}
+/** Y al revés: de la sala a la charla. */
+function playerIn(id: string): string | undefined {
+  const alias = room?.players.find((p) => p.id === id)?.alias;
+  return alias ? rowOf(call!.chat)?.members.find((m) => m.alias === alias)?.id : undefined;
+}
+/** Alguien de la sala que está en mi charla: nos oímos por ahí. */
+export const hears = (id: string) => { const u = call && playerIn(id); return !!u && !!liveOf(call!.chat)?.people.includes(u); };
+// En la partida, su foto se ilumina igual aunque la voz venga de la charla.
+alsoAs(inRoom);
 
 for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => {
   for (const l of lines.values()) if (l.el?.paused) start(l);
@@ -520,10 +702,18 @@ for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(
 for (const e of ['sonido', 'online']) addEventListener(e, () => { for (const l of lines.values()) if (!l.live) l.next = 0; refresh(); });
 addEventListener('graba', (e) => pause('graba', (e as CustomEvent<boolean>).detail));
 // En el móvil, al salir de la app se cierra el micrófono y deja de sonar. Si se vuelve pronto, todo sigue como estaba.
+// Hablando en una charla no: se puede mirar otra cosa mientras tanto, como en cualquier llamada.
 let away = 0;
 let nap: ReturnType<typeof setTimeout> | undefined;
 document.addEventListener('visibilitychange', () => {
-  if (!matchMedia('(pointer: coarse)').matches || document.hidden === pauses.has('oculta')) return;
+  if (call) {
+    if (document.hidden) return remember();
+    void lit();
+    // Otra app o una llamada se quedó con el micrófono y el sistema no lo devolvió: se pide otra vez.
+    setTimeout(() => { if (call && !document.hidden && mic === 'abierto' && track?.muted) { release(); mic = 'cerrado'; void open(); } }, 1500);
+    return;
+  }
+  if (!COARSE() || document.hidden === pauses.has('oculta')) return;
   clearTimeout(nap);
   if (document.hidden) {
     away = Date.now();

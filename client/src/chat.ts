@@ -2,8 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { sure } from './sure.tsx';
 import { STICKERS, type ChatEvent, type ChatMessage, type ChatRow, type RoomMessage, type StickerId } from '../../shared/types.ts';
 import { ask, clearNotes, goToRoom, openSheet, sheetNow, toast } from './cuenta.ts';
+import { calling, forgetCalls, know, learn } from './charla.ts';
 import { enter, profile, seat, socket } from './net.ts';
-import { pop } from './sound.ts';
+import { pop, rings } from './sound.ts';
 import { withNames } from '../../shared/menciones.ts';
 import { travel, type Trip } from './viaje.ts';
 import type { Clip } from './voz.ts';
@@ -12,7 +13,7 @@ import type { Clip } from './voz.ts';
 export type Draft = Omit<ChatMessage, 'id'> & { id: 0; key: string; failed?: string; photo?: string; audio?: Blob; src?: string; /** De 0 a 1, mientras sube la foto o la voz. */ sent?: number };
 export interface Talk { list: ChatMessage[]; mine: Draft[]; more: boolean; ready: boolean }
 /** `sala`: el chat de la partida. Lo demás es el id de una conversación. */
-export type View = null | { kind: 'lista' } | { kind: 'sala' } | { kind: 'grupo'; chat?: string } | { kind: 'chat'; id: string; /** Mensaje al que hay que llegar. */ at?: number } | { kind: 'info'; id: string } | { kind: 'buscar' | 'tabla' | 'duelos' | 'records'; id: string; /** Se abrió desde la conversación, y ahí vuelve. */ by?: 'chat' };
+export type View = null | { kind: 'lista' } | { kind: 'sala' } | { kind: 'grupo'; chat?: string } | { kind: 'chat'; id: string; /** Mensaje al que hay que llegar. */ at?: number } | { kind: 'info'; id: string } | /** Hablando, a pantalla completa. */ { kind: 'charla'; id: string } | { kind: 'buscar' | 'tabla' | 'duelos' | 'records'; id: string; /** Se abrió desde la conversación, y ahí vuelve. */ by?: 'chat' };
 interface State {
   view: View; rows: ChatRow[] | null; talks: Record<string, Talk>; typing: Record<string, Record<string, number>>;
   room: RoomMessage[]; roomNew: number; peek: { key: string; id: string; name: string; text: string; kind: ChatMessage['kind']; from?: string } | null;
@@ -59,6 +60,7 @@ function restore() {
 function resend() { for (const t of Object.values(state.talks)) for (const d of t.mine) if (d.failed === OFFLINE) void post(d); }
 const EMPTY: Talk = { list: [], mine: [], more: false, ready: false };
 export const talkOf = (id: string) => state.talks[id] ?? EMPTY;
+export const rowOf = (id: string) => state.rows?.find((r) => r.id === id);
 const patch = (id: string, t: Partial<Talk>) => { set({ talks: { ...state.talks, [id]: { ...talkOf(id), ...t } } }); if (t.mine) keep(); };
 /** Al bloquear o desbloquear cambia lo que se ve en los grupos: lo guardado se vuelve a pedir. */
 export function forgetTalks() {
@@ -81,13 +83,18 @@ export function preview(m: { kind: ChatMessage['kind']; body: string; deleted?: 
   return m.kind === 'foto' ? m.body || 'Foto' : m.kind === 'sticker' ? STICKERS[m.body as StickerId]?.text ?? 'Sticker' : m.kind === 'invitacion' ? `Invitación a la sala ${m.body}` : m.kind === 'voz' ? 'Nota de voz' : m.body;
 }
 
+let insist: ReturnType<typeof setTimeout> | undefined;
 export async function loadRows() {
-  const r = await ask('chats');
-  if (!r.ok) return;
+  clearTimeout(insist);
+  const who = myId, r = await ask('chats');
+  if (who !== myId) return;
+  // Una respuesta perdida no deja la lista en blanco: mientras no haya nada que enseñar, se vuelve a pedir.
+  if (!r.ok) { if (!state.rows && myId) { clearTimeout(insist); insist = setTimeout(() => void loadRows(), 1000); } return; }
   // Una conversación recién abierta y todavía vacía no viene en la lista.
   const v = state.view;
-  const blank = (state.rows ?? []).filter((x) => x.kind === 'dm' && !x.last && v && 'id' in v && v.id === x.id && !r.chats.some((y: ChatRow) => y.id === x.id));
+  const blank = (state.rows ?? []).filter((x) => x.kind === 'dm' && !x.last && ((v && 'id' in v && v.id === x.id) || calling() === x.id) && !r.chats.some((y: ChatRow) => y.id === x.id));
   set({ rows: [...r.chats, ...blank] });
+  learn(r.chats);
 }
 /** Trae lo último y lo une a lo que ya había, por si se perdió algo sin conexión. */
 async function loadTalk(id: string) {
@@ -99,6 +106,7 @@ async function loadTalk(id: string) {
   const joins = old.list.length && now.length && now[0].id <= old.list[old.list.length - 1].id;
   patch(id, { ready: true, list: joins ? [...old.list.filter((m) => m.id < now[0].id), ...now] : now, more: joins ? old.more : r.more, mine: old.mine.filter((d) => !now.some((m) => m.key === d.key)) });
   upsert(r.chat);
+  know(id, r.chat.live);
   read(id);
 }
 const older = new Map<string, Promise<void>>();
@@ -239,13 +247,14 @@ function arrive(m: ChatMessage) {
   } else patch(m.chat, { mine: t.mine.filter((d) => d.key !== m.key) });
   if (state.typing[m.chat]?.[m.from]) set({ typing: { ...state.typing, [m.chat]: { ...state.typing[m.chat], [m.from]: 0 } } });
   const row = state.rows?.find((r) => r.id === m.chat);
-  const foreign = m.from !== myId && m.kind !== 'nota';
+  // Quien ya está hablando ahí no tiene nada que leer de esa charla.
+  const foreign = m.from !== myId && m.kind !== 'nota' && !(m.kind === 'charla' && calling() === m.chat);
   if (row && (row.last?.id ?? 0) < m.id) upsert({ ...row, last: m, unread: foreign && !watching(m.chat) ? row.unread + 1 : row.unread, mention: row.mention || (!watching(m.chat) && !!m.to?.includes(myId)) });
   const peek = () => {
     const c = state.rows?.find((r) => r.id === m.chat);
     const call = !!m.to?.includes(myId);
-    if (!c || !foreign || watching(m.chat) || (c.muted && !call)) return;
-    pop();
+    if (!c || !foreign || watching(m.chat) || (c.muted && !call) || (m.kind === 'charla' && !m.call?.live)) return;
+    if (m.kind === 'charla') rings(); else pop();
     set({ peek: { key: `c${m.id}`, id: m.chat, from: m.from, name: call ? `${m.name} te mencionó en ${c.name}` : c.kind === 'grupo' ? `${m.name} en ${c.name}` : m.name, text: withNames(preview(m), c.members), kind: m.kind } });
   };
   // La primera vez que alguien escribe, esa conversación todavía no está en la lista.
@@ -285,7 +294,9 @@ export async function joinFrom(code: string) {
     if (seat.get()!.code === code) return show(null);
     if (!(await sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala'))) return;
   }
-  goToRoom(code);
+  // Hablando no se recarga la página: lo que tapa la sala se quita aquí.
+  if (calling()) show(null);
+  void goToRoom(code);
 }
 
 // ───────── Chat de la sala ─────────
@@ -302,6 +313,7 @@ export function setMyId(id: string) {
   for (const k of Object.keys(drafts)) if (k !== 'sala') delete drafts[k];
   myId = id;
   set({ rows: null, talks: {}, typing: {}, peek: null, ...(state.view && state.view.kind !== 'sala' && !id ? { view: null } : {}) });
+  forgetCalls();
   if (!id) return;
   restore();
   void loadRows();
@@ -312,7 +324,12 @@ export function bootChat() {
   const link = (url: string) => new URL(url, location.href).searchParams.get('chat');
   const first = link(location.href);
   if (first) { wanted = first; history.replaceState(null, '', '/'); }
-  navigator.serviceWorker?.addEventListener('message', (e) => { const id = e.data?.url && link(e.data.url); if (id) openLater(id); });
+  navigator.serviceWorker?.addEventListener('message', (e) => {
+    const url = e.data?.url && new URL(e.data.url, location.href).searchParams, id = url && url.get('chat');
+    if (id) openLater(id);
+    // Tocó un aviso mientras habla: lo que haría una recarga, sin recargar.
+    else if (url && calling() && !seat.get()) { if (url.has('sala')) void joinFrom(url.get('sala')!); else if (url.has('amigos')) { show(null); openSheet('amigos'); } }
+  });
   socket.on('chat', (e: ChatEvent) => {
     if (e.kind === 'mensaje') arrive(e.message);
     else if (e.kind === 'cambio') swap(e.message);

@@ -24,7 +24,7 @@ function until(room: R, phase: string) {
 
 const settle = (room: InstanceType<typeof Room>) => (room as any).fire();
 
-test('se apuesta a ciegas: la pregunta le llega a todos a la vez, y la respuesta a nadie', () => {
+test('quien apuesta ve la pregunta sin las opciones; quien responde y la TV no la ven, y la respuesta no le llega a nadie', () => {
   const room = sala(4);
   room.act(room.players[0], { type: 'start', minutes: 30 });
   until(room, 'bet');
@@ -32,8 +32,10 @@ test('se apuesta a ciegas: la pregunta le llega a todos a la vez, y la respuesta
   assert.equal(room.view(target).turn!.question, null);
   assert.equal(room.view(null).turn!.question, null);
   const other = room.players.find((p) => p.id !== target)!;
-  assert.equal(room.view(other.id).turn!.question, null);
-  assert.ok(room.view(other.id).turn!.category);
+  const secret = (room as any).turn.question;
+  assert.deepEqual(room.view(other.id).turn!.question, { category: secret.category, text: secret.text, options: [], correct: null });
+  for (const o of secret.options) assert.ok(!JSON.stringify(room.view(other.id).turn).includes(JSON.stringify(o)), `se ve la opción «${o}»`);
+  assert.ok(room.view(target).turn!.category);
   room.act(room.get(target)!, { type: 'bet', value: true });
   assert.equal((room as any).turn.bets.size, 0);
   room.destroy();

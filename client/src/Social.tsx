@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { RoomView, Session } from '../../shared/types.ts';
 import { badge, canPush, goToRoom, openSheet, pushOn, reconnect, seen, setPush, sheetNow, useAccount } from './cuenta.ts';
+import { Globito, useCharla } from './Charla.tsx';
+import { useCalls } from './charla.ts';
 import { ChatApp, Peek } from './Chat.tsx';
 import { setMyId, show, unreadCount, useChat, viewNow } from './chat.ts';
 import { Face } from './Cara.tsx';
@@ -104,6 +106,8 @@ export function Social({ r }: { r: RoomView | null }) {
   const chat = useChat();
   const { view } = chat;
   const myId = s?.me?.id ?? '';
+  useCharla(myId, !!s);
+  const { mine: talking } = useCalls();
   const waiting = myId ? unreadCount(chat) + (s?.pending ?? 0) : 0;
   useEffect(() => badge(waiting), [waiting]);
   useEffect(() => { if (s) setMyId(myId); }, [!!s, myId]);
@@ -123,12 +127,13 @@ export function Social({ r }: { r: RoomView | null }) {
       {n && !(sheet === 'amigos' && !sub && n.kind === 'solicitud') && (
         <div className="notice" role="alert"><Face c={n.from} />
           <p>{n.kind === 'invitacion' ? <><b>{n.from.name}</b> te invita</> : n.kind === 'solicitud' ? <><b>{n.from.name}</b> quiere agregarte</> : <><b>{n.from.name}</b> ya está en tus amistades</>}</p>
-          {n.kind === 'invitacion' ? <button className="mini go" onClick={() => void (r ? sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala') : Promise.resolve(true)).then((ok) => ok && goToRoom(n.code))}>Entrar</button>
+          {n.kind === 'invitacion' ? <button className="mini go" onClick={() => void (r ? sure('¿Salir de esta sala para entrar en la otra?', 'Cambiar de sala') : Promise.resolve(true)).then((ok) => { if (!ok) return; if (talking) show(null); void goToRoom(n.code); })}>Entrar</button>
             : n.kind === 'solicitud' && <button className="mini go" onClick={() => { seen(); show(null); openSheet('amigos'); }}>Ver</button>}
           <button className="mini" aria-label="Cerrar" onClick={seen}><Cerrar /></button>
         </div>
       )}
-      {!n && !view && <Peek r={r} quiet={!!r && mustPlay(r)} />}
+      {!n && (!view || (chat.peek?.kind === 'charla' && view.kind !== 'lista')) && <Peek r={r} me={myId} quiet={!!r && mustPlay(r)} />}
+      {talking && !r && !(view && (view.kind === 'chat' || view.kind === 'charla') && view.id === talking) && <Globito me={myId} />}
       {text && <div className="toast" role="status">{text}</div>}
     </>
   );

@@ -55,7 +55,7 @@ export const Ghosts = () => <ul aria-hidden>{[0, 1, 2].map((i) => <li key={i} cl
 
 type State = { kind: 'corta' } | { kind: 'buscando' } | { kind: 'error'; text: string } | { kind: 'lista'; q: string; found: Card[] };
 
-const linkOf = (me: Account) => `${location.origin}/?amigo=${me.alias}`;
+const linkOf = (me: Account) => `${location.origin}/@${me.alias}`;
 async function shareMe(me: Account) {
   try {
     if (navigator.share) return await navigator.share({ title: 'Sabichoso', text: 'Agrégame en Sabichoso', url: linkOf(me) });

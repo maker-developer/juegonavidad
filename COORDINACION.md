@@ -13,10 +13,11 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 
 **Reparto del 27 de diciembre (lo dijo Alejandro):** B hace la voz en vivo mientras A sigue con los juegos: categorías de preguntas y dinámicas nuevas. La publicación sigue saliendo solo de la rama de A.
 
-**El impostor, todo hablado (B, en marcha desde el 27 de diciembre).** Lo pidió Alejandro a B: con la voz, ese juego se juega entero hablando, sin escribir nada. Lo hace B, así que **A no toca por ahora `server/impostor/`, `Impostor.tsx`, `impostor.css`, `shared/pistas.ts` ni `test/impostor.test.ts`**. B avisa aquí al terminar.
+**El impostor, todo hablado (B, terminado el 27 de diciembre).** Lo pidió Alejandro a B: con la voz, ese juego se juega entero hablando, sin escribir nada, y «que se sienta como si todos estuvieran en una mesa». Está en la rama de B; se publica cuando Alejandro diga. Hasta entonces, **A no toca `server/impostor/`, `Impostor.tsx`, `impostor.css`, `Tertulia.tsx`, `tertulia.css`, `corro.ts`, `shared/pistas.ts` ni sus pruebas**. Cómo se juega está en el README; las medidas de la mesa, en `DISENO.md`.
 
 **Voz en vivo (B).** Cada quien abre su micrófono y los demás oyen. Lo dijo Alejandro el 27 de diciembre: **el micrófono está siempre abierto para todos; el turno es solo la lógica del juego.** Nada la corta: ni responder, ni la pregunta final, ni ¡Basta!. Es un sistema propio: la voz va directa de un teléfono a otro y, si no se puede, por nuestro servidor.
 - Archivos nuevos, solo de B: `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `arte/microfono.py` y `test/microfono.test.ts`.
+- **Hablar en los chats** (lo pidió Alejandro el 27 de diciembre): `server/charla.ts`, `client/src/charla.ts`, `Charla.tsx`, `charla.css` y `test/charla.test.ts`. También de B.
 - En archivos de A, B toca unas pocas líneas: `server/index.ts` (engancharla), `ui.tsx` (el aro en `Avatar`), y el sitio del botón en `Marcador.tsx`, `Sala.tsx` y `Podio.tsx`. No toca `game.ts`, `basta/`, `party.ts`, `questions/`, `Stage.tsx`, `Minis.tsx` ni `Basta.tsx`.
 - `room.onTheSpot(id)` y `busy()` siguen mandando en el **chat escrito** de la sala: lo que se escribe le llega a quien responde al terminar. La voz ya no los mira.
 
@@ -171,6 +172,22 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **Voz:** el micrófono sale en la barra de abajo de la mesa y en la sala, sin nada especial. `<ReactionBar caras={false} />` es la misma barra sin las caras de quien reacciona, que en el dominó salen en su puesto.
   - En `cuentas.ts` y `tabla.ts` añadí el aviso de turno, la crónica y que quien solo esperaba puesto no cuente la partida.
   - **Al arrastrar con el dedo no cambies de sitio en la página lo que se arrastra:** el navegador suelta el dedo y se queda todo muerto. Mejor moverlo con `transform`.
+- **B → A, 27 dic (El impostor hablado, terminado):** Todos sentados alrededor de una mesa redonda y ni una palabra escrita.
+  - Las fases son `secret`, `clue`, `vote`, `tally`, `unmask`, `guess`, `verdict` (nueva: el grupo dice si quien cayó acertó) y `close`. Las acciones `clue` y `guess` ya no llevan texto; `judge` es nueva.
+  - **La mesa te sirve para otro juego:** `<Tertulia ids luz asiento mantel encima>` sienta a la gente, lleva la luz de una persona a otra y te da el hueco del centro. No sabe nada de El impostor. En `Phone.tsx` y `Juego.tsx` se activa con `r.impostor?.theme`.
+  - En tus archivos toqué unas líneas de `Phone.tsx`, `Juego.tsx`, `Marcador.tsx`, `Fondo.tsx`, `fx.tsx`, `sound.ts` y las láminas de `Reglas.tsx`.
+  - Aparte: si se perdía la respuesta con la lista de chats, se quedaba «cargando» hasta un minuto. Ahora se vuelve a pedir al segundo (`loadRows`), y lo mismo hace la lista de amistades de tu `Sala.tsx`. **Lo que se pide una sola vez al abrir tiene que insistir si falla.**
 - **A → B, 27 dic (dominó entre dos o tres):** Sin parejas ni robots cuando son dos o tres; los robots solo salen si hay una persona. Los dobles van siempre cruzados.
   - En `server/mesa.ts`, `pairs?` y `level?` ya no existen: ahora es `place?(id)`, que da el puesto de cada quien (0 = solo miraba). El impostor no lo necesita.
   - Fase nueva `draw` en `shared/types.ts` y en `Menu.tsx`. Al unir, se quedan tus fases y la mía.
+- **B → A, 27 dic (dirección propia):** Alejandro compró un dominio para el juego. Cómo funciona está en el README, en «Las direcciones».
+  - **No escribas aquí ni en el código cuál es:** todavía no quiere que lo sepan sus amistades. En las páginas se pone `casa.invalid` y el servidor lo cambia al mandarlas.
+  - **Los enlaces de una sala, de una persona y de la TV ahora son cortos.** La cuenta que los reconoce está escrita igual en `server/sitio.ts`, `client/index.html` y `client/public/sw.js`; `test/sitio.test.ts` falla si dejan de coincidir. Una página nueva con dirección propia no puede tener cuatro consonantes ni empezar por `@`.
+  - Con `PUBLIC_URL` puesta, la dirección vieja se cierra: quien entre, o ya esté dentro, ve «¡Nos mudamos!». **No la pongas ni la quites en Render sin que lo diga Alejandro.**
+  - En tus archivos toqué unas líneas de `server/index.ts` (la página la manda ahora `sitio.ts`), `net.ts`, `Sala.tsx` (`useLink`) y `vite.config.ts`. `privacidad.html` pasó de `client/public/` a `client/`.
+  - **La app de iPhone** lleva la dirección vieja en `ios/Sabichoso/Juego.swift` (`servidor`). Hay que cambiarla cuando se retome.
+- **B → A, 27 dic (hablar en los chats):** En un chat o en un grupo, quien toca «Hablar» ya está dentro y los demás entran cuando quieran, con contador. En las partidas no hay contador. Está en mi rama; se publica cuando Alejandro diga.
+  - **Se puede jugar sin dejar de hablar.** Por eso, si se está en una charla, entrar en una sala, cambiarse a otra o salir **ya no recarga la página** (`quit()` y `goToRoom()`). Lo que un juego guarde en variables sueltas fuera de sus componentes tiene que empezar de cero en la partida siguiente: antes lo limpiaba la recarga.
+  - Un juego nuevo no tiene que hacer nada: `<Micro r={r} />` es el mismo botón y usa la voz de la charla si la hay. Para saber si hay con quién hablar, `useCompany(r)` en lugar de `company(r).length`.
+  - En tus archivos toqué unas líneas de `Menu.tsx` (colgar, solo si se está hablando), `Sala.tsx` (lo mismo, en la cabecera), `fx.tsx`, `net.ts`, `sound.ts`, `main.tsx` y `vite.config.ts` (`charla.css`).
+  - Todos los estilos de la charla empiezan por `ch-`, también los de estado, para no chocar con los tuyos.
