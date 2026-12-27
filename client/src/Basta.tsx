@@ -114,7 +114,8 @@ export function Apunte({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const cell = (i: number) => box.current!.querySelectorAll('input')[i];
   // El chat se aparta: lo que se estuviera escribiendo allí queda guardado.
   useEffect(() => { show(null); if (!touch()) cell(0)?.focus({ preventScroll: true }); }, []);
-  useEffect(() => { if (r.phase === 'write') { keepSheet(id, Object.fromEntries(b.cats.map((c, i) => [c.id, words[i]]))); draft(b.key, words); } }, [words]);
+  // Se guarda siempre: la última letra puede llegar justo cuando alguien grita, y si el servidor se cae ahí no se pierde.
+  useEffect(() => { keepSheet(id, Object.fromEntries(b.cats.map((c, i) => [c.id, words[i]]))); if (r.phase === 'write') draft(b.key, words); }, [words]);
   useLayoutEffect(() => {
     if (r.phase !== 'stop') return;
     draft(b.key, words, true);
@@ -131,7 +132,7 @@ export function Apunte({ r, menu }: { r: RoomView; menu: ReactNode }) {
   };
   const call = () => {
     if (!open) return;
-    if (ready) { tap(.2); return act({ type: 'basta', words }); }
+    if (ready) { tap(.2); return act({ type: 'basta', words, key: b.key }); }
     setMiss((x) => x + 1);
     navigator.vibrate?.([20, 40, 20]);
     cell(good.indexOf(false))?.focus({ preventScroll: true });
