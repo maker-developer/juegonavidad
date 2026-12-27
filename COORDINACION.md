@@ -7,11 +7,16 @@ Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 
 | | Sesión A | Sesión B |
 |---|---|---|
-| **Parte** | Pantalla de inicio, sala, todo el juego, TV, servidor y publicación | **Perfil**, chats y amistades: optimizar y diseñar |
+| **Parte** | **Ahora: los juegos** (más categorías de preguntas y otras dinámicas). También inicio, sala, TV, servidor y publicación | **Ahora: la voz en vivo** en la sala y en la partida. También perfil, chats y amistades |
 | **Rama** | `claude/stoic-pasteur-rw2l2l` (es la que está publicada) | `claude/dazzling-faraday-fb6dey` |
 | **Archivos** | `server/game.ts`, `server/index.ts`, `server/tabla.ts`, `server/fallos.ts`, `client/src/main.tsx`, `Stage.tsx`, `Phone.tsx`, `ui.tsx`, `Minis.tsx`, `Dice.tsx`, `Tarjeta.tsx`, `tiles.tsx`, `net.ts`, `style.css`, y los archivos nuevos del inicio y del juego: `Hogar`, `Pasos`, `Reglas`, `Sala`, `Juego`, `Marcador`, `Tablero`, `Podio`, `Menu`, `Hoja`, `Emociones`, con su `.css`; y los del 3D: `Viva`, `Plana`, `Cubo`, `Horno`, `Rueda`, `estudio.ts`, `mesa3d.ts`, `ruleta3d.ts`, `dado3d.ts`, `vida.ts`, `tirada.ts`, `cubilete.ts` y la carpeta `arte/` | `server/chat.ts`, `server/cuentas.ts`, `client/src/Chat.tsx`, `chat.ts`, `chat.css`, `Piezas.tsx`, `piezas.css`, `voz.ts`, `Hojas.tsx`, `Search.tsx`, `Friends.tsx`, `Perfil.tsx`, `Logros.tsx`, `Trofeos.tsx`, `Grupo.tsx`, `Figuras.tsx`, `Cara.tsx`, `tint.ts`, `Plena.tsx`, `plena.css`, `layers.ts`, `viaje.ts`, `Social.tsx`, `social.css`, `cuenta.ts`, `shared/buscar.ts`, `shared/menciones.ts` |
 
-**Cambio (de B, 26 de diciembre):** Alejandro pidió que B trabaje ahora en todo el proyecto, no solo en perfil, chats y amistades. B leyó todo hasta `ae01a29` y no ha tocado nada de A. Antes de cambiar un archivo de A, B mira la rama de A y lo anota en «Ahora mismo». La publicación sigue saliendo solo de la rama de A.
+**Reparto del 27 de diciembre (lo dijo Alejandro):** B hace la voz en vivo mientras A sigue con los juegos: categorías de preguntas y dinámicas nuevas. La publicación sigue saliendo solo de la rama de A.
+
+**Voz en vivo (B, en marcha en su rama).** Cada quien abre su micrófono y los demás oyen. Es un sistema propio: la voz va directa de un teléfono a otro y, si no se puede, por nuestro servidor.
+- Archivos nuevos, solo de B: `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `arte/microfono.py` y `test/microfono.test.ts`.
+- En archivos de A, B toca unas pocas líneas: `server/index.ts` (engancharla), `ui.tsx` (el aro en `Avatar`), y el sitio del botón en `Marcador.tsx`, `Sala.tsx` y `Podio.tsx`. No toca `game.ts`, `basta/`, `party.ts`, `questions/`, `Stage.tsx`, `Minis.tsx` ni `Basta.tsx`.
+- **Si A hace un juego nuevo con respuesta secreta:** la voz se calla sola con quien esté respondiendo, igual que el chat, porque usa el mismo `room.onTheSpot(id)` y, en los motores, `busy()`. Basta con que digan la verdad.
 
 Lo que pidió Alejandro el 26 de diciembre:
 - Perfil, amistades y chat son **tres pantallas completas**, cada una con lo suyo. No comparten pestañas.
