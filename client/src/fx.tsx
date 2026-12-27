@@ -150,10 +150,11 @@ export function ReactionBar({ r, solo }: { r: RoomView; solo?: boolean }) {
     react(e);
     setHot({ e, at: Date.now() });
   };
+  const voz = company(r).length ? 'con-voz' : '';
   return (
-    <div className="palco">
+    <div className={`palco ${voz} ${solo ? 'solo' : ''}`}>
       {!r.tv && !solo && <Grada r={r} />}
-      <div className={`emojis ${company(r).length ? 'con-voz' : ''}`} role="group" aria-label="Reacciones">
+      <div className="emojis" role="group" aria-label="Reacciones">
         {!solo && REACTIONS.map((e) => {
           const now = hot?.e === e;
           return <button key={e} className={now ? 'va vive' : ''} aria-label={reactionName(e)} onClick={() => send(e)}><span key={now ? hot.at : 0}><Emo e={e} /></span>{now && r.tv && <i key={`v${hot.at}`} className="lanzada"><Emo e={e} borde /></i>}</button>;

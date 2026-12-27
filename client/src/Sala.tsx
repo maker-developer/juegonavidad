@@ -153,7 +153,7 @@ export function Lobby({ r }: { r: RoomView }) {
             <button className="de-rato" disabled={!host} aria-label={`Duración: ${minutes} minutos`} onClick={open('rato')}><Dial m={minutes} /><b>{minutes} min</b></button></>
         )}
       </div>
-      <footer><Micro r={r} junto />{!host ? <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} empieza</p>
+      <footer><Micro r={r} como="junto" />{!host ? <p className="espera"><i /><i /><i />{nameOf(r, r.hostId)} empieza</p>
         : <button className={`btn grande ${solo ? 'blanco' : 'brilla'}`} disabled={!r.canStart} onClick={() => { tap(); act({ type: 'start', game, minutes, pack: theme, letters }); }}>{!r.canStart ? 'Falta gente' : solo ? 'Probar con robots' : <><Jugar /> ¡Empezar!</>}</button>}</footer>
       {steps.step === 'juego' && <Step key="juego" title="¿A qué jugamos?" way={steps.way} back={steps.back}><PickGame value={game} pick={(g) => change({ game: g })} /></Step>}
       {steps.step === 'letras' && <Step key="letras" title="¿Cuántas letras?" way={steps.way} back={steps.back}><PickLetters value={letters} pick={(n) => change({ letters: n })} /></Step>}

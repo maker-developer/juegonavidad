@@ -78,7 +78,7 @@ export function Phone({ r, stage, menu, cheer }: { r: RoomView; stage: ReactNode
       <Backdrop tone={tone} rays={tone === 'mango' && (r.phase === 'difficulty' || r.phase === 'finalBet')} bar="#17113a" />
       <Hud r={r} menu={menu} />
       {board ? <div className="escenario"><Board r={r}>{stage}</Board></div> : <Fit steps>{stage}</Fit>}
-      {(!taps || live || r.phase === 'check') && <footer className={`grada ${taps && r.phase === 'check' ? 'con-sello' : ''}`}>{taps && r.phase === 'check' ? <><Micro r={r} junto /><Sello /></> : <ReactionBar r={r} solo={taps} />}</footer>}
+      {(!taps || live || r.phase === 'check') && <footer className={`grada ${taps && r.phase === 'check' ? 'con-sello' : ''}`}>{taps && r.phase === 'check' ? <><Micro r={r} como="junto" /><Sello /></> : <ReactionBar r={r} solo={taps} />}</footer>}
       {cheer}
       {!r.tv && <Splash r={r} />}
     </main>

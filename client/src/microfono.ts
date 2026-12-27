@@ -52,6 +52,8 @@ let track: MediaStreamTrack | null = null;
 const pauses = new Set<string>();
 /** A quienes silenció la persona. Aguanta una recarga. */
 let mute = new Set<string>();
+/** Hasta el primer toque el navegador no deja sonar nada (al recargar, por ejemplo): mientras tanto no se le pide voz a nadie. */
+let touched = (navigator as { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? true;
 
 const others = (): Mate[] => crew?.people.filter((m) => m.id !== me) ?? [];
 const beside = (id: string) => !!crew?.near.includes(id);
@@ -66,7 +68,7 @@ function speaker(): string | null {
   const one = open.sort()[0];
   return !one || one === me ? null : one;
 }
-const listening = () => !!code && !passive && !hush && soundOn() && !pauses.size && !speaker();
+const listening = () => touched && !!code && !passive && !hush && soundOn() && !pauses.size && !speaker();
 
 // ───────── De teléfono a teléfono ─────────
 
@@ -133,7 +135,7 @@ function connect(m: Mate, n: number): Line {
   return l;
 }
 /** El navegador solo deja sonar después de un toque: si dice que no, se prueba en el siguiente. */
-function start(l: Line) { l.el?.play().then(refresh, refresh); }
+function start(l: Line) { l.el?.play().then(() => { touched = true; refresh(); }, refresh); }
 
 function offer(l: Line, again = false) {
   later(l);
@@ -503,7 +505,10 @@ socket.on('connect', () => { again = true; });
 socket.on('estado', () => { if (again && code) { again = false; hello(); } });
 socket.on('expulsado', hang);
 
-for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { for (const l of lines.values()) if (l.el?.paused) start(l); }, { passive: true });
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => {
+  for (const l of lines.values()) if (l.el?.paused) start(l);
+  if (!touched) { touched = true; refresh(); }
+}, { passive: true });
 for (const e of ['sonido', 'online']) addEventListener(e, () => { for (const l of lines.values()) if (!l.live) l.next = 0; refresh(); });
 addEventListener('graba', (e) => pause('graba', (e as CustomEvent<boolean>).detail));
 // En el móvil, al salir de la app se cierra el micrófono y deja de sonar. Si se vuelve pronto, todo sigue como estaba.

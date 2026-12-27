@@ -35,6 +35,8 @@ const fresh = () => Date.now() - born < 9000;
 const forget = () => { try { sessionStorage.removeItem('codigo'); } catch { /* modo privado */ } };
 /** El enlace de la TV ya trae el código: entra sola, una vez. */
 let direct = params.has('tv') && linkCode.length === 4;
+/** El de una invitación también, y también una sola vez: a quien sale o le sacan no se le vuelve a meter. */
+let invited = params.has('ya');
 
 /** Cuatro huecos para el código. Es un solo campo: así pegar, dictar y borrar funcionan como siempre. */
 export function Code({ value, set, auto }: { value: string; set: (v: string) => void; auto?: boolean }) {
@@ -118,7 +120,7 @@ export function Home({ signal }: { signal?: ReactNode }) {
   };
   useEffect(() => { if (direct) { direct = false; history.replaceState(null, '', '/?tv'); void go('tv'); } }, []);
   // Tocó «Entrar» en una invitación: pasa directo si ya sabemos su nombre.
-  useEffect(() => { if (params.has('ya')) { history.replaceState(null, '', '/'); if (me.name) void go('unirse'); } }, []);
+  useEffect(() => { if (invited) { invited = false; history.replaceState(null, '', '/'); if (me.name) void go('unirse'); } }, []);
   const start = (e: FormEvent) => {
     e.preventDefault();
     // Con mala señal, el nombre de la cuenta puede llegar un instante después que el botón.

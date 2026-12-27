@@ -7,6 +7,7 @@ import { fold, match } from '../../shared/buscar.ts';
 import { parts, typingAt, withNames } from '../../shared/menciones.ts';
 import { openSheet, toast, useAccount } from './cuenta.ts';
 import { change, discard, drafts, fix, hidePeek, joinFrom, leaveTalk, loadBack, loadOlder, loadRows, OFFLINE, playHere, post, quit, sayInRoom, send, setDraft, show, talkOf, talkTo, unreadCount, useChat, walk, type Draft } from './chat.ts';
+import { Micro as MicroVivo } from './Microfono.tsx';
 import { socket } from './net.ts';
 import { MoreTray, Parrot, PollCard, PollForm, Recorder, StoryCard, VoiceNote } from './Piezas.tsx';
 import { shrinkTo } from './photo.ts';
@@ -474,7 +475,7 @@ function RoomChat({ r, account, dock }: { r: RoomView; account: boolean; dock: b
   const say = async (kind: 'texto' | 'sticker', body: string) => { const e = await sayInRoom(kind, body); if (e) { toast(e); if (kind === 'texto') setDraft('sala', body); } };
   return (
     <>
-      <header className="chathead">{account && <button className="redondo atras" aria-label="Todos los chats" onClick={() => walk({ kind: 'lista' }, 'vuelve')}><Volver /></button>}<span className="who2"><span><b>Sala {r.code}</b>{!dock && <small>{r.players.length} jugando</small>}</span></span><button className="redondo cierra" aria-label="Cerrar" onClick={() => show(null)}><Cerrar /></button></header>
+      <header className="chathead">{account && <button className="redondo atras" aria-label="Todos los chats" onClick={() => walk({ kind: 'lista' }, 'vuelve')}><Volver /></button>}<span className="who2"><span><b>Sala {r.code}</b>{!dock && <small>{r.players.length} jugando</small>}</span></span><MicroVivo r={r} como="chico" /><button className="redondo cierra" aria-label="Cerrar" onClick={() => show(null)}><Cerrar /></button></header>
       <Scroller last={room.at(-1)?.id ?? 0} own={room.at(-1)?.from === r.me}>
         {!room.length && <Hello text="Saluda a la sala" say={() => void say('sticker', 'bola')} />}
         {room.map((m, i) => {

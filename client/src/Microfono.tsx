@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
 import { toast } from './cuenta.ts';
-import { Micro as Signo, Mudo } from './Figuras.tsx';
+import { Micro as Signo, Mudo, Pausa } from './Figuras.tsx';
 import { useTalking } from './hablan.ts';
 import { Hoja } from './Hoja.tsx';
 import { pieza } from './Horno.tsx';
 import { I, Listo } from './Iconos.tsx';
-import { Altavoz, Pausa } from './IconosJuego.tsx';
 import { setBeside, setMic, setQuiet, useMic, useVoice } from './microfono.ts';
 import { tap } from './sound.ts';
 import { Avatar, brief, byId, nameOf } from './ui.tsx';
@@ -26,8 +25,8 @@ export const company = (r: RoomView) => (r.me ? r.players.filter((p) => p.id !==
 /** Con el micrófono abierto, su botón no se quita de la vista en ningún momento. */
 export const useOpenMic = () => useMic().mic !== 'cerrado';
 
-/** `junto`: al lado del botón grande de la pantalla. Si no, en el centro de la barra de abajo, sobresaliendo. */
-export function Micro({ r, junto }: { r: RoomView; junto?: boolean }) {
+/** En el centro de la barra de abajo, sobresaliendo. `junto`: al lado del botón grande de la pantalla. `chico`: un redondo más, en una cabecera. */
+export function Micro({ r, como = '' }: { r: RoomView; como?: '' | 'junto' | 'chico' }) {
   const v = useMic();
   const talking = useTalking();
   const [ask, setAsk] = useState(false);
@@ -43,9 +42,9 @@ export function Micro({ r, junto }: { r: RoomView; junto?: boolean }) {
   const face = v.hush ? undefined : byId(r, [...talking].reverse().find((id) => id !== r.me && !v.off.includes(id) && !v.lost.includes(id)));
   return (
     <>
-      <button className={`micro ${junto ? 'junto' : ''} ${v.mic} ${v.hush === 'todos' ? 'espera-voz' : ''} ${!on && v.open.length ? 'invita' : ''}`} data-quien={r.me} aria-pressed={on} aria-label={on ? 'Cerrar el micrófono' : 'Abrir el micrófono'} onClick={press}>
+      <button className={`micro ${como} ${v.mic} ${v.hush === 'todos' ? 'espera-voz' : ''} ${!on && v.open.length ? 'invita' : ''}`} data-quien={r.me} aria-pressed={on} aria-label={on ? 'Cerrar el micrófono' : 'Abrir el micrófono'} onClick={press}>
         <i key={String(on)}>{on ? <Abierto /> : <Cerrado />}</i>
-        {on && v.hush ? <em key={v.hush}>{v.hush === 'yo' ? <Altavoz on={false} /> : <Pausa />}</em> : face && <span key={face.id} className="ese"><Avatar r={r} p={face} /></span>}
+        {on && v.hush ? <em key={v.hush} className={v.hush}>{v.hush === 'yo' ? <Mudo /> : <Pausa />}</em> : face && <span key={face.id} className="ese"><Avatar r={r} p={face} /></span>}
       </button>
       <Cerca r={r} open={ask} close={() => setAsk(false)} />
     </>
