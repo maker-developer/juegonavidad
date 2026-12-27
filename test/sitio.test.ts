@@ -135,6 +135,73 @@ test('cuando se diga, la vieja enseña la nueva', async () => {
   assert.equal((await ask(OLD, '/entrar/google')).to, `https://${HOME}/entrar/google`);
 });
 
+test('con una hora puesta, la vieja enseña la nueva hasta entonces y después no enseña nada', async () => {
+  const real = Date.now, until = real() + 3_600_000, site = express(), server = createServer(site);
+  const { gone } = doors(site, { dist, home: `https://${HOME}`, old: `https://${OLD}`, open: true, until, pass: async () => 'pase', arrive: async () => {}, game });
+  site.use((_req, res) => { res.send('otra cosa'); });
+  await new Promise<void>((ok) => server.listen(0, ok));
+  assert.equal(gone(), false);
+  for (const url of PAGES) {
+    const { body } = await ask(OLD, url, { server });
+    assert.match(body, /<b class="placa" id="nueva">juego\.test<\/b>/, url);
+    assert.ok(body.includes(`<p id="hasta" data-fin="${until}">Este enlace deja de funcionar`), url);
+    assert.ok(!/ya no está disponible|Muy pronto te|<!--\/?(abierta|cerrada|hasta|siempre)/.test(body), url);
+  }
+  Date.now = () => until;
+  try {
+    assert.equal(gone(), true);
+    for (const url of PAGES) {
+      const r = await ask(OLD, url, { server });
+      // Sin error y con la marca: si no, el teléfono que la tenía guardada sacaría su copia.
+      assert.deepEqual([r.status, r.headers['x-sabichoso'], r.headers['cache-control']], [200, '1', 'no-store'], url);
+      assert.equal(r.body.replace(/<[^>]*>/g, ''), '', url);
+    }
+    for (const [url, method] of [['/mudanza?a=%2F'], ['/entrar/google'], ['/privacidad'], ['/assets/x.js'], ['/manifest.webmanifest'], ['/api/codigo', 'POST'], ['/', 'POST']]) assert.equal((await ask(OLD, url, { server, method })).status, 410, url);
+    for (const url of [...PAGES, '/mudanza?a=%2F', '/entrar/google', '/piezas', '/sw.js', '/loquesea']) { const r = await ask(OLD, url, { server }); assert.ok(!JSON.stringify([r.body, r.headers]).includes(HOME), url); }
+    assert.equal((await ask(OLD, '/piezas', { server })).body, '[]');
+    // La nueva sigue igual, y se encuentra buscándola.
+    const now = await ask(HOME, '/', { server });
+    assert.ok(isGame(now));
+    assert.equal(now.headers['x-robots-tag'], undefined);
+
+    // Lo que el teléfono guardó para abrir sin señal se borra, y quien lo borra se va también.
+    const on: Record<string, (e: { waitUntil(p: Promise<unknown>): void }) => void> = {}, did: string[] = [], wait: Promise<unknown>[] = [];
+    vm.runInNewContext((await ask(OLD, '/sw.js', { server })).body, {
+      caches: { keys: async () => ['sabichoso-2', 'mudanza'], delete: async (k: string) => did.push(`borra ${k}`) },
+      self: {
+        addEventListener: (name: string, f: () => void) => { on[name] = f; }, skipWaiting: () => did.push('entra ya'), registration: { unregister: async () => did.push('se va') },
+        clients: { claim: async () => did.push('toma las ventanas'), matchAll: async () => [{ url: '/KMPT', navigate: async (u: string) => did.push(`recarga ${u}`) }, { url: '/sin-navigate' }] },
+      },
+    });
+    for (const name of ['install', 'activate']) on[name]({ waitUntil: (p) => { wait.push(p); } });
+    await Promise.all(wait);
+    assert.deepEqual(did, ['entra ya', 'borra sabichoso-2', 'borra mudanza', 'toma las ventanas', 'recarga /KMPT', 'se va']);
+  } finally { Date.now = real; server.close(); }
+});
+
+test('la hora del apagado se dice con el reloj de cada quien, y pasada esa hora la copia guardada tampoco enseña nada', () => {
+  const script = /<!--hasta--><script>([\s\S]+?)<\/script>/.exec(bye)![1], zone = process.env.TZ;
+  const says = (at: string, now: string, tz: string) => {
+    process.env.TZ = tz;
+    class Clock extends Date { constructor(...a: [number]) { super(...(a.length ? a : [Date.parse(now)] as [number])); } }
+    const p = { innerHTML: '', getAttribute: () => String(Date.parse(at)) }, body = { innerHTML: 'la casa', style: {} }, checks: (() => void)[] = [];
+    vm.runInNewContext(script, { Date: Clock, setInterval: (f: () => void) => checks.push(f), document: { title: 'Sabichoso', body, documentElement: { style: {} }, getElementById: () => p, querySelector: () => ({}), addEventListener: (_n: string, f: () => void) => checks.push(f) } });
+    assert.equal(checks.length, 2);
+    return body.innerHTML && p.innerHTML.replace(/^Este enlace deja de funcionar <b>(.+)<\/b>\.$/, '$1');
+  };
+  const at = '2027-03-10T00:00-05:00';
+  try {
+    for (const [now, tz, text] of [
+      ['2027-03-09T02:30-05:00', 'America/Bogota', 'hoy a las 12 de la noche'], ['2027-03-09T23:59-05:00', 'America/Bogota', 'hoy a las 12 de la noche'],
+      ['2027-03-08T20:00-05:00', 'America/Bogota', 'mañana a las 12 de la noche'], ['2027-03-05T20:00-05:00', 'America/Bogota', 'el martes a las 12 de la noche'],
+      ['2027-03-09T08:00-06:00', 'America/Mexico_City', 'hoy a las 11 de la noche'], ['2027-03-09T08:00-04:00', 'America/Caracas', 'mañana a la 1 de la madrugada'],
+      ['2027-03-09T08:30+01:00', 'Europe/Madrid', 'mañana a las 6 de la mañana'], ['2027-03-10T05:59+01:00', 'Europe/Madrid', 'hoy a las 6 de la mañana'],
+      ['2027-03-10T00:00-05:00', 'America/Bogota', ''], ['2027-05-01T10:00-05:00', 'America/Bogota', ''],
+    ]) assert.equal(says(at, now, tz), text, `${now} ${tz}`);
+    for (const [hour, text] of [['12:00', 'hoy a las 12 del mediodía'], ['13:05', 'hoy a la 1:05 de la tarde'], ['20:30', 'hoy a las 8:30 de la noche']]) assert.equal(says(`2027-03-10T${hour}-05:00`, '2027-03-10T07:00-05:00', 'America/Bogota'), text);
+  } finally { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; }
+});
+
 test('sin dominio propio no hay mudanza', async () => {
   const server = plain;
   assert.ok(isGame(await ask(OLD, '/', { server }), `http://${OLD}`));
@@ -231,6 +298,21 @@ test('el servidor se visita a sí mismo para no dormirse, aunque una visita fall
   assert.ok(seen.length >= 3, 'sigue intentándolo');
   assert.deepEqual([...new Set(seen)], ['/salud']);
   server.close();
+});
+
+test('los avisos llegan también a los teléfonos de la vieja mientras enseña la nueva; cuando se apaga, solo a los de la nueva', async () => {
+  const sent: string[] = [];
+  let only: string | null = null;
+  const more = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], google: null, base: `https://${HOME}`, only: () => only, push: (async (sub: { endpoint: string }) => { sent.push(sub.endpoint.split('/').pop()!); }) as any });
+  await more.start();
+  const [{ id }] = await db.query('select id from users limit 1');
+  // La tercera se activó antes de que se apuntara desde dónde.
+  for (const [name, site] of [['nueva', HOME], ['vieja', OLD], ['antigua', null]]) await db.query('insert into pushes (endpoint, user_id, keys, site) values ($1, $2, $3, $4)', [`https://fcm.googleapis.com/${name}`, id, { p256dh: 'x', auth: 'y' }, site]);
+  const send = async () => { sent.length = 0; await (more as any).push(id, { title: 'Hola' }, 60); return sent.sort(); };
+  assert.deepEqual(await send(), ['antigua', 'nueva', 'vieja']);
+  only = HOME;
+  assert.deepEqual(await send(), ['nueva']);
+  await db.query('delete from pushes');
 });
 
 test('los enlaces cortos', async () => {

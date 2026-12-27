@@ -43,8 +43,8 @@ interface Options {
   times?: Partial<Times>;
   google?: { id: string; secret: string; exchange?: (code: string, uri: string) => Promise<Record<string, unknown>> } | null;
   base?: string;
-  /** Los avisos solo van a los teléfonos que los activaron en esta dirección: en la vieja, cerrada, no podrían abrirlos. */
-  only?: string;
+  /** Los avisos solo van a los teléfonos que los activaron en esta dirección: en la vieja, cerrada o apagada, no podrían abrirlos. */
+  only?: () => string | null;
   /** La dirección a la que devuelve Google, si en su consola todavía no está anotada la oficial. Vacía, o la misma que la oficial, es como no ponerla. */
   back?: string;
 }
@@ -605,7 +605,7 @@ export class Accounts {
   }
 
   private async push(id: string, note: object, ttl: number): Promise<number> {
-    const subs = await this.db.query('select endpoint, keys from pushes where user_id = $1 and ($2::text is null or site = $2)', [id, this.opt.only ?? null]);
+    const subs = await this.db.query('select endpoint, keys from pushes where user_id = $1 and ($2::text is null or site = $2)', [id, this.opt.only?.() ?? null]);
     if (!subs.length) return 0;
     let sent = 0;
     const w = await this.waiting(id);
