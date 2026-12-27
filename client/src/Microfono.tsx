@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
 import { toast } from './cuenta.ts';
-import { Micro as Signo, Mudo, Pausa } from './Figuras.tsx';
+import { Micro as Signo, Mudo } from './Figuras.tsx';
 import { useTalking } from './hablan.ts';
 import { Hoja } from './Hoja.tsx';
 import { pieza } from './Horno.tsx';
@@ -66,12 +66,12 @@ export function Micro({ r, como = '' }: { r: RoomView; como?: '' | 'junto' | 'ch
   const talking = useTalking();
   if (!people.length) return null;
   const on = v.mic !== 'cerrado';
-  const face = v.hush ? undefined : byId(r, [...talking].reverse().find((id) => id !== r.me && !v.off.includes(id) && !v.lost.includes(id)));
+  const face = byId(r, [...talking].reverse().find((id) => id !== r.me && !v.off.includes(id) && !v.lost.includes(id)));
   return (
     <>
-      <button className={`micro ${como} ${v.mic} ${v.hush === 'todos' ? 'espera-voz' : ''} ${!on && v.open.length ? 'invita' : ''}`} data-quien={r.me} aria-pressed={on} aria-label={on ? 'Cerrar el micrófono' : 'Abrir el micrófono'} onClick={press}>
+      <button className={`micro ${como} ${v.mic} ${!on && v.open.length ? 'invita' : ''}`} data-quien={r.me} aria-pressed={on} aria-label={on ? 'Cerrar el micrófono' : 'Abrir el micrófono'} onClick={press}>
         <i key={String(on)}>{on ? <Abierto /> : <Cerrado />}</i>
-        {on && v.hush ? <em key={v.hush} className={v.hush}>{v.hush === 'yo' ? <Mudo /> : <Pausa />}</em> : face && <span key={face.id} className="ese"><Avatar r={r} p={face} /></span>}
+        {face && <span key={face.id} className="ese"><Avatar r={r} p={face} /></span>}
       </button>
       {sheet}
     </>
@@ -122,9 +122,8 @@ export function Oido({ r, p, fila }: { r: RoomView; p: PlayerView; fila?: boolea
 }
 
 const told = new Set<string>();
-/** Una explicación se da una sola vez. `keep`: en este teléfono; si no, mientras la página esté abierta. */
-function once(key: string, text: string, keep = false) {
-  try { if (keep) { if (localStorage.getItem('supo')?.includes(key)) return; localStorage.setItem('supo', `${localStorage.getItem('supo') ?? ''} ${key}`); } } catch { /* modo privado */ }
+/** Una explicación se da una sola vez mientras la página esté abierta. */
+function once(key: string, text: string) {
   if (told.has(key)) return;
   told.add(key);
   toast(text);
@@ -133,12 +132,5 @@ function once(key: string, text: string, keep = false) {
 export function useVoz(r: RoomView | null) {
   useVoice(r);
   const v = useMic();
-  const was = useRef(v.hush);
-  useEffect(() => {
-    const before = was.current;
-    was.current = v.hush;
-    // Al terminar, y no mientras responde: ahí no se le tapa nada.
-    if (before === 'yo' && !v.hush && v.open.some((id) => !v.off.includes(id))) once('silencio', 'Mientras respondes, no oyes a los demás', true);
-  }, [v.hush]);
   useEffect(() => { if (v.by && r) once(v.by, `Se oye por el teléfono de ${nameOf(r, v.by)}`); }, [v.by]);
 }

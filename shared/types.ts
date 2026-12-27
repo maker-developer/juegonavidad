@@ -228,7 +228,7 @@ export type Action =
   | { type: 'finalAnswer'; value: number }
   | { type: 'tieAnswer'; value: number }
   // ¡Basta!: tirar la letra, gritar con todo escrito, decir que una palabra no vale, dar el resto por bueno y probar suerte en el desempate.
-  | { type: 'toss' } | { type: 'basta'; words: string[] } | { type: 'object'; value: number; on: boolean } | { type: 'agree' } | { type: 'word'; value: string }
+  | { type: 'toss' } | { type: 'basta'; words: string[]; key?: number } | { type: 'object'; value: number; on: boolean } | { type: 'agree' } | { type: 'word'; value: string }
   // El impostor, que se juega hablando: ya vi mi palabra, ya dije mi pista, a quién señalo, ya dije la palabra que creo que es, y si quien cayó la dijo.
   | { type: 'seen' } | { type: 'clue'; value?: string } | { type: 'accuse'; ids: string[] } | { type: 'guess'; value?: string } | { type: 'judge'; value: boolean }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }

@@ -2,7 +2,8 @@ import type { Action, Award, BastaView, BastaWord, Phase } from '../../shared/ty
 import { BASTA_CELLS } from '../../shared/types.ts';
 import type { Player } from '../game.ts';
 import type { Edge, Engine, Table } from '../mesa.ts';
-import { ALPHABET, clean, example, FIXED, known, LISTS, read, same, SURPRISES, type List } from './palabras.ts';
+import { ALPHABET, clean, example, FIXED, LISTS, read, same, SURPRISES, usual, type List } from './palabras.ts';
+import { fits } from '../../shared/palabras.ts';
 
 const T = { toss: 9000, letter: 4200, write: 75000, stop: 2800, round: 7000, suddenIntro: 5000, sudden: 20000, suddenEnd: 4500 };
 /** Lo que tarda en llegar lo último que escribió cada quien después del grito. */
@@ -131,7 +132,7 @@ export class Basta implements Engine {
   // ───────── A escribir ─────────
 
   private count(r: Round, words: string[]) {
-    return r.cats.filter((c, i) => { const w = read(c, r.letter, words[i] ?? ''); return w && !w.wrong; }).length;
+    return r.cats.filter((c, i) => fits(r.letter, words[i] ?? '', c.both) === true).length;
   }
   private fill(r: Round, p: Player, words: unknown) {
     const list = Array.isArray(words) ? words : [];
@@ -172,8 +173,9 @@ export class Basta implements Engine {
       for (const p of this.t.players) {
         const w = read(cat, r.letter, r.sheets.get(p.id)?.[i] ?? '');
         if (!w) continue;
-        const twin = words.find((x) => x.wrong === w.wrong && same(cat, x.key, w.key));
-        if (twin) { twin.ids.push(p.id); twin.known ||= w.known; continue; }
+        const twin = words.find((x) => x.wrong === w.wrong && same(cat, x, w));
+        // Si una de las dos se conoce, ya no hay nada que votar.
+        if (twin) { twin.ids.push(p.id); if (w.known) Object.assign(twin, { key: w.key, text: w.text, known: true, ok: true }); continue; }
         words.push({ ...w, ids: [p.id], against: new Set(), ok: w.wrong ? false : w.known ? true : null, points: 0 });
       }
       return words;
@@ -200,8 +202,10 @@ export class Basta implements Engine {
     for (const w of words) {
       if (w.ok !== null) continue;
       // La tumba más de la mitad de los demás. Si la pusieron varios, además hacen falta tantos votos como dueños.
-      const against = [...w.against].filter((id) => this.t.get(id)).length;
-      w.ok = !(against * 2 > this.judges(w).length && against >= w.ids.length);
+      const against = [...w.against].filter((id) => this.t.get(id));
+      // Cuenta también el voto de quien se quedó sin señal después de votar.
+      const voters = new Set([...this.judges(w).map((p) => p.id), ...against]).size;
+      w.ok = !(against.length * 2 > voters && against.length >= w.ids.length);
       if (!w.ok) for (const id of w.ids) {
         this.fallen.push({ id, text: w.text, cat: r.cats[r.at].name });
         const p = this.t.get(id);
@@ -268,7 +272,7 @@ export class Basta implements Engine {
     const letter = this.draw();
     this.used.push(letter);
     // De las cinco de siempre, una en la que con esa letra se conozcan muchas.
-    const rich = FIXED.filter((c) => c.id !== s.cat.id || !s.round).filter((c) => known(c, letter).length >= 12);
+    const rich = FIXED.filter((c) => c.id !== s.cat.id || !s.round).filter((c) => usual(c, letter).length >= 12);
     Object.assign(s, { round: s.round + 1, letter, cat: this.t.pickOne(rich.length ? rich : FIXED), winner: null, word: null, tries: new Map() });
     this.t.go('sudden', T.sudden, () => this.t.go('suddenEnd', T.suddenEnd, () => (s.winner || s.round >= SUDDEN_ROUNDS ? this.t.toPodium() : this.ask())));
   }
@@ -281,7 +285,8 @@ export class Basta implements Engine {
     if (a.type === 'toss') { if (phase === 'toss' && r?.thrower === p.id) this.t.fire(); return; }
     if (a.type === 'basta') {
       // La primera que llega cierra la letra para todos. Hace falta tenerlo todo escrito.
-      if (phase === 'write' && r && this.fill(r, p, a.words) === BASTA_CELLS) this.stop(p.id);
+      // El grito dice de qué letra es: uno que llegue tarde no puede pisar la hoja siguiente.
+      if (phase === 'write' && r && (a.key ?? r.key) === r.key && this.fill(r, p, a.words) === BASTA_CELLS) this.stop(p.id);
       return;
     }
     if (a.type === 'object') {
@@ -398,7 +403,7 @@ export class Basta implements Engine {
           });
           break;
         case 'sudden':
-          if (s!.ids.includes(p.id)) this.t.later(6000 + rnd() * 9000, () => this.act(p, { type: 'word', value: this.t.pickOne(known(s!.cat, s!.letter)) }));
+          if (s!.ids.includes(p.id)) this.t.later(6000 + rnd() * 9000, () => this.act(p, { type: 'word', value: this.t.pickOne(usual(s!.cat, s!.letter)) }));
       }
     }
   }
@@ -409,7 +414,7 @@ export class Basta implements Engine {
       at += 6000 + this.t.rnd() * 7000;
       this.t.later(at, () => {
         const luck = this.t.rnd();
-        if (luck > 0.1) sheet[i] = luck < 0.2 ? `${r.letter}${this.t.pickOne(['atrulo', 'olifante', 'ubinado', 'elerico'])}` : this.t.pickOne(known(r.cats[i], r.letter));
+        if (luck > 0.1) sheet[i] = luck < 0.2 ? `${r.letter}${this.t.pickOne(['atrulo', 'olifante', 'ubinado', 'elerico'])}` : this.t.pickOne(usual(r.cats[i], r.letter));
         this.fill(r, p, sheet);
       });
     }

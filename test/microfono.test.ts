@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { Server, type Socket as Peer } from 'socket.io';
 import { io as connect, type Socket } from 'socket.io-client';
-import { BYTES, FRAME, hushOf, Packer, unpack, type Crew, type Hush } from '../shared/voz.ts';
+import { BYTES, FRAME, Packer, unpack, type Crew } from '../shared/voz.ts';
 import { placeOf, Voices } from '../server/microfono.ts';
 import { openDb } from '../server/db.ts';
 import { Room } from '../server/game.ts';
@@ -35,12 +35,11 @@ async function phone(from = '200.55.1.1') {
   const s = connect(url, { transports: ['websocket'], forceNew: true, extraHeaders: { 'x-forwarded-for': `${from}, 10.0.0.1` } });
   open.push(s);
   const p = {
-    s, id: '', tab: Math.random().toString(36).slice(2, 10), crew: null as Crew | null, hush: '' as Hush, heard: [] as [string, number][], notes: [] as any[], talk: [] as string[], needed: false,
+    s, id: '', tab: Math.random().toString(36).slice(2, 10), crew: null as Crew | null, heard: [] as [string, number][], notes: [] as any[], talk: [] as string[], needed: false,
     peer: null as unknown as Peer, order: [] as string[],
     hello: (mic: boolean) => s.timeout(2000).emitWithAck('voz:hola', { tab: p.tab, mic }) as Promise<{ ok: boolean }>,
   };
-  s.on('voz:gente', (c: Crew) => { p.crew = c; p.hush = c.hush; });
-  s.on('voz:calla', (h: Hush) => { p.hush = h; p.order.push(`calla:${h}`); });
+  s.on('voz:gente', (c: Crew) => { p.crew = c; });
   s.on('estado', () => p.order.push('estado'));
   s.on('voz:de', (n) => p.notes.push(n));
   s.on('voz:habla', (x) => p.talk.push(`${x.id}:${x.on}`));
@@ -94,32 +93,6 @@ test('misma casa: por la dirección de internet, también con IPv6 y en el wifi 
   assert.equal(at('', '2001:db8:12:0034:aaaa::1'), at('', '2001:0db8:12:34:bbbb:cccc:1:2'));
   assert.notEqual(at('', '2001:db8:12:34::1'), at('', '2001:db8:12:35::1'));
   assert.equal(at('no es una dirección'), 'casa');
-});
-
-test('silencio: quien responde no oye, y en lo que responden todos nadie oye a nadie', () => {
-  const players = ['a', 'b', 'c'].map((id) => ({ id, done: id === 'c' }));
-  const say = (id: string, r: object, spot = false, all = false) => hushOf({ players, turn: null, mini: null, phase: 'lobby', ...r } as any, id, spot, all);
-  const turn = { targetId: 'a', answer: null, thiefId: null, thiefAnswer: null };
-  assert.equal(say('a', { phase: 'answer', turn }, true), 'yo');
-  assert.equal(say('b', { phase: 'answer', turn }), '');
-  assert.equal(say('a', { phase: 'answer', turn: { ...turn, answer: 0 } }, true), '', 'ya contestó: vuelve a oír aunque sea la primera opción');
-  assert.equal(say('b', { phase: 'stealAnswer', turn: { ...turn, thiefId: 'b' } }), 'yo', 'quien roba tampoco oye');
-  assert.equal(say('b', { phase: 'stealAnswer', turn: { ...turn, thiefId: 'b', thiefAnswer: 2 } }), '');
-  assert.equal(say('b', { phase: 'finalAsk' }), 'todos');
-  assert.equal(say('b', { phase: 'tieAsk' }), 'todos');
-  assert.equal(say('b', { phase: 'write' }, true, true), 'todos', '¡Basta! y cualquier juego nuevo que diga que están ocupados');
-  const impostor = { caught: ['b'] };
-  assert.deepEqual(players.map((p) => say(p.id, { phase: 'guess', impostor }, true, true)), ['', 'yo', ''], 'quien cayó adivina sin oír, y los demás siguen hablando');
-  assert.deepEqual(players.map((p) => say(p.id, { phase: 'guess', impostor: { caught: ['a', 'b'] } }, true, true)), ['', '', ''], 'si cayeron dos, tienen que ponerse de acuerdo');
-  assert.deepEqual(['clue', 'vote', 'verdict'].map((phase) => say('b', { phase, impostor: { caught: null } }, false, true)), ['', '', ''], 'dando pistas y votando, discutir es el juego');
-  const mini = { kind: 'relampago', question: {}, range: null, holder: null, duel: null };
-  assert.equal(say('a', { phase: 'miniAsk', mini }), 'yo');
-  assert.equal(say('c', { phase: 'miniAsk', mini }), '', 'quien ya contestó sí oye');
-  assert.equal(say('a', { phase: 'miniAsk', mini: { ...mini, duel: ['b', 'c'] } }), '', 'quien mira un duelo oye');
-  assert.equal(say('b', { phase: 'miniAsk', mini: { ...mini, duel: ['b', 'c'] } }), 'yo');
-  assert.equal(say('a', { phase: 'miniAsk', mini: { ...mini, question: null, range: {} } }), 'yo');
-  assert.equal(say('a', { phase: 'miniAsk', mini: { ...mini, kind: 'bomba', holder: 'a' } }), '', 'la bomba es a gritos');
-  assert.equal(say('a', { phase: 'miniAsk', mini: { ...mini, kind: 'probable', question: null } }), '');
 });
 
 test('entrar, abrir el micrófono, presentarse y salir', async () => {
@@ -201,7 +174,7 @@ test('con datos móviles se pregunta, sin dar nada por hecho', async () => {
   assert.deepEqual([ana.crew!.ask, leo.crew!.ask, eva.crew!.ask], [true, true, false], 'Ana y Leo salen por la misma compañía: pueden estar juntos');
 });
 
-test('por el servidor: solo a quien lo pide, solo mientras hace falta y nunca a quien responde', async () => {
+test('por el servidor: solo a quien lo pide, solo mientras hace falta y sin turnos', async () => {
   const { room, list: [ana, leo, eva] } = await table('VOZC', ['Ana', 'Leo', 'Eva']);
   for (const p of [ana, leo, eva]) await p.hello(false);
   leo.s.emit('voz:pide', { ids: [ana.id, 'nadie', leo.id] });
@@ -216,38 +189,22 @@ test('por el servidor: solo a quien lo pide, solo mientras hace falta y nunca a 
   assert.deepEqual(leo.heard, [[ana.id, BYTES]], 'solo trozos de verdad, y de quien tiene el micrófono abierto');
   assert.equal(eva.heard.length, 0, 'Eva la oye directo y no gasta servidor');
 
-  // Leo responde: deja de oír antes de ver la pregunta, y vuelve al contestar.
+  // El micrófono no va por turnos: se habla y se oye igual mientras Leo responde, en la pregunta final, en ¡Basta! y en El impostor.
   room.act(room.get(room.hostId), { type: 'start', minutes: 15, pack: 'mundo' });
   clearTimeout(room.timer);
   room.turn = { n: 1, targetId: leo.id, wheel: [], pool: [], difficulty: 1, worth: 100, question: { category: 'x', text: 'x', options: ['a', 'b'], correct: null, answer: 0, difficulty: 1 }, answer: null, thiefId: null, thiefAnswer: null, bets: new Map(), right: null, ms: null, undo: null };
-  await soon();
-  leo.order.length = 0;
-  room.phase = 'answer'; room.changed();
-  await soon();
-  assert.deepEqual(leo.order, ['calla:yo', 'estado']);
-  assert.equal(eva.hush, '');
-  ana.s.emit('voz:trozo', piece(1));
-  await soon();
-  assert.equal(leo.heard.length, 1, 'nadie le sopla');
-  room.turn.answer = 1; room.changed();
-  ana.s.emit('voz:trozo', piece(2));
-  await soon();
-  assert.equal(leo.heard.length, 2, 'al contestar vuelve a oír');
-
-  // En la final, silencio para todos, y nadie sale como que habla.
-  ana.s.emit('voz:habla', { on: true });
-  await soon();
-  room.phase = 'finalAsk'; room.changed();
-  await soon();
-  assert.deepEqual([ana.hush, leo.hush, eva.hush], ['todos', 'todos', 'todos']);
-  assert.equal(eva.talk.at(-1), `${ana.id}:false`);
-  ana.s.emit('voz:habla', { on: true }); ana.s.emit('voz:trozo', piece(3));
-  await soon();
-  assert.equal(leo.heard.length, 2);
-  assert.equal(eva.talk.at(-1), `${ana.id}:false`);
-  room.phase = 'podium'; room.changed();
-  await soon();
-  assert.deepEqual([ana.hush, leo.hush, eva.hush], ['', '', '']);
+  let n = 1;
+  for (const phase of ['answer', 'stealAnswer', 'finalAsk', 'tieAsk', 'write', 'guess', 'podium']) {
+    room.phase = phase; clearTimeout(room.timer);
+    voices.follow(room);
+    ana.s.emit('voz:habla', { on: true }); ana.s.emit('voz:trozo', piece(n++));
+    await soon();
+    assert.equal(leo.heard.length, n, `se oye en «${phase}»`);
+    assert.equal(eva.talk.at(-1), `${ana.id}:true`, `se ve que habla en «${phase}»`);
+    ana.s.emit('voz:habla', { on: false });
+    await soon();
+  }
+  room.phase = 'podium';
   leo.s.emit('voz:pide', { ids: [] });
   await soon();
   assert.equal(ana.needed, false, 'ya se oyen directo: deja de pasar por el servidor');

@@ -94,7 +94,9 @@ Vacío (cotorra, un título y un botón), cargando (la forma de lo que viene, si
 
 ## Estilos que no chocan
 - Todo el CSS es global y se va sumando: inicio, sala, juego, podio. Antes de estrenar una clase o un `@keyframes`, busca que no exista: `.renglon` de
-  ¡Basta! descolocaba las filas del chat.
+  ¡Basta! descolocaba las filas del chat, y con El impostor volvió a pasar ya publicado. Lo vigila `test/estilos.test.ts`.
+- **En Safari**, lo que va dentro de una lista que se desplaza lleva `flex: none`. Si puede encoger, mide lo mismo que la pantalla y no se mueve; en Chrome sí, y no se nota.
+- **Un botón que se toca con el teclado abierto** cuenta al levantar el dedo (`firm`, en `Chat.tsx`). Con el clic normal, el iPhone baja el teclado y ese toque se pierde.
 - **Teles de 2020 a 2022:** una letra suelta en `display: grid` con `place-items: center` necesita `text-align: left`, o sale corrida. Y nada puede
   montarse sobre un bloque con `overflow: hidden` mientras algo se desliza dentro: desaparece.
 
@@ -103,4 +105,4 @@ Vacío (cotorra, un título y un botón), cargando (la forma de lo que viene, si
 1. Mirar capturas en 320×568, 375×667, 393×852, 844×390, 820×1180 y 1280×800.
 2. Comprobar con una lista vacía, con una persona y con doce.
 3. Ponerla al lado del inicio. Si se nota el salto, falta trabajo.
-- **Un `<button>` no puede ser cuadrícula en teles de hace años.** La rejilla va en un `<span>` de dentro, como `.renglon` en `impostor.css`.
+- **Un `<button>` no puede ser cuadrícula en teles de hace años.** La rejilla va en un `<span>` de dentro, como `.fila-silla` en `impostor.css`.

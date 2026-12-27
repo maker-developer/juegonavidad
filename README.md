@@ -49,6 +49,8 @@ Sale una letra con el dado y hay seis casillas: nombre, animal, lugar, comida, c
 - **Puntos:** 200 si nadie más llenó esa casilla, 100 si tu palabra es única y 50 si se repite. Gritar suma 50 si valen las seis, y resta 50
   por cada una que no valga.
 - **Quién decide:** lo que está en la lista vale solo. Lo demás se vota, y cae si más de la mitad del resto dice que no.
+- **Cómo se lee:** no importan las tildes, los espacios, el plural ni la ortografía («obeja», «ropa bieja»), y en las palabras largas se perdona
+  una letra. Una palabra de verdad que no esté en la lista no se cambia por otra parecida: se vota.
 - **Empates:** una palabra a la carrera, hasta tres veces.
 - **Si se cae el servidor,** vuelve la misma letra y cada móvil recupera lo que tenía escrito.
 
@@ -56,11 +58,21 @@ La partida está en `server/basta/index.ts` y las pantallas, en `client/src/Bast
 
 ```
 # id | icono | Título | Lo que se pide | marcas
-abogado/a, acróbata, actor, actriz
+abogado/a, acróbata, actor, actriz | acarreador/a, acomodador/a
 ```
 
-`/a` añade el femenino y cuenta como la misma palabra. Marcas: `exacto` (no perdona una letra), `ambas` (el artículo es parte del nombre: La Paz
+Son unas 30.000 palabras, con las de cada país de América Latina y las de España. Antes de «|» va lo más conocido, que es lo que el juego enseña de
+ejemplo; después, todo lo demás que también vale. Añadir es escribir la palabra en la línea de su letra. `/a` añade el femenino (cocinera, presidenta,
+llorona) y cuenta como la misma palabra. Marcas: `exacto` (no perdona una letra), `ambas` (el artículo es parte del nombre: La Paz
 vale por la L y por la P), `sin O` (no sale con esa letra) y `con animal` (también vale lo de esa lista).
+
+Además valen los nombres compuestos de dos conocidos (Juan Ignacio) y las preparaciones con cosas que se comen (jugo de pera, sopa de pollo con fideos).
+Hay dos archivos que no se escriben a mano:
+
+- `pueblos.txt`: 13.610 pueblos y ciudades de más de mil habitantes en los países de habla hispana, y las grandes del resto del mundo. Salen de
+  [GeoNames](https://www.geonames.org) (CC BY 4.0), por el paquete `all-the-cities`. Solo valen bien escritos.
+- `otras.txt`: palabras de verdad que se parecen a una de las listas, para no confundirlas con una falta. Salen de `an-array-of-spanish-words` (MIT) y
+  `wordfreq` (Apache 2.0; datos CC BY-SA 4.0).
 
 ### Añadir otro juego
 Cada juego tiene su carpeta en `server` y su pantalla en `client/src`; `room.game` dice cuál se juega. La sala, el ranking, la TV, el chat, el podio,
@@ -108,6 +120,7 @@ Se activan con variables de entorno en el servidor:
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entrar con Google. La dirección de vuelta autorizada es `https://<dominio>/entrar/google/vuelta`. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Entrar con un código por correo. Necesita un dominio propio verificado en Resend. |
 | `PUBLIC_URL` | La dirección pública, si no es la que da Render. |
+| `VOZ_MB` | Megas al mes para la voz que no puede ir directa y pasa por el servidor. Si no se pone, 2000. Con `0`, nunca pasa. |
 
 Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.
 
@@ -133,6 +146,12 @@ python arte/recorte.py fotos client/src/horno   # las recorta y las deja en WebP
 ### Fallos
 
 `client/src/fallos.ts` avisa a `POST /api/fallo` y `server/fallos.ts` los agrupa en la tabla `faults`, sin nombres, correos ni direcciones. Al arrancar, el servidor escribe en su registro (🐞) los de la última semana.
+
+### La voz en vivo
+
+`server/microfono.ts`, `shared/voz.ts` y, en el teléfono, `client/src/microfono.ts` y `Microfono.tsx`. En la sala y en la partida, quien toca el micrófono lo deja abierto y los demás le oyen, aunque tengan el suyo cerrado. No hay turnos: el turno es solo del juego. Tocar una foto deja de oír a esa persona, y la foto de quien habla se ilumina (`hablan.ts`).
+
+Es un sistema propio, sin proveedor ni cuenta. La voz va directa y cifrada de un teléfono a otro; como en cualquier llamada, para encontrarse cada teléfono conoce la dirección de internet del otro. Cuando no pueden, pasa por el servidor, que no guarda nada y para al llegar a `VOZ_MB`. A quien está en el mismo cuarto no se le repite la voz por el altavoz. `test/microfono.test.ts` cubre el servidor.
 
 ### Mensajes
 

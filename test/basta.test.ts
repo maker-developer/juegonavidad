@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Action } from '../shared/types.ts';
 
 const { Room } = await import('../server/game.ts');
-const { ALPHABET, FIXED, LISTS, SURPRISES, example, known, read, slips } = await import('../server/basta/palabras.ts');
+const { ALPHABET, FIXED, LISTS, SURPRISES, example, known, read, same, slips, sound, usual } = await import('../server/basta/palabras.ts');
 const { groupTable, tell } = await import('../server/tabla.ts');
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -39,18 +39,21 @@ const phase = (room: R): string => room.phase;
 test('el diccionario: toda categoría tiene palabras con cada letra, bien puestas y sin repetir', () => {
   assert.equal(FIXED.length, 5);
   assert.ok(SURPRISES.length >= 20);
+  let total = 0;
   for (const c of [...FIXED, ...SURPRISES]) {
     assert.ok(c.name.length <= 17, `${c.name} no cabe en la casilla`);
     for (const l of ALPHABET) {
       const list = known(c, l);
-      if (!c.skip.includes(l)) assert.ok(list.length > 0, `${c.id} no tiene nada con la ${l}`);
+      total += list.length;
+      if (!c.skip.includes(l)) assert.ok(usual(c, l).length > 0 && example(c, l, 7), `${c.id} no tiene ninguna conocida con la ${l}`);
       for (const w of list) {
         assert.ok(w.length <= 30, `${w} es muy larga`);
         assert.deepEqual([read(c, l, w)?.known, read(c, l, w)?.wrong], [true, false], `${c.id} ${l}: ${w}`);
       }
     }
   }
-  for (const c of FIXED) for (const l of ALPHABET) assert.ok(known(c, l).length >= 5, `${c.id} con la ${l}: pocas`);
+  for (const c of FIXED) for (const l of ALPHABET) assert.ok(usual(c, l).length >= 5 && known(c, l).length >= 20, `${c.id} con la ${l}: pocas`);
+  assert.ok(total > 29000, `solo hay ${total}`);
 });
 
 test('leer lo que escribió la gente: tildes, artículos, plurales, género y dedazos', () => {
@@ -74,6 +77,30 @@ test('leer lo que escribió la gente: tildes, artículos, plurales, género y de
   const pro = LISTS.get('profesion')!;
   assert.equal(read(pro, 'C', 'cocinera')!.key, read(pro, 'C', 'cocinero')!.key, 'es la misma profesión');
   assert.deepEqual([slips('casa', 'caso', 2), slips('perro', 'prero', 2), slips('sol', 'sala', 2), slips('sol', 'elefante', 2)], [1, 1, 2, 3]);
+});
+
+test('cada quien escribe a su manera: juntas, por el oído, compuestas y en frases, sin confundir una palabra con otra', () => {
+  const r = (id: string, l: string, w: string) => { const x = read(LISTS.get(id)!, l, w)!; return x.known ? x.text : null; };
+  const key = (id: string, l: string, w: string) => read(LISTS.get(id)!, l, w)!.key;
+  // Junto o separado, y como suena.
+  assert.equal(key('animal', 'P', 'pit bull'), key('animal', 'P', 'pitbull'));
+  assert.deepEqual([r('cosa', 'C', 'cepillo dedientes'), r('animal', 'O', 'obeja'), r('animal', 'C', 'cabayo'), r('comida', 'R', 'ropa bieja'), r('comida', 'A', 'arros con poyo'), r('lugar', 'B', 'Brazil'), r('lugar', 'C', 'caracaz')],
+    ['Cepillo de dientes', 'Oveja', 'Caballo', 'Ropa vieja', 'Arroz con pollo', 'Brasil', 'Caracas']);
+  assert.deepEqual([sound('huevo'), sound('zapato'), sound('chocolate'), sound('guitarra'), sound('gelatina')], ['uebo', 'sapato', '#okolate', 'gitara', 'jelatina']);
+  // Una palabra de verdad no es otra mal escrita: la decide el grupo.
+  assert.deepEqual([r('cosa', 'C', 'casona'), r('cosa', 'C', 'caza'), r('comida', 'J', 'jugo de leña')], [null, null, null]);
+  // El femenino es la misma, acabe como acabe.
+  assert.deepEqual([key('animal', 'L', 'leona'), key('profesion', 'P', 'presidenta'), key('defecto', 'L', 'llorona'), key('animal', 'G', 'gata')], ['leon', 'presidente', 'lloron', 'gato']);
+  // Lo que se prepara, con cosas que se comen; también con letras que no salen en el dado.
+  assert.deepEqual([r('comida', 'J', 'jugo de pera'), r('comida', 'S', 'sopa de pollo con fideos'), r('comida', 'T', 'té de yerbabuena'), r('cocina', 'H', 'helado de uvas'), r('comida', 'P', 'pan con casa')],
+    ['Jugo de pera', 'Sopa de pollo con fideos', 'Té de yerbabuena', 'Helado de uvas', null]);
+  assert.equal(read(LISTS.get('comida')!, 'L', 'el jugo de pera')!.wrong, true);
+  // Nombres compuestos y pueblos: solo bien escritos.
+  assert.deepEqual([r('nombre', 'J', 'juan ignacio'), r('nombre', 'M', 'maria de los angeles'), r('nombre', 'J', 'juan mesa'), r('nombre', 'J', 'jose de')], ['Juan Ignacio', 'María de los Ángeles', null, null]);
+  assert.deepEqual([r('lugar', 'M', 'morella'), r('lugar', 'M', 'morelia'), r('lugar', 'S', 'sagua la grande')], ['Morella', 'Morelia', 'Sagua la Grande']);
+  // Dos personas con la misma palabra desconocida, cada una con su ortografía.
+  const c = LISTS.get('cosa')!, two = (a: string, b: string) => same(c, read(c, 'J', a)!, read(c, 'J', b)!);
+  assert.deepEqual([two('jorvaxo', 'jorbaxo'), two('jorxal', 'jorxales'), two('jorxal', 'jumbel')], [true, true, false]);
 });
 
 test('hasta que cae el dado nadie sabe la letra, y mientras escriben solo se cuenta cuántas lleva cada quien', () => {
@@ -180,6 +207,29 @@ test('el grupo decide lo que no está en la lista: ni lo conocido ni lo propio s
   no(c, 0); fire(room);
   assert.deepEqual([room.view(null).basta!.words![0].ok, a.score, b.score], [true, 50, 250]);
   assert.deepEqual(raw(room).fallen, [{ id: a.id, text: `${L}xxyyzz`, cat: 'Cosa' }]);
+  room.destroy();
+});
+
+test('un grito que llega tarde no pisa la letra siguiente, y el voto de quien se cae sigue contando', () => {
+  const room = start(4);
+  until(room, 'write');
+  const [a, b, c, d] = room.players;
+  const old = raw(room).r.key, words = good(room);
+  until(room, 'round'); until(room, 'write');
+  assert.notEqual(raw(room).r.key, old);
+  const now = good(room); now[5] = '';
+  draft(room, 0, now);
+  room.act(a, { type: 'basta', words, key: old });
+  assert.deepEqual([room.phase, raw(room).r.filled.get(a.id), raw(room).r.sheets.get(a.id)], ['write', 5, now]);
+  draft(room, 0, [`${raw(room).r.letter}xxyyzz`, '', '', '', '', '']);
+  for (const i of [1, 2, 3]) draft(room, i, ['', '', '', '', '', '']);
+  until(room, 'check');
+  room.act(b, { type: 'object', value: 0, on: true });
+  // Se van dos: uno había votado que no. Un voto de tres no es más de la mitad.
+  b.connected = c.connected = false;
+  room.act(d, { type: 'agree' });
+  assert.equal(room.phase, 'marks');
+  assert.equal(room.view(null).basta!.words![0].ok, true);
   room.destroy();
 });
 
