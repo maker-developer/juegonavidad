@@ -159,7 +159,7 @@ function Acuerdo({ r, me }: { r: RoomView; me: number }) {
   return (
     <section className="cu-acuerdo">
       <h2>{first ? 'Escojan su seña' : 'Su seña'}</h2>
-      <p>{first ? `Hazla cuando juntes cuatro iguales: ${brief(r, p, 10)} gritará.` : `Sigue siendo ${SIGNS[v.sign!].name.toLowerCase()}, si no la cambian.`}</p>
+      <p>{first ? <>Hazla cuando juntes cuatro iguales: <span>{brief(r, p, 10)} gritará.</span></> : `Sigue siendo ${SIGNS[v.sign!].name.toLowerCase()}, si no la cambian.`}</p>
       <div role="radiogroup" aria-label="Seña secreta">
         {SIGNS.map((x, i) => <button key={x.k} role="radio" aria-checked={v.sign === i} disabled={ready} onClick={() => { if (v.sign === i) return; tap(); act({ type: 'sign', value: i }); }}><span><Gesto n={i} big />{v.sign === i && <i><Listo /></i>}</span><b>{x.name}</b></button>)}
       </div>

@@ -51,7 +51,7 @@ function Duo({ r }: { r: RoomView }) {
       {rungs.map((n) => { const two = couple(r, n); return two.length ? (
         <div key={n} className={`escalon e${n}`}>
           <span className="retrato">{two.map((p) => <Avatar key={p.id} r={r} p={p} />)}{n === 1 && <Corona />}</span>
-          <Peana n={n}><Pieza k={`medalla${n}`} big label={`Puesto ${n}`} plan={<em>{n}</em>} />{two.map((p) => <b key={p.id} style={{ '--l': brief(r, p).length } as CSSProperties}>{brief(r, p)}</b>)}<strong>{fmt(two[0].score)}</strong></Peana>
+          <Peana n={n}><Pieza k={`medalla${n}`} big label={`Puesto ${n}`} plan={<em>{n}</em>} />{two.map((p) => <b key={p.id} style={{ '--l': Math.max(...two.map((x) => brief(r, x).length)) } as CSSProperties}>{brief(r, p)}</b>)}<strong>{fmt(two[0].score)}</strong></Peana>
         </div>
       ) : <i key={n} />; })}
     </div>
