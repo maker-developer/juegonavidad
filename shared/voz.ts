@@ -36,8 +36,8 @@ export type Hush = '' | 'yo' | 'todos';
  */
 export function hushOf(r: RoomView, id: string, spot: boolean, all: boolean): Hush {
   const [t, g] = [r.turn, r.mini];
-  // En El impostor la mesa sigue hablando: solo quien cayó y adivina la palabra se queda sin oír.
-  if (r.phase === 'guess') return r.impostor?.caught?.includes(id) ? 'yo' : '';
+  // En El impostor la mesa sigue hablando: solo quien cayó y dice la palabra se queda sin oír. Si cayeron dos, se oyen para ponerse de acuerdo.
+  if (r.phase === 'guess') return r.impostor?.caught?.length === 1 && r.impostor.caught[0] === id ? 'yo' : '';
   if (r.phase === 'finalAsk' || r.phase === 'tieAsk' || (spot && all)) return 'todos';
   if (spot) return r.phase === 'answer' && t && t.answer !== null ? '' : 'yo';
   if (r.phase === 'stealAnswer') return t?.thiefId === id && t.thiefAnswer === null ? 'yo' : '';

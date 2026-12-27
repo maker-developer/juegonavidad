@@ -1,7 +1,7 @@
 process.env.TIME_SCALE = '0.002';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CLUE_MAX, clueFault, sameSecret } from '../shared/pistas.ts';
+import { clueFault } from '../shared/pistas.ts';
 
 const { Room } = await import('../server/game.ts');
 const { THEMES } = await import('../server/impostor/palabras.ts');
@@ -21,13 +21,11 @@ const raw = (room: R) => (room.impostor as any).r;
 const phase = (room: R): string => room.phase;
 const who = (room: R, id: string) => room.get(id)!;
 const view = (room: R, id: string | null) => room.view(id).impostor!;
-const LETTER = 'abcdefghijklmnopqrstuvwxyz';
-/** Una palabra inventada que nunca estorba. */
-let k = 0;
-const word = () => { k++; return `zu${LETTER[k % 26]}${LETTER[Math.floor(k / 26) % 26]}xi`; };
+/** Quien tiene la palabra ya dijo su pista en voz alta. */
+const say = (room: R) => room.act(who(room, view(room, null).speaker!), { type: 'clue' });
 function toVote(room: R) {
   for (const id of [...raw(room).order]) room.act(who(room, id), { type: 'seen' });
-  while (phase(room) === 'clue') room.act(who(room, view(room, null).speaker!), { type: 'clue', value: word() });
+  while (phase(room) === 'clue') say(room);
   assert.equal(phase(room), 'vote');
 }
 /** Todos señalan a los mismos; esas personas, a quien toque. */
@@ -41,8 +39,16 @@ function accuse(room: R, ids: string[]) {
   fire(room);
   assert.equal(phase(room), 'unmask');
 }
+/** Quien cayó dice su palabra, y el grupo contesta si era esa. */
+function guess(room: R, id: string, ok: boolean) {
+  assert.equal(phase(room), 'guess');
+  room.act(who(room, id), { type: 'guess' });
+  assert.equal(phase(room), 'verdict');
+  for (const x of view(room, null).judges) if (phase(room) === 'verdict') room.act(who(room, x), { type: 'judge', value: ok });
+  assert.equal(phase(room), 'close');
+}
 
-test('las palabras: dieciocho categorías, sin repetir y sin que dos se confundan', () => {
+test('las palabras: dieciocho categorías, sin repetir, y las pistas de los robots valen', () => {
   assert.equal(THEMES.length, 18);
   assert.equal(new Set(THEMES.map((x) => x.icon)).size, 18);
   const ids = THEMES.flatMap((x) => x.words.map((w) => w.id));
@@ -53,16 +59,12 @@ test('las palabras: dieciocho categorías, sin repetir y sin que dos se confunda
     for (const h of theme.hints) assert.equal(clueFault(h, null, []), null, h);
     for (const w of theme.words) {
       assert.ok(w.names[0].length <= 24, w.names[0]);
-      for (const n of w.names) {
-        assert.ok(sameSecret(n, w.names), n);
-        assert.ok(clueFault(n, w.names, []), `«${n}» no puede ser pista`);
-        for (const o of theme.words) if (o !== w) assert.ok(!sameSecret(n, o.names, theme.words.filter((x) => x !== o).flatMap((x) => x.names)), `«${n}» vale por «${o.names[0]}»`);
-      }
+      for (const n of w.names) assert.ok(clueFault(n, w.names, []), `«${n}» no puede ser pista`);
     }
   }
 });
 
-test('qué pista vale y qué palabra se da por buena', () => {
+test('un robot no dice la palabra, ni otra que salga de ella, ni una que ya dijeron', () => {
   const cat = ['gato'];
   assert.equal(clueFault('  ', cat, []), 'vacia');
   assert.equal(clueFault('muy listo', cat, []), 'varias');
@@ -71,8 +73,6 @@ test('qué pista vale y qué palabra se da por buena', () => {
   assert.equal(clueFault('maúlla', cat, ['bigote']), null);
   assert.equal(clueFault('soldado', ['sol'], []), null);
   assert.equal(clueFault('crédito', ['tarjeta de crédito'], []), 'palabra');
-  assert.ok(sameSecret('El Avión', ['avión']) && sameSecret('elefnte', ['elefante']) && sameSecret('celulares', ['teléfono', 'móvil', 'celular']));
-  assert.ok(!sameSecret('pato', ['gato']) && !sameSecret('', ['gato']) && !sameSecret('mano', ['mono']));
 });
 
 test('la palabra no se le escapa a nadie: ni al impostor, ni a la TV, ni a quien llega tarde', () => {
@@ -109,48 +109,63 @@ test('la palabra no se le escapa a nadie: ni al impostor, ni a la TV, ni a quien
   assert.equal(phase(room), 'guess');
   assert.ok(room.onTheSpot(crew[0]), 'nadie le sopla');
   all();
-  room.act(who(room, bad), { type: 'guess', value: 'ninguna' });
-  assert.equal(phase(room), 'close');
+  // Ya la dijo: ahora sí se enseña, para que el grupo diga si era esa.
+  room.act(who(room, bad), { type: 'guess' });
+  assert.equal(phase(room), 'verdict');
   assert.equal(view(room, null).word, r.secret.names[0]);
+  assert.ok(!room.onTheSpot(crew[0]));
+  assert.deepEqual(view(room, bad).judges, crew, 'deciden quienes sabían la palabra');
   room.destroy();
 });
 
-test('las pistas van por turnos: una palabra, sin decir la secreta ni repetir', () => {
+test('nadie cambia de sitio: cada ronda abre una persona distinta y el turno corre hacia el mismo lado', () => {
+  const room = start(6, 12);
+  const seats = room.players.map((p) => p.id), first = new Set<string>();
+  for (let i = 0; i < 12; i++) {
+    const { order } = raw(room);
+    const at = seats.indexOf(order[0]);
+    assert.deepEqual(order, [...seats.slice(at), ...seats.slice(0, at)]);
+    first.add(order[0]);
+    while (phase(room) !== 'close') fire(room);
+    fire(room);
+  }
+  assert.ok(first.size >= 3, 'no abre siempre la misma persona');
+  room.destroy();
+});
+
+test('las pistas se dicen por turnos, y solo pasa el turno quien lo tiene', () => {
   const room = start(4);
   const r = raw(room);
   for (const id of r.order.slice()) room.act(who(room, id), { type: 'seen' });
   assert.equal(phase(room), 'clue');
   const order = r.order.slice();
-  const good = order.find((x: string) => !r.impostors.includes(x))!;
-  while (view(room, null).speaker !== good) room.act(who(room, view(room, null).speaker!), { type: 'clue', value: word() });
-  const n = r.clues.length;
-  room.act(who(room, good), { type: 'clue', value: r.secret.names[0] });
-  room.act(who(room, good), { type: 'clue', value: 'dos palabras' });
-  room.act(who(room, order.find((x: string) => x !== good)!), { type: 'clue', value: word() });
-  if (n) room.act(who(room, good), { type: 'clue', value: r.clues[0].text });
-  assert.equal(r.clues.length, n);
-  room.act(who(room, good), { type: 'clue', value: `${word()}${'a'.repeat(40)}` });
-  assert.equal(r.clues[n].text.length, CLUE_MAX);
-  // Quien se calla pierde su turno y la ronda sigue.
-  const quiet = view(room, null).speaker;
-  if (phase(room) === 'clue') { fire(room); assert.deepEqual([r.clues[n + 1].id, r.clues[n + 1].text], [quiet, null]); }
+  room.act(who(room, order[1]), { type: 'clue' });
+  assert.equal(r.clues.length, 0);
+  // Lo que mande un teléfono con la página de antes no se enseña: aquí no se escribe.
+  room.act(who(room, order[0]), { type: 'clue', value: 'escrita' });
+  assert.deepEqual(r.clues, [{ id: order[0], lap: 1, text: '' }]);
+  assert.equal(view(room, null).speaker, order[1]);
+  room.act(who(room, order[0]), { type: 'clue' });
+  assert.equal(r.clues.length, 1, 'tocar dos veces no se come el turno de nadie');
+  // Si se le acaba el tiempo, la ronda sigue.
+  fire(room);
+  assert.deepEqual([r.clues[1].id, r.clues[1].text], [order[1], null]);
   // A quien se fue no se le espera.
-  const gone = who(room, order.find((x: string) => x !== view(room, null).speaker)!);
+  const gone = who(room, order[3]);
   room.setConnected(gone, false);
-  while (phase(room) === 'clue') { assert.notEqual(view(room, null).speaker, gone.id); room.act(who(room, view(room, null).speaker!), { type: 'clue', value: word() }); }
+  while (phase(room) === 'clue') { assert.notEqual(view(room, null).speaker, gone.id); say(room); }
   assert.equal(phase(room), 'vote');
-  assert.equal(r.clues.length, 8);
   assert.deepEqual(r.clues.map((c: any) => c.id), [...order, ...order]);
   room.destroy();
 });
 
-test('los puntos: descubierto, escondido y el que adivina se lleva la ronda', () => {
+test('los puntos: descubierto, escondido y quien dice la palabra se lleva la ronda', () => {
   const room = start(5, 5);
   const score = () => Object.fromEntries(room.players.map((p) => [p.id, p.score]));
-  // Lo descubren y no adivina: cien para quien votó bien.
+  // Lo descubren y no dice la palabra: cien para quien votó bien.
   let r = raw(room), bad = r.impostors[0];
   toVote(room); accuse(room, [bad]); fire(room);
-  room.act(who(room, bad), { type: 'guess', value: 'nada de eso' });
+  guess(room, bad, false);
   for (const id of r.order) assert.equal(score()[id], id === bad ? 0 : 100);
   let was = score();
   // Votan a otra persona: trescientos para él, y a la otra le queda la mala fama.
@@ -164,11 +179,13 @@ test('los puntos: descubierto, escondido y el que adivina se lleva la ronda', ()
   assert.equal(score()[bad] - was[bad], 300);
   assert.ok(who(room, poor).stats.accused > accused);
   was = score();
-  // Lo descubren pero adivina: doscientos para él y nada para los demás.
+  // Lo descubren pero la dice: doscientos para él y nada para los demás.
   fire(room); r = raw(room); [bad] = r.impostors;
   toVote(room); accuse(room, [bad]); fire(room);
-  room.act(who(room, bad), { type: 'guess', value: r.secret.names[r.secret.names.length - 1].toUpperCase() });
+  guess(room, bad, true);
+  assert.deepEqual(view(room, null).guesses, { [bad]: { text: '', ok: true } });
   for (const id of r.order) assert.equal(score()[id] - was[id], id === bad ? 200 : 0);
+  assert.deepEqual(room.impostor!.best, { id: bad, word: r.secret.names[0] });
   was = score();
   // Empate a votos: la duda le favorece, pero quien acertó cobra.
   fire(room); r = raw(room); [bad] = r.impostors;
@@ -179,10 +196,12 @@ test('los puntos: descubierto, escondido y el que adivina se lleva la ronda', ()
   assert.equal(phase(room), 'close');
   assert.deepEqual([a, b, c, d, bad].map((x) => score()[x] - was[x]), [100, 100, 0, 0, 300]);
   was = score();
-  // La última ronda vale el doble.
+  // La última ronda vale el doble. Se quedó sin tiempo y nadie contesta: no la dijo.
   fire(room); r = raw(room); [bad] = r.impostors;
   assert.ok(view(room, null).double);
   toVote(room); accuse(room, [bad]); fire(room); fire(room);
+  assert.equal(phase(room), 'verdict', 'aunque no tocara el botón, se pregunta al grupo');
+  fire(room);
   for (const id of r.order) assert.equal(score()[id] - was[id], id === bad ? 0 : 200);
   fire(room);
   assert.equal(phase(room), 'podium');
@@ -191,7 +210,36 @@ test('los puntos: descubierto, escondido y el que adivina se lleva la ronda', ()
   room.destroy();
 });
 
-test('desde ocho personas hay dos impostores, se conocen y cada quien señala a dos', () => {
+test('el veredicto: decide la mayoría de quienes sabían la palabra, y en la duda gana quien adivina', () => {
+  const room = start(5);
+  const r = raw(room), [bad] = r.impostors, [a, b, c, d] = r.order.filter((x: string) => x !== bad);
+  toVote(room); accuse(room, [bad]); fire(room);
+  room.act(who(room, a), { type: 'guess' });
+  assert.equal(phase(room), 'guess', 'solo la dice quien cayó');
+  room.act(who(room, bad), { type: 'guess' });
+  const judge = (id: string, value: unknown) => room.act(who(room, id), { type: 'judge', value } as any);
+  judge(bad, true);
+  judge(a, 'sí');
+  assert.deepEqual(view(room, null).verdict, {}, 'quien adivina no se juzga');
+  judge(a, false); judge(a, true); judge(b, false); judge(c, true);
+  assert.deepEqual(view(room, bad).verdict, { [a]: true, [b]: false, [c]: true }, 'se puede cambiar de idea, y se ve lo que dice cada quien');
+  assert.equal(phase(room), 'verdict', 'dos de cuatro todavía no son mayoría');
+  // Se va quien faltaba: con lo dicho basta.
+  room.setConnected(who(room, d), false);
+  assert.equal(phase(room), 'close');
+  assert.equal(who(room, bad).score, 200);
+  room.destroy();
+
+  const even = start(5), q = raw(even), [x] = q.impostors, crew = q.order.filter((id: string) => id !== x);
+  toVote(even); accuse(even, [x]); fire(even);
+  even.act(who(even, x), { type: 'guess' });
+  for (const [i, id] of crew.entries()) even.act(who(even, id), { type: 'judge', value: i < 2 });
+  assert.equal(phase(even), 'close');
+  assert.equal(who(even, x).score, 200, 'dos y dos: la dijo');
+  even.destroy();
+});
+
+test('desde ocho personas hay dos impostores, se conocen, cada quien señala a dos y adivinan a la vez', () => {
   const room = start(9);
   const r = raw(room);
   const [x, y] = r.impostors;
@@ -206,11 +254,9 @@ test('desde ocho personas hay dos impostores, se conocen y cada quien señala a 
   accuse(room, [x, y]);
   assert.deepEqual(view(room, null).caught, [x, y]);
   fire(room);
-  room.act(who(room, x), { type: 'guess', value: r.secret.names[0] });
-  assert.equal(phase(room), 'guess', 'falta la otra persona');
-  assert.deepEqual([Object.keys(view(room, y).guesses), Object.keys(view(room, null).guesses)], [[], []], 'lo que escribió una no se lo chiva a la otra');
-  room.act(who(room, y), { type: 'guess', value: 'ni idea' });
-  assert.deepEqual([who(room, x).score, who(room, y).score, who(room, b).score], [200, 0, 100]);
+  // Se ponen de acuerdo y basta con que toque una.
+  guess(room, y, true);
+  assert.deepEqual([who(room, x).score, who(room, y).score, who(room, b).score], [200, 200, 0]);
   room.destroy();
 });
 
@@ -219,14 +265,14 @@ test('irse, anular y quedarse sin gente', () => {
   for (const id of raw(room).order.slice()) room.act(who(room, id), { type: 'seen' });
   // Sacan a quien habla: sigue la persona de detrás, y nadie pierde su turno.
   const host = room.players[0].id;
-  room.act(who(room, view(room, null).speaker!), { type: 'clue', value: word() });
+  say(room);
   let r = raw(room);
   const at = r.order.findIndex((x: string, i: number) => i >= r.turn && x !== host && !r.impostors.includes(x));
-  while (r.turn < at) room.act(who(room, view(room, null).speaker!), { type: 'clue', value: word() });
+  while (r.turn < at) say(room);
   const [out, next] = [r.order[at], r.order[(at + 1) % 6]];
   room.act(room.players[0], { type: 'kick', id: out });
   assert.equal(view(room, null).speaker, next);
-  while (phase(room) === 'clue') room.act(who(room, view(room, null).speaker!), { type: 'clue', value: word() });
+  while (phase(room) === 'clue') say(room);
   assert.equal(r.clues.length, 10);
   // Anular reparte otra palabra en la misma ronda.
   const old = r.secret.id;
@@ -239,7 +285,16 @@ test('irse, anular y quedarse sin gente', () => {
     room.act(room.players[0], { type: 'kick', id: raw(room).impostors[0] });
     assert.deepEqual([phase(room), view(room, null).round], ['secret', 1]);
   }
+  // A quien cayó se le va la señal: no se le espera.
+  r = raw(room);
+  const [bad] = r.impostors;
+  toVote(room); accuse(room, [bad]); fire(room);
+  assert.equal(phase(room), 'guess');
+  room.setConnected(who(room, bad), false);
+  assert.equal(phase(room), 'close');
+  room.setConnected(who(room, bad), true);
   while (room.players.length > 2) room.act(room.players[0], { type: 'kick', id: room.players[room.players.length - 1].id });
+  while (phase(room) === 'close') fire(room);
   assert.equal(phase(room), 'podium', 'con dos personas no se puede jugar');
   room.destroy();
 });
@@ -247,7 +302,7 @@ test('irse, anular y quedarse sin gente', () => {
 test('un corte del servidor repite la ronda con otra palabra y sin perder puntos', () => {
   const room = start(5, 3);
   const [bad] = raw(room).impostors;
-  toVote(room); accuse(room, [bad]); fire(room); fire(room); fire(room);
+  toVote(room); accuse(room, [bad]); fire(room); guess(room, bad, false); fire(room);
   assert.equal(view(room, null).round, 2);
   const before = raw(room).secret.id;
   const points = room.players.map((p) => p.score);
@@ -286,13 +341,34 @@ test('cuatro personas por lo menos, y ser impostor se reparte', () => {
   room.destroy();
 });
 
-test('una partida entera de robots llega al podio', async () => {
+test('contra robots: sus pistas van escritas, y si cae la persona, ella misma dice si acertó', async () => {
   const room: R = new Room('TEST', () => {});
-  room.join('Alejandro', null);
-  room.act(room.players[0], { type: 'start', game: 'impostor', rounds: 3 });
+  const me = room.join('Alejandro', null);
+  room.act(me, { type: 'start', game: 'impostor', rounds: 3 });
   assert.ok(room.players.length >= 4);
-  for (let i = 0; i < 400 && phase(room) !== 'podium'; i++) await new Promise((r) => setTimeout(r, 10));
+  const words = new Set<string>();
+  for (let i = 0; i < 400 && phase(room) !== 'podium'; i++) {
+    for (const c of view(room, null).clues) if (c.text) { words.add(c.text); assert.ok(room.get(c.id)?.bot); }
+    await new Promise((r) => setTimeout(r, 10));
+  }
   assert.equal(phase(room), 'podium');
+  assert.ok(words.size > 3, 'los robots dan pistas');
   assert.ok(room.players.some((p) => p.score > 0));
   room.destroy();
+
+  // Los relojes parados, y la persona es el impostor.
+  const solo: R = new Room('TEST', () => {});
+  const x = solo.join('Alejandro', null);
+  solo.act(x, { type: 'start', game: 'impostor', rounds: 3 });
+  (solo as any).arm = function (ms: number) { this.stop(); this.endsAt = Date.now() + ms; this.timer = setTimeout(() => {}, 1e8); this.timer.unref(); };
+  (solo as any).later = () => {};
+  raw(solo).impostors = [x.id];
+  raw(solo).caught = [x.id];
+  (solo.impostor as any).last();
+  assert.equal(phase(solo), 'guess');
+  solo.act(x, { type: 'guess' });
+  assert.deepEqual([phase(solo), view(solo, x.id).judges], ['verdict', [x.id]]);
+  solo.act(x, { type: 'judge', value: true });
+  assert.deepEqual([phase(solo), x.score], ['close', 200]);
+  solo.destroy();
 });

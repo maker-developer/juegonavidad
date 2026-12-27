@@ -33,9 +33,10 @@ export function toneOf(r: RoomView): Tone {
     case 'check': case 'marks': return 'uva';
     case 'round': return 'palma';
     case 'suddenEnd': return r.basta!.sudden!.winner ? 'palma' : 'guayaba';
-    case 'vote': return 'uva';
+    case 'clue': return r.me && r.impostor!.speaker === r.me ? 'mango' : 'anil';
+    case 'vote': case 'verdict': return 'uva';
     case 'unmask': return r.impostor!.caught!.length ? 'palma' : 'guayaba';
-    case 'guess': return 'guayaba';
+    case 'guess': return r.me && r.impostor!.caught!.includes(r.me) ? 'mango' : 'guayaba';
     case 'close': return 'palma';
     default: return 'anil';
   }
@@ -74,16 +75,17 @@ export function Phone({ r, stage, menu, cheer }: { r: RoomView; stage: ReactNode
   const tone = toneOf(r);
   const mine = r.turn?.targetId === r.me;
   const taps = busy(r);
-  // En la votación de El impostor va al lado de «Votar», esté abierto o cerrado: ahí se discute.
-  const live = useOpenMic() && r.phase !== 'vote';
+  const live = useOpenMic();
+  // En la mesa redonda todo se toca en el centro: la barra de abajo no cambia en toda la partida.
+  const round = !!r.impostor?.theme;
   // El tablero sale cuando alguien se mueve. Para tirar y para escoger a alguien hace falta todo el sitio.
   const board = !r.tv && ON_BOARD.includes(r.phase) && !(mine && (r.phase === 'pick' || r.phase === 'roll'));
   return (
-    <main className={`partida piel ${isDark(tone) ? 'oscura' : 'clara'} ${r.tv ? 'mando' : ''} ${r.paused !== null ? 'parada' : ''}`}>
+    <main className={`partida piel ${isDark(tone) ? 'oscura' : 'clara'} ${r.tv && !round ? 'mando' : ''} ${round ? 'redonda' : ''} ${r.paused !== null ? 'parada' : ''}`}>
       <Backdrop tone={tone} rays={tone === 'mango' && (r.phase === 'difficulty' || r.phase === 'finalBet')} bar="#17113a" />
       <Hud r={r} menu={menu} />
-      {board ? <div className="escenario"><Board r={r}>{stage}</Board></div> : <Fit steps>{stage}</Fit>}
-      {(!taps || live || r.phase === 'check') && <footer className={`grada ${taps && r.phase === 'check' ? 'con-sello' : ''}`}>{taps && r.phase === 'check' ? <><Micro r={r} como="junto" /><Sello /></> : <ReactionBar r={r} solo={taps} />}</footer>}
+      {board ? <div className="escenario"><Board r={r}>{stage}</Board></div> : round ? <div className="escenario">{stage}</div> : <Fit steps>{stage}</Fit>}
+      {(!taps || live || round || r.phase === 'check') && <footer className={`grada ${taps && r.phase === 'check' ? 'con-sello' : ''}`}>{taps && r.phase === 'check' ? <><Micro r={r} como="junto" /><Sello /></> : <ReactionBar r={r} solo={taps && !round} />}</footer>}
       {cheer}
       {!r.tv && <Splash r={r} />}
     </main>

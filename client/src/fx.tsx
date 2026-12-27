@@ -127,8 +127,9 @@ export function Grada({ r, tv }: { r: RoomView; tv?: boolean }) {
   const n = r.players.length;
   return (
     <div className={`hinchada ${tv ? 'grande' : ''}`} style={{ '--n': n } as CSSProperties} aria-hidden>
-      <div className="asientos">{r.players.map((p) => <span key={p.id} className={up[p.id] ? 'de-pie' : ''}><Avatar r={r} p={p} /></span>)}</div>
-      {shots.map((s) => <span key={s.key} className="tiro" style={{ '--a': (r.players.findIndex((p) => p.id === s.id) + 0.5) / n, '--x': s.x.toFixed(2) } as CSSProperties}><i className="vive"><Emo e={s.emoji} borde /></i></span>)}
+      {/* En la mesa redonda la reacción sale de la foto de cada quien, en su sitio: aquí solo queda la ola. */}
+      {!r.impostor && <div className="asientos">{r.players.map((p) => <span key={p.id} className={up[p.id] ? 'de-pie' : ''}><Avatar r={r} p={p} /></span>)}</div>}
+      {!r.impostor && shots.map((s) => <span key={s.key} className="tiro" style={{ '--a': (r.players.findIndex((p) => p.id === s.id) + 0.5) / n, '--x': s.x.toFixed(2) } as CSSProperties}><i className="vive"><Emo e={s.emoji} borde /></i></span>)}
       {wave && <div className="ola vive" key={wave.emoji}><i key={wave.n}><Emo e={wave.emoji} borde /></i><b key={`n${wave.n}`}>×{wave.n}</b></div>}
     </div>
   );

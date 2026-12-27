@@ -27,8 +27,10 @@ export interface Look {
   by: string | null;
   /** Antes de abrir el micrófono hay que preguntar quién está al lado. */
   ask: boolean;
+  /** Se intentó abrir y no se pudo: no tiene, o no se dio permiso. */
+  no: boolean;
 }
-const NONE: Look = { mic: 'cerrado', hush: '', open: [], off: [], near: [], lost: [], by: null, ask: false };
+const NONE: Look = { mic: 'cerrado', hush: '', open: [], off: [], near: [], lost: [], by: null, ask: false, no: false };
 let look = NONE;
 const subs = new Set<() => void>();
 
@@ -46,6 +48,7 @@ let hush: Hush = '';
 let passive = false;
 /** Lo que quiere la persona, aunque ahora mismo esté en pausa. */
 let want = false;
+let failed = false;
 let mic: Mic = 'cerrado';
 let track: MediaStreamTrack | null = null;
 /** Por qué el micrófono está en pausa: la app está oculta o se graba una nota de voz. */
@@ -387,6 +390,7 @@ async function open() {
     // Lo quitó el sistema: otra app, un audífono que se desconecta. Se prueba una vez más y, si no, se cierra.
     t.onended = () => { if (track !== t) return; release(); mic = 'cerrado'; hello(); if (want) void open(); };
     mic = 'abierto';
+    failed = false;
     // En iPhone, abrir el micrófono puede dejar dormido el sonido del juego.
     audioContext();
     plug(stream).catch(() => {});
@@ -394,6 +398,7 @@ async function open() {
     hello();
   } catch (err) {
     want = false;
+    failed = true;
     if ((mic as Mic) === 'abriendo') mic = 'cerrado';
     toast(why(err));
   }
@@ -461,7 +466,7 @@ function refresh() {
   try { const type = byServer.length && mic === 'cerrado' && !pauses.size ? 'playback' : 'auto'; if (s && s.type !== type) s.type = type; } catch { /* no lo permite */ }
   const next: Look = {
     mic, hush, lost, open: others().filter((m) => m.mic).map((m) => m.id), off: others().filter((m) => quiet(m.id) || !soundOn()).map((m) => m.id), near: crew?.near ?? [],
-    by: others().some((m) => m.mic && !quiet(m.id)) ? speaker() : null, ask: !!crew?.ask,
+    by: others().some((m) => m.mic && !quiet(m.id)) ? speaker() : null, ask: !!crew?.ask, no: failed,
   };
   if (JSON.stringify(next) !== JSON.stringify(look)) { look = next; subs.forEach((f) => f()); }
 }

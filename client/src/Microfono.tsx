@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
 import { toast } from './cuenta.ts';
 import { Micro as Signo, Mudo, Pausa } from './Figuras.tsx';
@@ -25,23 +25,47 @@ export const company = (r: RoomView) => (r.me ? r.players.filter((p) => p.id !==
 /** Con el micrófono abierto, su botón no se quita de la vista en ningún momento. */
 export const useOpenMic = () => useMic().mic !== 'cerrado';
 
-/** En el centro de la barra de abajo, sobresaliendo. `junto`: al lado del botón grande de la pantalla. `chico`: un redondo más, en una cabecera. */
-export function Micro({ r, como = '' }: { r: RoomView; como?: '' | 'junto' | 'chico' }) {
+/** Lo que se ve en lugar de la voz de alguien cuando no la va a haber: tiene el micrófono cerrado y no está en mi cuarto. */
+export function Callado({ r, id, children }: { r: RoomView; id: string; children: ReactNode }) {
   const v = useMic();
-  const talking = useTalking();
+  const mute = !!r.me && id !== r.me && company(r).some((p) => p.id === id) && !v.open.includes(id) && !v.near.includes(id);
+  return mute ? <i className="callado" role="img" aria-label="Micrófono cerrado"><Cerrado /></i> : <>{children}</>;
+}
+
+/** Abrir y cerrar el micrófono, con la pregunta de quién está al lado si hace falta. */
+function useToque(r: RoomView) {
+  const v = useMic();
   const [ask, setAsk] = useState(false);
   const people = company(r);
-  if (!people.length) return null;
-  const on = v.mic !== 'cerrado';
   const press = () => {
     tap();
-    if (on) return setMic(false);
+    if (v.mic !== 'cerrado') return setMic(false);
     if (!soundOn()) toast('Sonido encendido');
     // Entre dos no hay nada que preguntar: si lo abre, es que no están juntos.
     if (people.length === 1) { if (v.ask || v.near.length) setBeside([]); return setMic(true); }
     // Si todos están al lado, no hay a quién hablarle por aquí: o se marcó mal, o sobra.
     if (v.ask || people.every((p) => v.near.includes(p.id))) setAsk(true); else setMic(true);
   };
+  return { v, people, press, sheet: <Cerca r={r} open={ask} close={() => setAsk(false)} /> };
+}
+
+/** ¿Hace falta el micrófono para que te oigan? Si toda la gente está al lado, o ya se vio que este teléfono no puede, no se pide. */
+export function useFalta(r: RoomView) {
+  const v = useMic();
+  return v.mic === 'cerrado' && !v.no && company(r).some((p) => !v.near.includes(p.id));
+}
+/** Donde se juega hablando, abrirlo es parte del turno: un botón con todas las letras. */
+export function Abre({ r }: { r: RoomView }) {
+  const { press, sheet } = useToque(r);
+  return <><button className="btn verde abre-micro" onClick={press}><Abierto />Abrir micrófono</button>{sheet}</>;
+}
+
+/** En el centro de la barra de abajo, sobresaliendo. `junto`: al lado del botón grande de la pantalla. `chico`: un redondo más, en una cabecera. */
+export function Micro({ r, como = '' }: { r: RoomView; como?: '' | 'junto' | 'chico' }) {
+  const { v, people, press, sheet } = useToque(r);
+  const talking = useTalking();
+  if (!people.length) return null;
+  const on = v.mic !== 'cerrado';
   const face = v.hush ? undefined : byId(r, [...talking].reverse().find((id) => id !== r.me && !v.off.includes(id) && !v.lost.includes(id)));
   return (
     <>
@@ -49,7 +73,7 @@ export function Micro({ r, como = '' }: { r: RoomView; como?: '' | 'junto' | 'ch
         <i key={String(on)}>{on ? <Abierto /> : <Cerrado />}</i>
         {on && v.hush ? <em key={v.hush} className={v.hush}>{v.hush === 'yo' ? <Mudo /> : <Pausa />}</em> : face && <span key={face.id} className="ese"><Avatar r={r} p={face} /></span>}
       </button>
-      <Cerca r={r} open={ask} close={() => setAsk(false)} />
+      {sheet}
     </>
   );
 }
