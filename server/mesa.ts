@@ -75,7 +75,6 @@ export interface Engine {
   resume(): void;
   view(me: Player | undefined): unknown;
   awards(): Award[];
-  /** En los juegos por parejas, la que va ganando y la otra. Comparten puesto, y quien solo mira no tiene. */
-  pairs?(): string[][];
-  readonly level?: boolean;
+  /** En qué puesto va alguien, si no basta con mirar sus puntos: en parejas ganan dos, y quien solo mira va en el cero. */
+  place?(id: string): number;
 }

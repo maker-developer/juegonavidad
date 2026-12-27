@@ -8,7 +8,7 @@ const { Room } = await import('../server/game.ts');
 const OWN: Record<Exclude<Game, 'preguntas'>, Phase[]> = {
   basta: ['toss', 'letter', 'write', 'stop', 'check', 'marks', 'round', 'suddenIntro', 'sudden', 'suddenEnd'],
   impostor: ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'close'],
-  domino: ['deal', 'tile', 'pass', 'count'],
+  domino: ['deal', 'tile', 'draw', 'pass', 'count'],
 };
 
 test('al empezar, ningún aviso lleva la fase de otro juego ni una partida a medias', () => {

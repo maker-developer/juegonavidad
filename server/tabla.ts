@@ -225,14 +225,14 @@ function tellDomino(room: Room, domino: Domino): Story | null {
   if (!room.gameId || all.length < 2 || !hands) return null;
   const seed = room.gameId;
   const side = (n: number) => all.filter((x) => x.place === n).map((x) => x.p);
-  const both = (list: { name: string }[]) => list.map((p) => p.name).join(' y ');
-  const [up, down] = [side(1), side(2)];
-  const [won, lost] = [Math.max(...domino.marks), Math.min(...domino.marks)];
+  const both = (list: { name: string }[]) => [list.slice(0, -1).map((p) => p.name).join(', '), list[list.length - 1].name].filter(Boolean).join(' y ');
+  const up = side(1), zero = all.filter((x) => !x.p.score).map((x) => x.p);
+  const [won, lost] = [...domino.marks].sort((a, b) => b - a);
   const most = (value: (x: (typeof all)[number]['p']) => number) => [...all].sort((x, y) => value(y.p) - value(x.p))[0].p;
   const lines: StoryLine[] = [];
   const plural = up.length > 1;
-  lines.push({ icon: 'corona', text: lost === 0 && down.length
-    ? `${both(up)} ${plural ? 'dejaron' : 'dejó'} en cero a ${both(down)}. Eso no se perdona.`
+  lines.push({ icon: 'corona', text: won && zero.length
+    ? `${both(up)} ${plural ? 'dejaron' : 'dejó'} en cero a ${both(zero)}. Eso no se perdona.`
     : won - lost <= 15 ? `${both(up)} ${plural ? 'ganaron' : 'ganó'} ${won} a ${lost}, por la mínima.` : `${both(up)} ${plural ? 'ganaron' : 'ganó'} ${won} a ${lost} en ${times(hands, 'mano', 'manos')}.` });
   const out = most((p) => p.stats.outs);
   if (out.stats.caps > 0) lines.push({ icon: 'rayo', text: `${out.name} cerró por las dos puntas: capicúa.` });

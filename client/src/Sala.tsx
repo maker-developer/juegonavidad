@@ -143,8 +143,8 @@ export function Lobby({ r }: { r: RoomView }) {
   const solo = r.players.filter((p) => p.connected).length < 2;
   const [game, theme, minutes, letters, rounds] = [want.game ?? r.game, want.pack ?? r.pack, want.minutes ?? r.minutes, want.letters ?? r.letters, want.rounds ?? r.rounds];
   const [points, prizes] = [want.goal ?? r.domino?.goal ?? goal.get(), want.prizes ?? r.domino?.prizes ?? false];
-  /** Al dominó se juega de a cuatro: los puestos que falten los ocupan robots. */
-  const robots = game === 'domino' ? Math.max(0, 4 - r.players.filter((p) => p.connected).length) : 0;
+  /** Al dominó se juega con quienes haya; solo quien está sin nadie más lo hace con robots. */
+  const robots = game === 'domino' && solo ? 3 : 0;
   const missing = GAMES[game].min - r.players.filter((p) => p.connected).length;
   const change = (x: Settings) => { setWant({ ...want, ...x }); act({ type: 'setup', ...x }); steps.back(); };
   const open = (to: 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas' | 'puntos') => () => { tap(); steps.go(to); };

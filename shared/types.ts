@@ -30,7 +30,7 @@ export type Phase =
   // El impostor: cada quien mira su palabra, se dan las pistas por turnos, se vota, se cuentan los votos, se sabe quién era, prueba suerte y se cobra.
   | 'secret' | 'clue' | 'vote' | 'tally' | 'unmask' | 'guess' | 'close'
   // Dominó: se reparte, alguien juega o pasa, y al acabar la mano se cuentan las fichas.
-  | 'deal' | 'tile' | 'pass' | 'count'
+  | 'deal' | 'tile' | 'draw' | 'pass' | 'count'
   | 'podium';
 
 export interface PlayerView {
@@ -189,21 +189,25 @@ export interface DominoEnd {
   kind: 'domino' | 'tranque';
   /** Quien puso la última ficha. */
   seat: number;
-  /** La pareja que ganó la mano, o nadie si el tranque quedó igualado. */
-  team: 0 | 1 | null;
+  /** La pareja o la persona que ganó la mano, o nadie si el tranque quedó igualado. */
+  team: number | null;
   /** Lo que le quedó en la mano a cada puesto, y lo que se anota la pareja. */
   count: number[]; points: number;
   /** Quien sale en la siguiente, y cómo iba el marcador antes de esta cuenta. */
-  next: number; marks: [number, number];
+  next: number; marks: number[];
 }
 export interface DominoView {
-  /** Los cuatro puestos en el orden del turno; 0 y 2 son pareja, 1 y 3 la otra. En la sala puede haber huecos. */
+  /** Si se juega en parejas o cada quien por su cuenta. */
+  pairs: boolean;
+  /** Los puestos en el orden del turno; en parejas, 0 y 2 van juntos, y 1 y 3 también. En la sala son cuatro y puede haber huecos. */
   seats: (string | null)[];
   /** Quienes esperan para sentarse, por orden. */
   bench: string[];
-  goal: number; prizes: boolean; marks: [number, number];
-  /** La libreta: lo que anotó cada pareja en cada mano ya jugada. */
-  sheet: [number, number][];
+  goal: number; prizes: boolean;
+  /** Los puntos de cada pareja o, si no las hay, de cada puesto. */
+  marks: number[];
+  /** La libreta: lo que anotó cada una en cada mano ya jugada. */
+  sheet: number[][];
   /** Qué mano es, y una clave que cambia con cada reparto. */
   hand: number; key: number;
   lead: number; must: number | null;
@@ -214,6 +218,8 @@ export interface DominoView {
   last: { seat: number; tile: number; side: Side; n: number; auto: boolean } | null;
   /** Mis fichas. Quien solo mira, nada. */
   mine: number[] | null;
+  /** Cuántas quedan en el pozo, y quién roba, cuántas lleva en este turno y, si soy yo, cuál me salió. */
+  pool: number; drew: { seat: number; k: number; tile: number | null } | null;
   passed: number | null; won: DominoPrize[];
   /** Las manos de todos, solo al acabar. */
   hands: number[][] | null; end: DominoEnd | null;

@@ -96,22 +96,30 @@ a la TV ni al impostor antes de que acabe la ronda.
 
 ## Dominó
 
-Cuatro puestos en parejas y con el doble seis: va contigo quien se sienta enfrente. Se juega hacia la derecha, a 100, 150 o 200 puntos.
-Los puestos que falten los ocupan robots; si hay más de cuatro personas, la pareja que pierde deja su sitio a quienes esperan.
+Con el juego de 28, hasta el doble seis. Se juega con quienes haya, hacia la derecha, a 100, 150 o 200 puntos y con siete fichas por persona.
+
+| Personas | Cómo se juega |
+|---|---|
+| Una | Con tres robots, en parejas |
+| Dos o tres | Cada quien por su cuenta. Las fichas que sobran son el pozo |
+| Cuatro | En parejas: va contigo quien se sienta enfrente. Si alguien se va, lo cubre un robot |
+| Más de cuatro | En parejas: la que pierde deja su sitio a quienes esperan |
 
 | Qué | Cómo |
 |---|---|
-| Salir | La primera mano la abre el doble seis; las demás, quien ganó la anterior |
-| Pasar | Solo quien no lleva. Lo hace el juego |
-| Tranque | Gana la pareja con menos puntos y sale quien menos tenga en ella. Con empate no anota nadie |
-| Puntos | La pareja que gana suma todas las fichas que quedaron |
-| Premios, si se eligen | 25 por capicúa, por el pase de salida y por hacer pasar a los tres |
+| Salir | La primera mano la abre el doble más alto que haya salido; las demás, quien ganó la anterior |
+| Robar o pasar | Quien no lleva roba del pozo hasta que una le sirva; sin pozo, pasa. Lo hace el juego |
+| Tranque | Gana quien tenga menos puntos; en parejas, sale quien menos tenga en ella. Con empate no anota nadie |
+| Puntos | Quien gana suma todas las fichas que quedaron en las manos. El pozo no cuenta |
+| Premios, si se eligen | 25 por capicúa; en parejas, también por el pase de salida y por hacer pasar a los tres |
+
+Si la partida empezó de dos o tres, quien llega después entra en la mano siguiente, con cero puntos, hasta cuatro personas.
 
 Cada jugada tiene 25 segundos; si se acaban, el juego pone una ficha que case. A quien se quedó sin señal se le espera menos.
-El servidor manda a cada persona solo sus fichas: las de los demás no llegan ni a la TV ni a otro móvil.
+El servidor manda a cada persona solo sus fichas: las de los demás, y la que alguien roba, no llegan ni a la TV ni a otro móvil.
 
 - `server/domino/index.ts` lleva la partida y `robot.ts`, los robots. `shared/domino.ts` es lo que comparten servidor y pantalla.
-- `client/src/Domino.tsx` es la mesa y el atril; `Ficha.tsx`, la ficha; `cadena.ts`, cómo se dobla la cadena para que quepa; `Mesita.tsx`, los puestos en la sala.
+- `client/src/Domino.tsx` es la mesa y el atril; `Ficha.tsx`, la ficha; `cadena.ts`, cómo se dobla la cadena para que quepa, con los dobles siempre cruzados; `Mesita.tsx`, los puestos en la sala.
 - Las fichas y la madera salen de `arte/domino.py`, `arte/fichas.py` y `arte/pareja.py`.
 
 ## Cómo está hecho
