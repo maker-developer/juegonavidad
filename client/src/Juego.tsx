@@ -29,8 +29,8 @@ function Tele({ r, stage, cheer }: { r: RoomView; stage: ReactNode; cheer: React
       <Backdrop tone="anil" bar="#17113a" />
       <Marco r={r} wide>
         <section className={`foro ${isDark(tone) ? 'oscura' : 'clara'}`} style={{ backgroundColor: TONES[tone] }}>
-          {timed(r) && <Clock r={r} />}
-          {r.impostor?.theme ? <div className="escenario">{stage}</div> : <Fit>{stage}</Fit>}
+          {timed(r) ? <Clock r={r} /> : r.impostor?.theme && <i className="sin-reloj" />}
+          {r.impostor?.theme ? <div className="escenario de-mesa">{stage}</div> : <Fit>{stage}</Fit>}
         </section>
         <aside>
           <header><Clave code={r.code} /><Menu r={r} /></header>

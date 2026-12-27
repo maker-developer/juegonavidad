@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
-import { rotulo, sentar, type Corro, type Sitio } from './corro.ts';
+import { sentar, type Corro, type Sitio } from './corro.ts';
 import { useFaces } from './fx.tsx';
 import { Corona } from './Iconos.tsx';
 import { Oido } from './Microfono.tsx';
@@ -70,7 +70,7 @@ export function Tertulia({ r, ids, luz, carta, asiento, mantel, encima, children
   const c = useMemo(() => (W && H ? sentar(W, H, crew, !!carta, tv ? innerHeight / 100 : 0) : null), [W, H, crew.join(), !!carta, tv]);
   const rim = c ? Math.round(Math.max(9, c.u * 0.17)) : 0, out = c ? Math.round(c.u * 0.1) + rim / 2 : 0;
   return (
-    <div ref={ref} className={`tertulia ${tv ? 'en-tele' : ''}`} style={c ? ({ '--u': `${c.u}px`, '--rim': `${rim}px`, '--rot': `${rotulo(W)}px` } as CSSProperties) : undefined}>
+    <div ref={ref} className={`tertulia ${tv ? 'en-tele' : ''}`} style={c ? ({ '--u': `${c.u}px`, '--rim': `${rim}px`, '--rot': `${c.rot}px`, '--pin': `${Math.max(16, Math.round(c.u * 0.31))}px`, fontSize: c.em } as CSSProperties) : undefined}>
       {c && <>
         <i className="tablon" style={{ left: c.x - out, top: c.y - out, width: c.w + out * 2, height: c.h + out * 2, borderRadius: c.r + out }} aria-hidden><u style={{ borderRadius: c.r + out - rim }} /></i>
         {/* La luz corre de una persona a la siguiente. */}
@@ -85,7 +85,7 @@ export function Tertulia({ r, ids, luz, carta, asiento, mantel, encima, children
             if (!p) return null;
             const on = luz.includes(id);
             return (
-              <li key={id} className={`asiento ${on ? 'alumbra' : ''} ${id === r.me ? 'yo' : ''} ${p.connected ? '' : 'lejos'} ${a.className ?? ''}`} style={{ transform: `translate(${s.x}px, ${s.y}px)`, '--c': p.color, '--i': i } as CSSProperties} aria-label={`${p.name}, ${p.score} puntos`}>
+              <li key={id} className={`asiento ${on ? 'alumbra' : ''} ${id === r.me ? 'yo' : ''} ${s.dx > 0.3 ? 'zurda' : ''} ${p.connected ? '' : 'lejos'} ${a.className ?? ''}`} style={{ transform: `translate(${s.x}px, ${s.y}px)`, '--c': p.color, '--i': i } as CSSProperties} aria-label={`${p.name}, ${p.score} puntos`}>
                 <span className="busto">
                   <Avatar r={r} p={p} />
                   {p.place === 1 && lead && <Corona />}
