@@ -73,7 +73,7 @@ function Mesa({ r, v, pick, onPick }: { r: RoomView; v: ImpostorView; pick?: str
           <button key={id} className={`silla ${now ? 'habla' : ''} ${on ? 'senalada' : ''} ${bad ? 'mala' : v.impostors ? 'buena' : v.votes && top > 0 && votes.length === top ? 'lider' : ''}`} style={{ '--l': long, '--i': i } as CSSProperties}
             disabled={!onPick || id === r.me} aria-pressed={onPick && id !== r.me ? !!on : undefined} aria-label={onPick ? `Señalar a ${nameOf(r, id)}` : undefined} onClick={() => onPick?.(id)}>
             {/* La rejilla va dentro: en las teles de hace años un botón no puede serlo. */}
-            <span className="renglon"><span className="sentado"><Avatar r={r} p={p} /><b>{p ? brief(r, p, many ? 8 : 7) : ''}</b></span>
+            <span className="fila-silla"><span className="sentado"><Avatar r={r} p={p} /><b>{p ? brief(r, p, many ? 8 : 7) : ''}</b></span>
             {said.map((c, k) => <span key={k} className={`dicho ${c ? (c.text ? 'dicha' : 'muda') : ''}`}>{c ? c.text ?? '—' : now && k === v.lap - 1 ? <i className="pensando"><u /><u /><u /></i> : ''}</span>)}</span>
             {bad ? <em className="sello-malo"><Espia /></em> : on && <em className="sello-voto"><Listo /></em>}
             {votes.length > 0 && <span className="dedos" aria-label={`${votes.length} votos`}>{votes.map((x, n) => <i key={x} style={{ '--n': n } as CSSProperties}><Avatar r={r} p={byId(r, x)} /></i>)}</span>}
