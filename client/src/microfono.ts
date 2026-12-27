@@ -104,7 +104,6 @@ const rounds = new Map<string, number>();
 /** Propone siempre la misma de las dos partes, para que no se crucen. */
 const leads = (id: string) => me < id;
 const sounds = (l?: Line) => !!l?.live && !!l.el && !l.el.paused;
-/** Si no se logra, se vuelve a intentar enseguida una vez, y luego con más calma: hay redes que no dejan, y para eso está el servidor. */
 /**
  * En iPhone cada reproductor necesita su propio toque para poder sonar. En el primero se prepara uno por persona:
  * así la voz de quien hable después sale directa y al momento.
@@ -114,6 +113,7 @@ function ready(n = others().length) {
   const used = [...lines.values()].filter((l) => l.el).length;
   while (used + players.length < n) { const el = new Audio(); el.load(); players.push(el); }
 }
+/** Si no se logra, se vuelve a intentar enseguida una vez, y luego con más calma: hay redes que no dejan, y para eso está el servidor. */
 const PATIENCE = [12_000, 12_000, 30_000, 60_000, 120_000];
 const later = (l: Line) => { l.next = Date.now() + PATIENCE[Math.min(l.tries++, PATIENCE.length - 1)]; };
 

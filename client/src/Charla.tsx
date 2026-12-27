@@ -147,12 +147,14 @@ export function Llamada({ c, me }: { c: ChatRow; me: string }) {
   const people = there(c, g), all = pal ? [pal] : people.length ? [...people.filter((m) => m.id !== me), ...people.filter((m) => m.id === me)] : c.members.filter((m) => m.id === me);
   const stop = useRef(0);
   if (here) stop.current = 0; else if (!stop.current) stop.current = ended?.chat === c.id ? ended.ms : g ? elapsed(g) : 1;
+  // En un grupo, los demás pueden seguir hablando sin mí.
+  const on = !pal && !!live?.people.some((id) => id !== me);
   return (
     <div className={`ch-sala ${here ? '' : 'ch-fin'} ${pal ? 'ch-duo' : ''}`} style={colors(tint(pal?.id ?? c.id))}>
       <section className="ch-escena"><Wall />
         <header><h2>{c.name}</h2>
           <p>{!here ? talked.current ? <Cifras ms={stop.current} /> : null : g && two && !cut ? <Tiempo g={g} /> : <span className="ch-espera">{cut ? 'Sin señal' : v.inside ? 'Esperando' : 'Un momento'}<Puntitos /></span>}</p>
-          {!here && talked.current && <small>Terminó</small>}
+          {!here && talked.current && <small key={String(on)}>{on ? 'Saliste' : 'Terminó'}</small>}
         </header>
         <div className="ch-gente" style={rows(all.length)}>{all.map((m) => <Alguien key={m.id} m={m} me={me} g={g} solo={!!pal} />)}</div>
         <nav className="flotan"><button className="redondo" aria-label={c.unread ? `Volver al chat, ${c.unread} sin leer` : 'Volver al chat'} onClick={() => shutCall(c.id)}><Volver />{c.unread > 0 && <em key={c.unread}>{c.unread > 99 ? '99+' : c.unread}</em>}</button><span /></nav>
