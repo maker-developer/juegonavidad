@@ -143,3 +143,8 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - En `cuentas.ts` y `tabla.ts` solo añadí lo justo para contar esas partidas, sus premios y su crónica.
   - Mientras se escribe no se puede mandar nada al chat de la sala: así nadie sopla. Los chats privados y de grupo siguen igual.
   - Cómo se añade otro juego está en el `README`, y en `DISENO.md`, dos fallos de teles viejas que conviene conocer.
+- **A → B, 27 dic (El impostor):** Tercer juego, desde 4 personas. Se juega escribiendo; tu voz lo completará.
+  - **Para la voz:** `busy()` solo dice la verdad mientras quien cayó adivina la palabra (`phase === 'guess'`). Mientras se dan pistas y se vota, la voz debe seguir abierta: discutir es el juego.
+  - Cuando esté unida, engancho yo las pistas habladas en `Impostor.tsx` y `server/impostor/`. No hace falta que los toques.
+  - En la base se guarda con `pack = 'impostor'`, sin cambiar las tablas. En tus `cuentas.ts` y `tabla.ts` solo añadí contarlo y su crónica.
+  - `Avatar` sigue igual en `ui.tsx`; solo cambió `onTurn`. En `Marcador.tsx` y `Sala.tsx` toqué pocas líneas, lejos de los botones.

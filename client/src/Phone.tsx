@@ -32,6 +32,10 @@ export function toneOf(r: RoomView): Tone {
     case 'check': case 'marks': return 'uva';
     case 'round': return 'palma';
     case 'suddenEnd': return r.basta!.sudden!.winner ? 'palma' : 'guayaba';
+    case 'vote': return 'uva';
+    case 'unmask': return r.impostor!.caught!.length ? 'palma' : 'guayaba';
+    case 'guess': return 'guayaba';
+    case 'close': return 'palma';
     default: return 'anil';
   }
 }

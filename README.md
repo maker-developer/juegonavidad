@@ -66,6 +66,22 @@ vale por la L y por la P), `sin O` (no sale con esa letra) y `con animal` (tambi
 Cada juego tiene su carpeta en `server` y su pantalla en `client/src`; `room.game` dice cuál se juega. La sala, el ranking, la TV, el chat, el podio,
 las reconexiones y la copia de respaldo son los mismos para todos. Se añade su losa en «¿A qué jugamos?» (`Hogar.tsx`) y sus láminas en `Reglas.tsx`.
 
+## El impostor
+
+De 4 a 12 personas. Todas reciben la misma palabra menos el impostor, que solo sabe la categoría; desde 8 hay dos, y se conocen.
+Cada quien da una pista de una palabra, en dos vueltas. Luego se vota en secreto y a la vez: cae quien tenga más votos y, si hay
+empate en el corte, se escapa. Quien cae puede adivinar la palabra y llevarse la ronda. Son 3, 5, 8 o 12 rondas; la última vale el doble.
+
+| Qué | Puntos |
+|---|---|
+| Señalar a un impostor | 100 |
+| Ser impostor y que no te descubran | 300 |
+| Caer y adivinar la palabra (quien votó bien no suma) | 200 |
+
+La partida está en `server/impostor/index.ts`, lo que vale como pista en `shared/pistas.ts` y las pantallas en `client/src/Impostor.tsx`.
+Las palabras son `server/impostor/palabras.txt`: `# Categoría|dibujo` y debajo `palabra/otro nombre/…`. El servidor nunca manda la palabra
+a la TV ni al impostor antes de que acabe la ronda.
+
 ## Cómo está hecho
 - `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.
 - `client/`: React + Vite. Solo pinta el estado que recibe.

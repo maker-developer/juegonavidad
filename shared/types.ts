@@ -25,6 +25,8 @@ export type Phase =
   | 'tieIntro' | 'tieAsk' | 'tieResult'
   // ¡Basta!: se tira la letra, sale, se escribe, alguien grita, se repasa cada casilla y se cuenta. Al final, si hay empate, muerte súbita.
   | 'toss' | 'letter' | 'write' | 'stop' | 'check' | 'marks' | 'round' | 'suddenIntro' | 'sudden' | 'suddenEnd'
+  // El impostor: cada quien mira su palabra, se dan las pistas por turnos, se vota, se cuentan los votos, se sabe quién era, prueba suerte y se cobra.
+  | 'secret' | 'clue' | 'vote' | 'tally' | 'unmask' | 'guess' | 'close'
   | 'podium';
 
 export interface PlayerView {
@@ -93,7 +95,7 @@ export interface TieView {
   mine: number | null; winner: string | null;
 }
 export interface Award {
-  icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena';
+  icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena' | 'lince' | 'angel' | 'golpe' | 'corazonada' | 'sospecha';
   title: string; id: string; detail: string;
 }
 
@@ -146,14 +148,42 @@ export const WORD_MAX = 30;
 /** Cuántas letras se pueden jugar, y los minutos que dura más o menos. */
 export const LETTERS: Record<number, number> = { 3: 8, 5: 13, 8: 20, 12: 30 };
 
-/** A qué se juega en la sala. */
-export type Game = 'preguntas' | 'basta';
-export const GAMES: Record<Game, { name: string }> = { preguntas: { name: 'Preguntas' }, basta: { name: '¡Basta!' } };
+// ───────── El impostor ─────────
+
+export interface ImpostorView {
+  /** Cambia con cada palabra. */
+  key: number; round: number; total: number;
+  /** La última ronda vale el doble. */
+  double: boolean;
+  /** La categoría la saben todos, también el impostor. */
+  theme: { name: string; icon: string } | null;
+  lap: number; laps: number;
+  /** Quienes juegan esta ronda, en el orden en que hablan. */
+  order: string[]; speaker: string | null;
+  /** `null`: se quedó sin decir nada. */
+  clues: { id: string; lap: number; text: string | null }[];
+  /** Cuántos impostores hay. */
+  count: number;
+  /** Lo que solo sabe esta persona. `names`: la palabra y sus otros nombres; el impostor no la tiene. Quien solo mira, nada. */
+  mine: { guilty: boolean; names: string[] | null; mates: string[] } | null;
+  /** Quienes ya votaron. A quién, no se sabe hasta el recuento. */
+  sealed: string[]; myVote: string[] | null; votes: Record<string, string[]> | null;
+  impostors: string[] | null; caught: string[] | null;
+  guesses: Record<string, { text: string; ok: boolean }>;
+  word: string | null;
+  gains: Record<string, number> | null;
+}
+/** Cuántas rondas se pueden jugar, y los minutos que duran más o menos. */
+export const ROUNDS: Record<number, number> = { 3: 9, 5: 15, 8: 24, 12: 36 };
+
+/** A qué se juega en la sala. `min`: la gente que hace falta. */
+export type Game = 'preguntas' | 'basta' | 'impostor';
+export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 } };
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
 /** Lo que se elige antes de empezar. */
-export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number }
+export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number }
 /** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
   mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
@@ -169,14 +199,14 @@ export interface RoomView {
   code: string; now: number; phase: Phase; endsAt: number; total: number; paused: number | null;
   /** Hay una TV mostrando la sala: los móviles enseñan solo lo suyo. */
   tv: boolean;
-  hostId: string; canStart: boolean; me: string | null; game: Game; minutes: number; pack: Pack; letters: number; gameLeft: number;
+  hostId: string; canStart: boolean; me: string | null; game: Game; minutes: number; pack: Pack; letters: number; rounds: number; gameLeft: number;
   /** Lo que se pierde en el tablero; se lo lleva quien complete la vuelta. */
   pot: number;
   players: PlayerView[]; deltas: Delta[]; best: Records;
   /** Partida de prueba: no cuenta para las cuentas. */
   robots: boolean;
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
-  basta: BastaView | null;
+  basta: BastaView | null; impostor: ImpostorView | null;
   awards: Award[] | null;
 }
 
@@ -196,6 +226,8 @@ export type Action =
   | { type: 'tieAnswer'; value: number }
   // ¡Basta!: tirar la letra, gritar con todo escrito, decir que una palabra no vale, dar el resto por bueno y probar suerte en el desempate.
   | { type: 'toss' } | { type: 'basta'; words: string[] } | { type: 'object'; value: number; on: boolean } | { type: 'agree' } | { type: 'word'; value: string }
+  // El impostor: ya vi mi palabra, mi pista, a quién señalo y qué palabra creo que es.
+  | { type: 'seen' } | { type: 'clue'; value: string } | { type: 'accuse'; ids: string[] } | { type: 'guess'; value: string }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
   | { type: 'kick'; id: string } | { type: 'again' };
 

@@ -38,6 +38,9 @@ function personal(r: RoomView): boolean {
     case 'finalAsk': case 'podium': case 'write': return true;
     case 'toss': return r.basta?.thrower === r.me;
     case 'marks': return r.deltas.some((d) => d.id === r.me);
+    case 'secret': return true;
+    case 'clue': return r.impostor?.speaker === r.me;
+    case 'guess': return !!r.impostor?.caught?.includes(r.me!);
     case 'sudden': return !!r.basta?.sudden?.ids.includes(r.me!);
     default: return false;
   }
@@ -115,6 +118,13 @@ export function play(r: RoomView) {
     case 'round': return tone([392, 523, 659, 784], 0.12);
     case 'sudden': return tone([523, 659, 784], 0.1, 'triangle', 0.22);
     case 'suddenEnd': return r.basta?.sudden?.winner ? tone([523, 659, 784, 1047], 0.11) : tone([311, 233, 175], 0.2);
+    case 'secret': return tone([330, 415, 494, 622], 0.12);
+    case 'clue': return r.me && r.impostor?.speaker === r.me ? tone([523, 659, 784, 1047, 784, 1047], 0.1, 'triangle', 0.24) : tone([587], 0.06);
+    case 'vote': return tone([392, 392, 523], 0.12);
+    case 'tally': return drum();
+    case 'unmask': return r.impostor!.caught!.length ? tone([523, 659, 784, 1047], 0.11) : tone([392, 311, 233, 175], 0.16, 'sawtooth', 0.08);
+    case 'guess': return tone([330, 262, 330, 262], 0.13, 'sawtooth', 0.08);
+    case 'close': return tone([392, 523, 659, 784], 0.12);
     case 'card': return tone([392, 494, 587, 784, 988], 0.1);
     case 'miniShow': return r.mini?.duel ? tone([1200, 900, 1500], 0.07, 'square', 0.05) : tone([440], 0.2);
     case 'miniResult': return r.mini?.kind === 'bomba' ? boom() : tone(r.mini?.winners.length ? [659, 784, 1047] : [311, 233], 0.12);

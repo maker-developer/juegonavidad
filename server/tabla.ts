@@ -1,5 +1,6 @@
 import type { GroupTable, Story, StoryLine, TableRow } from '../shared/types.ts';
 import type { Basta } from './basta/index.ts';
+import type { Impostor } from './impostor/index.ts';
 import type { Room } from './game.ts';
 
 export interface PlayedRow {
@@ -7,6 +8,9 @@ export interface PlayedRow {
   fast: number | null; reflex: number | null; victims: Record<string, number>; ended_at: Date | string; pack: string;
 }
 interface Person { id: string; name: string }
+
+/** Los juegos que no son de preguntas, como quedan guardados. */
+const OTHER = new Set(['basta', 'impostor']);
 
 /**
  * La tabla de un grupo, con las partidas en que coincidieron al menos dos de sus personas.
@@ -19,8 +23,8 @@ export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
   for (const [id, list] of games) if (list.length < 2) games.delete(id);
 
   // Cada juego puntúa a su manera: el récord de puntos es de las preguntas, salvo que el grupo nunca las haya jugado.
-  const trivia = [...games.values()].some(([r]) => r.pack !== 'basta');
-  const counts = (r: PlayedRow) => !trivia || r.pack !== 'basta';
+  const trivia = [...games.values()].some(([r]) => !OTHER.has(r.pack));
+  const counts = (r: PlayedRow) => !trivia || !OTHER.has(r.pack);
 
   const table = new Map<string, TableRow>();
   const duels = new Map<string, { a: string; b: string; won: number; lost: number }>();
@@ -88,6 +92,7 @@ export const points = (n: number) => `${String(n).replace('-', '−')} puntos`;
 /** Lo que la cotorra cuenta en el grupo al terminar una partida. */
 export function tell(room: Room): Story | null {
   if (room.basta) return tellBasta(room, room.basta);
+  if (room.impostor) return tellImpostor(room, room.impostor);
   const all = room.standings();
   const asked = all.reduce((n, x) => n + x.p.stats.asked, 0);
   if (!room.gameId || all.length < 2 || asked < 3) return null;
@@ -177,6 +182,35 @@ function tellBasta(room: Room, basta: Basta): Story | null {
 
   return {
     title: pick(['¡Basta para todos!', '¡Se acabaron las letras!', '¡Esto fue lo que pasó!'], seed),
+    top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
+    people: all.length, lines,
+  };
+}
+
+function tellImpostor(room: Room, impostor: Impostor): Story | null {
+  const all = room.standings();
+  if (!room.gameId || all.length < 3 || all.reduce((n, x) => n + x.p.stats.found + x.p.stats.hidden + x.p.stats.stolen, 0) < 2) return null;
+  const seed = room.gameId;
+  const [first, second] = all;
+  const most = (value: (x: (typeof all)[number]['p']) => number) => [...all].sort((x, y) => value(y.p) - value(x.p))[0].p;
+  const lines: StoryLine[] = [];
+  const gap = first.p.score - second.p.score;
+  lines.push({ icon: 'corona', text: gap === 0
+    ? `${first.p.name} y ${second.p.name} empataron a puntos y hubo que desempatar.`
+    : gap <= 100 ? `Por ${times(gap, 'punto', 'puntos')} no ganó ${second.p.name}. Un voto y era otra historia.`
+      : `${second.p.name} se quedó a ${gap} puntos.` });
+  const thief = impostor.best && room.get(impostor.best.id);
+  if (thief) lines.push({ icon: 'robo', text: `Pillaron a ${thief.name}, y aun así adivinó «${impostor.best!.word}» y se llevó la ronda.` });
+  const sly = most((p) => p.stats.hidden);
+  if (sly.stats.hidden > 0) lines.push({ icon: 'rayo', text: sly.stats.hidden === 1
+    ? `${sly.name} mintió en la cara de todo el mundo y nadie se enteró.`
+    : `${sly.name} fue impostor ${sly.stats.hidden} veces y nadie se enteró. No es de fiar.` });
+  const poor = most((p) => p.stats.accused);
+  lines.push({ icon: 'ridiculo', text: poor.stats.accused > 2
+    ? pick([`${poor.name} se llevó ${poor.stats.accused} votos sin ser culpable. Tiene cara de sospecha.`, `A ${poor.name} le cayeron ${poor.stats.accused} votos injustos. Algo hará.`], seed + 'r')
+    : `${all[all.length - 1].p.name} cerró la fila, pero con mucha dignidad.` });
+  return {
+    title: pick(['¡Nadie es de fiar!', '¡Había un impostor!', '¡Se cayeron las caretas!'], seed),
     top: all.slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score })),
     people: all.length, lines,
   };

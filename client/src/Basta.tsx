@@ -46,12 +46,12 @@ function useRace(r: RoomView): Record<string, number> {
 
 // ───────── La hoja ─────────
 
-const touch = () => matchMedia('(pointer: coarse)').matches;
+export const touch = () => matchMedia('(pointer: coarse)').matches;
 const LEVELS = ['todo', 'justo', 'amplio', 'medio', 'poco'];
 /**
  * Se queda con el alto que deja el teclado. El de la última vez se recuerda: así la hoja ya está en su sitio cuando el teclado sube, y no salta nada.
  */
-function useKeys(box: React.RefObject<HTMLElement | null>) {
+export function useKeys(box: React.RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = box.current!, v = window.visualViewport, slot = `teclado${innerWidth}`;
     const typing = () => !!document.activeElement?.matches('.hojaletra input');
@@ -89,7 +89,7 @@ function useKeys(box: React.RefObject<HTMLElement | null>) {
   }, []);
 }
 /** El teclado sin ayudas: ni corrige, ni completa, ni ofrece tus contactos. */
-const PLAIN = { type: 'text', autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'sentences', spellCheck: false, maxLength: WORD_MAX, 'data-1p-ignore': true, 'data-lpignore': 'true' } as const;
+export const PLAIN = { type: 'text', autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'sentences', spellCheck: false, maxLength: WORD_MAX, 'data-1p-ignore': true, 'data-lpignore': 'true' } as const;
 /** Se está escribiendo un artículo: todavía no se sabe por qué letra empieza. */
 const pending = (w: string) => /^(e|l|u|el|lo|la|los|las|un|una|unos|unas)$/.test(fold(w));
 

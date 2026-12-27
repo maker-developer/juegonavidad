@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { GAMES, LETTERS, PACKS, type Game, type Pack } from '../../shared/types.ts';
+import { GAMES, LETTERS, PACKS, ROUNDS, type Game, type Pack } from '../../shared/types.ts';
 import { useBar } from './Fondo.tsx';
 import { Listo, Volver } from './Iconos.tsx';
-import { Dial, GameArt, HUES, Losetas, PackArt, SHADES } from './Laminas.tsx';
-import { game, letters, minutes, pack } from './net.ts';
+import { Dial, GameArt, HUES, Losetas, PackArt, Rondas, SHADES } from './Laminas.tsx';
+import { game, letters, minutes, pack, rounds } from './net.ts';
 import { tap } from './sound.ts';
 import { canMorph, morph } from './transicion.ts';
 import './pasos.css';
@@ -100,6 +100,16 @@ export function PickLetters({ value, pick, busy }: { value: number; pick: (n: nu
   return (
     <div className={`ratos cuantas ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Letras">
       {Object.keys(LETTERS).map(Number).map((n) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} letras, unos ${LETTERS[n]} minutos`} style={{ '--luz': SHADES[n][0], '--cara': SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}><Losetas n={n} /><b>{n}<small>{LETTERS[n]} min</small></b><i className="sello"><Listo /></i></button>)}
+    </div>
+  );
+}
+/** Las rondas que se juegan, y lo que se tarda. */
+export function PickRounds({ value, pick, busy }: { value: number; pick: (n: number) => void; busy?: boolean }) {
+  const [hit, choose] = useStamp<number>((n) => { rounds.set(n); pick(n); });
+  const on = hit ?? value;
+  return (
+    <div className={`ratos cuantas ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Rondas">
+      {Object.keys(ROUNDS).map(Number).map((n) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} rondas, unos ${ROUNDS[n]} minutos`} style={{ '--luz': SHADES[n][0], '--cara': SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}><Rondas n={n} /><b>{n}<small>{ROUNDS[n]} min</small></b><i className="sello"><Listo /></i></button>)}
     </div>
   );
 }
