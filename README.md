@@ -193,6 +193,16 @@ Lo decide `server/sitio.ts`. Con `PUBLIC_URL` puesta, si fuera `ejemplo.com`:
 - **Para apagarla del todo:** en Render, «Custom Domains», «Render Subdomain», «Disabled».
 - Al mandar un enlace, WhatsApp enseña `client/public/tarjeta.jpg`, que sale de `arte/tarjeta.mjs`. En el de una sala o una persona cambia el título.
 
+## Publicar
+
+Render saca lo último de la rama **`publicada`**, y solo eso. Ahí no trabaja nadie: llega lo que está terminado y probado, cuando Alejandro lo dice. Lo que esté a medias se queda en la rama de cada quien.
+
+1. En `publicada`, `git merge --no-ff` de lo terminado. Con las pruebas y `npm run build` bien, se sube.
+2. En Render, un despliegue nuevo. **Cambiar una variable también publica lo último de esa rama.**
+3. Mirar en el registro que arranque: «Cuentas listas» y «Juego listo». Si falla, sigue abierta la versión de antes.
+
+**El servidor no se duerme.** En el plan gratis se apagaría a los 15 minutos sin visitas, y quien entrara después vería casi un minuto la pantalla del alojamiento. El juego se visita a sí mismo (`stayAwake`, en `server/sitio.ts`). Gasta hasta 744 de las 750 horas gratis de cada mes: con otro servicio gratis en la misma cuenta no alcanzarían.
+
 ## Cuentas, amistades e invitaciones
 
 Se activan con variables de entorno en el servidor:

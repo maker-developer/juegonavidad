@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import express, { type Request, type Response } from 'express';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
-const { doors, evict, SHORT } = await import('../server/sitio.ts');
+const { doors, evict, SHORT, stayAwake } = await import('../server/sitio.ts');
 const { Accounts } = await import('../server/cuentas.ts');
 const { openDb } = await import('../server/db.ts');
 
@@ -220,6 +220,17 @@ test('entrar con Google cuando ya devuelve a la nueva', async () => {
     assert.deepEqual(uris, [asked]);
     server.close();
   }
+});
+
+test('el servidor se visita a sí mismo para no dormirse, aunque una visita falle', async () => {
+  const seen: string[] = [];
+  const server = createServer((req, res) => { seen.push(req.url!); if (seen.length === 1) req.socket.destroy(); else res.end('ok'); });
+  await new Promise<void>((ok) => server.listen(0, ok));
+  stayAwake(`http://localhost:${(server.address() as AddressInfo).port}`, 20);
+  for (let i = 0; i < 100 && seen.length < 3; i++) await new Promise((ok) => setTimeout(ok, 20));
+  assert.ok(seen.length >= 3, 'sigue intentándolo');
+  assert.deepEqual([...new Set(seen)], ['/salud']);
+  server.close();
 });
 
 test('los enlaces cortos', async () => {
