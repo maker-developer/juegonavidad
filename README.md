@@ -133,6 +133,33 @@ El servidor manda a cada persona solo sus fichas: las de los demás, y la que al
 - `client/src/Domino.tsx` es la mesa y el atril, donde las fichas llegan sin ordenar y nada dice cuáles sirven; `Ficha.tsx`, la ficha; `cadena.ts`, cómo se dobla la cadena para que quepa, con los dobles siempre cruzados; `Mesita.tsx`, los puestos en la sala.
 - Las fichas y la madera salen de `arte/domino.py`, `arte/fichas.py` y `arte/pareja.py`.
 
+## El cuadrado
+
+De cartas, para juntar cuatro del mismo número. Cada quien tiene cuatro en la mano y hay cuatro en la mesa; no hay turnos: todos cambian a la vez
+y cada carta es de quien la toca antes.
+
+| Personas | Cómo se juega |
+|---|---|
+| Una | Con tres robots, en parejas |
+| Dos o tres | Cada quien por su cuenta, sin señas; si se prefiere, con robots y en parejas |
+| De cuatro a doce | En parejas: va contigo quien tienes enfrente. Si son impares, un robot completa la última |
+
+| Qué | Cómo |
+|---|---|
+| La seña | Cada pareja escoge en secreto uno de seis gestos. Toda la mesa ve quién hace cada gesto, así que también sirven para despistar |
+| ¡Cuadrado! | Quien junta las cuatro hace la seña y grita su pareja: un punto. Sin parejas, grita quien las tiene |
+| ¡Corto! | Quien le descubre las cuatro a otra pareja la corta y se lleva el punto |
+| Equivocarse | Si gritas y no era, un punto para cada rival. Si cortas y no había nada, el punto es para la pareja que cortaste |
+| La mesa | Se renueva cada 8 segundos, o cada 6 y medio sin parejas. Si en 24 mesas nadie junta cuatro, se reparte otra vez |
+| Ganar | Cada punto dibuja un lado. Gana quien cierra antes uno, dos o tres cuadrados, según se elija; si dos llegan a la vez, se sigue |
+
+El servidor resuelve los cambios en el orden en que llegan. A cada persona le manda solo sus cartas y la seña de su pareja: las manos de todos se
+enseñan al acabar la ronda, y a la TV no llega ninguna seña.
+
+- `server/cuadrado/index.ts` lleva la partida y `robot.ts`, los robots. `shared/cuadrado.ts` es lo que comparten servidor y pantalla.
+- `client/src/Cuadrado.tsx` es la mesa; `Naipe.tsx`, la carta; `Gestos.tsx`, los gestos; `Lados.tsx`, el marcador que se va cerrando; `Duplas.tsx`, las parejas en la sala.
+- Los gestos salen de `arte/gestos.py` y los dibujos del juego, de `arte/cuadrado.py`.
+
 ## Cómo está hecho
 - `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.
 - `client/`: React + Vite. Solo pinta el estado que recibe.

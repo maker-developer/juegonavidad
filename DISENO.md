@@ -107,6 +107,7 @@ La de El impostor, y la de cualquier juego donde se esté sentado con los demás
 - Lo mide `test/corro.test.ts`: de 4 a 12 personas, en diez pantallas, nadie pisa a nadie y en el centro cabe lo que se dice.
 
 ## Estilos que no chocan
+- Una mesa de cartas (`Cuadrado.tsx`): el ancho de la carta sale del sitio que quede, no de una medida fija (`--g` la mía, `--m` la del centro). Lo que se toca, a la mano; acostado, la mesa a un lado y mis cartas al otro.
 - Todo el CSS es global y se va sumando: inicio, sala, juego, podio. Antes de estrenar una clase o un `@keyframes`, busca que no exista: `.renglon` de
   ¡Basta! descolocaba las filas del chat, y con El impostor volvió a pasar ya publicado. Lo vigila `test/estilos.test.ts`.
 - **En Safari**, lo que va dentro de una lista que se desplaza lleva `flex: none`. Si puede encoger, mide lo mismo que la pantalla y no se mueve; en Chrome sí, y no se nota.
