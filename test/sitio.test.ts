@@ -327,7 +327,7 @@ test('los enlaces cortos', async () => {
 
   // La misma cuenta está escrita en tres sitios: el servidor, la página y el que abre sin señal.
   const [inPage, inSw] = [page, sw].map((t) => { const m = /\/(\^\\\/\(\?:\(tv\).+?\$)\/i/.exec(t); assert.ok(m); return new RegExp(m[1], 'i'); });
-  const yes = ['/KMPT', '/kmpt/', '/@ana', '/@ana_49', '/tv', '/tv/', '/tv/KMPT', '/TV/kmpt/'], no = ['/', '/casa', '/KMP', '/KMPTS', '/@an', '/@ana-x', '/tv/casa', '/tvx', '/sw.js', '/assets/KMPT', '/piezas', '/salud'];
+  const yes = ['/KMPT', '/kmpt/', '/@ana', '/@ana_49', '/tv', '/tv/', '/tv/KMPT', '/TV/kmpt/', '/vivo/x7k2mq9b', '/vivo/x7k2mq9b/'], no = ['/vivo', '/vivo/x7k2', '/vivo/x7k2mq9b2', '/vivo/x7k2-q9b', '/', '/casa', '/KMP', '/KMPTS', '/@an', '/@ana-x', '/tv/casa', '/tvx', '/sw.js', '/assets/KMPT', '/piezas', '/salud'];
   for (const re of [SHORT, inPage, inSw]) { for (const p of yes) assert.ok(re.test(p), p); for (const p of no) assert.ok(!re.test(p), p); }
 });
 
@@ -342,7 +342,7 @@ test('la página traduce el enlace corto y guarda lo que trae quien viene de la 
     });
     return { shown, kept };
   };
-  for (const [url, to] of [['/KMPT', '/?sala=KMPT'], ['/@ana49', '/?amigo=ana49'], ['/tv', '/?tv'], ['/tv/kmpt/', '/?tv&sala=kmpt'], ['/KMPT?ya', '/?sala=KMPT&ya'], ['/', null], ['/?sala=KMPT', null], ['/?chat=7#m=minutos=30', '/?chat=7']]) assert.equal(open(url!).shown, to, url!);
+  for (const [url, to] of [['/KMPT', '/?sala=KMPT'], ['/@ana49', '/?amigo=ana49'], ['/tv', '/?tv'], ['/tv/kmpt/', '/?tv&sala=kmpt'], ['/KMPT?ya', '/?sala=KMPT&ya'], ['/vivo/x7k2mq9b', '/?vivo=x7k2mq9b'], ['/', null], ['/?sala=KMPT', null], ['/?chat=7#m=minutos=30', '/?chat=7']]) assert.equal(open(url!).shown, to, url!);
 
   // De una punta a otra: lo que empaqueta la dirección vieja es lo que abre la nueva.
   const had = { usadas: JSON.stringify(['Kf9k29FRUv', '_gg2z7pHCJ', 'Qdom4YK-uO']), sonido: 'no', minutos: '30', perfil: '{"name":"Ana"}', sala: '{"code":"KMPT","token":"secreto"}' } as Record<string, string>;

@@ -20,7 +20,7 @@ import { Podio, PodioTv } from './Podio.tsx';
 import { play } from './sound.ts';
 import { Stage } from './Stage.tsx';
 import { Board } from './Tablero.tsx';
-import { Clave, crew } from './ui.tsx';
+import { Clave, crew, enMano } from './ui.tsx';
 import './juego.css';
 
 /** La TV: el tablero rodea la pantalla. En el centro, lo que pasa; a la derecha, el ranking. */
@@ -69,7 +69,7 @@ export function Game({ r }: { r: RoomView }) {
     play(r);
     scrollTo(0, 0);
   }, [key]);
-  if (r.phase === 'podium') return r.me ? <Podio r={r} menu={<Menu r={r} />} /> : <PodioTv r={r} menu={<Menu r={r} />} />;
+  if (r.phase === 'podium') return enMano(r) ? <Podio r={r} menu={<Menu r={r} />} /> : <PodioTv r={r} menu={<Menu r={r} />} />;
   const t = r.turn;
   const cheer = r.phase === 'reveal' && t && (t.targetRight || (t.thiefId && t.thiefAnswer === t.question?.correct)) ? <Burst key={t.n} />
     : r.phase === 'tieResult' && r.tie?.winner ? <Burst key="empate" />
@@ -85,8 +85,8 @@ export function Game({ r }: { r: RoomView }) {
   if (r.parchis) return <><Parchis r={r} menu={<Menu r={r} />} />{over}</>;
   // La TV y la hoja de ¡Basta! son capas aparte: la pausa va dentro de ellas, para que su cabecera siga a mano.
   const inside = <>{null}<SeFue r={r} /></>;
-  if (!r.me) return <><Tele r={r} stage={stage} cheer={cheer}>{halt}</Tele>{inside}</>;
-  if (r.phase === 'write' || r.phase === 'stop') return <><Apunte key={r.basta!.key} r={r} menu={<Menu r={r} />}>{halt}</Apunte>{inside}</>;
-  if (r.phase === 'sudden' && r.basta!.sudden!.ids.includes(r.me)) return <><Subita key={r.basta!.sudden!.round} r={r} menu={<Menu r={r} />}>{halt}</Subita>{inside}</>;
+  if (!enMano(r)) return <><Tele r={r} stage={stage} cheer={cheer}>{halt}</Tele>{inside}</>;
+  if (r.me && (r.phase === 'write' || r.phase === 'stop')) return <><Apunte key={r.basta!.key} r={r} menu={<Menu r={r} />}>{halt}</Apunte>{inside}</>;
+  if (r.phase === 'sudden' && r.me && r.basta!.sudden!.ids.includes(r.me)) return <><Subita key={r.basta!.sudden!.round} r={r} menu={<Menu r={r} />}>{halt}</Subita>{inside}</>;
   return <><Phone r={r} stage={stage} menu={<Menu r={r} />} cheer={cheer} />{over}</>;
 }

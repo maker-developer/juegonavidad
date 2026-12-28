@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Express, NextFunction, Request, Response } from 'express';
 import type { Socket } from 'socket.io';
+import { listed } from '../shared/texto.ts';
 
 /*
  * Por dónde se entra. El juego tiene una dirección oficial, `PUBLIC_URL`, y las demás dependen de ella. Si fuera ejemplo.com:
@@ -9,6 +10,7 @@ import type { Socket } from 'socket.io';
  *   ejemplo.com          el juego.
  *   ejemplo.com/KMPT     una sala.
  *   ejemplo.com/@ana49   una persona, para agregarla.
+ *   ejemplo.com/vivo/x7k2mq9b   una partida en vivo, para mirarla.
  *   ejemplo.com/tv       la pantalla de la TV. Con /tv/KMPT, ya en esa sala.
  *   tv.ejemplo.com       lo mismo, fácil de escribir con el mando.
  *   www.ejemplo.com      el juego.
@@ -25,12 +27,14 @@ import type { Socket } from 'socket.io';
 /** Las salas se llaman con cuatro consonantes: ningún enlace se confunde con una palabra. */
 const CODE = '[bcdfghjklmnpqrstvwxz]{4}';
 /** Los enlaces cortos. La misma cuenta la hacen `client/index.html`, que los traduce, y `sw.js`, que los abre sin señal. */
-export const SHORT = new RegExp(`^/(?:(tv)(?:/(${CODE}))?|@(\\w{3,20})|(${CODE}))/?$`, 'i');
+export const SHORT = new RegExp(`^/(?:(tv)(?:/(${CODE}))?|@(\\w{3,20})|(${CODE})|vivo/([a-z0-9]{8}))/?$`, 'i');
 const ROOM = new RegExp(`^/${CODE}/?$`, 'i');
 /** Lo que se abre en la barra de direcciones. */
 const isPage = (p: string) => p === '/' || p === '/index.html' || SHORT.test(p);
 /** Solo se manda a un sitio de aquí dentro. */
 const inside = (v: unknown) => (typeof v === 'string' && /^\/(?![/\\])[\x21-\x7e]{0,400}$/.test(v) ? v : '/');
+/** Los nombres los escribe la gente: dentro de la página no pueden ser otra cosa que texto. */
+const plain = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Las páginas no llevan escrita la dirección, que el código es público: dicen esto y se cambia al mandarlas. */
 const HERE = 'https://casa.invalid';
 
@@ -51,6 +55,8 @@ interface Options {
   arrive(req: Request, res: Response, pass: string): Promise<void>;
   /** A qué se juega en esa sala. */
   game(code: string): string | undefined;
+  /** La partida que cualquiera puede mirar con ese enlace, y quiénes juegan. */
+  live?(id: string): { game: string; people: string[] } | undefined;
 }
 interface Doors {
   /** ¿Es la dirección vieja, donde ya no se juega? */
@@ -162,13 +168,13 @@ export function doors(app: Express, opt: Options): Doors {
 
   /** Es siempre la misma página. Solo cambia lo que enseñan WhatsApp y los demás al mandar el enlace de una sala o de una persona. */
   const page: Doors['page'] = (req, res, next) => {
-    const [, , , alias, code] = SHORT.exec(req.path) ?? [];
-    const game = code && opt.game(code.toUpperCase());
-    const card = game ? [`${game} en la sala ${code.toUpperCase()}`, 'Te están esperando para jugar.'] : alias ? [`@${alias} en Sabichoso`, 'Agrégame y jugamos.'] : null;
+    const [, , , alias, code, air] = SHORT.exec(req.path) ?? [];
+    const game = code && opt.game(code.toUpperCase()), live = air && opt.live?.(air.toLowerCase());
+    const card = live ? [`${live.game} en vivo`, live.people.length > 1 ? `${listed(live.people.length > 4 ? [...live.people.slice(0, 3), `${live.people.length - 3} más`] : live.people)} están jugando. Entra a mirar.` : `${live.people[0] ?? 'Alguien'} busca con quién jugar. Entra.`] : game ? [`${game} en la sala ${code.toUpperCase()}`, 'Te están esperando para jugar.'] : alias ? [`@${alias} en Sabichoso`, 'Agrégame y jugamos.'] : null;
     read('index.html').then((text) => {
-      if (card) for (const [i, name] of ['title', 'description'].entries()) text = text.replace(new RegExp(`(<meta property="og:${name}" content=")[^"]*`), (_m, tag: string) => tag + card[i]);
+      if (card) for (const [i, name] of ['title', 'description'].entries()) text = text.replace(new RegExp(`(<meta property="og:${name}" content=")[^"]*`), (_m, tag: string) => tag + plain(card[i]));
       // Ni las salas ni las personas salen en los buscadores.
-      if (card || code) res.set('X-Robots-Tag', 'noindex');
+      if (card || code || air) res.set('X-Robots-Tag', 'noindex');
       const host = req.get('host') ?? '';
       html(res, text.replaceAll(HERE, home?.origin ?? (/^[\w.:-]+$/.test(host) ? `${req.protocol}://${host}` : '')));
     }).catch(next);

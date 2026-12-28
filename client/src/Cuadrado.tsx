@@ -14,7 +14,8 @@ import { act, serverNow, socket } from './net.ts';
 import { Lados } from './Lados.tsx';
 import { bop, flick, four as chord, tap } from './sound.ts';
 import { calm } from './transicion.ts';
-import { Avatar, brief, byId, Clave, names } from './ui.tsx';
+import { Avatar, brief, byId, Clave, enMano, names } from './ui.tsx';
+import { Comparte } from './Vivo.tsx';
 import './cuadrado.css';
 
 type Rect = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
@@ -61,7 +62,7 @@ function Placa({ r, me, marks }: { r: RoomView; me: number; marks: number[] }) {
   return (
     <>
       <button className={`cu-placa ${two ? '' : 'cu-muchos'}`} style={{ '--l': all.length } as CSSProperties} onClick={() => { tap(); setOpen(true); }} aria-label={`Marcador: ${all.map((s) => `${sideName(r, s, me)}, ${marks[s]}`).join('; ')}. Se juega a ${v.goal}`}>
-        {all.map((s) => <span key={s} className={`par-${s}`}>{two && <small>{sideName(r, s, me)}</small>}<Lados n={marks[s]} goal={two ? v.goal : SIDES} /></span>)}
+        {all.map((s) => <span key={s} className={`par-${s}`}>{two && (me >= 0 || !v.pairs) && <small>{sideName(r, s, me)}</small>}<Lados n={marks[s]} goal={two ? v.goal : SIDES} /></span>)}
       </button>
       <Hoja open={open} close={() => setOpen(false)} title={`A ${v.goal} puntos`}>
         <ol className="cu-tanteo">
@@ -85,7 +86,7 @@ function Silla({ r, i, seen, face, hold, big, max = 9 }: { r: RoomView; i: numbe
         {r.phase === 'sign' && p?.done && <i className="cu-lista"><Listo /></i>}
         {face}
       </div>
-      <b>{brief(r, p, r.me ? max : 11)}</b>
+      <b>{brief(r, p, enMano(r) ? max : 11)}</b>
       {e && v.hands && <span className={`cu-mini ${square(v.hands[i]) ? 'cu-cuatro' : ''}`} aria-label={`Tenía ${v.hands[i].map((c) => RANKS[rank(c)]).join(', ')}`}>{v.hands[i].map((c) => <i key={c} className={red(c) ? 'cu-roja' : ''}>{RANKS[rank(c)]}</i>)}</span>}
     </div>
   );
@@ -343,24 +344,24 @@ export function Cuadrado({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const pareja = (s: number) => {
     const all = crew(v.pairs, s, v.seats.length), look = `cu-pareja par-${s} ${all.length > 2 ? 'cu-trio' : ''}`;
     return target(s) ? <button key={s} className={`${look} cu-blanco`} onClick={() => cut(s)} aria-label={`Cortar a ${names(r, crewOf(r, s))}`}>{all.map((i) => silla(i, { max: 6 }))}<i className="cu-corta"><Tijeras /></i></button>
-      : <div key={s} className={look}>{all.map((i) => silla(i, { max: 6 }))}{!r.me && <Lados n={marks[s]} goal={v.goal} />}</div>;
+      : <div key={s} className={look}>{all.map((i) => silla(i, { max: 6 }))}{!enMano(r) && <Lados n={marks[s]} goal={v.goal} />}</div>;
   };
   // Mi pareja, enfrente; en un trío, las otras dos personas. Con cuatro, los rivales a los lados; con más, cada pareja junta.
   let people: ReactNode;
-  if (!r.me) { const all = v.marks.map((_, s) => s); people = [0, 1].map((k) => <div key={k} className="cu-ala">{all.filter((s) => s % 2 === k).map(pareja)}</div>); }
+  if (!enMano(r)) { const all = v.marks.map((_, s) => s); people = [0, 1].map((k) => <div key={k} className="cu-ala">{all.filter((s) => s % 2 === k).map(pareja)}</div>); }
   else if (!v.pairs) people = seats.filter((i) => i !== me).map((i) => silla(i));
   else if (seated && v.seats.length === 4) people = [silla(rivals[0] * 2), silla(us[0], { big: true }), silla(rivals[0] * 2 + 1)];
   else { const list = rivals.map(pareja); if (seated) list.splice(1, 0, us.length > 1 ? <div key="us" className="cu-mios">{us.map((i) => silla(i, { big: true, max: 6 }))}</div> : silla(us[0], { big: true })); people = list; }
 
   return (
-    <main className={`cu piel oscura ${r.me ? (seated ? 'cu-mia' : 'cu-mira-solo') : 'cu-tv'} cu-de-${v.seats.length} ${v.pairs ? 'cu-pares' : 'cu-solos'} ${v.pairs && v.seats.length % 2 ? 'cu-impar' : ''} ${r.me && v.marks.length > (seated ? 3 : 2) && v.pairs ? 'cu-dosfilas' : ''} cu-en-${r.phase} ${got ? 'cu-lo-tiene' : ''}`}>
+    <main className={`cu piel oscura ${seated ? 'cu-mia' : enMano(r) ? 'cu-mira-solo' : 'cu-tv'} cu-de-${v.seats.length} ${v.pairs ? 'cu-pares' : 'cu-solos'} ${v.pairs && v.seats.length % 2 ? 'cu-impar' : ''} ${enMano(r) && v.marks.length > (seated ? 3 : 2) && v.pairs ? 'cu-dosfilas' : ''} cu-en-${r.phase} ${got ? 'cu-lo-tiene' : ''}`}>
       <i className="cu-pano" aria-hidden />
-      <header className="cu-alto">{menu}{r.me ? <Placa r={r} me={me} marks={marks} /> : <h1>{r.phase === 'sign' ? 'Se acuerdan las señas' : `Ronda ${v.round}`}</h1>}{r.me ? <ChatButton room write /> : <Clave code={r.code} />}</header>
+      <header className="cu-alto">{menu}{enMano(r) ? <Placa r={r} me={me} marks={marks} /> : <h1>{r.phase === 'sign' ? 'Se acuerdan las señas' : `Ronda ${v.round}`}</h1>}{r.mira ? <Comparte r={r} /> : r.me ? <ChatButton room write /> : <Clave code={r.code} />}</header>
       <div className="cu-gente">{people}</div>
       {over ? <Final key={`fin${v.key}`} r={r} me={me} act1={act1} />
         : r.phase === 'sign' ? (seated && v.pairs ? <Acuerdo r={r} me={me} /> : <section className="cu-senas" aria-hidden>{SIGNS.map((x, i) => <span key={x.k} style={{ '--d': `${i * 0.18}s` } as CSSProperties}><Gesto n={i} big /></span>)}</section>)
           : <Mesa r={r} table={table} aim={aim} press={seated ? (e, at) => press(e, 'mesa', at) : undefined} slots={(el, at) => { slots.current[at] = el; }} ghosts={ghosts} />}
-      {r.me && <p className={`cu-aviso ${aviso ? '' : 'cu-nada'} ${got && !note ? 'cu-vivo' : ''} ${note?.bad !== undefined && note ? 'cu-mal' : ''}`} role="status"><span key={aviso + (note?.n ?? '')}>{aviso}</span></p>}
+      {enMano(r) && <p className={`cu-aviso ${aviso ? '' : 'cu-nada'} ${got && !note ? 'cu-vivo' : ''} ${note?.bad !== undefined && note ? 'cu-mal' : ''}`} role="status"><span key={aviso + (note?.n ?? '')}>{aviso}</span></p>}
       {seated && r.phase !== 'sign' && (
         <div className={`cu-mano ${got ? 'cu-cuatro' : ''}`} key={`mano${v.key}`}>
           {hand.map((c, i) => (
@@ -370,7 +371,7 @@ export function Cuadrado({ r, menu }: { r: RoomView; menu: ReactNode }) {
           ))}
         </div>
       )}
-      {r.me && (over && seated ? <footer className="cu-bajo cu-sigue"><button className="btn mango" disabled={act1 < 2 || !!byId(r, r.me)?.done} onClick={() => { tap(); act({ type: 'seen' }); }}>{byId(r, r.me)?.done ? 'Esperando…' : 'Seguir'}</button><ReactionBar r={r} caras={false} /></footer>
+      {enMano(r) && (over && seated ? <footer className="cu-bajo cu-sigue"><button className="btn mango" disabled={act1 < 2 || !!byId(r, r.me)?.done} onClick={() => { tap(); act({ type: 'seen' }); }}>{byId(r, r.me)?.done ? 'Esperando…' : 'Seguir'}</button><ReactionBar r={r} caras={false} /></footer>
         : seated && r.phase === 'swap' ? (
           <footer className="cu-bajo">
             {v.pairs && <div className="cu-gestos" role="group" aria-label="Gestos">{SIGNS.map((x, i) => <button key={x.k} className={`${v.sign === i ? 'cu-secreta' : ''} ${sent?.i === i ? 'cu-va' : ''}`} aria-label={v.sign === i ? `${x.name}, su seña` : x.name} onClick={() => gesture(i)}><span key={sent?.i === i ? sent.at : 0}><Gesto n={i} /></span></button>)}</div>}
@@ -380,7 +381,7 @@ export function Cuadrado({ r, menu }: { r: RoomView; menu: ReactNode }) {
               <button className="cu-grito cu-todo" onClick={shout}><CuatroCartas /><span>¡Cuadrado!</span></button>
             </div>
           </footer>
-        ) : <footer className="cu-bajo"><ReactionBar r={r} caras={false} /></footer>)}
+        ) : <footer className={`cu-bajo ${r.mira ? 'vi-abajo' : ''}`}><ReactionBar r={r} caras={false} /></footer>)}
     </main>
   );
 }

@@ -5,6 +5,7 @@ from impostor import *
 from microfono import *
 from pareja import *
 from gestos import *
+from vivo import *
 from parchis import *
 
 if __name__ == '__main__':

@@ -1,8 +1,8 @@
 import { ANSWER_MS, calm, speedPoints } from '../shared/puntos.ts';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import {
-  BOARD, BOOST, GAMES, GOALS, LETTERS, POINTS, ROUNDS, SAFE, SQUARES,
-  type Action, type Award, type CardView, type Delta, type Difficulty, type Game, type MiniKind,
+  BOARD, BOOST, DOORS, GAMES, GOALS, LETTERS, POINTS, ROUNDS, SAFE, SQUARES, UNSEEN,
+  type Action, type Award, type CardView, type Delta, type Difficulty, type Door, type Game, type MiniKind,
   type LandIcon, type GoneView, type MoveView, type Pack, type Phase, type PlayerView, type QuestionView, type Records, type RoomView, type Settings,
 } from '../shared/types.ts';
 import { BANK, QUESTIONS, type Question } from './questions/index.ts';
@@ -19,6 +19,8 @@ import { CARDS, dilemmas, guesses, own, prompts, SYMBOLS, type Guess } from './p
 export const SCALE = Number(process.env.TIME_SCALE ?? 1);
 
 export const MAX_PLAYERS = 12;
+/** Con qué nombre se mira una sala. Ocho signos al azar: el enlace no se adivina. */
+const airId = () => Array.from({ length: 8 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('');
 const START_SCORE = 300;
 const LAP = 200;
 const EAT = 50;
@@ -112,7 +114,7 @@ export interface Snapshot {
   turnCount: number; lastTarget: string; used: string[]; seen: [string, number][]; usedPrompts: string[]; pot?: number; best?: Records; gameId?: string;
   champion: Champion | null;
   game?: Game; letters?: number; rounds?: number; engine?: unknown;
-  players: Kept[]; gone?: { p: Kept; why: Gone['why'] }[]; forfeit?: boolean;
+  players: Kept[]; gone?: { p: Kept; why: Gone['why'] }[]; forfeit?: boolean; door?: Door; air?: string;
 }
 
 interface Champion { id: string; why: string }
@@ -175,6 +177,9 @@ export class Room implements Table {
   game: Game = 'preguntas';
   letters = 5;
   rounds = 5;
+  /** Quién puede mirar sin jugar (server/vivo.ts), y con qué nombre: el código de la sala sirve para entrar y ese no se enseña. */
+  door: Door = 'privada';
+  air = airId();
   private bastaGame: Basta | null = null;
   private impostorGame: Impostor | null = null;
   private dominoGame: Domino | null = null;
@@ -262,7 +267,7 @@ export class Room implements Table {
     this.saved = {
       at: Date.now(), code: this.code, hostId: this.hostId, minutes: this.minutes, pack: this.pack, pot: this.pot, best: this.best, gameId: this.gameId,
       stage: this.phase === 'lobby' ? 'sala' : this.phase === 'podium' ? 'podio' : 'juego',
-      left: this.timeLeft, forfeit: this.forfeit,
+      left: this.timeLeft, forfeit: this.forfeit, door: this.door, air: this.air,
       turnCount: this.turnCount, lastTarget: this.lastTarget,
       used: [...this.used], seen: [...this.seen], usedPrompts: [...this.usedPrompts], champion: this.champion,
       game: this.game, letters: this.letters, rounds: this.rounds, engine: this.engine?.save(),
@@ -283,6 +288,7 @@ export class Room implements Table {
       pot: s.pot ?? 0, used: new Set(s.used), seen: new Map(s.seen ?? []), usedPrompts: new Set(s.usedPrompts), saved: s,
       champion: s.champion ?? null, best: s.best ?? { answer: null, reflex: null }, gameId: s.gameId ?? randomUUID(),
       players: s.players.map(back), gone: (s.gone ?? []).map(({ p, why }) => ({ p: back(p), why })), forfeit: !!s.forfeit,
+      door: s.door ?? 'privada', air: s.air ?? room.air,
     });
     room.engine?.load(s.engine);
     // Una partida de cuando se podía jugar con robots no se puede seguir sin ellos: se vuelve a la sala.
@@ -1639,6 +1645,7 @@ export class Room implements Table {
   /** Lo que escogió quien creó la sala. Lo que no valga se queda como estaba. */
   setup({ game, minutes, pack, letters, rounds, goal, prizes, squares, dice, tokens, duos }: { [K in keyof Settings]?: unknown }) {
     if (typeof game === 'string' && Object.hasOwn(GAMES, game)) this.game = game as Game;
+    if (UNSEEN.includes(this.game)) this.door = 'privada';
     if (typeof letters === 'number' && Object.hasOwn(LETTERS, letters)) this.letters = letters;
     if (typeof rounds === 'number' && Object.hasOwn(ROUNDS, rounds)) this.rounds = rounds;
     if (this.domino && GOALS.includes(goal as number)) this.domino.goal = goal as number;
@@ -1704,6 +1711,13 @@ export class Room implements Table {
       case 'kick':
         if (a.id !== p.id) this.dismiss(a.id, 'sacado');
         return true;
+      case 'door':
+        // Abrirla, solo en la sala: a media partida nadie se podría ir sin perder. Cerrarla, siempre.
+        if (!DOORS.includes(a.door) || a.door === this.door || UNSEEN.includes(this.game) || (this.playing && DOORS.indexOf(a.door) > DOORS.indexOf(this.door))) return true;
+        this.door = a.door;
+        if (this.saved) this.saved = { ...this.saved, door: this.door };
+        this.changed();
+        return true;
       case 'again':
         if (this.phase === 'podium') this.quietly(() => { this.regroup(); this.muster(); });
         return true;
@@ -1748,7 +1762,7 @@ export class Room implements Table {
 
     return {
       code: this.code, now: Date.now(), phase: this.phase, endsAt: secret ? 0 : this.endsAt, total: secret ? 0 : this.total * SCALE,
-      paused: this.pausedLeft, tv: this.tvs > 0, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, game: this.game, minutes: this.minutes, pack: this.pack, letters: this.letters, rounds: this.rounds,
+      paused: this.pausedLeft, tv: this.tvs > 0, door: this.door, air: me && this.door !== 'privada' ? this.air : null, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, game: this.game, minutes: this.minutes, pack: this.pack, letters: this.letters, rounds: this.rounds,
       pot: this.pot, best: this.best, gameLeft: this.timeLeft,
       players: this.players.map(face), gone: this.phase === 'lobby' ? [] : this.gone.map(({ p, why }) => ({ ...face(p), connected: false, done: false, why })),
       wait: this.wait, stake: this.playing && !!me?.in, forfeit: this.forfeit,

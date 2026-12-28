@@ -312,6 +312,18 @@ export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: {
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
 /** Lo que se elige antes de empezar. */
+/** Quién puede mirar la partida sin estar en ella. Privada: nadie. */
+export const DOORS = ['privada', 'amistades', 'publica'] as const;
+export type Door = (typeof DOORS)[number];
+/** Los juegos que todavía no están preparados para quien mira: sus partidas son siempre privadas. */
+export const UNSEEN: readonly Game[] = ['parchis'];
+/** Una partida que se puede mirar, como sale en el inicio. `id` abre su enlace y sus fotos; el código de la sala no sale nunca. */
+export interface LiveCard {
+  id: string; game: Game; host: string; people: { id: string; name: string; photo: number; color: string; frame: string | null }[]; count: number;
+  playing: boolean; watching: number; friend: boolean;
+}
+/** Quien mira y quiere jugar la siguiente. */
+export interface Wisher { id: string; name: string; photo: number; frame: string | null }
 export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean; squares?: number; dice?: number; tokens?: number; duos?: boolean }
 /** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
@@ -328,6 +340,8 @@ export interface RoomView {
   code: string; now: number; phase: Phase; endsAt: number; total: number; paused: number | null;
   /** Hay una TV mostrando la sala: los móviles enseñan solo lo suyo. */
   tv: boolean;
+  /** Quién puede mirar, y el nombre de su enlace para quien está dentro. `mira`: esta persona solo está mirando; su `code` es el del enlace. */
+  door: Door; air: string | null; mira?: true;
   hostId: string; canStart: boolean; me: string | null; game: Game; minutes: number; pack: Pack; letters: number; rounds: number; gameLeft: number;
   /** Lo que se pierde en el tablero; se lo lleva quien complete la vuelta. */
   pot: number;
@@ -370,7 +384,7 @@ export type Action =
   // Parchís: qué ficha muevo y cuánto cuento, con el tablero en la jugada `n`; con `both`, sigue con el otro dado. Se tira con `roll`.
   | { type: 'hop'; i: number; count: number; n: number; both?: boolean }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
-  | { type: 'kick'; id: string } | { type: 'again' };
+  | { type: 'kick'; id: string } | { type: 'again' } | { type: 'door'; door: Door };
 
 /** El árbol de los regalos: `people` va en el orden del ranking y `key` decide al azar dónde cuelga cada bola. */
 export interface TreePerson { id: string; name: string; v: number; key: number }

@@ -10,6 +10,8 @@ import { Help } from './Reglas.tsx';
 import { setSound, soundOn, tap } from './sound.ts';
 import { ifSure } from './sure.tsx';
 import { Avatar, brief, Clave } from './ui.tsx';
+import { EnElMenu, Miran } from './Vivo.tsx';
+import { stopWatching } from './vivo.ts';
 
 export const leave = () => void askLeave().then((ok) => { if (ok) void quit(); });
 
@@ -33,9 +35,11 @@ export function Menu({ r }: { r: RoomView }) {
     <button className={more?.className} disabled={off} aria-label={more?.label} onClick={() => { tap(); fn(); if (!more?.stay) close(); }}>{icon}<span>{name}</span></button>
   );
   const others = r.players.filter((p) => p.id !== r.me);
+  // Quien mira no tiene nada que decidir aquí: solo irse.
+  if (r.mira) return <button className="redondo" aria-label="Dejar de mirar" onClick={() => { tap(); stopWatching(); }}><Cerrar /></button>;
   return (
     <>
-      <button className="redondo" onClick={() => { tap(); setOpen(true); }} aria-label="Menú"><Rayas /></button>
+      <button className="redondo" onClick={() => { tap(); setOpen(true); }} aria-label="Menú"><Rayas />{r.me && <Miran r={r} />}</button>
       {!r.me && <button className="redondo" onClick={quit} aria-label="Salir de esta sala"><Cerrar /></button>}
       <Hoja open={open} close={close} title={out ? '¿A quién sacas?' : 'Sala'} className={`menu-sala ${call && !out ? 'ch-menu' : ''}`} left={out ? <button className="redondo" aria-label="Volver" onClick={() => setOut(false)}><Volver /></button> : undefined}>
         {out ? (
@@ -43,6 +47,7 @@ export function Menu({ r }: { r: RoomView }) {
         ) : (
           <>
             <Clave code={r.code} />
+            {r.me && <EnElMenu r={r} close={close} />}
             <div className={`losas ${host && playing ? 'cuatro' : r.me ? '' : 'cuatro'}`}>
               {item(<Altavoz on={sound} />, 'Sonido', () => set(setSound(!sound)), false, { stay: true, className: sound ? '' : 'apagado', label: sound ? 'Quitar el sonido' : 'Poner el sonido' })}
               {!r.me && item(<Esquinas />, 'Agrandar', () => void document.documentElement.requestFullscreen?.(), false, { label: 'Pantalla completa' })}

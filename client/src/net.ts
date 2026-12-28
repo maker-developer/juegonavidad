@@ -106,6 +106,21 @@ export const minutes = {
   get: (): number => { const m = Number(read('minutos')); return [15, 30, 45, 60].includes(m) ? m : 45; },
   set: (m: number) => write('minutos', String(m)),
 };
+/** La partida en vivo que se está mirando, o que trae el enlace. Mirar no ocupa sitio: no se guarda, va en la dirección. */
+let eye = (() => {
+  const q = new URLSearchParams(location.search);
+  let id = q.get('vivo') ?? '';
+  // Fue a Google a entrar con su cuenta desde una partida en vivo: vuelve a la misma.
+  try { if (q.has('cuenta')) id ||= sessionStorage.getItem('mirando') ?? ''; sessionStorage.removeItem('mirando'); } catch { /* modo privado */ }
+  return (/^[a-z0-9]{8}$/.exec(id) ?? [''])[0];
+})();
+export const mirando = () => eye;
+/** Antes de salir hacia Google. */
+export const holdEye = () => { try { if (eye) sessionStorage.setItem('mirando', eye); } catch { /* modo privado */ } };
+const at = (path: string) => { if (location.pathname + location.search !== path) history.replaceState(history.state, '', path); };
+let over = (_why: string) => {};
+/** Ya no se puede mirar: se acabó, la cerraron o el enlace es viejo. Lo pone `vivo.ts`. */
+export const onOver = (f: (why: string) => void) => { over = f; };
 const used = (): string[] => { try { return JSON.parse(read('usadas') ?? '[]'); } catch { return []; } };
 socket.on('respaldo', (copy: string) => write('respaldo', copy));
 socket.on('disconnect', (why) => { if (why === 'io server disconnect') socket.connect(); });
@@ -120,17 +135,18 @@ socket.on('usadas', (ids: string[]) => write('usadas', JSON.stringify([...new Se
 /** Por qué la sala ya no cuenta con alguien: se fue, tardó demasiado en volver, le sacaron o, sin estar jugando, su sitio ya no está. */
 type Why = 'sale' | 'tiempo' | 'sacado' | 'fuera';
 type Reply = { ok: boolean; tree?: boolean; code?: string; token?: string; error?: string; gone?: boolean; why?: Why; login?: boolean };
-export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv', data: object): Promise<Reply> {
+export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv' | 'mirar', data: object): Promise<Reply> {
   await awake();
   await farewell();
-  if ((data as { code?: string }).code === left) left = '';
+  if ([(data as { code?: string }).code, (data as { id?: string }).id].includes(left)) left = '';
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
-      ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get(), rounds: rounds.get(), goal: goal.get(), squares: squares.get(), tokens: tokens.get(), dice: dice.get() } : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
+      ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get(), rounds: rounds.get(), goal: goal.get(), squares: squares.get(), tokens: tokens.get(), dice: dice.get() } : event === 'mirar' ? {} : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
     });
     if (leaving) return r;
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
-    if (r.ok && event !== 'tv') { own = r.token ?? (data as Seat).token!; if (bye?.code === r.code) part(null); }
+    if (r.ok) { eye = event === 'mirar' ? (data as { id: string }).id : ''; if (eye) at(`/vivo/${eye}`); else if (/^\/vivo\/|\?vivo=/.test(location.pathname + location.search)) at('/'); }
+    if (r.ok && event !== 'tv' && event !== 'mirar') { own = r.token ?? (data as Seat).token!; if (bye?.code === r.code) part(null); }
     if (r.tree) return { ok: false, error: 'No existe esa sala. Revisa el código.' };
     if (r.ok && event === 'tv') seat.set({ code: r.code! });
     if (r.ok) { joined = true; again(); mail(); }
@@ -223,6 +239,7 @@ export const goodbye = async () => {
   await Promise.race([farewell(), new Promise((ok) => setTimeout(ok, 1200))]);
 };
 export const quit = async () => {
+  if (eye) { left = eye; eye = ''; socket.emit('salir'); drop(); at('/'); empty(); return; }
   const s = seat.get(), tv = !!s && !s.token;
   leaving = tv || !stays();
   const told = goodbye();
@@ -250,7 +267,7 @@ export const serverNow = () => Date.now() + offset;
 export function useRoom() {
   const [room, setRoom] = useState<RoomView | null>(null);
   const [online, setOnline] = useState(socket.connected);
-  const [restoring, setRestoring] = useState(!!seat.get());
+  const [restoring, setRestoring] = useState(!!seat.get() || !!eye);
 
   useEffect(() => {
     let fresh = Date.now();
@@ -280,6 +297,14 @@ export function useRoom() {
         if (r.gone) { if (s.token) forget(s.token); else seat.set(null); empty(); void out(s.code, r.why); break; }
         await new Promise((ok) => setTimeout(ok, 1200));
       }
+      // Mirando: si el servidor acaba de reiniciarse, la sala revive cuando vuelve la primera persona que jugaba. Se insiste un rato.
+      const since = Date.now(), had = !!last?.mira;
+      while (eye && !joined && mine === run && socket.connected) {
+        const id = eye, r = await enter('mirar', { id });
+        if (mine !== run || r.ok || eye !== id) break;
+        if (r.gone && !(had && Date.now() - since < 25_000)) { eye = ''; at('/'); over(r.error!); empty(); break; }
+        await new Promise((ok) => setTimeout(ok, 1500));
+      }
       if (mine === run) setRestoring(false);
     };
     // Al volver (desbloquear, venir de otra app, cambiar de red) la conexión puede estar muerta sin saberlo, se esté en una sala o en los chats.
@@ -290,7 +315,7 @@ export function useRoom() {
       asking = true;
       try {
         const r: Reply = await socket.timeout(3000).emitWithAck('sincronizar', {});
-        if (!r.ok && seat.get()) void connect();
+        if (!r.ok && (seat.get() || eye)) { joined = false; void connect(); }
       } catch {
         if (socket.connected) socket.disconnect().connect();
       }
@@ -300,13 +325,14 @@ export function useRoom() {
     const ask = setInterval(() => {
       if (document.hidden || !joined || !socket.connected || Date.now() - fresh < 10_000) return;
       fresh = Date.now();
-      socket.timeout(8000).emit('sincronizar', {}, (err: unknown, r: Reply) => { if (!err && !r.ok && joined) void connect(); });
+      socket.timeout(8000).emit('sincronizar', {}, (err: unknown, r: Reply) => { if (!err && !r.ok && joined) { if (eye) joined = false; void connect(); } });
     }, 2000);
     // Tráfico regular para que el alojamiento gratis no duerma el servidor.
     const stir = setInterval(() => { if (seat.get() || stays()) fetch('/salud').catch(() => {}); }, 4 * 60_000);
     const disconnect = () => setOnline(false);
     const kicked = ({ why }: { why?: Why } = {}) => { const code = last?.code; drop(); forget(); empty(); if (code) void out(code, why ?? 'sacado'); };
-    socket.on('estado', state).on('connect', connect).on('disconnect', disconnect).on('expulsado', kicked);
+    const fin = () => { if (!eye) return; eye = ''; drop(); at('/'); over('Se acabó la transmisión'); empty(); };
+    socket.on('estado', state).on('connect', connect).on('disconnect', disconnect).on('expulsado', kicked).on('vivo:fin', fin);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);
     window.addEventListener('online', wake);
@@ -316,7 +342,7 @@ export function useRoom() {
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('pageshow', wake);
       window.removeEventListener('online', wake);
-      socket.off('estado', state).off('connect', connect).off('disconnect', disconnect).off('expulsado', kicked);
+      socket.off('estado', state).off('connect', connect).off('disconnect', disconnect).off('expulsado', kicked).off('vivo:fin', fin);
     };
   }, []);
   return { room, online, restoring };
