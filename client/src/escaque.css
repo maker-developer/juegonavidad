@@ -1,0 +1,7 @@
+/* Las piezas y los tableros de las damas y el ajedrez. Quien los usa pone el tamaño de la letra: un `em` es una casilla. `--n`: las casillas de cada lado. */
+.es-tablero { position: absolute; left: 0; top: 0; width: 100%; height: 100%; -webkit-user-select: none; user-select: none; }
+/* El centro de la casilla de arriba a la izquierda: desde aquí se mide todo. */
+.es-campo { position: absolute; left: calc((var(--n) * .0625 + .5) * 1em); top: calc((var(--n) * .0625 + .5) * 1em); width: 0; height: 0; }
+.es-pieza { position: absolute; max-width: none; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.es-pieza.es-ajedrez { left: -.6215em; top: -1.262em; width: 1.243em; height: 1.876em; } .es-pieza.es-damas { left: -.46em; top: -.555em; width: .92em; height: 1.02em; }
+.es-letra { position: absolute; left: 0; top: 0; width: 0; height: 0; } .es-letra > b { position: absolute; left: -1em; top: -.62em; width: 2em; height: 1.2em; font: 600 .3em/1.2 var(--display); text-align: center; color: #e6c17d; text-shadow: 0 -1px 0 #0009, 0 1px 0 #ffffff1f; } @supports (width: max(1px, 2px)) { .es-letra > b { font-size: max(12.5px, .3em); } }

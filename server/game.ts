@@ -1698,7 +1698,7 @@ export class Room implements Table {
         return true;
       case 'annul':
         if (this.engine) {
-          if (this.pausedLeft === null && this.timer) this.engine.annul();
+          if (this.pausedLeft === null && this.timer) this.engine.annul(p);
         } else if (this.pausedLeft === null && ['bet', 'answer', 'steal', 'stealAnswer', 'reveal'].includes(this.phase)) {
           this.turn!.undo!();
           this.openBets();

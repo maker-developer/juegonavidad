@@ -29,6 +29,8 @@ interface Match<P> extends Frame<P> {
   offer: Side | null;
   /** En qué jugada ofreció tablas cada quien por última vez. */
   asked: [number, number];
+  /** Quién pide que le devuelvan su última jugada, y en qué momento la pidió cada quien por última vez: una sola vez por jugada. */
+  plea: Side | null; begged: [number, number];
   picker: string | null; hand: number | null;
   won: Side | null; end: DueloEnd | null;
   stage: 'manos' | 'color' | 'piensa' | 'acaba';
@@ -128,7 +130,7 @@ export abstract class Duelo<P extends Pos> implements Engine {
     let id = 0;
     this.m = {
       key: ++this.key, n: 0, pos, ids: [...pos.board].map((p) => (p === '.' ? -1 : id++)), seen: { [this.digest(pos)]: 1 }, clock: this.minutes, left: [this.minutes * 60000, this.minutes * 60000],
-      last: null, eaten: '', moves: 0, deeds: [deeds(), deeds()], offer: null, asked: [-NAG, -NAG], picker: null, hand: null, won: null, end: null, stage: 'manos',
+      last: null, eaten: '', moves: 0, deeds: [deeds(), deeds()], offer: null, asked: [-NAG, -NAG], plea: null, begged: [-1, -1], picker: null, hand: null, won: null, end: null, stage: 'manos',
     };
     this.fresher();
     this.score();
@@ -182,7 +184,7 @@ export abstract class Duelo<P extends Pos> implements Engine {
   }
   private close(won: Side | null, end: DueloEnd) {
     const m = this.m!;
-    Object.assign(m, { won, end, stage: 'acaba', offer: null });
+    Object.assign(m, { won, end, stage: 'acaba', offer: null, plea: null });
     if (won !== null && this.seats.every(Boolean)) { const score = (this.tally[this.pair()] ??= {}); score[this.seats[won]!] = (score[this.seats[won]!] ?? 0) + 1; }
     this.score();
     this.t.save();
@@ -204,6 +206,7 @@ export abstract class Duelo<P extends Pos> implements Engine {
     if (phase !== 'think' || side === null) return;
     if (a.type === 'resign') return this.close(side ? 0 : 1, 'rendido');
     if (a.type === 'draws') return this.draws(side, a.no === true);
+    if (a.type === 'undo') return this.beg(side, a.no === true);
     if (side !== m.pos.turn) return;
     if (a.type !== 'piece') return this.special(side, a);
     if (a.n !== m.n || !Array.isArray(a.path) || !a.path.every(Number.isInteger)) return;
@@ -228,8 +231,9 @@ export abstract class Duelo<P extends Pos> implements Engine {
     const k = this.digest(s.pos);
     m.seen[k] = (m.seen[k] ?? 0) + 1;
     mine.moves++; mine.eaten += s.eats.length; mine.chain = Math.max(mine.chain, s.eats.length); if (s.crown) mine.crowned++;
-    // Mover es decir que no a unas tablas ofrecidas.
+    // Mover es decir que no a unas tablas ofrecidas, y a devolver una jugada.
     if (m.offer !== side) m.offer = null;
+    m.plea = null;
     this.played(side, was, s);
     this.think();
   }
@@ -263,6 +267,20 @@ export abstract class Duelo<P extends Pos> implements Engine {
   /** ¿Puede ofrecer tablas ahora? Antes de mover la primera vez no tiene sentido. */
   private may(side: Side) { const m = this.m!; return m.offer === null && m.moves > 1 && m.moves - m.asked[side] >= NAG; }
 
+  /** Pedir que devuelvan la última jugada, que la otra parte diga que sí o que no. Un dedo que cae en la casilla de al lado pasa. */
+  private beg(side: Side, no: boolean) {
+    const m = this.m!, rival: Side = side ? 0 : 1;
+    if (no) { if (m.plea === rival) { m.plea = null; this.t.changed(); } return; }
+    if (m.plea === rival) return this.rewind(this.plies(rival));
+    if (!this.mayUndo(side)) return;
+    m.plea = side;
+    m.begged[side] = m.n;
+    this.t.changed();
+  }
+  /** Cuántas jugadas hay que deshacer para que vuelva a tocarle: la suya y, si ya le contestaron, la otra. */
+  private plies(side: Side) { return this.m!.pos.turn === side ? 2 : 1; }
+  private mayUndo(side: Side) { const m = this.m!; return m.plea === null && m.begged[side] !== m.n && m.moves >= this.plies(side) && this.past.length >= this.plies(side); }
+
   draft() { /* Aquí nadie escribe. */ }
   check() { /* Si falta alguien, la mesa se para sola. */ }
   done() { return false; }
@@ -272,11 +290,15 @@ export abstract class Duelo<P extends Pos> implements Engine {
 
   /** Con menos de dos la mesa cierra la partida: por aquí solo pasa quien esperaba. */
   left() { this.sit(); }
-  /** Se devuelve la última jugada, con el reloj como estaba. */
-  annul() {
-    const { m } = this, f = this.past.pop();
-    if (!m || m.stage !== 'piensa' || !f) return;
-    Object.assign(m, f, { n: m.n + 1, offer: null });
+  /** Se devuelve la última jugada. Quien está jugando no puede hacerlo por su cuenta: tiene que pedirlo. */
+  annul(by?: Player) { if (!by || this.sideOf(by.id) === null) this.rewind(1); }
+  /** Vuelve atrás, con el reloj como estaba. */
+  private rewind(k: number) {
+    const { m } = this;
+    if (!m || m.stage !== 'piensa' || this.past.length < k) return;
+    let f = this.past.pop()!;
+    while (--k > 0) f = this.past.pop()!;
+    Object.assign(m, f, { n: m.n + 1, offer: null, plea: null });
     this.fresher();
     this.think();
   }
@@ -350,9 +372,10 @@ export abstract class Duelo<P extends Pos> implements Engine {
     const many = on ? [...this.fresh().board].filter((p) => p !== '.').length : 0, score = this.tally[this.pair()] ?? {};
     return {
       seats: [...this.seats], bench: [...this.bench], minutes: on?.clock ?? this.minutes, ...this.extra(), key: on?.key ?? 0, n: on?.n ?? 0,
-      picker: phase === 'fists' ? on!.picker : null, hand: on?.hand ?? null,
+      picker: on && (phase === 'fists' || phase === 'colors') ? on.picker : null, hand: on?.hand ?? null,
       pos: on?.pos ?? null, at: Array.from({ length: many }, (_, id) => at[id] ?? -1), last: on?.last ?? null, eaten: on?.eaten ?? '',
       turn: on && phase === 'think' ? on.pos.turn : null, left: on ? [...on.left] : [], offer: on?.offer ?? null, claim: !!on && phase === 'think' && this.claims(on.pos, this.times()),
+      plea: on?.plea ?? null, may: ([0, 1] as Side[]).map((s) => ({ draw: !!on && phase === 'think' && this.may(s), undo: !!on && phase === 'think' && this.mayUndo(s) })),
       won: on?.won ?? null, end: on?.end ?? null, tally: this.seats.map((id) => score[id ?? ''] ?? 0),
     };
   }

@@ -339,6 +339,8 @@ export interface DueloView {
   left: number[];
   /** Quién ofreció tablas, y si a quien le toca le basta con reclamarlas. */
   offer: 0 | 1 | null; claim: boolean;
+  /** Quién pide que le devuelvan su última jugada, y lo que puede pedir ahora cada quien: tablas y devolver. */
+  plea: 0 | 1 | null; may: { draw: boolean; undo: boolean }[];
   /** Quien juega puede soplar todavía, y lo último que se sopló. */
   chance: boolean; puff: { n: number; at: number; p: string; ok: boolean } | null;
   won: 0 | 1 | null; end: DueloEnd | null;
@@ -428,7 +430,7 @@ export type Action =
   // Parchís: qué ficha muevo y cuánto cuento, con el tablero en la jugada `n`; con `both`, sigue con el otro dado. Se tira con `roll`.
   | { type: 'hop'; i: number; count: number; n: number; both?: boolean }
   // Damas y ajedrez: qué mano escojo; qué pieza muevo y por dónde, con el tablero en la jugada `n`, y en qué se convierte el peón; soplar una ficha; ofrecer tablas, aceptarlas o reclamarlas, y no quererlas; rendirse.
-  | { type: 'hand'; value: number } | { type: 'piece'; path: number[]; promo?: string; n: number } | { type: 'blow'; at: number; n: number } | { type: 'draws'; no?: boolean } | { type: 'resign' }
+  | { type: 'hand'; value: number } | { type: 'piece'; path: number[]; promo?: string; n: number } | { type: 'blow'; at: number; n: number } | { type: 'draws'; no?: boolean } | { type: 'undo'; no?: boolean } | { type: 'resign' }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
   | { type: 'kick'; id: string } | { type: 'again' } | { type: 'door'; door: Door };
 

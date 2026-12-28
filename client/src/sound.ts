@@ -298,3 +298,33 @@ export function knock() {
 export function rattle(ms = 1700) {
   for (let t = 0; t < ms; t += 45 + Math.random() * 60) setTimeout(() => slap(false, 0.07 + Math.random() * 0.13), t);
 }
+/** Una pieza de madera, con su fieltro debajo, que se posa en el tablero. */
+export function thud(gain = 0.34) {
+  if (!on || !ctx) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.016), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0), k = 0.94 + Math.random() * 0.12;
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const [s, f, sg] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createGain()];
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1500 * k; f.Q.value = 0.7; sg.gain.value = gain * 0.9;
+  s.connect(f).connect(sg).connect(ctx.destination); s.start(t);
+  for (const [hz, vol, len] of [[214, 1, 0.075], [562, 0.4, 0.04]]) {
+    const [o, g] = [ctx.createOscillator(), ctx.createGain()];
+    o.type = 'sine'; o.frequency.setValueAtTime(hz * k, t); o.frequency.exponentialRampToValueAtTime(hz * k * 0.66, t + len);
+    g.gain.setValueAtTime(gain * vol, t); g.gain.exponentialRampToValueAtTime(0.0006, t + len * 1.7);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len * 1.8);
+  }
+}
+/** Se come una pieza: la madera contra la madera y, encima, el golpe al posarse. `k`: la que hace en una cadena. */
+export function gulp(k = 0) { toc(6 + k * 3, 0.26); setTimeout(() => thud(0.42), 55); }
+/** ¡Jaque! Dos notas que avisan. */
+export const alarm = () => tone([988, 740], 0.11, 'triangle', 0.17);
+/** Se coronó. */
+export const crowned = () => tone([523, 659, 784, 1047], 0.075, 'triangle', 0.17);
+/** Un soplo. */
+export function puff() {
+  if (!on || !ctx) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.42), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.min(1, i / (n * 0.12)) * (1 - i / n) ** 1.6;
+  const [s, f, g] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createGain()];
+  s.buffer = buf; f.type = 'bandpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(2300, t + 0.14); f.frequency.exponentialRampToValueAtTime(900, t + 0.4);
+  g.gain.value = 0.5; s.connect(f).connect(g).connect(ctx.destination); s.start(t);
+}

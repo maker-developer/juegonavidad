@@ -66,7 +66,7 @@ export interface Engine {
   busy(): boolean;
   /** La persona ya no está en la sala, y quedan bastantes para seguir sin ella. */
   left(id: string): void;
-  annul(): void;
+  annul(by?: Player): void;
   /** Lo que hace «Saltar», si no basta con dar el tiempo por acabado. */
   skip?(): void;
   finish(): void;

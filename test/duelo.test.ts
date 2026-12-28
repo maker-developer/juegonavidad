@@ -68,7 +68,7 @@ test('para ver quién lleva las blancas, una persona esconde y la otra escoge ma
     assert.equal(phase(room), 'fists');
     room.act(by(room, 'J1'), { type: 'hand', value: 1 });
     x = v(room);
-    assert.deepEqual([phase(room), x.hand, x.picker], ['colors', 1, null]);
+    assert.deepEqual([phase(room), x.hand, x.picker], ['colors', 1, by(room, 'J1').id]);
     pass(3000);
     assert.deepEqual([phase(room), v(room).turn], ['think', 0]);
     room.destroy();
@@ -288,22 +288,65 @@ test('jaque mate, rey ahogado y quedarse sin jugadas acaban la partida', (t) => 
   }
 });
 
+test('una jugada se devuelve si la otra persona quiere', (t) => {
+  const pass = clock(t);
+  for (const game of ['ajedrez', 'damas'] as const) {
+    const room = begin(game), list = game === 'ajedrez' ? ['e2e4', 'd7d5', 'e4d5'] : ['b3a4', 'g6h5', 'h3g4'], ask = (side: number, no?: boolean) => room.act(who(room, side), { type: 'undo', no });
+    assert.deepEqual(v(room).may.map((x) => x.undo), [false, false], 'al empezar no hay nada que devolver');
+    ask(0);
+    assert.equal(v(room).plea, null);
+    go(room, list[0]);
+    assert.deepEqual(v(room).may.map((x) => x.undo), [true, false]);
+    const first = v(room);
+    ask(0);
+    assert.equal(v(room).plea, 0);
+    ask(0);
+    assert.equal(v(room).n, 1, 'no se la puede dar a sí');
+    ask(1, true);
+    assert.equal(v(room).plea, null);
+    ask(0);
+    assert.equal(v(room).plea, null, 'por la misma jugada no se insiste');
+    // Con la respuesta ya dada, se devuelven las dos.
+    pass(3000);
+    go(room, list[1]);
+    ask(0);
+    ask(1);
+    assert.deepEqual([v(room).turn, v(room).last, v(room).plea, v(room).left], [0, null, null, [300000, 300000]]);
+    go(room, list[0], list[1]);
+    assert.deepEqual([v(room).pos!.board === first.pos!.board, v(room).turn], [false, 0]);
+    // Mover es decir que no.
+    ask(1);
+    assert.equal(v(room).plea, 1);
+    go(room, list[2]);
+    assert.equal(v(room).plea, null);
+    whole(room);
+    room.act(who(room, 1), { type: 'resign' });
+    assert.deepEqual([v(room).plea, v(room).may.some((x) => x.undo || x.draw)], [null, false]);
+    room.destroy();
+  }
+});
+
 test('quien manda devuelve la última jugada, con el reloj y las piezas como estaban', (t) => {
   const pass = clock(t);
-  const room = begin('ajedrez');
+  const room = begin('ajedrez', 3);
+  const host = by(room, 'J2');
+  go(room, 'e2e4');
   room.act(room.players[0], { type: 'annul' });
-  assert.equal(v(room).n, 0, 'sin jugadas no hay nada que devolver');
+  assert.equal(v(room).n, 1, 'quien está jugando no la devuelve por su cuenta');
+  room.hostId = host.id;
+  room.act(host, { type: 'annul' });
+  assert.equal(v(room).at[12], 12);
+  room.act(host, { type: 'annul' });
+  assert.equal(v(room).n, 2, 'sin jugadas no hay nada que devolver');
   go(room, 'e2e4', 'd7d5');
   const was = v(room);
   pass(7000);
   go(room, 'e4d5');
-  room.act(room.players[0], { type: 'annul' });
+  room.act(host, { type: 'annul' });
   const now = v(room);
   assert.deepEqual([now.pos, now.at, now.eaten, now.turn, now.last, now.left], [was.pos, was.at, '', 0, was.last, was.left]);
   assert.ok(now.n > was.n + 1, 'y un toque de antes ya no vale');
-  room.act(room.players[0], { type: 'annul' });
-  room.act(room.players[0], { type: 'annul' });
-  room.act(room.players[0], { type: 'annul' });
+  for (let i = 0; i < 3; i++) room.act(host, { type: 'annul' });
   assert.equal((v(room).pos as Chess).castle, 'KQkq');
   assert.equal(v(room).turn, 0);
   go(room, 'd2d4');
@@ -459,7 +502,14 @@ test('partidas enteras al azar: siempre acaban, y el tablero, las piezas y lo co
       pass(Math.floor(rnd() * 900));
       room.act(p, { type: 'piece', path: 'path' in m ? m.path : [m.from, m.to], promo: 'promo' in m ? m.promo : undefined, n: v(room).n });
       whole(room);
-      if (rnd() < 0.02) room.act(room.players[0], { type: 'annul' });
+      if (rnd() < 0.03 && phase(room) === 'think') {
+        const [a, b] = rnd() < 0.5 ? [0, 1] : [1, 0], { n, may } = v(room);
+        room.act(who(room, a), { type: 'undo' });
+        assert.equal(v(room).plea, may[a].undo ? a : null);
+        room.act(who(room, b), { type: 'undo', no: rnd() < 0.3 });
+        whole(room);
+        if (may[a].undo && v(room).n > n) assert.equal(v(room).turn, a, 'vuelve a tocarle a quien la pidió');
+      }
     }
     assert.equal(phase(room), 'over');
     const x = v(room);
