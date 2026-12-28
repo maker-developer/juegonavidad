@@ -8,11 +8,11 @@ import { invite, loadFriends, statusOf, useAccount } from './cuenta.ts';
 import { Backdrop } from './Fondo.tsx';
 import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele } from './Iconos.tsx';
 import { leave, Menu } from './Menu.tsx';
-import { CambioArt, CuadrosArt, PremioArt, PuntosArt, Dial, GameArt, LetraArt, RondaArt, PackArt } from './Laminas.tsx';
+import { CambioArt, CuadrosArt, DadosArt, DuosArt, FichasArt, PremioArt, PuntosArt, Dial, GameArt, LetraArt, RondaArt, PackArt } from './Laminas.tsx';
 import { Logo } from './Logo.tsx';
 import { Colgar, Micro, Oido } from './Microfono.tsx';
-import { goal, act, squares } from './net.ts';
-import { PickGame, PickLetters, PickPack, PickGoal, PickRounds, PickSquares, PickTime, Step, useSteps } from './Pasos.tsx';
+import { dice, goal, act, squares, tokens } from './net.ts';
+import { PickGame, PickLetters, PickPack, PickGoal, PickRounds, PickSquares, PickTime, PickTokens, Step, useSteps } from './Pasos.tsx';
 import { Help } from './Reglas.tsx';
 import { Face } from './Cara.tsx';
 import { pop, tap } from './sound.ts';
@@ -21,6 +21,7 @@ import ave from './ave.svg';
 import { Board } from './Tablero.tsx';
 import { Duplas } from './Duplas.tsx';
 import { Mesita } from './Mesita.tsx';
+import { Rincones } from './Rincones.tsx';
 import { warmWheel } from './Rueda.tsx';
 import { warmAbc, warmCup } from './cubilete.ts';
 import { Avatar, brief, Clave, crew, nameOf } from './ui.tsx';
@@ -51,7 +52,7 @@ function TvLobby({ r }: { r: RoomView }) {
   const { qr, host } = useLink(r.code);
   const n = r.players.length;
   const seats = n <= 6 ? 6 : n <= 9 ? 9 : 12;
-  if (r.domino || r.cuadrado) return (
+  if (r.domino || r.cuadrado || r.parchis) return (
     <main className="tvgame piel">
       <Backdrop tone="anil" bar="#17113a" />
       <div className="dm-marco">
@@ -60,7 +61,7 @@ function TvLobby({ r }: { r: RoomView }) {
           <Clave code={r.code} />
           <p>{host}</p>
         </section>
-        {r.domino ? <Mesita r={r} /> : <Duplas r={r} />}
+        {r.domino ? <Mesita r={r} /> : r.parchis ? <Rincones r={r} /> : <Duplas r={r} />}
         <div className="botones"><Menu r={r} /></div>
       </div>
     </main>
@@ -133,14 +134,14 @@ function Call({ r }: { r: RoomView }) {
 }
 
 export function Lobby({ r }: { r: RoomView }) {
-  const steps = useSteps<'sala' | 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas' | 'puntos' | 'cuadrados'>('sala');
+  const steps = useSteps<'sala' | 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas' | 'puntos' | 'cuadrados' | 'fichas'>('sala');
   const { link, tv, qr, tele } = useLink(r.code);
   // Lo elegido se ve al momento, sin esperar a que el servidor conteste.
   const [want, setWant] = useState<Settings>({});
   const count = useRef(r.players.length);
-  useEffect(() => { setWant({}); }, [r.game, r.pack, r.minutes, r.letters, r.rounds, r.domino?.goal, r.domino?.prizes, r.cuadrado?.squares]);
+  useEffect(() => { setWant({}); }, [r.game, r.pack, r.minutes, r.letters, r.rounds, r.domino?.goal, r.domino?.prizes, r.cuadrado?.squares, r.parchis?.tokens, r.parchis?.dice, r.parchis?.wish]);
   // Lo primero que va a salir, la ruleta o el dado de letras, se prepara aquí sin prisa.
-  useEffect(() => { const t = setTimeout(() => void (r.game === 'basta' ? warmCup().then(warmAbc) : r.game === 'preguntas' && warmWheel(r)), 900); return () => clearTimeout(t); }, [crew(r), r.game]);
+  useEffect(() => { const t = setTimeout(() => void (r.game === 'basta' ? warmCup().then(warmAbc) : r.game === 'parchis' ? warmCup() : r.game === 'preguntas' && warmWheel(r)), 900); return () => clearTimeout(t); }, [crew(r), r.game]);
   useEffect(() => { if (r.me && r.players.length > count.current) pop(); count.current = r.players.length; }, [r.players.length]);
   if (!r.me) return <TvLobby r={r} />;
   const host = r.me === r.hostId;
@@ -148,19 +149,22 @@ export function Lobby({ r }: { r: RoomView }) {
   const [game, theme, minutes, letters, rounds] = [want.game ?? r.game, want.pack ?? r.pack, want.minutes ?? r.minutes, want.letters ?? r.letters, want.rounds ?? r.rounds];
   const [points, prizes] = [want.goal ?? r.domino?.goal ?? goal.get(), want.prizes ?? r.domino?.prizes ?? false];
   const count4 = want.squares ?? r.cuadrado?.squares ?? squares.get();
+  const [pieces, dados, duos] = [want.tokens ?? r.parchis?.tokens ?? tokens.get(), want.dice ?? r.parchis?.dice ?? dice.get(), want.duos ?? r.parchis?.wish ?? true];
+  /** Lo que se cambia con un toque, sin pantalla aparte. */
+  const flip = (x: Settings) => { tap(); setWant({ ...want, ...x }); act({ type: 'setup', ...x }); };
   const missing = GAMES[game].min - here, short = `Falta${missing > 1 ? 'n' : ''} ${missing}`;
   const change = (x: Settings) => { setWant({ ...want, ...x }); act({ type: 'setup', ...x }); steps.back(); };
-  const open = (to: 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas' | 'puntos' | 'cuadrados') => () => { tap(); steps.go(to); };
+  const open = (to: 'invitar' | 'tele' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas' | 'puntos' | 'cuadrados' | 'fichas') => () => { tap(); steps.go(to); };
   const n = r.players.length;
   const [cols, seats] = n <= 4 ? [2, 4] : n <= 6 ? [3, 6] : n <= 9 ? [3, 9] : [4, 12];
   const code = <Clave code={r.code} />;
   const scan = <div className="qr">{qr && <><img src={qr} alt="Código QR para entrar a la sala" /><i><img src={ave} alt="" /></i></>}</div>;
   return (
-    <main className={`sala piel ${steps.step === 'sala' ? 'ala-vista' : ''} ${(game === 'domino' && r.domino) || (game === 'cuadrado' && r.cuadrado) ? 'con-mesa' : seats / cols > 2 ? 'repleta' : ''}`}>
+    <main className={`sala piel ${steps.step === 'sala' ? 'ala-vista' : ''} ${(game === 'domino' && r.domino) || (game === 'cuadrado' && r.cuadrado) ? 'con-mesa' : game === 'parchis' && r.parchis ? 'con-mesa con-tablero' : seats / cols > 2 ? 'repleta' : ''}`}>
       <Backdrop tone="anil" />
       <header><button className="redondo" aria-label="Salir de la sala" onClick={leave}><Cerrar /></button><Colgar /><span /><button className="redondo" aria-label="Ver en la TV" onClick={open('tele')}><Tele /></button><Help game={game} /><ChatButton room /></header>
       <section className="boleto"><div>{code}{scan}</div><hr /><button className={`btn ${solo ? '' : 'blanco'}`} onClick={open('invitar')}><Mas /> Invitar</button></section>
-      {game === 'domino' && r.domino ? <Mesita r={r} invite={open('invitar')} /> : game === 'cuadrado' && r.cuadrado ? <Duplas r={r} invite={open('invitar')} /> : <div className={`puestos ${cols > 2 ? 'juntos' : ''}`} style={{ '--n': cols, '--f': seats / cols } as CSSProperties}>
+      {game === 'domino' && r.domino ? <Mesita r={r} invite={open('invitar')} /> : game === 'cuadrado' && r.cuadrado ? <Duplas r={r} invite={open('invitar')} /> : game === 'parchis' && r.parchis ? <Rincones r={r} invite={open('invitar')} /> : <div className={`puestos ${cols > 2 ? 'juntos' : ''}`} style={{ '--n': cols, '--f': seats / cols } as CSSProperties}>
         {r.players.map((p) => { const name = cols > 2 ? brief(r, p) : p.name; return (
           <div key={p.id} className={`jugador ${p.connected ? '' : 'lejos'} ${host && p.id !== r.me ? 'saca' : ''}`} style={{ '--c': p.color } as CSSProperties}>
             <div><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}<Oido r={r} p={p} /></div><b style={{ '--l': name.length } as CSSProperties}>{name}</b>
@@ -169,23 +173,27 @@ export function Lobby({ r }: { r: RoomView }) {
         ); })}
         {Array.from({ length: seats - n }, (_, i) => <button key={`libre${n + i}`} className="libre" aria-label="Invitar" onClick={open('invitar')}><Mas /></button>)}
       </div>}
-      <div className="eleccion">
+      <div className={`eleccion ${game === 'parchis' && n > 3 ? 'en-cuatro' : ''}`}>
         <button className="de-juego" disabled={!host} aria-label={`Juego: ${GAMES[game].name}`} onClick={open('juego')}><GameArt k={game} chico /><b>{GAMES[game].name}</b></button>
         {game === 'domino' ? <><button className="de-puntos-a" disabled={!host} aria-label={`A ${points} puntos`} onClick={open('puntos')}><PuntosArt /><b>{points} puntos</b></button>
           <button className="de-extras" disabled={!host} aria-pressed={prizes} aria-label={prizes ? 'Con premios: quitarlos' : 'Sin premios: ponerlos'} onClick={() => { tap(); setWant({ ...want, prizes: !prizes }); act({ type: 'setup', prizes: !prizes }); }}><PremioArt on={prizes} /><b>{prizes ? 'Con premios' : 'Sin premios'}</b></button></>
         : game === 'cuadrado' ? <><button className="de-cuadros-a" disabled={!host} aria-label={`A ${count4} cuadrado${count4 > 1 ? 's' : ''}`} onClick={open('cuadrados')}><CuadrosArt /><b>{count4} cuadrado{count4 > 1 && 's'}</b></button>
           {n > 3 && <button className="de-extras" disabled={!host} aria-label="Cambiar las parejas" onClick={() => { tap(); act({ type: 'pairs' }); }}><CambioArt /><b>Otras parejas</b></button>}</>
+        : game === 'parchis' ? <><button className="de-fichas-a" disabled={!host} aria-label={`Con ${pieces} fichas cada quien`} onClick={open('fichas')}><FichasArt /><b>{pieces} fichas</b></button>
+          <button className="de-extras" disabled={!host} aria-label={dados === 2 ? 'Con dos dados: jugar con uno' : 'Con un dado: jugar con dos'} onClick={() => { dice.set(3 - dados); flip({ dice: 3 - dados }); }}><DadosArt n={dados} /><b>{dados} dado{dados > 1 && 's'}</b></button>
+          {n > 3 && <button className="de-extras" disabled={!host} aria-pressed={duos} aria-label={duos ? 'En parejas: jugar cada quien por su cuenta' : 'Cada quien por su cuenta: jugar en parejas'} onClick={() => flip({ duos: !duos })}><DuosArt on={duos} /><b>{duos ? 'En parejas' : 'Cada quien'}</b></button>}</>
         : game === 'basta' ? <button className="de-letras" disabled={!host} aria-label={`Se juegan ${letters} letras`} onClick={open('letras')}><LetraArt /><b>{letters} letras</b></button> : game === 'impostor' ? <button className="de-rondas" disabled={!host} aria-label={`Se juegan ${rounds} rondas`} onClick={open('rondas')}><RondaArt /><b>{rounds} rondas</b></button> : (
           <><button className="de-tema" disabled={!host} aria-label={`Tema: ${PACKS[theme].name}`} onClick={open('tema')}><PackArt k={theme} chico /><b>{PACKS[theme].name}</b></button>
             <button className="de-rato" disabled={!host} aria-label={`Duración: ${minutes} minutos`} onClick={open('rato')}><Dial m={minutes} /><b>{minutes} min</b></button></>
         )}
       </div>
       <footer><Micro r={r} como="junto" />{!host ? <p className="espera"><i /><i /><i />{missing > 0 ? short : `${nameOf(r, r.hostId)} empieza`}</p>
-        : <button className={`btn grande ${missing > 0 ? '' : 'brilla'}`} disabled={missing > 0} onClick={() => { tap(); act({ type: 'start', game, minutes, pack: theme, letters, rounds, ...(game === 'domino' && { goal: points, prizes }), ...(game === 'cuadrado' && { squares: count4 }) }); }}>{missing > 0 ? short : <><Jugar /> ¡Empezar!</>}</button>}</footer>
+        : <button className={`btn grande ${missing > 0 ? '' : 'brilla'}`} disabled={missing > 0} onClick={() => { tap(); act({ type: 'start', game, minutes, pack: theme, letters, rounds, ...(game === 'domino' && { goal: points, prizes }), ...(game === 'cuadrado' && { squares: count4 }), ...(game === 'parchis' && { tokens: pieces, dice: dados, duos }) }); }}>{missing > 0 ? short : <><Jugar /> ¡Empezar!</>}</button>}</footer>
       {steps.step === 'juego' && <Step key="juego" title="¿A qué jugamos?" way={steps.way} back={steps.back}><PickGame value={game} pick={(g) => change({ game: g })} /></Step>}
       {steps.step === 'letras' && <Step key="letras" title="¿Cuántas letras?" way={steps.way} back={steps.back}><PickLetters value={letters} pick={(n) => change({ letters: n })} /></Step>}
       {steps.step === 'rondas' && <Step key="rondas" title="¿Cuántas rondas?" way={steps.way} back={steps.back}><PickRounds value={rounds} pick={(n) => change({ rounds: n })} /></Step>}
       {steps.step === 'cuadrados' && <Step key="cuadrados" title="¿Cuántos cuadrados?" way={steps.way} back={steps.back}><PickSquares value={count4} pick={(n) => change({ squares: n })} /></Step>}
+      {steps.step === 'fichas' && <Step key="fichas" title="¿Cuántas fichas?" way={steps.way} back={steps.back}><PickTokens value={pieces} dice={dados} people={n} pick={(x) => change({ tokens: x })} /></Step>}
       {steps.step === 'puntos' && <Step key="puntos" title="¿A cuántos puntos?" way={steps.way} back={steps.back}><PickGoal value={points} pick={(n) => change({ goal: n })} /></Step>}
       {steps.step === 'tema' && <Step key="tema" title="¿De qué jugamos?" way={steps.way} back={steps.back}><PickPack value={theme} pick={(pack) => change({ pack })} /></Step>}
       {steps.step === 'rato' && <Step key="rato" title="¿Cuánto rato?" way={steps.way} back={steps.back}><PickTime value={minutes} pick={(m) => change({ minutes: m })} /></Step>}

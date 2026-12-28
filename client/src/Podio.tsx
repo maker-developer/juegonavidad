@@ -30,13 +30,14 @@ function Peana({ n, children }: { n: number; children: ReactNode }) {
 
 /** Un escalón: una persona o, por parejas, un lado entero. */
 interface Rung { place: number; people: PlayerView[]; /** Dejaron la partida a la mitad. */ left?: boolean }
-const paired = (r: RoomView) => !!(r.domino ?? r.cuadrado)?.pairs;
+const paired = (r: RoomView) => !!(r.domino ?? r.cuadrado ?? r.parchis)?.pairs;
 /** Los lados de una partida por parejas, del primero al último, con la gente de cada uno. */
 function sides(r: RoomView): Rung[] {
-  const { seats } = (r.domino ?? r.cuadrado)!, all = new Map<number, PlayerView[]>();
+  const { seats } = (r.domino ?? r.cuadrado ?? r.parchis)!, all = new Map<number, PlayerView[]>();
   seats.forEach((id, i) => {
-    const p = r.players.find((x) => x.id === id), side = r.domino ? team(i) : sideOf(true, i, seats.length);
-    if (p) all.set(side, [...(all.get(side) ?? []), p]);
+    const p = r.players.find((x) => x.id === id), side = r.cuadrado ? sideOf(true, i, seats.length) : team(i);
+    // En el parchís, quien se queda sin pareja lleva los dos colores.
+    if (p && !all.get(side)?.includes(p)) all.set(side, [...(all.get(side) ?? []), p]);
   });
   return [...all.values()].map((people) => ({ place: people[0].place, people })).sort((x, y) => x.place - y.place);
 }

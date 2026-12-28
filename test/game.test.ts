@@ -194,7 +194,7 @@ test('pausa, desconexión de quien falta por apostar y relevo del anfitrión', a
 });
 
 test('a solas no se empieza, se llame como se llame', () => {
-  for (const game of ['preguntas', 'basta', 'impostor', 'domino', 'cuadrado'] as const) {
+  for (const game of ['preguntas', 'basta', 'impostor', 'domino', 'cuadrado', 'parchis'] as const) {
     const room: R = new Room('TEST', () => {});
     const me = room.join('Alejandro', null);
     room.act(me, { type: 'start', game, minutes: 15, bots: true } as Action);

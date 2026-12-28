@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { EnPausa, SeFue } from './Ausencias.tsx';
 import { Abecedario, Apunte, BastaStage, Subita } from './Basta.tsx';
 import { Cuadrado } from './Cuadrado.tsx';
+import { Parchis } from './Parchis.tsx';
 import { Domino } from './Domino.tsx';
 import { GESTOS } from './Gestos.tsx';
 import { ImpostorStage, Vitrina } from './Impostor.tsx';
@@ -57,13 +58,13 @@ const ENDING = [1, 2, 3].flatMap((n) => [`peana${n}-tapa`, `peana${n}-cuerpo`, `
 
 export function Game({ r }: { r: RoomView }) {
   // Estos no usan ni los dados ni la ruleta.
-  const basta = !!r.basta, spy = !!r.impostor || !!r.domino || !!r.cuadrado;
+  const basta = !!r.basta, spy = !!r.impostor || !!r.domino || !!r.cuadrado, ludo = !!r.parchis;
   useEffect(() => { if (spy) return; void warmCup(); if (basta) void warmAbc(); }, [basta, spy]);
-  useEffect(() => { if (!basta && !spy && (!r.tv || !r.me)) void warmWheel(r); }, [crew(r), r.tv, basta]);
-  useEffect(() => { const t = setTimeout(() => void trickle(r.domino ? [] : r.cuadrado ? [...GESTOS, 'tijera', 'cuadrado'] : spy ? SPY : basta ? BASTA : ['boton_espera', 'boton_ya', ...SOON]), basta ? 600 : 5000); return () => clearTimeout(t); }, [basta]);
+  useEffect(() => { if (!basta && !spy && !ludo && (!r.tv || !r.me)) void warmWheel(r); }, [crew(r), r.tv, basta]);
+  useEffect(() => { const t = setTimeout(() => void trickle(r.domino || ludo ? [] : r.cuadrado ? [...GESTOS, 'tijera', 'cuadrado'] : spy ? SPY : basta ? BASTA : ['boton_espera', 'boton_ya', ...SOON]), basta ? 600 : 5000); return () => clearTimeout(t); }, [basta]);
   const next = r.mini?.kind === 'memoria' ? MEMO : /^(final|tie|sudden)/.test(r.phase) || (r.basta?.double && r.phase === 'check') || (r.impostor?.double && r.phase === 'vote') ? ENDING : null;
   useEffect(() => { if (next) void trickle(next); }, [next]);
-  const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.mini?.step}-${r.tie?.round}-${r.final?.question?.text}-${r.basta?.key}-${r.basta?.at}-${r.basta?.sudden?.round}-${r.impostor?.key}-${r.impostor?.speaker}-${r.impostor?.lap}-${r.domino?.key}-${r.domino?.n}-${r.domino?.turn}-${r.cuadrado?.key}`;
+  const key = `${r.phase}-${r.turn?.n}-${r.move?.count}-${r.mini?.round}-${r.mini?.step}-${r.tie?.round}-${r.final?.question?.text}-${r.basta?.key}-${r.basta?.at}-${r.basta?.sudden?.round}-${r.impostor?.key}-${r.impostor?.speaker}-${r.impostor?.lap}-${r.domino?.key}-${r.domino?.n}-${r.domino?.turn}-${r.cuadrado?.key}-${r.parchis?.key}-${r.parchis?.turn}`;
   useEffect(() => {
     play(r);
     scrollTo(0, 0);
@@ -81,6 +82,7 @@ export function Game({ r }: { r: RoomView }) {
   const halt = r.paused !== null && <EnPausa r={r} />, over = <>{halt}<SeFue r={r} /></>;
   if (r.domino) return <><Domino r={r} menu={<Menu r={r} />} />{over}</>;
   if (r.cuadrado) return <><Cuadrado r={r} menu={<Menu r={r} />} />{over}</>;
+  if (r.parchis) return <><Parchis r={r} menu={<Menu r={r} />} />{over}</>;
   // La TV y la hoja de ¡Basta! son capas aparte: la pausa va dentro de ellas, para que su cabecera siga a mano.
   const inside = <>{null}<SeFue r={r} /></>;
   if (!r.me) return <><Tele r={r} stage={stage} cheer={cheer}>{halt}</Tele>{inside}</>;

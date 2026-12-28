@@ -51,6 +51,8 @@ function personal(r: RoomView): boolean {
     case 'count': return true;
     case 'tile': return !!r.me && r.domino!.turn !== null && r.domino!.seats[r.domino!.turn] === r.me;
     case 'sign': case 'swap': case 'show': return true;
+    case 'first': case 'crown': return true;
+    case 'throw': case 'tumble': case 'move': case 'walk': case 'stuck': case 'burn': { const v = r.parchis!; return !!r.me && (v.seats[v.turn!] === r.me || (!!v.last?.eats && v.seats[v.last.eats.c] === r.me)); }
     default: return false;
   }
 }
@@ -140,6 +142,8 @@ export function play(r: RoomView) {
     case 'card': return tone([392, 494, 587, 784, 988], 0.1);
     case 'sign': return tone([494, 659, 494], 0.1, 'sine', 0.13);
     case 'show': { const k = r.cuadrado!.end!.kind; if (k === 'corte') snip(); return k === 'cuadrado' || k === 'corte' ? void setTimeout(() => tone([523, 659, 784, 1047, 1319], 0.1, 'triangle', 0.2), k === 'corte' ? 320 : 60) : k === 'nadie' ? tone([392, 330], 0.2) : tone([370, 277, 208], 0.17, 'sawtooth', 0.08); }
+    case 'first': return tone([392, 494, 587], 0.11);
+    case 'burn': return tone([330, 262, 196], 0.15, 'sawtooth', 0.07);
     case 'miniShow': return r.mini?.duel ? tone([1200, 900, 1500], 0.07, 'square', 0.05) : tone([440], 0.2);
     case 'miniResult': return r.mini?.kind === 'bomba' ? boom() : tone(r.mini?.winners.length ? [659, 784, 1047] : [311, 233], 0.12);
     case 'landed':
@@ -248,6 +252,31 @@ export function flick(gain = 0.34) {
 export function snip() {
   for (const [at, f] of [[0, 2300], [150, 3100]] as const) setTimeout(() => { flick(0.4); tone([f, f * 1.5], 0.018, 'square', 0.035); }, at);
 }
+/** Una ficha del parchís que salta de casilla en casilla: madera contra marfil, un pelo más aguda en cada paso. */
+export function toc(k = 0, gain = 0.16) {
+  if (!on || !ctx) return;
+  const t = ctx.currentTime, f = 470 * 2 ** (Math.min(k, 20) / 34), n = Math.floor(ctx.sampleRate * 0.012), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const [s, hp, sg] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createGain()];
+  s.buffer = buf; hp.type = 'bandpass'; hp.frequency.value = 3200; hp.Q.value = 0.8; sg.gain.value = gain * 1.5;
+  s.connect(hp).connect(sg).connect(ctx.destination); s.start(t);
+  for (const [m, vol, len] of [[1, 1, 0.075], [2.7, 0.32, 0.03]]) {
+    const [o, g] = [ctx.createOscillator(), ctx.createGain()];
+    o.type = 'sine'; o.frequency.setValueAtTime(f * m, t); o.frequency.exponentialRampToValueAtTime(f * m * 0.72, t + len);
+    g.gain.setValueAtTime(gain * vol, t); g.gain.exponentialRampToValueAtTime(0.0006, t + len * 1.5);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len * 1.6);
+  }
+}
+/** Se la comieron: vuela a su casa. */
+export function swoop() {
+  if (!on || !ctx) return;
+  const t = ctx.currentTime, [o, g] = [ctx.createOscillator(), ctx.createGain()];
+  o.type = 'triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(980, t + 0.16); o.frequency.exponentialRampToValueAtTime(190, t + 0.66);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.17, t + 0.06); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.72);
+}
+/** Una ficha llegó a la meta. */
+export const win = () => tone([659, 784, 988, 1319], 0.085, 'triangle', 0.2);
 /** Ya las tengo: cuatro toques que suben. */
 export const four = () => tone([659, 784, 988, 1319], 0.075, 'triangle', 0.2);
 /** Dos toques con los nudillos en la mesa: «paso». */
