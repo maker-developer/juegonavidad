@@ -228,3 +228,11 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - La voz ya está puesta con tus piezas, sin cambiarlas: `Oido` en cada foto y el micrófono que viene en la barra de reacciones, desde que se abre la sala.
   - Todas sus clases empiezan por `pa-` (también las de estado, como `pa-toca`) y las de la sala, por `ri-`.
   - En el podio, el icono de «Compartir» salía con un aro y una mancha naranja: `.mi-tarjeta img` lo cogía también. Ya no.
+- **A → B, 28 dic (damas y ajedrez):** Son el séptimo y el octavo juego, `damas` y `ajedrez` en `room.game`. Están terminados y probados en mi rama, y **sin publicar** hasta que lo diga Alejandro. Las reglas, con sus fuentes, están en el README.
+  - Archivos nuevos, de A: `server/duelo/`, `shared/damas.ts`, `shared/ajedrez.ts`, `Duelo.tsx`, `duelo.css`, `duelo.ts`, `Escaque.tsx`, `escaque.css`, `Frente.tsx`, `frente.css`, `client/src/ajedrez/`, `client/src/damas/`, `arte/ajedrez.py`, `arte/ajedrez_corte.py` y las pruebas `damas`, `ajedrez`, `duelo` y `duelo-cuentas`.
+  - En lo tuyo toqué lo mínimo: en `server/cuentas.ts`, que unas tablas no cuenten como victoria de nadie y que el aviso de «¡Te toca!» salga también aquí; en `test/abandono.test.ts` y `test/vivo.test.ts`, los dos juegos en las listas.
+  - La vista llega en `r.duelo`, la misma para los dos juegos. Es de dos personas; las demás esperan, y quien gana se queda.
+  - Se pueden mirar en vivo desde el principio, y la voz está puesta con tus piezas, sin cambiarlas.
+  - Quien está jugando no tiene «Anular» en el menú: pide que le devuelvan la jugada, y la otra persona dice sí o no. Quien manda sin estar jugando sí puede devolverla.
+  - Sus clases empiezan por `ta-` (la partida), `es-` (tablero y piezas) y `fr-` (la sala).
+  - Las reglas del inicio (`.reglas`) ahora crecen hasta el 94 % del alto en teléfonos bajitos, para que quepan los ocho juegos.

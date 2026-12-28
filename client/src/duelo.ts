@@ -80,8 +80,9 @@ export const squareName = (s: number, n: number) => 'abcdefghij'[s % n] + (Math.
 const DRAWS: Partial<Record<DueloEnd, string>> = { ahogado: 'Rey ahogado', material: 'Nadie puede dar mate', tiempo: 'Se acabó el tiempo', repetida: 'La misma posición tres veces', jugadas: 'Demasiadas jugadas sin comer', final: 'Un final que nadie gana', acuerdo: 'De mutuo acuerdo', corte: 'Partida cortada' };
 /** Cómo acabó, en pocas palabras. */
 export function whyOf(r: RoomView, v: DueloView): string {
-  const other = v.won === null ? '' : nameOf(r, v.seats[1 - v.won]);
   if (v.won === null) return DRAWS[v.end!] ?? '';
+  const lost = v.seats[1 - v.won], other = nameOf(r, lost);
+  if (r.me && lost === r.me) return ({ mate: 'Jaque mate', tiempo: 'Se te acabó el tiempo', rendido: 'Te rendiste', vacio: 'Te quedaste sin fichas', bloqueo: 'No tienes adónde mover' } as Partial<Record<DueloEnd, string>>)[v.end!] ?? '';
   return ({ mate: 'Jaque mate', tiempo: `A ${other} se le acabó el tiempo`, rendido: `${other} se rindió`, vacio: `${other} se quedó sin fichas`, bloqueo: `${other} no puede mover`, solo: `${other} se fue` } as Partial<Record<DueloEnd, string>>)[v.end!] ?? '';
 }
 /** Lo mismo, para presumir: «Le gané a Ana, con jaque mate». */

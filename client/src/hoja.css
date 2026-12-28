@@ -6,7 +6,7 @@
 @media (min-width: 620px) { .cajon { margin: auto; border-radius: 34px; } .cajon > div { padding-bottom: 24px; } }
 
 /* Losas del menú */
-.losas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .losas.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.losas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .losas.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); } @media (max-width: 460px) { .losas.cuatro { gap: 10px; } .losas.cuatro > button { font-size: .84rem; } }
 .losas > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; height: 100px; padding: 0 2px 4px; border-radius: 22px; color: #fff; font: 600 .95rem/1.1 var(--display); background: linear-gradient(#6d6af0, #4744c9 72%); box-shadow: inset 0 2px 0 #ffffff66, inset 0 -5px 0 #2f2c9c, 0 5px 0 #0e0a2666; transition: transform .09s, box-shadow .09s, filter .2s; }
 .losas > button:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 2px 0 #ffffff40, inset 0 -3px 0 #2f2c9c, 0 1px 0 #0e0a2666; } .losas .ico { width: 42px; height: 42px; }
 .losas > button:disabled { filter: saturate(.35) brightness(.72); } .losas .verde { background: linear-gradient(#4fd699, #17a05f 72%); box-shadow: inset 0 2px 0 #ffffff80, inset 0 -5px 0 #07633a, 0 5px 0 #0e0a2666; }

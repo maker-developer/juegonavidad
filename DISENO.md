@@ -109,6 +109,8 @@ La de El impostor, y la de cualquier juego donde se esté sentado con los demás
 ## Estilos que no chocan
 - Una mesa de cartas (`Cuadrado.tsx`): el ancho de la carta sale del sitio que quede, no de una medida fija (`--g` la mía, `--m` la del centro). Lo que se toca, a la mano; acostado, la mesa a un lado y mis cartas al otro.
 - Un tablero (`Parchis.tsx`): es cuadrado y manda. Se queda con todo el ancho del teléfono (`--b`), y los dados y la celebración viven en lo que sobre debajo (`--r`); acostado y en la TV, al lado. Todo lo que va encima se mide en casillas (`em`), así que nada se descoloca al cambiar de tamaño.
+- Un tablero entre dos (`Duelo.tsx`): el tablero en medio y cada persona en su lado, con su reloj; lo mío siempre abajo. Acostado, el tablero a la izquierda y todo lo demás a la derecha; en la TV, una persona a cada lado. Las piezas (`Escaque.tsx`) también se miden en casillas, y las de ajedrez son más altas que la suya: encima del tablero hay que dejar sitio para la cruz del rey.
+- La sala de esos juegos (`Frente.tsx`) es la mesa ya puesta: el tablero con sus piezas, y a cada lado quien va a jugar.
 - El tablero dice adónde llega una ficha solo cuando ya se tocó. Antes, nada se ilumina: en una mesa de verdad nadie te avisa.
 - Todo el CSS es global y se va sumando: inicio, sala, juego, podio. Antes de estrenar una clase o un `@keyframes`, busca que no exista: `.renglon` de
   ¡Basta! descolocaba las filas del chat, y con El impostor volvió a pasar ya publicado. Entre juegos pasa igual: un `.asiento` de El impostor descolocaba la sala del dominó. Lo vigila `test/estilos.test.ts`.

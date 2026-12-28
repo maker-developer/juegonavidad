@@ -227,11 +227,11 @@ function Botin({ r, v, side }: { r: RoomView; v: DueloView; side: number }) {
 
 /** Una de las dos personas: su foto, su nombre, lo que se ha comido y su reloj. */
 function Lado({ r, v, raw, side, low, face, tv, children }: { r: RoomView; v: DueloView; raw: DueloView; side: number; low: boolean; face: ReactNode; tv: boolean; children?: ReactNode }) {
-  const p = byId(r, v.seats[side]), on = r.phase === 'think' && v.turn === side, known = r.phase !== 'fists';
+  const p = byId(r, v.seats[side]), on = r.phase === 'think' && v.turn === side, known = r.phase !== 'fists', name = !p ? '—' : tv ? p.name : brief(r, p, innerWidth < 350 ? 10 : 14);
   return (
     <div className={`ta-lado ${low ? 'ta-abajo' : 'ta-arriba'} ${on ? 'ta-turna' : ''} ${v.won === side ? 'ta-gano' : ''}`} data-lado={side}>
       <span className="ta-foto">{p && <Avatar r={r} p={p} />}{p && <Oido r={r} p={p} />}{face}{known && <i className="ta-color"><Figura3 game={r.game as Board} p={pawn(r.game as Board, side)} /></i>}</span>
-      <div><b>{p ? (tv ? p.name : brief(r, p, 14)) : '—'}</b><Botin r={r} v={v} side={side} /></div>
+      <div><b style={{ '--l': name.length } as CSSProperties}>{name}</b><Botin r={r} v={v} side={side} /></div>
       <Reloj r={r} v={raw} side={side} />
       {children}
     </div>
