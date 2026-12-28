@@ -4,6 +4,7 @@ import { GAMES, type PlayerView, type RoomView } from '../../shared/types.ts';
 import { toast } from './cuenta.ts';
 import { Avion, Dado } from './Iconos.tsx';
 import { Bajar } from './IconosJuego.tsx';
+import { HOW, whyOf } from './duelo.ts';
 import { tap } from './sound.ts';
 import { frameSvg, FRAMES } from './marcos.ts';
 import { byId, fmt, leavers, ranked } from './ui.tsx';
@@ -16,8 +17,13 @@ const load = (src: string) => new Promise<HTMLImageElement | null>((ok) => { con
 const svg = (s: string) => load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}`);
 const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
 
+/** En las damas y el ajedrez, contra quién jugó. */
+const rival = (r: RoomView, me: PlayerView) => (r.duelo ? byId(r, r.duelo.seats.find((id) => id !== me.id)) : undefined);
 /** Lo mejor que hizo en la noche. Siempre hay algo que contar. */
 function moment(r: RoomView, me: PlayerView): [string, string] {
+  const other = rival(r, me), end = r.duelo?.end;
+  if (other && r.duelo!.won === null) return [`Tablas con ${other.name}`, whyOf(r, r.duelo!).toLowerCase()];
+  if (other && end && me.place === 1) return [`Le gané a ${other.name}`, HOW[end] ?? ''];
   if (r.best.reflex?.id === me.id) return ['Los mejores reflejos', secs(r.best.reflex.ms)];
   const mine = (r.awards ?? []).filter((a) => a.id === me.id && a.icon !== 'comido')[0];
   // Suelto, «12 únicas» no dice nada: se cuenta en qué juego fue.
@@ -66,7 +72,7 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
   await Promise.all([SHRIK, FRED, NUN].map((f) => document.fonts?.load(f.replace('$', '80px'), 'Añ1').catch(() => {})));
   const all = ranked(r).filter((p) => p.place > 0);
   // Quien se fue también jugó, y quedó por detrás de todos.
-  const many = all.length + leavers(r).length, won = me.place === 1, last = me.place === many && many > 2;
+  const many = all.length + leavers(r).length, other = rival(r, me), even = !!r.duelo && r.duelo.won === null, won = me.place === 1 && !even, last = me.place === many && many > 2;
   const src = (p: PlayerView) => (p.photo ? load(`/foto/${r.code}/${p.id}?v=${p.photo}`) : Promise.resolve(null));
   const top = all.slice(0, 3);
   const [photo, bird, ...faces] = await Promise.all([src(me), load(last ? sad : happy), ...top.map(src)]);
@@ -90,9 +96,9 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
   circle(g, photo, me, W / 2, Y, R);
   await frame(g, me.frame, W / 2, Y, R);
 
-  const title = won ? ((r.domino ?? r.cuadrado ?? r.parchis)?.pairs ? '¡Ganamos!' : '¡Gané!') : last ? 'Último lugar' : me.place === 2 ? 'Segundo lugar' : me.place === 3 ? 'Tercer lugar' : `Puesto ${me.place} de ${many}`;
+  const title = even ? '¡Tablas!' : other && !won ? '¡Qué partida!' : won ? ((r.domino ?? r.cuadrado ?? r.parchis)?.pairs ? '¡Ganamos!' : '¡Gané!') : last ? 'Último lugar' : me.place === 2 ? 'Segundo lugar' : me.place === 3 ? 'Tercer lugar' : `Puesto ${me.place} de ${many}`;
   text(g, title, W / 2, 806, 128, 960, SHRIK, won ? INK : MANGO);
-  text(g, `${me.name}, ${fmt(me.score)} puntos`, W / 2, 876, 52, 940, FRED, on);
+  text(g, other ? `${me.name} contra ${other.name}` : `${me.name}, ${fmt(me.score)} puntos`, W / 2, 876, 52, other ? 530 : 940, FRED, on);
 
   // Lo mejor de la noche, con la cotorra asomada.
   const [a, b] = moment(r, me);
@@ -111,9 +117,10 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
     const ink = mine || won ? INK : '#fff';
     circle(g, faces[i], p, x + 66, 1156, 44);
     box(g, x + 14, 1104, 40, 40, 20, ['#ffc42e', '#dfe4f0', '#f3b27a'][i]);
-    text(g, String(p.place), x + 34, 1134, 28, 40, FRED, INK);
+    text(g, even ? '=' : String(p.place), x + 34, 1134, 28, 40, FRED, INK);
     text(g, p.name, x + 124, 1151, 34, cell - 138, FRED, ink, 'left');
-    text(g, fmt(p.score), x + 124, 1190, 32, cell - 138, NUN, ink, 'left');
+    const wins = r.duelo ? (r.duelo.tally[r.duelo.seats.indexOf(p.id)] ?? 0) : 0;
+    text(g, r.duelo ? `${wins} ${wins === 1 ? 'ganada' : 'ganadas'}` : fmt(p.score), x + 124, 1190, 32, cell - 138, NUN, ink, 'left');
   });
   const when = new Date().toLocaleDateString('es', { day: 'numeric', month: 'long' });
   text(g, `${when}, jugamos ${many}`, 70, 1288, 34, 420, NUN, on, 'left');
@@ -142,7 +149,7 @@ export function Tarjeta({ r }: { r: RoomView }) {
   const share = () => { tap(); nav.share({ files: [file.current!], text: `Mi resultado en Sabichoso. ¿Quién se atreve? ${location.origin}` }).catch((err) => { if (err?.name !== 'AbortError') toast('No se pudo compartir.'); }); };
   return (
     <div className="mi-tarjeta">
-      <div>{url ? <img src={url} alt={`Tarjeta de ${me.name}: puesto ${me.place}, ${fmt(me.score)} puntos`} /> : <Dado />}</div>
+      <div>{url ? <img src={url} alt={r.duelo ? `Tarjeta de ${me.name}: ${whyOf(r, r.duelo)}` : `Tarjeta de ${me.name}: puesto ${me.place}, ${fmt(me.score)} puntos`} /> : <Dado />}</div>
       <p>{can && <button className="btn verde" onClick={share}><Avion />Compartir</button>}<a className="btn blanco" aria-disabled={!url} href={url || undefined} download="sabichoso.jpg"><Bajar />Guardar</a></p>
     </div>
   );

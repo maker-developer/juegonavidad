@@ -1,8 +1,9 @@
 import { listed } from '../shared/texto.ts';
-import { LEFT, type GroupTable, type Story, type StoryLine, type TableRow } from '../shared/types.ts';
+import { LEFT, type DueloEnd, type GroupTable, type Story, type StoryLine, type TableRow } from '../shared/types.ts';
 import type { Basta } from './basta/index.ts';
 import type { Cuadrado } from './cuadrado/index.ts';
 import type { Domino } from './domino/index.ts';
+import type { Duelo } from './duelo/index.ts';
 import type { Parchis } from './parchis/index.ts';
 import type { Impostor } from './impostor/index.ts';
 import type { Player, Room } from './game.ts';
@@ -14,7 +15,7 @@ export interface PlayedRow {
 interface Person { id: string; name: string }
 
 /** Los juegos que no son de preguntas, como quedan guardados. */
-const OTHER = new Set(['basta', 'impostor', 'domino', 'cuadrado', 'parchis']);
+const OTHER = new Set(['basta', 'impostor', 'domino', 'cuadrado', 'parchis', 'damas', 'ajedrez']);
 
 /**
  * La tabla de un grupo, con las partidas en que coincidieron al menos dos de sus personas.
@@ -113,7 +114,8 @@ function sides(all: Result[]) {
 export function tell(room: Room): Story | null {
   const all = results(room);
   const story = room.basta ? tellBasta(room, room.basta, all) : room.impostor ? tellImpostor(room, room.impostor, all)
-    : room.domino ? tellDomino(room, room.domino, all) : room.cuadrado ? tellCuadrado(room, room.cuadrado, all) : room.parchis ? tellParchis(room, room.parchis, all) : tellTrivia(room, all);
+    : room.domino ? tellDomino(room, room.domino, all) : room.cuadrado ? tellCuadrado(room, room.cuadrado, all) : room.parchis ? tellParchis(room, room.parchis, all)
+    : room.duelo ? tellDuelo(room, room.duelo, all) : tellTrivia(room, all);
   if (!story) return null;
   // Quien se va hace el ridículo, sin discusión.
   const won = all.filter((x) => x.place === 1).map((x) => x.p), left = all.filter((x) => x.place === LEFT).map((x) => x.p), many = left.length > 1;
@@ -269,6 +271,33 @@ function tellDomino(room: Room, domino: Domino, all: Result[]): Story | null {
     title: pick(['¡Ficha y a la mesa!', '¡Se trancó la noche!', '¡Dominó!'], seed),
     top: [], people: 0, lines,
   };
+}
+
+/** Cómo se cuenta cada final: si alguien gana, y si nadie. */
+const TITLES: Partial<Record<DueloEnd, string>> = { mate: '¡Jaque mate!', rendido: '¡Se rindió!', tiempo: '¡Se acabó el tiempo!', vacio: '¡Sin una sola ficha!', bloqueo: '¡Sin salida!' };
+const DRAWS: Partial<Record<DueloEnd, string>> = {
+  acuerdo: 'se dieron la mano', ahogado: 'el rey se quedó sin jugadas', material: 'no quedaban piezas para dar mate', repetida: 'volvían siempre a la misma posición',
+  jugadas: 'nadie avanzaba', final: 'con tan pocas fichas nadie podía ganar', tiempo: 'se acabó el tiempo y no quedaban piezas para dar mate', corte: 'la dejaron a medias',
+};
+function tellDuelo(room: Room, game: Duelo<any>, all: Result[]): Story | null {
+  const x = game.outcome;
+  if (!room.gameId || all.length < 2 || !x?.end) return null;
+  const seed = room.gameId, chess = game.label === 'ajedrez', who = [0, 1].map((i) => all.find((r) => r.p.id === x.seats[i])?.p);
+  if (!who[0] || !who[1]) return null;
+  const lines: StoryLine[] = [], moves = `${x.moves} ${x.moves === 1 ? 'jugada' : 'jugadas'}`, piece = (n: number) => `${n} ${chess ? (n === 1 ? 'pieza' : 'piezas') : n === 1 ? 'ficha' : 'fichas'}`;
+  if (x.won === null) lines.push({ icon: 'corona', text: `${both([who[0], who[1]])} hicieron tablas en ${moves}: ${DRAWS[x.end] ?? 'nadie ganó'}.` });
+  else {
+    const w = who[x.won]!.name, l = who[1 - x.won]!.name;
+    lines.push({ icon: 'corona', text: x.end === 'mate' ? `${w} le dio jaque mate a ${l} en ${moves}.` : x.end === 'tiempo' ? `${w} le ganó a ${l} por tiempo. El reloj también juega.` : x.end === 'rendido' ? `${l} se rindió ante ${w} después de ${moves}.`
+      : x.end === 'bloqueo' ? `${w} dejó a ${l} sin una sola jugada.` : `${w} se comió todas las fichas de ${l} en ${moves}.` });
+  }
+  const top = (k: 'eaten' | 'chain' | 'checks' | 'blows') => { const i = x.deeds[1][k] > x.deeds[0][k] ? 1 : 0; return { name: who[i]!.name, n: x.deeds[i][k] }; };
+  const ate = top('eaten'), chain = top('chain'), checks = top('checks'), blows = top('blows');
+  if (!chess && chain.n > 2) lines.push({ icon: 'rayo', text: `${chain.name} se comió ${piece(chain.n)} de una sola vez.` });
+  else if (ate.n > 1) lines.push({ icon: 'robo', text: `${ate.name} se comió ${piece(ate.n)}.` });
+  if (blows.n) lines.push({ icon: 'ridiculo', text: `${blows.name} sopló ${piece(blows.n)}: a la otra parte se le pasó comer.` });
+  else if (chess && checks.n > 2) lines.push({ icon: 'rayo', text: `${checks.name} dio jaque ${checks.n} veces.` });
+  return { title: x.won === null ? pick(['¡Tablas!', '¡Nadie cedió!'], seed) : TITLES[x.end] ?? '¡Tenemos ganador!', top: [], people: 0, lines };
 }
 
 function tellParchis(room: Room, game: Parchis, all: Result[]): Story | null {

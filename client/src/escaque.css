@@ -1,0 +1,13 @@
+/* Las piezas y los tableros de las damas y el ajedrez. Quien los usa pone el tamaño de la letra: un `em` es una casilla. `--n`: las casillas de cada lado. */
+.es-tablero { position: absolute; left: 0; top: 0; width: 100%; height: 100%; -webkit-user-select: none; user-select: none; }
+/* El centro de la casilla de arriba a la izquierda: desde aquí se mide todo. */
+.es-campo { position: absolute; left: calc((var(--n) * .0625 + .5) * 1em); top: calc((var(--n) * .0625 + .5) * 1em); width: 0; height: 0; }
+.es-pieza { position: absolute; max-width: none; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.es-pieza.es-ajedrez { left: -.6215em; top: -1.262em; width: 1.243em; height: 1.876em; } .es-pieza.es-damas { left: -.46em; top: -.555em; width: .92em; height: 1.02em; }
+.es-letra { position: absolute; left: 0; top: 0; width: 0; height: 0; } .es-letra > b { position: absolute; left: -1em; top: -.62em; width: 2em; height: 1.2em; font: 600 .3em/1.2 var(--display); text-align: center; color: #e6c17d; text-shadow: 0 -1px 0 #0009, 0 1px 0 #ffffff1f; } @supports (width: max(1px, 2px)) { .es-letra > b { font-size: max(12.5px, .3em); } }
+/* Un trozo de tablero, para las reglas. `--t`: lo que puede medir. */
+.es-tablita { position: relative; flex: none; display: block; font-size: calc(var(--t, 200px) / var(--k)); width: calc(var(--w) * 1em); height: calc(var(--h) * 1em); border-radius: .1em; background-repeat: no-repeat; background-size: 9em 9em; background-position: -.5em calc((var(--h) - 8.5) * 1em); box-shadow: 0 0 0 .1em #3a1d10, 0 0 0 .17em #c89a55, 0 .32em .5em .1em #0e0a268c; }
+.es-tablita > u { position: absolute; left: 0; top: 0; width: 0; height: 0; text-decoration: none; } .es-antes { opacity: .34; }
+.es-va::before { content: ''; position: absolute; left: -.17em; top: -.17em; width: .34em; height: .34em; border-radius: 50%; background: #1fd07a; box-shadow: 0 0 0 .05em #08361fb3, 0 0 .3em #1fd07acc; }
+.es-come::before { content: ''; position: absolute; left: -.45em; top: -.45em; width: .9em; height: .9em; box-sizing: border-box; border: .1em solid #ff4058; border-radius: 50%; box-shadow: 0 0 .24em #ff4058b3, inset 0 0 .2em #ff405866; }
+.es-arde::before { content: ''; position: absolute; left: -.5em; top: -.5em; width: 1em; height: 1em; background: radial-gradient(#ff2743 20%, #ff274399 60%, #ff274300 76%); }

@@ -213,6 +213,55 @@ Si alguien abandona, recoge sus fichas; en parejas, las lleva quien se queda.
 - El tablero se mide en casillas: cada una es de 2 × 1, los brazos de 6 × 8, las casas de 7 × 7 y la meta de 4 × 4. Son las mismas medidas en `tablon.ts` y en `arte/parchis.py`: si cambia una, cambia la otra.
 - `arte/parchis.py` hornea el tablero, las fichas y los dados, y `arte/parchis_corte.py` los deja como se usan. Hay cuatro tableros porque cada quien ve su color abajo a la derecha.
 
+## Damas y ajedrez
+
+Dos personas, un tablero en medio y un reloj cada una. Si hay más gente, espera y reta a quien gane.
+
+| Qué | Cómo |
+|---|---|
+| Quién empieza | Una de las dos escoge entre dos campanas: debajo de cada una hay un peón. En la revancha cambian de color |
+| El reloj | 3, 5 o 10 minutos cada quien, o sin reloj. Con cada jugada se ganan 2, 3 o 5 segundos. Si se acaba, se pierde |
+| Tablas | Se ofrecen con un botón. Si no se aceptan, hay que esperar diez jugadas para insistir |
+| Devolver | Cada quien puede pedir que le devuelvan su última jugada, y la otra persona dice sí o no |
+| Quien espera | Quien gana se queda y quien pierde deja el sitio. Con tablas, sale quien lleva más partidas seguidas |
+| Si alguien se va | Pierde. Si solo se va la señal, el reloj se para y se la espera |
+
+Sin reloj hay 10 minutos por jugada, para que una partida no se quede colgada. Antes de tocar una pieza no se ilumina nada: al tocarla se ve adónde llega. Se juega tocando o arrastrando.
+
+### Damas
+
+| Qué | Clásicas, 8 × 8 | Internacionales, 10 × 10 |
+|---|---|---|
+| Fichas | 12 cada quien | 20 cada quien |
+| Esquina derecha de cada quien | Oscura | Clara |
+| Qué hay que comer | La cadena más larga. Si hay varias iguales, la que se lleve más damas | La cadena más larga |
+| El peón come | Solo hacia delante | También hacia atrás |
+
+En las dos, comer es obligado; el peón avanza de una en una y se corona si se queda en la última fila, no si pasa por ella comiendo; la dama va y come a cualquier distancia; y lo comido se quita al final, así que la misma ficha no se salta dos veces.
+Se pierde sin fichas o sin poder mover. Son tablas a la tercera vez que sale la misma posición, a las 25 jugadas de cada quien solo con damas y sin comer, y en los finales que no se ganan: una dama contra tres piezas, a las 16 jugadas, y contra dos o una, a las 5.
+
+**Se sopla**, si se elige en la sala: comer deja de ser a la fuerza y el juego no avisa. Si a alguien se le pasa, la otra persona toca «Soplar» y la ficha que debía comer: si acierta, se la quita y además juega. Si no acierta, perdió la ocasión.
+
+### Ajedrez
+
+Las reglas de la FIDE, con enroque, comer al paso y coronar en la pieza que se quiera. Son tablas el rey ahogado, cuando a nadie le alcanza para dar mate, la misma posición cinco veces y 75 jugadas sin comer ni mover un peón.
+Con tres veces, o con 50 jugadas, las puede pedir quien juega, y el botón se enciende. Si a alguien se le acaba el tiempo y a la otra persona no le alcanza para dar mate, también son tablas.
+
+### De dónde salen las reglas
+
+- **Damas clásicas**, las españolas: [Ludoteka](https://ludoteka.com/games/spanish-draughts/rules), [PlayStrategy](https://playstrategy.org/variant/portuguese), [Jocly](https://unpkg.com/jocly@0.9.13/dist/browser/games/checkers/rules-spanish-draughts.html) y [Cursa](https://cursa.app/es/articulo/como-jugar-a-las-damas-reglas-basicas-capturas-y-coronacion).
+- **Internacionales:** [Ludoteka](https://ludoteka.com/games/international-draughts/rules) y [Lidraughts](https://lidraughts.org/variant/standard).
+- **El soplo:** [Ruibal](https://ruibalgames.com/wp-content/uploads/2015/10/Reglas-de-juego-–-Damas-Americanas.pdf), [Laps4](https://www.laps4.com/preguntas-y-respuestas/que-es-el-soplo-en-las-damas) y [EcuRed](https://www.ecured.cu/Juego_de_Damas).
+- **Ajedrez:** el [reglamento de la FIDE](https://handbook.fide.com/chapter/E012017) y su [artículo 9](https://rcc.fide.com/article9/), sobre las tablas.
+
+### Cómo está hecho
+
+- `shared/damas.ts` y `shared/ajedrez.ts` son las reglas, las mismas para el servidor y para el teléfono: por eso la pieza responde al instante. Quien decide es el servidor.
+- `server/duelo/index.ts` es la mesa de los dos juegos: el reloj, las tablas, devolver, la revancha y quien espera. `server/duelo/damas.ts` y `ajedrez.ts` ponen lo de cada uno.
+- `client/src/Duelo.tsx` es la pantalla de la partida; `Escaque.tsx`, el tablero y las piezas; `Frente.tsx`, la sala con el tablero puesto; `duelo.ts`, lo que se dice al acabar.
+- `arte/ajedrez.py` hornea los tableros, las piezas y las campanas.
+- `test/ajedrez.test.ts` y `test/damas.test.ts` cuentan todas las jugadas posibles y las comparan con las cifras conocidas («perft»). La mesa la prueban `test/duelo.test.ts` y `test/duelo-cuentas.test.ts`.
+
 ## Cómo está hecho
 - `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.
 - `client/`: React + Vite. Solo pinta el estado que recibe.

@@ -5,7 +5,7 @@ import { Figura } from './tiles.tsx';
 import { Ficha } from './Ficha.tsx';
 import { Pieza } from './Horno.tsx';
 import { I, Ruleta } from './Iconos.tsx';
-import { Crono, CuatroCartas, CuatroFichas, DadoLetra, Espia, DobleSeis, Pulsador, Medalla } from './IconosJuego.tsx';
+import { CaballoRey, Crono, CuatroCartas, CuatroFichas, DadoLetra, DobleEsfera, DosDamas, Espia, DobleSeis, Pulsador, Medalla, Soplo } from './IconosJuego.tsx';
 import { PALOS } from './Naipe.tsx';
 import { Cara, Peon } from './Peon.tsx';
 
@@ -40,6 +40,8 @@ const PINTAS = [[], [[0, 0]], [[-5, -5], [5, 5]], [[-5, -5], [0, 0], [5, 5]], [[
   .map((l) => (y: string) => l.map(([dx, dy]) => `M${dx - 1.8} ${+y + dy}a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0z`).join(''));
 /** Los dibujos de las fichas del parchís, como agujeros: estrella, gota, corazón y trébol. */
 const EMBLEMAS = ['M0-7.500 2.300-2.500 7.600-1.900 3.700 1.700 4.700 7 0 4.300-4.700 7-3.700 1.700-7.600-1.900-2.300-2.500z', 'M0-8C3.500-3 5.500-.500 5.500 2A5.500 5.500 0 0 1-5.500 2C-5.500-.500-3.500-3 0-8z', 'M0 7C-5.700 2.300-7.400-.600-7.400-2.900A3.750 3.750 0 0 1 0-4.600 3.750 3.750 0 0 1 7.400-2.900C7.400-.600 5.700 2.300 0 7z', 'M0-7a3.500 3.500 0 0 1 3.500 3.500 3.500 3.500 0 1 1 0 7 3.500 3.500 0 1 1-7 0 3.500 3.500 0 1 1 0-7A3.500 3.500 0 0 1 0-7z'];
+/** Las piezas del ajedrez, de silueta: peón, torre, alfil, caballo y dama. */
+const SILUETAS = ['M0-11.500a4.600 4.600 0 0 1 3 8.100c1 3.400 2.600 6.300 5 8.900H-8c2.400-2.600 4-5.500 5-8.900A4.600 4.600 0 0 1 0-11.500zM-9.500 7.500h19V11h-19z', 'M-8-11.500h4.200v3h2.300v-3h3v3h2.300v-3H8V-4.500H6L7.200 5.500H-7.200L-6-4.500h-2zM-9.500 7.500h19V11h-19z', 'M0-13a2 2 0 0 1 1.500 3.300C5-6.500 6.500-3.500 6-1.500 5.500.500 4.200 2 3 2.500l1.200 3h-8.400l1.200-3C-4.200 2-5.500.500-6-1.500-6.500-3.500-5-6.500-1.500-9.700A2 2 0 0 1 0-13zM-9.500 7.500h19V11h-19z', 'M-5 5.500c.500-5 4-6.500 4-10-2 1.500-4.500 2-6 3.500-1.200 1.200-3 .8-3.500-.500C-11.100-3.300-9.500-5-8.500-7-7.500-9.500-5-11.500-2-12l.500-2L1-11.800C6.500-10.500 8.500-5 7.500-1.500 6.800 1 7.500 3.500 8 5.500zM-8.500 7.500h18V11h-18z', 'M-9.500-8.500l3.800 5L-4.500-12 0-4.500 4.500-12 5.700-3.500l3.800-5-2.800 14H-6.700zM-9 7.500H9V11H-9z'];
 /* Los juegos, igual: la pieza que los distingue y algo suyo moviéndose detrás. */
 const SALON: Record<Game, ReactNode> = {
   preguntas: <g className="destellos" fill="#fff" opacity=".17">{Array.from({ length: 12 }, (_, i) => <path key={i} d="M0 0-26-240h52z" transform={`rotate(${i * 30})`} />)}</g>,
@@ -48,10 +50,12 @@ const SALON: Record<Game, ReactNode> = {
   domino: <g fill="#fff" opacity=".17">{([[-86, -20, -16, 1, 5, 2], [-60, 28, 12, .8, 3, 6], [84, -22, 14, .9, 4, 1], [62, 30, -12, 1.05, 6, 5], [-36, -38, 9, .65, 2, 2], [38, -40, -9, .65, 1, 3], [106, 14, -14, .8, 5, 4], [-108, 16, 16, .8, 1, 6]] as const).map(([x, y, a, k, p, q], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a}) scale(${k})`}><path className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }} fillRule="evenodd" d={`M-9-20H9a3 3 0 0 1 3 3v34a3 3 0 0 1-3 3H-9a3 3 0 0 1-3-3v-34a3 3 0 0 1 3-3zM-8-1V1H8V-1z${PINTAS[p]('-10')}${PINTAS[q]('10')}`} /></g>)}</g>,
   cuadrado: <g fill="#fff" opacity=".19">{([[-86, -20, -14, 1.1, 0], [-60, 28, 10, .85, 1], [84, -22, 12, .95, 2], [62, 30, -10, 1.1, 3], [-36, -38, 8, .7, 2], [38, -40, -8, .7, 0], [106, 14, -12, .85, 1], [-108, 16, 14, .85, 3]] as const).map(([x, y, a, k, p], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a}) scale(${k})`}><path className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : undefined }} transform="translate(-13 -13)" d={PALOS[p]} /></g>)}</g>,
   parchis: <g fill="#c98f3a" opacity=".3">{([[-86, -20, -14, 1.15, 0], [-60, 29, 10, .9, 1], [84, -22, 12, 1, 2], [62, 31, -10, 1.15, 3], [-36, -39, 8, .72, 2], [38, -40, -8, .72, 0], [106, 14, -12, .9, 1], [-108, 16, 14, .9, 3]] as const).map(([x, y, a, k, p], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a}) scale(${k})`}><path className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }} fillRule="evenodd" d={`M0-12a12 12 0 1 0 0 24 12 12 0 1 0 0-24z${EMBLEMAS[p]}`} /></g>)}</g>,
+  damas: <g fill="#fff" opacity=".24">{([[-86, -20, 1.15, 1], [-60, 29, .9, 0], [84, -22, 1, 0], [62, 31, 1.15, 1], [-36, -39, .72, 0], [38, -40, .72, 1], [106, 14, .9, 1], [-108, 16, .9, 0]] as const).map(([x, y, k, d], i) => <g key={i} transform={`translate(${x} ${y}) scale(${k})`}><path className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }} fillRule="evenodd" d={`M0-12a12 12 0 1 0 0 24 12 12 0 1 0 0-24z${d ? 'M-6.500 5-8-3.500-3.500-.500 0-6.500 3.500-.500 8-3.500 6.500 5z' : 'M0-8.500a8.500 8.500 0 1 1 0 17 8.500 8.500 0 1 1 0-17zM0-5a5 5 0 1 0 0 10A5 5 0 1 0 0-5z'}`} /></g>)}</g>,
+  ajedrez: <g fill="#fff" opacity=".17">{([[-86, -18, -12, 1.2, 1], [-60, 29, 9, .95, 0], [84, -20, 11, 1.05, 2], [62, 30, -9, 1.2, 3], [-36, -37, 8, .75, 0], [38, -38, -8, .75, 4], [106, 14, -11, .95, 0], [-108, 16, 13, .95, 4]] as const).map(([x, y, a, k, p], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a}) scale(${k})`}><path className="nube" style={{ animationDuration: `${7 + i * 1.3}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }} d={SILUETAS[p]} /></g>)}</g>,
 };
-export const GameArt = ({ k, chico }: { k: Game; chico?: boolean }) => (
-  <i className={`arte de-${k} ${chico ? 'chico' : ''}`} aria-hidden>{!chico && <svg viewBox="-50 -50 100 100" focusable="false">{SALON[k]}</svg>}{k === 'basta' ? <Pulsador big={!chico} /> : k === 'impostor' ? <Espia big={!chico} /> : k === 'domino' ? <DobleSeis big={!chico} /> : k === 'cuadrado' ? <CuatroCartas big={!chico} /> : k === 'parchis' ? <CuatroFichas big={!chico} /> : <Ruleta big={!chico} />}</i>
-);
+/** La pieza de cada juego. */
+export const EMBLEMA: Record<Game, (x: { big?: boolean }) => ReactNode> = { preguntas: Ruleta, basta: Pulsador, impostor: Espia, domino: DobleSeis, cuadrado: CuatroCartas, parchis: CuatroFichas, damas: DosDamas, ajedrez: CaballoRey };
+export const GameArt = ({ k, chico }: { k: Game; chico?: boolean }) => { const Pieza = EMBLEMA[k]; return <i className={`arte de-${k} ${chico ? 'chico' : ''}`} aria-hidden>{!chico && <svg viewBox="-50 -50 100 100" focusable="false">{SALON[k]}</svg>}<Pieza big={!chico} /></i>; };
 /** Tantas losas como letras se van a jugar. */
 export const Losetas = ({ n }: { n: number }) => <i className={`esfera losetas n${n}`} aria-hidden>{[...'ABCDEFGHJLMN'.slice(0, n)].map((l) => <b key={l}>{l}</b>)}</i>;
 /** Tantas losas como rondas. */
@@ -66,6 +70,16 @@ export const TOKEN_SHADES: [string, string][] = [['#4a9dff', '#2563eb'], ['#9a6b
 export const FichasArt = () => <i className="arte chico de-peon" aria-hidden><Peon c={2} /></i>;
 export const DadosArt = ({ n }: { n: number }) => <i className={`arte chico de-dados n${n}`} aria-hidden><Cara n={5} />{n > 1 && <Cara n={3} />}</i>;
 export const DuosArt = ({ on }: { on: boolean }) => <i className={`arte chico de-duos ${on ? '' : 'sin'}`} aria-hidden><Peon c={0} /><Peon c={2} /></i>;
+/** El reloj de la partida. Sin reloj, las piezas solas. */
+export const Esferas = ({ m, k }: { m: number; k: Game }) => { const Pieza = EMBLEMA[k]; return <i className="esfera esferas" aria-hidden>{m ? <DobleEsfera m={m} big /> : <Pieza big />}</i>; };
+export const CLOCK_SHADES: Record<number, [string, string]> = { 3: ['#2ec27b', '#0f7d49'], 5: ['#4a9dff', '#2563eb'], 10: ['#9a6bff', '#6433dc'], 0: ['#ffb545', '#ee7414'] };
+export const RelojArt = ({ m }: { m: number }) => <i className={`arte chico de-reloj ${m ? '' : 'sin'}`} aria-hidden><DobleEsfera m={m || 5} /></i>;
+/** Las casillas de cada lado: con cuatro o con cinco ya se ve cuál es más grande. */
+export const TableroArt = ({ n }: { n: number }) => {
+  const k = n / 2, dark = Array.from({ length: k * k }, (_, i) => [i % k, Math.floor(i / k)]).filter(([x, y]) => (x + y) % 2);
+  return <i className="arte chico de-tablero" aria-hidden><svg className="ico" viewBox={`0 0 ${k} ${k}`} focusable="false"><path fill="#f3dfb4" d={`M0 0h${k}v${k}H0z`} /><path fill="#7d4322" d={dark.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')} /><circle cx="2.5" cy="1.5" r=".37" fill="#fff6df" /><circle cx="1.5" cy="2.5" r=".37" fill="#f0364f" /></svg></i>;
+};
+export const SoploArt = ({ on }: { on: boolean }) => <i className={`arte chico de-soplo ${on ? '' : 'sin'}`} aria-hidden><Soplo /></i>;
 export const SQUARE_SHADES: [string, string][] = [['#b48bff', '#7639e0'], ['#ff86ad', '#dd3a78'], ['#ffb545', '#ee7414']];
 export const CuadrosArt = () => <i className="arte chico de-cuadros" aria-hidden><svg className="ico" viewBox="0 0 40 40" focusable="false"><path d="M8 5H32" /><path d="M35 8V32" /><path d="M32 35H8" /><path d="M5 32V8" /></svg></i>;
 export const CambioArt = () => <i className="arte chico de-cambio" aria-hidden><Pieza k="cambio" plan={<Diana />} /></i>;

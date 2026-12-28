@@ -11,8 +11,8 @@ import { Backdrop } from './Fondo.tsx';
 import { Boleto, Camara, Fichas, Jugar, Mas, Tele } from './Iconos.tsx';
 import { Logo } from './Logo.tsx';
 import { goTo, Nav } from './Nav.tsx';
-import { dice, goal, enter, lastMe, game, letters, minutes, pack, profile, rounds, squares, tokens } from './net.ts';
-import { PickGame, PickLetters, PickPack, PickGoal, PickRounds, PickSquares, PickTime, PickTokens, Step, useSteps } from './Pasos.tsx';
+import { clocks, dice, goal, enter, lastMe, game, letters, minutes, pack, profile, rounds, squares, tokens } from './net.ts';
+import { PickClock, PickGame, PickLetters, PickPack, PickGoal, PickRounds, PickSquares, PickTime, PickTokens, Step, useSteps } from './Pasos.tsx';
 import { shrink } from './photo.ts';
 import { Cartelera } from './Vivo.tsx';
 import { Help } from './Reglas.tsx';
@@ -90,7 +90,7 @@ export function Home({ signal }: { signal?: ReactNode }) {
   const setMe = (p: typeof me) => { show(p); profile.set(p); };
   const [code, setCode] = useState(linkCode);
   const [tv, setTv] = useState(params.has('tv'));
-  const steps = useSteps<'inicio' | 'codigo' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas' | 'puntos' | 'cuadrados' | 'fichas'>('inicio');
+  const steps = useSteps<'inicio' | 'codigo' | 'juego' | 'tema' | 'rato' | 'letras' | 'rondas' | 'puntos' | 'cuadrados' | 'fichas' | 'reloj'>('inicio');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { session, version, sheet } = useAccount();
@@ -210,11 +210,12 @@ export function Home({ signal }: { signal?: ReactNode }) {
       </div>
       {social && <social.PushTip />}
       <Nav at={view ? 'chats' : sheet === 'amigos' || sheet === 'perfil' ? sheet : 'jugar'} />
-      {steps.step === 'juego' && <Step key="juego" title="¿A qué jugamos?" way={steps.way} back={steps.back}><PickGame value={game.get()} pick={(g) => steps.go(g === 'basta' ? 'letras' : g === 'impostor' ? 'rondas' : g === 'domino' ? 'puntos' : g === 'cuadrado' ? 'cuadrados' : g === 'parchis' ? 'fichas' : 'tema')} /></Step>}
+      {steps.step === 'juego' && <Step key="juego" title="¿A qué jugamos?" way={steps.way} back={steps.back}><PickGame value={game.get()} pick={(g) => steps.go(g === 'basta' ? 'letras' : g === 'impostor' ? 'rondas' : g === 'domino' ? 'puntos' : g === 'cuadrado' ? 'cuadrados' : g === 'parchis' ? 'fichas' : g === 'damas' || g === 'ajedrez' ? 'reloj' : 'tema')} /></Step>}
       {steps.step === 'letras' && <Step key="letras" title="¿Cuántas letras?" way={steps.way} back={steps.back}><PickLetters value={letters.get()} busy={busy} pick={() => void go('crear')} />{oops}</Step>}
       {steps.step === 'rondas' && <Step key="rondas" title="¿Cuántas rondas?" way={steps.way} back={steps.back}><PickRounds value={rounds.get()} busy={busy} pick={() => void go('crear')} />{oops}</Step>}
       {steps.step === 'cuadrados' && <Step key="cuadrados" title="¿Cuántos cuadrados?" way={steps.way} back={steps.back}><PickSquares value={squares.get()} busy={busy} pick={() => void go('crear')} />{oops}</Step>}
       {steps.step === 'fichas' && <Step key="fichas" title="¿Cuántas fichas?" way={steps.way} back={steps.back}><PickTokens value={tokens.get()} dice={dice.get()} busy={busy} pick={() => void go('crear')} />{oops}</Step>}
+      {steps.step === 'reloj' && <Step key="reloj" title="¿Con qué reloj?" way={steps.way} back={steps.back}><PickClock game={game.get()} value={clocks.get(game.get())} busy={busy} pick={() => void go('crear')} />{oops}</Step>}
       {steps.step === 'puntos' && <Step key="puntos" title="¿A cuántos puntos?" way={steps.way} back={steps.back}><PickGoal value={goal.get()} busy={busy} pick={() => void go('crear')} />{oops}</Step>}
       {steps.step === 'tema' && <Step key="tema" title="¿De qué jugamos?" way={steps.way} back={steps.back} at={1} of={2}><PickPack value={pack.get()} pick={() => steps.go('rato')} /></Step>}
       {steps.step === 'rato' && <Step key="rato" title="¿Cuánto rato?" way={steps.way} back={steps.back} at={2} of={2}><PickTime value={minutes.get()} busy={busy} pick={() => void go('crear')} />{oops}</Step>}

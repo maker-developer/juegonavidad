@@ -16,6 +16,8 @@ import { Clasif } from './Marcador.tsx';
 import { useOpenMic } from './Microfono.tsx';
 import { act, quit } from './net.ts';
 import { Face } from './Cara.tsx';
+import { isChess, whyOf } from './duelo.ts';
+import { Figura3, type Board } from './Escaque.tsx';
 import { tap } from './sound.ts';
 import { Tarjeta } from './Tarjeta.tsx';
 import { calm } from './transicion.ts';
@@ -51,6 +53,7 @@ function rungs(r: RoomView): Rung[] {
 }
 /** Con qué se anuncia el final. */
 function headline(r: RoomView, max?: number): string {
+  if (r.duelo?.end && r.duelo.won === null) return '¡Tablas!';
   const first = rungs(r).filter((x) => x.place === 1), won = first[0]?.people ?? [];
   // Solo pasa si se acaba antes de tiempo un juego que no desempata.
   if (first.length > 1) return '¡Empate!';
@@ -61,20 +64,20 @@ function headline(r: RoomView, max?: number): string {
 
 /** Los escalones, uno por persona o por pareja. Se descubren del tercero al primero. */
 function Steps({ r }: { r: RoomView }) {
-  const all = rungs(r), duo = paired(r);
+  const all = rungs(r), d = r.duelo, duo = paired(r) || !!d, even = !!d && d.won === null, wins = !!d && d.tally.some(Boolean);
   return (
-    <div className={`escalones ${duo ? 'duo' : ''} ${duo && all.length > 2 ? 'trio' : ''}`}>
+    <div className={`escalones ${duo ? 'duo' : ''} ${duo && all.length > 2 ? 'trio' : ''} ${even ? 'tablas' : ''}`}>
       {(duo && all.length < 3 ? [0, 1] : [1, 0, 2]).map((at) => {
         const x = all[at];
         if (!x) return <i key={at} />;
-        const n = x.place || at + 1, many = x.people.length > 1, long = Math.max(...x.people.map((p) => brief(r, p).length));
+        const n = even ? 2 : x.place || at + 1, seat = d ? d.seats.indexOf(x.people[0].id) : -1, many = x.people.length > 1, long = Math.max(...x.people.map((p) => brief(r, p).length));
         return (
           <div key={at} className={`escalon e${n} ${x.left ? 'dejo' : ''} ${x.people.length > 2 ? 'tres' : ''}`}>
-            <span className="retrato">{x.people.map((p) => <Avatar key={p.id} r={r} p={p} />)}{x.place === 1 && <Corona />}</span>
+            <span className="retrato">{x.people.map((p) => <Avatar key={p.id} r={r} p={p} />)}{x.place === 1 && !even && <Corona />}</span>
             <Peana n={n}>
-              {x.left ? <Puerta /> : <Pieza k={`medalla${n}`} big label={`Puesto ${n}`} plan={<em>{n}</em>} />}
+              {x.left ? <Puerta /> : even ? <i className="trebejo"><Figura3 game={r.game as Board} p={seat ? (isChess(r) ? 'k' : 'N') : isChess(r) ? 'K' : 'B'} /></i> : <Pieza k={`medalla${n}`} big label={`Puesto ${n}`} plan={<em>{n}</em>} />}
               {x.people.map((p) => <b key={p.id} style={{ '--l': long } as CSSProperties}>{brief(r, p)}</b>)}
-              {x.left ? <small>{many ? 'Se fueron' : 'Se fue'}</small> : <strong>{fmt(x.people[0].score)}</strong>}
+              {x.left ? <small>{many ? 'Se fueron' : 'Se fue'}</small> : !d ? <strong>{fmt(x.people[0].score)}</strong> : wins && seat >= 0 && <><strong>{d.tally[seat]}</strong><small>{d.tally[seat] === 1 ? 'ganada' : 'ganadas'}</small></>}
               {!many && x.people[0].edge && <small>{x.people[0].edge}</small>}
             </Peana>
           </div>
@@ -109,7 +112,7 @@ export function PodioTv({ r, menu }: { r: RoomView; menu: ReactNode }) {
       <Backdrop tone="mango" rays />
       <Confetti />
       <div className="botones">{menu}</div>
-      <h1 className={paired(r) ? 'largo' : undefined}>{headline(r)}</h1>
+      <h1 className={paired(r) ? 'largo' : undefined}>{headline(r)}{r.duelo && <small>{whyOf(r, r.duelo)}</small>}</h1>
       <Steps r={r} />
       <section>{more && <Clasif r={r} up={up} />}<Rows list={list} /></section>
       <Grada r={r} tv />
@@ -154,7 +157,7 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
     <main className={`fin piel clara en-${part} ${done ? 'listo' : ''}`}>
       <Backdrop tone="mango" rays={part === 'podio'} />
       {part === 'podio' && <Confetti />}
-      <header>{menu}<div><h1 key={part} style={{ '--l': title.length } as CSSProperties}>{title}</h1>{part === 'podio' && mine && mine.place > 1 && !paired(r) && <small>Quedaste en el {mine.place}.º lugar</small>}</div>{r.mira ? <Comparte r={r} /> : <ChatButton room />}</header>
+      <header>{menu}<div><h1 key={part} style={{ '--l': title.length } as CSSProperties}>{title}</h1>{part === 'podio' && (r.duelo ? <small>{whyOf(r, r.duelo)}</small> : mine && mine.place > 1 && !paired(r) && <small>Quedaste en el {mine.place}.º lugar</small>)}</div>{r.mira ? <Comparte r={r} /> : <ChatButton room />}</header>
       <section key={part}>
         {part === 'podio' && <Steps r={r} />}
         {part === 'tabla' && <Clasif r={r} />}

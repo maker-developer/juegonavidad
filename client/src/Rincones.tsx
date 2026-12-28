@@ -16,7 +16,7 @@ const NAMES = ['amarillo', 'azul', 'rojo', 'verde'];
 
 /** El tablero antes de empezar, con cada quien en su casa. Quien manda toca a dos personas y se cambian; los demás, la casa libre del color que quieran. */
 export function Rincones({ r, invite }: { r: RoomView; invite?: () => void }) {
-  const v = r.parchis!, host = !!r.me && r.me === r.hostId, mine = v.seats.indexOf(r.me), seat = mine < 0 ? 0 : mine;
+  const v = r.parchis!, host = !!r.me && r.me === r.hostId, mine = r.me ? v.seats.indexOf(r.me) : -1, seat = mine < 0 ? 0 : mine;
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => { const t = setTimeout(() => warmPieces(seat), 700); return () => clearTimeout(t); }, [seat]);
   const seats = v.seats.join();
@@ -45,7 +45,7 @@ export function Rincones({ r, invite }: { r: RoomView; invite?: () => void }) {
           return (
             <div key={c} className={`pa-casa ri-casa ${p ? (p.connected ? '' : 'lejos') : 'ri-libre'} ${sel && sel === v.seats[c] ? 'elegido' : ''} ${sel && sel !== v.seats[c] ? 'cambia' : ''}`} style={{ left: `${h.x + FULL / 2}em`, top: `${6.5 * h.out + FULL / 2}em` }}>
               <button className="ri-toca" disabled={!r.me} aria-pressed={!!sel && sel === v.seats[c]} aria-label={p ? `${p.name}, ${NAMES[c]}${pal ? `, con ${pal.name}` : ''}` : `Casa libre, ${NAMES[c]}`} onClick={() => touch(p, c)} />
-              <span className="pa-foto" key={v.seats[c] ?? 'libre'} style={{ top: `${-0.68 * h.out}em` }}>{p ? <><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}<Oido r={r} p={p} /></> : <i className="ri-hueco"><Mas /></i>}</span>
+              <span className="pa-foto" key={v.seats[c] ?? 'libre'} style={{ top: `${-0.68 * h.out}em` }}>{p ? <><Avatar r={r} p={p} />{p.id === r.hostId && <Corona className="corona" />}<Oido r={r} p={p} /></> : <i className="ri-hueco">{!r.mira && <Mas />}</i>}</span>
               <b className="pa-nombre" style={{ top: `${2.66 * h.out}em` }}><span>{p ? brief(r, p, 11) : 'Libre'}</span>{pal && <Peon c={(c + 2) % 4} />}</b>
               {p && !sel && host && p.id !== r.me && <button className="fuera" style={{ top: `${-0.68 * h.out}em` }} aria-label={`Sacar a ${p.name}`} onClick={() => ifSure(`¿Sacar a ${p.name} de la sala?`, 'Sacar', true, () => act({ type: 'kick', id: p.id }))}><Cerrar /></button>}
             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
-import { GAMES, GOALS, LETTERS, PACKS, ROUNDS, SQUARES, type Action, type Game, type Pack, type RoomView } from '../../shared/types.ts';
+import { CLOCKS, GAMES, GOALS, LETTERS, PACKS, ROUNDS, SQUARES, type Action, type Game, type Pack, type RoomView } from '../../shared/types.ts';
 import { sure, tell } from './sure.tsx';
 
 export const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2000, timeout: 8000 });
@@ -98,6 +98,19 @@ export const dice = {
   get: (): number => (read('dados') === '1' ? 1 : 2),
   set: (n: number) => write('dados', String(n)),
 };
+/** Damas y ajedrez: los minutos de cada quien, que cada juego recuerda los suyos, y en las damas el tablero y si se sopla. */
+export const clocks = {
+  get: (g: Game): number => { const n = read(`reloj-${g}`); return n && n in CLOCKS ? Number(n) : g === 'damas' ? 5 : 10; },
+  set: (g: Game, n: number) => write(`reloj-${g}`, String(n)),
+};
+export const board = {
+  get: (): 8 | 10 => (read('tablero') === '10' ? 10 : 8),
+  set: (n: number) => write('tablero', String(n)),
+};
+export const blows = {
+  get: (): boolean => read('soplar') === '1',
+  set: (on: boolean) => write('soplar', on ? '1' : '0'),
+};
 export const pack = {
   get: (): Pack => { const p = read('paquete') as Pack; return p && p in PACKS ? p : 'mundo'; },
   set: (p: Pack) => write('paquete', p),
@@ -141,7 +154,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv' | 'mirar
   if ([(data as { code?: string }).code, (data as { id?: string }).id].includes(left)) left = '';
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
-      ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get(), rounds: rounds.get(), goal: goal.get(), squares: squares.get(), tokens: tokens.get(), dice: dice.get() } : event === 'mirar' ? {} : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
+      ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get(), rounds: rounds.get(), goal: goal.get(), squares: squares.get(), tokens: tokens.get(), dice: dice.get(), clock: clocks.get(game.get()), size: board.get(), blow: blows.get() } : event === 'mirar' ? {} : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
     });
     if (leaving) return r;
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
@@ -163,7 +176,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv' | 'mirar
 let joined = false;
 let moment = '';
 let held: { a: Action; at: string; left: number } | null = null;
-const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round, r.basta?.key, r.basta?.at, r.basta?.sudden?.round, r.impostor?.key, r.impostor?.clues.length, r.domino?.key, r.domino?.n, r.cuadrado?.key, r.parchis?.key, r.parchis?.n, r.parchis?.turn].join();
+const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round, r.basta?.key, r.basta?.at, r.basta?.sudden?.round, r.impostor?.key, r.impostor?.clues.length, r.domino?.key, r.domino?.n, r.cuadrado?.key, r.parchis?.key, r.parchis?.n, r.parchis?.turn, r.duelo?.key, r.duelo?.n].join();
 const once = new Set(['start', 'pause', 'skip', 'annul', 'finish', 'kick', 'again', 'swap', 'gesture']);
 function push() {
   const h = held;

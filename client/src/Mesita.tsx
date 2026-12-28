@@ -15,7 +15,7 @@ const WHERE = ['abajo', 'derecha', 'arriba', 'izquierda'];
 
 /** La mesa antes de empezar: quién se sienta dónde y, de cuatro, con quién va. Quien manda toca a dos personas y se cambian; los demás, un puesto libre. */
 export function Mesita({ r, invite }: { r: RoomView; invite?: () => void }) {
-  const v = r.domino!, host = !!r.me && r.me === r.hostId, me = v.seats.indexOf(r.me), bottom = me < 0 ? 0 : me;
+  const v = r.domino!, host = !!r.me && r.me === r.hostId, me = r.me ? v.seats.indexOf(r.me) : -1, bottom = me < 0 ? 0 : me;
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => { const t = setTimeout(warmTiles, 700); return () => clearTimeout(t); }, []);
   const seats = v.seats.join();

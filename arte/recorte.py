@@ -5,12 +5,12 @@ from PIL import Image, ImageFilter
 
 SMALL, BIG = 160, 400
 # Los que también se ven grandes: láminas de reglas, avisos, cartas, minijuegos, relojes y final.
-WIDE = set('guino cejas lengua beso silbido bostezo tijera cuadrado domino parchis dado ruleta apuesta bote trofeo robo rato15 rato30 rato45 rato60 pausa estrella regalo carbon escudo doble cambio sorpresa cohete carcel pasos vuelta comer probable reflejos bomba memoria minoria lluvia robin terremoto marea taxi cumple invita casa fiesta espadas rayo diana antifaz_claro corona crono podio medalla etiqueta huella lugar pizza paraguas micro'.split())
+WIDE = set('guino cejas lengua beso silbido bostezo tijera cuadrado domino parchis ajedrez damas reloj3 reloj5 reloj10 dado ruleta apuesta bote trofeo robo rato15 rato30 rato45 rato60 pausa estrella regalo carbon escudo doble cambio sorpresa cohete carcel pasos vuelta comer probable reflejos bomba memoria minoria lluvia robin terremoto marea taxi cumple invita casa fiesta espadas rayo diana antifaz_claro corona crono podio medalla etiqueta huella lugar pizza paraguas micro'.split())
 INK = (27, 21, 64)
 # Las caras de los gestos van todas con el mismo recorte, para que midan igual lleven o no algo al lado.
 FACES = set('guino cejas lengua beso silbido bostezo'.split())
 # Los que no miden lo mismo que los demás.
-MEDIUM = {**dict.fromkeys('manzana lucero pez luna llave inflable limon'.split(), 280), **dict.fromkeys(('medalla1', 'medalla2', 'medalla3'), 260), **dict.fromkeys('mundo cine series deportes musica cuba mezcla basta letra impostor domino cuadrado parchis'.split(), 520)}
+MEDIUM = {**dict.fromkeys('manzana lucero pez luna llave inflable limon'.split(), 280), **dict.fromkeys(('medalla1', 'medalla2', 'medalla3'), 260), **dict.fromkeys('mundo cine series deportes musica cuba mezcla basta letra impostor domino cuadrado parchis ajedrez damas'.split(), 520)}
 
 
 def box(im, edge=10):

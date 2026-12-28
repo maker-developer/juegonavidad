@@ -1,6 +1,6 @@
 import { ANSWER_MS, calm, speedPoints } from '../shared/puntos.ts';
 import { randomInt, randomUUID } from 'node:crypto';
-import {
+import { CLOCKS,
   BOARD, BOOST, DOORS, GAMES, GOALS, LETTERS, POINTS, ROUNDS, SAFE, SQUARES, UNSEEN,
   type Action, type Award, type CardView, type Delta, type Difficulty, type Door, type Game, type MiniKind,
   type LandIcon, type GoneView, type MoveView, type Pack, type Phase, type PlayerView, type QuestionView, type Records, type RoomView, type Settings,
@@ -10,6 +10,8 @@ import { Basta } from './basta/index.ts';
 import { Cuadrado } from './cuadrado/index.ts';
 import { Domino } from './domino/index.ts';
 import { Parchis } from './parchis/index.ts';
+import { Ajedrez } from './duelo/ajedrez.ts';
+import { Damas } from './duelo/damas.ts';
 import { Impostor } from './impostor/index.ts';
 import { isSecret } from './impostor/palabras.ts';
 import type { Edge, Engine, Table } from './mesa.ts';
@@ -185,6 +187,8 @@ export class Room implements Table {
   private dominoGame: Domino | null = null;
   private cuadradoGame: Cuadrado | null = null;
   private parchisGame: Parchis | null = null;
+  private damasGame: Damas | null = null;
+  private ajedrezGame: Ajedrez | null = null;
   touched = Date.now();
   /** Preguntas de esta partida: no se repiten. */
   used = new Set<string>();
@@ -251,11 +255,15 @@ export class Room implements Table {
   get domino(): Domino | null { return this.game === 'domino' ? (this.dominoGame ??= new Domino(this)) : null; }
   get cuadrado(): Cuadrado | null { return this.game === 'cuadrado' ? (this.cuadradoGame ??= new Cuadrado(this)) : null; }
   get parchis(): Parchis | null { return this.game === 'parchis' ? (this.parchisGame ??= new Parchis(this)) : null; }
-  get engine(): Engine | null { return this.basta ?? this.impostor ?? this.domino ?? this.cuadrado ?? this.parchis; }
+  get damas(): Damas | null { return this.game === 'damas' ? (this.damasGame ??= new Damas(this)) : null; }
+  get ajedrez(): Ajedrez | null { return this.game === 'ajedrez' ? (this.ajedrezGame ??= new Ajedrez(this)) : null; }
+  /** Los de dos, con un tablero en medio. */
+  get duelo(): Damas | Ajedrez | null { return this.damas ?? this.ajedrez; }
+  get engine(): Engine | null { return this.basta ?? this.impostor ?? this.domino ?? this.cuadrado ?? this.parchis ?? this.duelo; }
   /** Los juegos en que importa dónde se sienta cada quien. */
-  private get seating() { return this.domino ?? this.cuadrado ?? this.parchis; }
+  private get seating() { return this.domino ?? this.cuadrado ?? this.parchis ?? this.duelo; }
   /** Lo que dura más o menos la partida que se escogió. */
-  get length(): number { return this.game === 'basta' ? LETTERS[this.letters] : this.game === 'impostor' ? ROUNDS[this.rounds] : this.domino?.goal ?? this.cuadrado?.goal ?? this.parchis?.tokens ?? this.minutes; }
+  get length(): number { return this.game === 'basta' ? LETTERS[this.letters] : this.game === 'impostor' ? ROUNDS[this.rounds] : this.domino?.goal ?? this.cuadrado?.goal ?? this.parchis?.tokens ?? this.duelo?.minutes ?? this.minutes; }
   /** Con qué nombre se apunta la partida en las cuentas. */
   get label(): string { return this.engine?.label ?? this.pack; }
 
@@ -466,6 +474,8 @@ export class Room implements Table {
     setTimeout(run, ms * SCALE).unref();
   }
   /** Lo que queda de partida. */
+  /** Los milisegundos que le quedan a esta fase. */
+  get rest() { return Math.max(0, this.pausedLeft ?? this.endsAt - Date.now()) / SCALE; }
   private get timeLeft() { return this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(); }
   private pause(why: 'mano' | 'nadie' | 'falta') {
     if (this.pausedLeft === null) {
@@ -1274,13 +1284,12 @@ export class Room implements Table {
     g.question = this.plain(`${a} ${['+', '−', '×'][kind]} ${b}`, options.map(String), options.indexOf(right));
     this.go('miniAsk', fuse, () => this.miniClose());
   }
-  private fuseLeft() { return Math.max(0, this.endsAt - Date.now()) / SCALE; }
   private bombAnswer(p: Player, value: number) {
     const g = this.mini!;
     const next = this.live().filter((o) => o !== p);
     // Si falla, le toca otra cuenta con la bomba todavía en la mano.
     const to = value === g.question!.answer && next.length ? this.pickOne(next).id : p.id;
-    this.passBomb(to, this.fuseLeft());
+    this.passBomb(to, this.rest);
   }
 
   private miniClose() {
@@ -1514,7 +1523,7 @@ export class Room implements Table {
       const g = this.mini!;
       if (g.kind === 'bomba') {
         // Si se va quien tiene la bomba, le cae a otra persona.
-        if (live.length && !live.some((p) => p.id === g.holder)) this.passBomb(this.pickOne(live).id, this.fuseLeft());
+        if (live.length && !live.some((p) => p.id === g.holder)) this.passBomb(this.pickOne(live).id, this.rest);
       } else if (g.duel) {
         const waiting = g.duel.some((id) => this.get(id)?.connected && !g.votes.has(id));
         if (!waiting || [...g.votes.values()].some((v) => v.value === g.question!.answer)) this.fire();
@@ -1643,7 +1652,7 @@ export class Room implements Table {
   draft(p: Player, d: Record<string, unknown>) { if (this.timer || this.pausedLeft !== null) this.engine?.draft(p, d); }
 
   /** Lo que escogió quien creó la sala. Lo que no valga se queda como estaba. */
-  setup({ game, minutes, pack, letters, rounds, goal, prizes, squares, dice, tokens, duos }: { [K in keyof Settings]?: unknown }) {
+  setup({ game, minutes, pack, letters, rounds, goal, prizes, squares, dice, tokens, duos, clock, size, blow }: { [K in keyof Settings]?: unknown }) {
     if (typeof game === 'string' && Object.hasOwn(GAMES, game)) this.game = game as Game;
     if (UNSEEN.includes(this.game)) this.door = 'privada';
     if (typeof letters === 'number' && Object.hasOwn(LETTERS, letters)) this.letters = letters;
@@ -1655,6 +1664,11 @@ export class Room implements Table {
       if (dice === 1 || dice === 2) this.parchis.dice = dice;
       if (tokens === 2 || tokens === 4) this.parchis.tokens = tokens;
       if (typeof duos === 'boolean') this.parchis.wish = duos;
+    }
+    if (this.duelo && typeof clock === 'number' && Object.hasOwn(CLOCKS, clock)) this.duelo.minutes = clock;
+    if (this.damas) {
+      if (size === 8 || size === 10) this.damas.size = size;
+      if (typeof blow === 'boolean') this.damas.blow = blow;
     }
     if ([15, 30, 45, 60].includes(minutes as number)) this.minutes = minutes as number;
     // Una app sin selector no manda paquete: sigue el que tenía la sala.
@@ -1680,11 +1694,11 @@ export class Room implements Table {
         this.checkDone();
         return true;
       case 'skip':
-        if (this.timer) this.fire();
+        if (this.timer) { if (this.engine?.skip) this.engine.skip(); else this.fire(); }
         return true;
       case 'annul':
         if (this.engine) {
-          if (this.pausedLeft === null && this.timer) this.engine.annul();
+          if (this.pausedLeft === null && this.timer) this.engine.annul(p);
         } else if (this.pausedLeft === null && ['bet', 'answer', 'steal', 'stealAnswer', 'reveal'].includes(this.phase)) {
           this.turn!.undo!();
           this.openBets();
@@ -1802,7 +1816,7 @@ export class Room implements Table {
         question: show(d.question, this.phase !== 'tieAsk'), mine: (me && d.answers.get(me.id)) ?? null,
       },
       basta: this.basta?.view(me) ?? null,
-      impostor: this.impostor?.view(me) ?? null, domino: this.domino?.view(me) ?? null, cuadrado: this.cuadrado?.view(me) ?? null, parchis: this.parchis?.view() ?? null,
+      impostor: this.impostor?.view(me) ?? null, domino: this.domino?.view(me) ?? null, cuadrado: this.cuadrado?.view(me) ?? null, parchis: this.parchis?.view() ?? null, duelo: this.duelo?.view() ?? null,
       // Si solo queda una persona, los premios serían todos suyos.
       awards: this.phase !== 'podium' ? null : this.players.filter((p) => p.in).length > 1 ? this.awards() : [],
     };

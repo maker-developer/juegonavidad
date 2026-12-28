@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
 import { io, type Socket } from 'socket.io-client';
-import type { LiveCard, RoomView, Wisher } from '../shared/types.ts';
+import { GAMES, type Game, type LiveCard, type RoomView, type Wisher } from '../shared/types.ts';
 
 // El servidor de verdad, con cuentas de verdad y la base en memoria. El reloj va diez veces más rápido.
 const PORT = 3980, URL = `http://localhost:${PORT}`;
@@ -179,18 +179,46 @@ test('el enlace enseña su tarjeta, las fotos se piden con él, y al cerrar se a
   await until(() => ana.p.n === 0, 'aún cuenta público');
 });
 
-test('un juego que todavía no se puede mirar cierra la partida y no la deja abrir', async () => {
+test('todos los juegos se pueden mirar, y cambiar de juego no echa al público', async () => {
   const air = await door(ana, 'publica');
   guest.over = false;
   assert.ok((await guest.ask('mirar', { id: air })).ok);
-  ana.s.emit('accion', { type: 'setup', game: 'parchis' });
-  await until(() => ana.p.room?.game === 'parchis' && guest.over, 'el público sigue mirando el parchís');
-  assert.equal(ana.p.room!.door, 'privada');
-  ana.s.emit('accion', { type: 'door', door: 'publica' });
-  assert.deepEqual(await list(guest), []);
-  assert.equal(ana.p.room!.door, 'privada');
-  ana.s.emit('accion', { type: 'setup', game: 'domino' });
-  await until(() => ana.p.room?.game === 'domino', 'no volvió al dominó');
+  assert.equal(Object.keys(GAMES).length, 8);
+  for (const game of Object.keys(GAMES) as Game[]) {
+    ana.s.emit('accion', { type: 'setup', game });
+    await until(() => ana.p.room?.game === game && guest.room?.game === game, `quien mira no ve la sala de ${game}`);
+    assert.deepEqual([ana.p.room!.door, guest.over, guest.room!.mira], ['publica', false, true], game);
+  }
+});
+
+test('el parchís se mira entero, y quien mira no tira ni mueve', async () => {
+  ana.s.emit('accion', { type: 'setup', game: 'parchis', tokens: 2, dice: 2 });
+  ana.s.emit('accion', { type: 'start', game: 'parchis' });
+  await until(() => ana.p.room?.phase === 'throw' && guest.room?.phase === 'throw', 'el público no ve la partida');
+  assert.equal((await list(guest))[0].game, 'parchis');
+  // Una tirada recién empezada: queda reloj de sobra para comprobar que nada se mueve.
+  const old = guest.room!.endsAt;
+  await until(() => guest.room?.phase === 'throw' && guest.room.endsAt !== old && ana.p.room?.endsAt === guest.room.endsAt, 'no empezó otra tirada', 20_000);
+  // El mismo tablero, los mismos dados y el mismo turno, sin ser nadie en la mesa.
+  const seen = guest.room!, mine = ana.p.room!;
+  assert.deepEqual([seen.me, seen.code, seen.air], [null, mine.air, mine.air]);
+  assert.deepEqual(seen.parchis, mine.parchis);
+  assert.ok(seen.parchis!.turn !== null && seen.parchis!.seats[seen.parchis!.turn], 'se sabe a quién le toca');
+  const before = JSON.stringify(mine.parchis);
+  for (const a of [{ type: 'roll' }, { type: 'hop', i: 0, count: 5, n: mine.parchis!.n }, { type: 'seat', id: ana.p.room!.players[0].id, at: 2 }, { type: 'setup', tokens: 4 }, { type: 'pairs' }]) guest.s.emit('accion', a);
+  await wait(120);
+  assert.equal(JSON.stringify(ana.p.room!.parchis), before, 'quien mira cambió la partida');
+  // La partida sigue, y el público la sigue viendo igual que quien juega.
+  const turns = new Set<number>(), hands = setInterval(() => {
+    for (const { p, s } of [ana, sol]) if (p.room?.phase === 'throw' && p.room.parchis!.seats[p.room.parchis!.turn!] === p.room.me) s.emit('accion', { type: 'roll' });
+  }, 40);
+  await until(() => { const v = guest.room?.parchis; if (v?.turn != null) turns.add(v.turn); return turns.size === 2; }, 'el turno no pasa', 20_000);
+  await until(() => JSON.stringify(guest.room?.parchis) === JSON.stringify(ana.p.room?.parchis), 'el público ve otra cosa');
+  clearInterval(hands);
+  ana.s.emit('accion', { type: 'finish' });
+  await until(() => guest.room?.phase === 'podium', 'el público no ve el podio');
+  ana.s.emit('accion', { type: 'again' });
+  await until(() => ana.p.room?.phase === 'lobby', 'no volvió a la sala');
 });
 
 test('si se van todos los que jugaban, se acaba para el público', async () => {

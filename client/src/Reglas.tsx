@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { moves } from '../../shared/ajedrez.ts';
 import { GAMES, type Game } from '../../shared/types.ts';
 import { useDim } from './Fondo.tsx';
 import { Pieza } from './Horno.tsx';
@@ -6,7 +7,9 @@ import { Figura, MEANING } from './tiles.tsx';
 import { Apuesta, Ayuda, Bote, Cerrar, Dado, I, Ruleta, Trofeo } from './Iconos.tsx';
 import { Ficha } from './Ficha.tsx';
 import { Diana } from './Figuras.tsx';
-import { CuatroCartas, CuatroFichas, DadoLetra, DobleSeis, Espia, Medalla, Mirilla, Pulsador, Rubro, Tijeras } from './IconosJuego.tsx';
+import { CuatroCartas, DadoLetra, DobleEsfera, DobleSeis, Espia, Medalla, Mirilla, Pulsador, Rubro, Tijeras } from './IconosJuego.tsx';
+import { Figura3, Tablita } from './Escaque.tsx';
+import { EMBLEMA } from './Laminas.tsx';
 import { Gesto } from './Gestos.tsx';
 import { Carta } from './Naipe.tsx';
 import { Lados } from './Lados.tsx';
@@ -68,25 +71,72 @@ const PARCHIS: Page[] = [
   [() => <Mano><Peon c={0} /><b className="pa-moneda">10</b></Mano>, '#0a86b8', 'La meta', 'Se entra con el número justo, y cada ficha que llega te da diez para otra. Gana quien mete todas las suyas.'],
   [() => <Mano><Peon c={0} /><Peon c={2} /></Mano>, '#2b2a8c', 'En parejas', 'De cuatro, vas con quien tienes enfrente. Cuando metes todas las tuyas, sigues con las suyas.'],
 ];
+const DAMAS: Page[] = [
+  [() => <Tablita game="damas" w={4} set={[[1, 0, 'b'], [3, 0, 'b'], [0, 3, 'n']]} go={[[0, 1], [2, 1]]} />, '#4f8f1f', 'Mover', 'Las fichas van en diagonal, de una en una y hacia delante. Tócala o arrástrala.'],
+  [() => <Tablita game="damas" w={4} set={[[0, 1, 'b'], [1, 2, 'n'], [3, 2, 'n']]} go={[[2, 3]]} hit={[[1, 2]]} />, '#dc2a41', 'Comer', 'Saltas sobre un rival si detrás hay sitio, y sigues mientras puedas. Es obligado, y por donde se coma más.'],
+  [() => <Tablita game="damas" w={4} set={[[0, 1, 'B'], [3, 0, 'n']]} go={[[1, 0], [1, 2], [2, 3]]} />, '#d9780a', 'La dama', 'La ficha que llega al fondo se corona. Desde entonces va, vuelve y come a cualquier distancia.'],
+  [() => <Tablita game="damas" w={4} set={[[2, 3, 'b'], [1, 2, 'n'], [3, 0, 'b']]} go={[[0, 1]]} hit={[[1, 2]]} />, '#2f6bff', 'El de 10×10', 'Son las damas internacionales: veinte fichas cada quien, y las fichas también comen hacia atrás.'],
+  [() => <Soplido />, '#0a86b8', 'Soplar', 'Si se juega soplando, comer no es obligado. Pero a quien no come, su rival le puede quitar esa ficha.'],
+  [() => <DobleEsfera m={5} big />, '#7a4df0', 'El reloj', 'Tu tiempo corre solo en tu turno, y cada jugada te suma unos segundos. Si se te acaba, pierdes.'],
+  [() => <EmblemaDe k="damas" />, '#2b2a8c', 'El final', 'Gana quien deja al rival sin fichas o sin jugadas. Si nadie puede ganar, son tablas.'],
+];
+const AJEDREZ: Page[] = [
+  [() => <Tablita game="ajedrez" w={4} set={[[3, 3, 'k'], [2, 2, 'Q'], [1, 1, 'K']]} hot={[3, 3]} />, '#a1264f', 'Jaque mate', 'Gana quien ataca al rey sin dejarle salida. Si te dan jaque, tienes que salir de él en esa jugada.'],
+  [() => <Tablita game="ajedrez" w={4} h={3} set={[[2, 0, 'K'], [1, 0, 'R']]} from={[[0, 0, 'K'], [3, 0, 'R']]} />, '#2f6bff', 'El enroque', 'El rey da dos pasos y la torre salta al otro lado. Solo si no se han movido, no hay nada en medio y no pasa por un jaque.'],
+  [() => <Tablita game="ajedrez" w={4} set={[[1, 3, 'Q'], [3, 0, 'P']]} from={[[1, 2, 'P']]} go={[]} />, '#d9780a', 'Coronar', 'El peón que llega al fondo se convierte en la pieza que quieras.'],
+  [() => <Tablita game="ajedrez" w={4} set={[[1, 1, 'P'], [2, 1, 'p']]} from={[[2, 3, 'p']]} go={[[2, 2]]} hit={[[2, 1]]} />, '#139257', 'Al paso', 'Si un peón rival da dos pasos y queda junto al tuyo, puedes comerlo como si hubiera dado uno. Solo en esa jugada.'],
+  [() => <DobleEsfera m={5} big />, '#7a4df0', 'El reloj', 'Tu tiempo corre solo en tu turno, y cada jugada te suma unos segundos. Si se te acaba, pierdes.'],
+  [() => <Tablita game="ajedrez" w={4} set={[[0, 0, 'K'], [3, 3, 'k']]} />, '#2b2a8c', 'Las tablas', 'Nadie gana si a quien le toca no puede mover ni está en jaque, si no quedan piezas para dar mate, si se repite tres veces o si lo acuerdan.'],
+];
 const Mano = ({ children }: { children: ReactNode }) => <span className="mano-regla">{children}</span>;
+const EmblemaChico = ({ k }: { k: Game }) => { const Pieza = EMBLEMA[k]; return <Pieza />; };
+const EmblemaDe = ({ k }: { k: Game }) => { const Pieza = EMBLEMA[k]; return <Pieza big />; };
+/** La ficha que debía comer y se va de un soplo. */
+const Soplido = () => <Tablita game="damas" w={4} set={[[1, 2, 'n'], [3, 0, 'b']]} from={[[0, 1, 'b']]} hot={[0, 1]} />;
 
-/** La pestaña de cada juego. */
-const TAB: Record<Game, ReactNode> = { preguntas: <Ruleta />, basta: <Pulsador />, impostor: <Espia />, domino: <DobleSeis />, cuadrado: <CuatroCartas />, parchis: <CuatroFichas /> };
+const SETS: Record<Game, Page[]> = { preguntas: PREGUNTAS, basta: BASTA, impostor: IMPOSTOR, domino: DOMINO, cuadrado: CUADRADO, parchis: PARCHIS, damas: DAMAS, ajedrez: AJEDREZ };
 
-/** Las reglas en láminas que se pasan con el dedo. La última enseña las casillas: se toca una y dice qué hace. */
+const PIEZAS: [k: string, name: string, does: string][] = [
+  ['P', 'Peón', 'Un paso al frente, o dos al salir. Come en diagonal.'], ['N', 'Caballo', 'En forma de ele, y salta por encima.'], ['B', 'Alfil', 'En diagonal, todo lo que quiera.'],
+  ['R', 'Torre', 'En línea recta, todo lo que quiera.'], ['Q', 'Dama', 'En recto o en diagonal, todo lo que quiera.'], ['K', 'Rey', 'Una casilla, hacia donde quiera.'],
+];
+/** Cómo se mueve una pieza sola en un tablero de cinco. Lo dice el mismo código con el que se juega. */
+function reachOf(k: string): { go: Spot[]; hit: Spot[] } {
+  const row = (y: number) => [...'........'].map((_, x) => (y === 2 && x === 2 ? k : k === 'P' && y === 3 && (x === 1 || x === 3) ? 'p' : '.'));
+  // El peón se pone en su casilla de salida, para que se vean los dos pasos.
+  const up = k === 'P' ? 1 : 0, board = [...Array(8)].flatMap((_, y) => (y < 7 ? row(y + up) : [...'........'])).join('');
+  const all = moves({ board, turn: 0, castle: '', ep: -1, half: 0 }).map(({ to }) => [to % 8, Math.floor(to / 8) + up, board[to]] as const).filter(([x, y]) => x < 5 && y < 5);
+  return { go: all.filter(([, , p]) => p === '.').map(([x, y]) => [x, y]), hit: all.filter(([, , p]) => p !== '.').map(([x, y]) => [x, y]) };
+}
+type Spot = [number, number];
+/** Se toca una pieza y se ve por dónde va. */
+function Piezario({ on }: { on: boolean }) {
+  const [i, set] = useState(4), [k, name, does] = PIEZAS[i], way = reachOf(k);
+  return (
+    <section aria-hidden={!on} className="piezario">
+      <h3>Las piezas</h3>
+      <Tablita game="ajedrez" w={5} set={[[2, 2, k], ...(k === 'P' ? ([[1, 3, 'p'], [3, 3, 'p']] as const) : [])]} go={way.go} hit={way.hit} />
+      <div>{PIEZAS.map(([p, what], n) => <button key={p} tabIndex={on ? 0 : -1} aria-pressed={n === i} aria-label={what} onClick={() => { tap(); set(n); }}><Figura3 game="ajedrez" p={p} /></button>)}</div>
+      <p key={k} aria-live="polite"><b>{name}</b>{does}</p>
+    </section>
+  );
+}
+
+/** Las reglas en láminas que se pasan con el dedo. En las preguntas, la última enseña las casillas; en el ajedrez, la primera enseña las piezas: se toca una y dice qué hace. */
 function Laminas({ game }: { game: Game }) {
-  const PAGES = game === 'basta' ? BASTA : game === 'impostor' ? IMPOSTOR : game === 'domino' ? DOMINO : game === 'cuadrado' ? CUADRADO : game === 'parchis' ? PARCHIS : PREGUNTAS, tiles = game === 'preguntas';
+  const PAGES = SETS[game], tiles = game === 'preguntas', skip = Number(game === 'ajedrez');
   const [at, setAt] = useState(0);
   const [tile, setTile] = useState(2);
   const rail = useRef<HTMLDivElement>(null);
-  const total = PAGES.length + Number(tiles);
+  const total = PAGES.length + Number(tiles) + skip;
   const go = (i: number) => { const x = rail.current; x?.scrollTo({ left: x.clientWidth * i, behavior: 'smooth' }); };
   const [kind, meaning] = MEANING[tile];
   const [name, does] = meaning.replace('¡Fiesta!:', 'Fiesta:').split(/: (.*)/s);
   return (
     <>
       <div className="riel" ref={rail} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-        {PAGES.map(([icon, color, title, text], i) => <section key={title} aria-hidden={at !== i} style={{ background: `linear-gradient(#ffffff2e, #fff0 60%), ${color}` }}><i className={at === i ? 'vivo' : ''}>{icon(Number(at === i))}</i><h3>{title}</h3><p>{text}</p></section>)}
+        {skip > 0 && <Piezario on={at === 0} />}
+        {PAGES.map(([icon, color, title, text], k) => { const i = k + skip; return <section key={title} aria-hidden={at !== i} style={{ background: `linear-gradient(#ffffff2e, #fff0 60%), ${color}` }}><i className={at === i ? 'vivo' : ''}>{icon(Number(at === i))}</i><h3>{title}</h3><p>{text}</p></section>; })}
         {tiles && <section aria-hidden={at !== PAGES.length} className="casillas">
           <h3>Las casillas</h3>
           <div>{MEANING.map(([k, t], i) => <button key={k} tabIndex={at === PAGES.length ? 0 : -1} aria-pressed={i === tile} aria-label={t.split(':')[0]} onClick={() => { tap(); setTile(i); }}><span className={`cell ${k}`}><Figura k={k} /></span></button>)}</div>
@@ -110,7 +160,7 @@ export function Help({ children, light, game }: { children?: ReactNode; light?: 
     <>
       <button className={children ? '' : `redondo ayuda ${light ? 'claro' : ''}`} aria-label={children ? undefined : 'Cómo se juega'} onClick={() => { tap(); setWhich(last.get()); setOpen(true); ref.current?.showModal(); }}>{children ?? <Ayuda />}</button>
       <dialog ref={ref} className="reglas piel" onClose={() => setOpen(false)}>{open && <><header><h2 key={now}>{game ? 'Cómo se juega' : GAMES[now].name}</h2><button className="redondo" aria-label="Cerrar" onClick={() => ref.current?.close()}><Cerrar /></button></header>
-        {!game && <div className="cual" role="group" aria-label="Juego">{(Object.keys(GAMES) as Game[]).map((k) => <button key={k} aria-pressed={k === now} aria-label={GAMES[k].name} onClick={() => { tap(); setWhich(k); }}>{TAB[k]}</button>)}</div>}
+        {!game && <div className="cual" role="group" aria-label="Juego">{(Object.keys(GAMES) as Game[]).map((k) => <button key={k} aria-pressed={k === now} aria-label={GAMES[k].name} onClick={() => { tap(); setWhich(k); }}><EmblemaChico k={k} /></button>)}</div>}
         <Laminas key={now} game={now} /></>}</dialog>
     </>
   );

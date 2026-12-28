@@ -28,8 +28,10 @@ export function Menu({ r }: { r: RoomView }) {
   const close = () => { setOpen(false); setOut(false); };
   const basta = r.game === 'basta';
   const spy = r.game === 'impostor';
-  const tiles = r.game === 'domino', cards = r.game === 'cuadrado', ludo = r.game === 'parchis';
-  const annul = ludo ? ['first', 'throw', 'tumble', 'move', 'walk', 'stuck', 'burn'].includes(r.phase) : cards ? ['sign', 'swap', 'show'].includes(r.phase) : tiles ? ['deal', 'tile', 'draw', 'pass'].includes(r.phase) : spy ? ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'verdict'].includes(r.phase) : basta ? ['letter', 'write', 'stop', 'check', 'marks', 'round', 'sudden', 'suddenEnd'].includes(r.phase) : ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
+  const tiles = r.game === 'domino', cards = r.game === 'cuadrado', ludo = r.game === 'parchis', duel = r.duelo;
+  // En una mesa de dos, quien juega pide que le devuelvan la jugada; solo quien mira puede devolverla por su cuenta.
+  const plays = !!duel && !!r.me && duel.seats.includes(r.me);
+  const annul = duel ? r.phase === 'think' && duel.n > 0 : ludo ? ['first', 'throw', 'tumble', 'move', 'walk', 'stuck', 'burn'].includes(r.phase) : cards ? ['sign', 'swap', 'show'].includes(r.phase) : tiles ? ['deal', 'tile', 'draw', 'pass'].includes(r.phase) : spy ? ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'verdict'].includes(r.phase) : basta ? ['letter', 'write', 'stop', 'check', 'marks', 'round', 'sudden', 'suddenEnd'].includes(r.phase) : ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
   const held = r.paused !== null;
   const item = (icon: ReactNode, name: string, fn: () => void, off = false, more?: { label?: string; stay?: boolean; className?: string }) => (
     <button className={more?.className} disabled={off} aria-label={more?.label} onClick={() => { tap(); fn(); if (!more?.stay) close(); }}>{icon}<span>{name}</span></button>
@@ -48,16 +50,16 @@ export function Menu({ r }: { r: RoomView }) {
           <>
             <Clave code={r.code} />
             {r.me && <EnElMenu r={r} close={close} />}
-            <div className={`losas ${host && playing ? 'cuatro' : r.me ? '' : 'cuatro'}`}>
+            <div className={`losas ${(host && playing && !plays) || !r.me ? 'cuatro' : ''}`}>
               {item(<Altavoz on={sound} />, 'Sonido', () => set(setSound(!sound)), false, { stay: true, className: sound ? '' : 'apagado', label: sound ? 'Quitar el sonido' : 'Poner el sonido' })}
               {!r.me && item(<Esquinas />, 'Agrandar', () => void document.documentElement.requestFullscreen?.(), false, { label: 'Pantalla completa' })}
               <Help game={r.game}><Libro /><span>Reglas</span></Help>
               {host && playing && (
                 <>
                   {item(held ? <Seguir /> : <Pausa />, held ? 'Seguir' : 'Pausa', () => act({ type: 'pause' }), false, { className: held ? 'verde' : '' })}
-                  {item(<Otra />, 'Anular', () => act({ type: 'annul' }), !annul || held, { label: ludo ? 'Anular esta tirada y tirar otra vez' : tiles ? 'Anular la mano y repartir otra vez' : cards ? 'Anular la ronda y repartir otra vez' : spy ? 'Anular la ronda y repartir otra palabra' : basta ? 'Anular esta letra y tirar otra' : 'Anular la pregunta y sacar otra' })}
-                  {item(<Saltar />, 'Saltar', () => act({ type: 'skip' }), held, { label: 'Saltar esta espera' })}
-                  {basta || spy || tiles || cards || ludo ? item(<Trofeo />, 'Terminar', () => ifSure('¿Terminar ya la partida?', 'Terminar', false, () => act({ type: 'finish' })), !!r.basta?.sudden, { label: 'Terminar la partida' })
+                  {!plays && item(<Otra />, duel ? 'Devolver' : 'Anular', () => act({ type: 'annul' }), !annul || held, { label: duel ? 'Devolver la última jugada' : ludo ? 'Anular esta tirada y tirar otra vez' : tiles ? 'Anular la mano y repartir otra vez' : cards ? 'Anular la ronda y repartir otra vez' : spy ? 'Anular la ronda y repartir otra palabra' : basta ? 'Anular esta letra y tirar otra' : 'Anular la pregunta y sacar otra' })}
+                  {!plays && item(<Saltar />, 'Saltar', () => act({ type: 'skip' }), held || r.phase === 'think', { label: 'Saltar esta espera' })}
+                  {r.game !== 'preguntas' ? item(<Trofeo />, 'Terminar', () => ifSure('¿Terminar ya la partida?', 'Terminar', false, () => act({ type: 'finish' })), !!r.basta?.sudden, { label: 'Terminar la partida' })
                     : item(<Trofeo />, 'Final', () => ifSure('¿Ir ya a la gran final?', 'Vamos', false, () => act({ type: 'finish' })), !!r.final, { label: 'Ir a la gran final' })}
                   {item(<Sacar />, 'Sacar', () => setOut(true), !others.length, { stay: true, label: 'Sacar a alguien' })}
                 </>

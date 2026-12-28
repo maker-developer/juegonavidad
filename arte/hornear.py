@@ -7,6 +7,7 @@ from pareja import *
 from gestos import *
 from vivo import *
 from parchis import *
+from ajedrez import ajedrez, damas
 
 if __name__ == '__main__':
     out, px, samples = os.path.abspath(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]); os.makedirs(out, exist_ok=True)
