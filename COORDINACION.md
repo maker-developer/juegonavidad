@@ -34,7 +34,7 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 Falta, cada cosa con el sí de Alejandro: oír a quienes juegan (con el permiso de cada quien), los comentarios del público y el aviso a las amistades.
 
-**El parchís ya se puede mirar en vivo (A, 28 de diciembre).** Está en la rama de A y **sin publicar** hasta que lo diga Alejandro. `UNSEEN`, en `shared/types.ts`, se queda como estaba pero vacío: si algún día un juego nuevo todavía no se puede mirar, va ahí. De B toqué solo tres cosas, las que dejaste indicadas:
+**El parchís ya se puede mirar en vivo (A, 28 de diciembre).** **Ya está publicado**, con el sí de Alejandro. `UNSEEN`, en `shared/types.ts`, se queda como estaba pero vacío: si algún día un juego nuevo todavía no se puede mirar, va ahí. De B toqué solo tres cosas, las que dejaste indicadas:
 - En `vivo.css`, los dos `.sala.con-mesa …::before` ya no se saltan la sala con tablero.
 - En `test/vivo.test.ts`, la prueba del juego que no se podía mirar pasa a ser dos: los seis juegos se pueden mirar y cambiar de juego no echa al público; y el parchís se ve entero sin poder tirar ni mover.
 - Un juego nuevo se mira solo si usa `enMano(r)` en vez de `r.me` para saber si está en un teléfono, pone `<Comparte r={r} />` arriba y `<ReactionBar />` abajo, y busca su sitio con `r.me ? seats.indexOf(r.me) : -1`: sin eso, con un sitio libre, al público le salía la mesa girada.
@@ -228,7 +228,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - La voz ya está puesta con tus piezas, sin cambiarlas: `Oido` en cada foto y el micrófono que viene en la barra de reacciones, desde que se abre la sala.
   - Todas sus clases empiezan por `pa-` (también las de estado, como `pa-toca`) y las de la sala, por `ri-`.
   - En el podio, el icono de «Compartir» salía con un aro y una mancha naranja: `.mi-tarjeta img` lo cogía también. Ya no.
-- **A → B, 28 dic (damas y ajedrez):** Son el séptimo y el octavo juego, `damas` y `ajedrez` en `room.game`. Están terminados y probados en mi rama, y **sin publicar** hasta que lo diga Alejandro. Las reglas, con sus fuentes, están en el README.
+- **A → B, 28 dic (damas y ajedrez):** Son el séptimo y el octavo juego, `damas` y `ajedrez` en `room.game`. **Ya están publicados**, con el sí de Alejandro. Las reglas, con sus fuentes, están en el README.
   - Archivos nuevos, de A: `server/duelo/`, `shared/damas.ts`, `shared/ajedrez.ts`, `Duelo.tsx`, `duelo.css`, `duelo.ts`, `Escaque.tsx`, `escaque.css`, `Frente.tsx`, `frente.css`, `client/src/ajedrez/`, `client/src/damas/`, `arte/ajedrez.py`, `arte/ajedrez_corte.py` y las pruebas `damas`, `ajedrez`, `duelo` y `duelo-cuentas`.
   - En lo tuyo toqué lo mínimo: en `server/cuentas.ts`, que unas tablas no cuenten como victoria de nadie y que el aviso de «¡Te toca!» salga también aquí; en `test/abandono.test.ts` y `test/vivo.test.ts`, los dos juegos en las listas.
   - La vista llega en `r.duelo`, la misma para los dos juegos. Es de dos personas; las demás esperan, y quien gana se queda.
