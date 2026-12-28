@@ -21,8 +21,10 @@ export function finals(b: Board, c: number, h: Hand): End[] {
   go(b, h, null, 0);
   return [...ends.values()];
 }
-/** Lo que se puede hacer cuando no hay nada que elegir: todos los caminos acaban igual. */
+/** Lo que se hace cuando no hay nada que elegir: solo se puede una cosa, o todos los caminos acaban igual. */
 export function only(b: Board, c: number, h: Hand): Option | null {
+  const now = options(b, c, h);
+  if (now.length === 1) return now[0];
   const all = finals(b, c, h);
   return all.length === 1 ? all[0].first : null;
 }

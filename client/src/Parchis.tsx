@@ -271,7 +271,7 @@ function sayOf(r: RoomView, me: boolean, told: boolean): string {
   const v = r.parchis!, name = v.turn === null ? '' : nameOf(r, v.seats[v.turn]), verb = verbOf(r), prize = prizeOf(r);
   if (r.phase === 'first') return !told ? '¿Quién empieza?' : r.me && v.seats[v.turn!] === r.me ? 'Empiezas' : `Empieza ${name}`;
   if (!me) return r.phase === 'stuck' ? `${name} no puede mover` : verb.startsWith('Cuenta') ? `${name} cuenta ${prize}` : verb.startsWith('¡') ? verb : verb && `${verb} ${name}`;
-  if (r.phase === 'move' || r.phase === 'walk') return prize !== null ? verb : mover(v) !== v.turn ? `Mueve por ${nameOf(r, v.seats[mover(v)])}` : 'Mueve una ficha';
+  if (r.phase === 'move' || r.phase === 'walk') return prize !== null ? verb : mover(v) !== v.turn ? `Mueve por ${nameOf(r, v.seats[mover(v)])}` : r.phase === 'walk' && v.last!.auto ? 'Te toca' : 'Mueve';
   return ({ Repite: 'Repites', Tira: 'Te toca', 'No puede mover': 'No puedes mover' } as Record<string, string>)[verb] ?? verb;
 }
 
@@ -307,7 +307,7 @@ function Gana({ r }: { r: RoomView }) {
   return (
     <div className="pa-gana" role="status"><u />
       <p>{ids.map((id) => <Avatar key={id} r={r} p={byId(r, id)} />)}</p>
-      <strong>{me ? (ids.length > 1 ? '¡Ganamos!' : '¡Ganaste!') : '¡Parchís!'}</strong><span>{listed(ids.map((id) => nameOf(r, id)))}</span>
+      <strong>{me ? (ids.length > 1 ? '¡Ganamos!' : '¡Ganaste!') : '¡Parchís!'}</strong>{(!me || ids.length > 1) && <span>{listed(ids.map((id) => nameOf(r, id)))}</span>}
       <Burst />
     </div>
   );
@@ -335,7 +335,7 @@ export function Parchis({ r, menu }: { r: RoomView; menu: ReactNode }) {
   useEffect(() => { if (r.phase === 'stuck') { const t = setTimeout(knock, 120); return () => clearTimeout(t); } }, [r.phase, v.n]);
   const told = useTold(r), say = !seated && r.me && r.phase === 'first' && !told ? 'Esperas tu puesto' : sayOf(r, turn, told), at = v.turn !== null && (r.phase !== 'first' || told) ? v.turn : null;
   return (
-    <main className={`pa piel oscura ${r.me ? (seated ? 'pa-juega' : 'pa-mira') : 'pa-tv'} ${mine ? 'pa-toca' : ''} ${mine && s <= 5 ? 'pa-apura' : ''}`} data-de={v.turn ?? undefined}>
+    <main className={`pa piel oscura ${r.me ? (seated ? 'pa-juega' : 'pa-mira') : 'pa-tv'} ${mine ? 'pa-toca' : ''} ${mine && s <= 5 ? 'pa-apura' : ''} ${r.phase === 'crown' ? 'pa-fin' : ''}`} data-de={v.turn ?? undefined}>
       <header className="pa-alto">
         {r.me ? menu : <div className="pa-menu">{menu}</div>}
         {r.me ? <p className={`pa-placa ${say ? '' : 'pa-nada'}`} role="status">{at !== null && <Peon key={at} c={at} />}<span key={say}>{say}</span>{mine && <b>{s}</b>}</p>
