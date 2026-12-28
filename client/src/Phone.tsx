@@ -81,7 +81,7 @@ export function Phone({ r, stage, menu, cheer }: { r: RoomView; stage: ReactNode
   // El tablero sale cuando alguien se mueve. Para tirar y para escoger a alguien hace falta todo el sitio.
   const board = !r.tv && ON_BOARD.includes(r.phase) && !(mine && (r.phase === 'pick' || r.phase === 'roll'));
   return (
-    <main className={`partida piel ${isDark(tone) ? 'oscura' : 'clara'} ${r.tv && !round ? 'mando' : ''} ${round ? 'redonda' : ''} ${r.paused !== null ? 'parada' : ''}`}>
+    <main className={`partida piel ${isDark(tone) ? 'oscura' : 'clara'} ${r.tv && !round ? 'mando' : ''} ${round ? 'redonda' : ''} ${r.paused !== null ? 'parada' : ''} ${r.mira ? 'vi-mira' : ''}`}>
       <Backdrop tone={tone} rays={tone === 'mango' && (r.phase === 'difficulty' || r.phase === 'finalBet')} bar="#17113a" />
       <Hud r={r} menu={menu} />
       {board ? <div className="escenario"><Board r={r}>{stage}</Board></div> : round ? <div className="escenario de-mesa">{stage}</div> : <Fit steps>{stage}</Fit>}

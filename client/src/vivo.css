@@ -53,6 +53,8 @@
 .vi-cartelera .arte { flex: none; width: 54px; height: 54px; border-radius: 17px; box-shadow: 0 0 0 2.5px #fff; } .vi-cartelera span:not(.avatar) { min-width: 0; } .vi-cartelera button > span { flex: 1; } .vi-cartelera button > span > b { display: block; margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.14rem/1.2 var(--display); } .vi-cartelera .vi-aire { height: 26px; padding: 0 9px 1px 8px; font-size: .84rem; }
 .vi-caras { flex: none; display: flex; } .vi-caras .avatar { width: 38px; height: 38px; font-size: 1.05rem; border: 2.5px solid #fff; } .vi-caras .avatar + .avatar { margin-left: -13px; }
 
+/* Con varias, cada una es más estrecha: menos fotos, y el nombre y la cuenta se leen enteros. */ .varias .vi-caras > :nth-child(n+3) { display: none; } @media (max-width: 385px) { .varias .vi-caras > :nth-child(n+2) { display: none; } } @media (max-width: 345px) { .varias .vi-caras { display: none; } }
+
 @media (min-width: 620px) and (max-height: 480px) { 
   /* Acostado, todo en un renglón. */
   .vi-palco { display: flex; align-items: center; padding: 7px calc(14px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) 16px; } .vi-butaca { flex: none; margin: 0; padding: 0; } .vi-butaca .btn { min-width: 0; min-height: 44px; margin-bottom: 5px; } .vi-palco > .emojis.emojis { flex: 1; min-width: 0; min-height: 0; max-width: 340px; margin: 0 0 0 auto; padding: 0 0 0 10px; grid-template-columns: repeat(6, minmax(0, 1fr)); } .vi-palco > .emojis.emojis > :nth-child(n) { height: 44px; font-size: 30px; }
@@ -84,6 +86,7 @@
   .fin > .vi-pide { width: calc(100% - 70px); min-height: 60px; margin: 0 0 0 auto; padding: 6px 8px 6px 14px; gap: 7px; }
   .fin > .vi-pide ~ .palco { height: 0; margin-top: -9px; } .fin > .vi-pide ~ .palco > .emojis { display: none; } .fin > .vi-pide ~ .palco > .micro { left: 0; right: auto; top: auto; bottom: 0; margin: 0; width: 60px; height: 60px; }
 }
+@media (max-height: 600px) and (max-width: 619px) { .vi-mira .rubros .ico { display: none; } .vi-mira .rubros li { min-height: 2.6em; } }
 @media (max-height: 700px) and (max-width: 365px) { .fin > .vi-pide > :first-child { display: none; } }
 @media (max-height: 600px) and (max-width: 619px) { .vi-talon { margin: 10px 12px 18px; } .vi-cartelera button { min-height: 64px; } .vi-cartelera .arte { width: 44px; height: 44px; } }
 /* Con ancho: lo elegido a un lado, la gente al otro y la barra debajo de todo. */

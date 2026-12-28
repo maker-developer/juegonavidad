@@ -273,6 +273,17 @@ Es un sistema propio, sin proveedor ni cuenta. La voz va directa y cifrada de un
 
 `test/charla.test.ts` cubre el servidor.
 
+### Partidas en vivo
+
+`server/vivo.ts` y, en el teléfono, `client/src/vivo.ts` y `Vivo.tsx`. En la sala, quien manda escoge quién puede mirar: nadie (así nace siempre), sus amistades o cualquiera. Las que se pueden mirar salen en el inicio, en «En vivo», y cada una tiene su enlace, `/vivo/ID`, que no dice el código de la sala. Para mirar no hace falta cuenta; para jugar, sí.
+
+- Quien mira ve lo mismo que la TV: ni manos, ni quién es el impostor, ni el chat, ni la voz. Puede reaccionar, y con «Quiero jugar» se apunta para la siguiente; quien manda dice sí o no, y si dice que sí entra sin escribir el código.
+- Quienes juegan ven un ojo con cuánta gente mira debajo del botón del menú, y desde el menú se comparte el enlace o se cierra. Al entrar a una sala abierta sale un aviso.
+- Las reacciones del público se juntan y se mandan cada medio segundo. A quien le toca hacer algo no se le enseñan.
+- Google no deja entrar desde el navegador de Instagram, TikTok y otras: ahí, en vez de su botón, sale «Abrir en Safari» o «Abrir en Chrome», en la misma página.
+
+`test/vivo.test.ts` cubre el servidor.
+
 ### Mensajes
 
 `server/chat.ts` y `client/src/chat.ts`, `Chat.tsx`. Chats privados entre amistades y grupos de hasta 30 personas, con fotos, stickers, notas de voz, encuestas, respuestas, reacciones, «visto» y «escribiendo». Se guardan en la base de datos; las fotos se sirven en `/chat-foto/:id` solo a quien está en la conversación. El chat de la sala vive en memoria y desaparece con ella: a quien le toca responder le llega al terminar, para que nadie le sople.
