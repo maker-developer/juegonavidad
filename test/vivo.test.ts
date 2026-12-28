@@ -179,11 +179,11 @@ test('el enlace enseña su tarjeta, las fotos se piden con él, y al cerrar se a
   await until(() => ana.p.n === 0, 'aún cuenta público');
 });
 
-test('los seis juegos se pueden mirar, y cambiar de juego no echa al público', async () => {
+test('todos los juegos se pueden mirar, y cambiar de juego no echa al público', async () => {
   const air = await door(ana, 'publica');
   guest.over = false;
   assert.ok((await guest.ask('mirar', { id: air })).ok);
-  assert.equal(Object.keys(GAMES).length, 6);
+  assert.equal(Object.keys(GAMES).length, 8);
   for (const game of Object.keys(GAMES) as Game[]) {
     ana.s.emit('accion', { type: 'setup', game });
     await until(() => ana.p.room?.game === game && guest.room?.game === game, `quien mira no ve la sala de ${game}`);

@@ -5,22 +5,26 @@ import type { Game, Phase } from '../shared/types.ts';
 
 const { Room } = await import('../server/game.ts');
 
-const OWN: Record<Exclude<Game, 'preguntas'>, Phase[]> = {
+/** Las damas y el ajedrez comparten mesa, y se ven por el mismo sitio. */
+const seat = (g: Game) => (g === 'damas' || g === 'ajedrez' ? 'duelo' : g);
+const OWN: Record<Exclude<ReturnType<typeof seat>, 'preguntas'>, Phase[]> = {
   basta: ['toss', 'letter', 'write', 'stop', 'check', 'marks', 'round', 'suddenIntro', 'sudden', 'suddenEnd'],
   impostor: ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'close'],
   domino: ['deal', 'tile', 'draw', 'pass', 'count'],
   cuadrado: ['sign', 'swap', 'show'],
   parchis: ['first', 'throw', 'tumble', 'move', 'walk', 'stuck', 'burn', 'crown'],
+  duelo: ['fists', 'colors', 'think', 'over'],
 };
 
 test('al empezar, ningún aviso lleva la fase de otro juego ni una partida a medias', () => {
-  for (const game of ['preguntas', 'basta', 'impostor', 'domino', 'cuadrado', 'parchis'] as const) for (let people = 1; people <= 6; people++) {
+  for (const game of ['preguntas', 'basta', 'impostor', 'domino', 'cuadrado', 'parchis', 'damas', 'ajedrez'] as const) for (let people = 1; people <= 6; people++) {
     const seen: string[] = [];
     const room = new Room('AAAA', (r) => {
       const v = r.view(r.players[0]?.id ?? null);
       seen.push(v.phase);
-      for (const [other, phases] of Object.entries(OWN)) assert.ok(other === v.game || !phases.includes(v.phase), `${game} con ${people}: sale «${v.phase}»`);
-      if (v.phase !== 'lobby' && game !== 'preguntas') assert.ok(v[game], `${game} con ${people}: «${v.phase}» sin sus datos`);
+      for (const [other, phases] of Object.entries(OWN)) assert.ok(other === seat(v.game) || !phases.includes(v.phase), `${game} con ${people}: sale «${v.phase}»`);
+      const at = seat(game);
+      if (v.phase !== 'lobby' && at !== 'preguntas') assert.ok(v[at], `${game} con ${people}: «${v.phase}» sin sus datos`);
     });
     for (let i = 0; i < people; i++) room.join(`Persona ${i}`, null);
     room.act(room.players[0], { type: 'start', game, minutes: 5 });

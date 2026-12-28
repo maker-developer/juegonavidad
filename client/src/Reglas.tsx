@@ -71,7 +71,7 @@ const PARCHIS: Page[] = [
 const Mano = ({ children }: { children: ReactNode }) => <span className="mano-regla">{children}</span>;
 
 /** La pestaña de cada juego. */
-const TAB: Record<Game, ReactNode> = { preguntas: <Ruleta />, basta: <Pulsador />, impostor: <Espia />, domino: <DobleSeis />, cuadrado: <CuatroCartas />, parchis: <CuatroFichas /> };
+const TAB: Record<Game, ReactNode> = { preguntas: <Ruleta />, basta: <Pulsador />, impostor: <Espia />, domino: <DobleSeis />, cuadrado: <CuatroCartas />, parchis: <CuatroFichas />, damas: <CuatroFichas />, ajedrez: <CuatroFichas /> };
 
 /** Las reglas en láminas que se pasan con el dedo. La última enseña las casillas: se toca una y dice qué hace. */
 function Laminas({ game }: { game: Game }) {

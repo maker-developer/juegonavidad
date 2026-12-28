@@ -324,7 +324,9 @@ export class Accounts {
     let done = this.recorded.get(room);
     if (!done) this.recorded.set(room, (done = new Set()));
     // Quien abandona ya perdió, aunque la partida siga. A quien sacaron no se le apunta nada, y quien se quedó esperando puesto no tiene lugar.
-    const all = [...room.gone.filter((x) => x.why !== 'sacado').map(({ p }) => ({ p, place: LEFT })), ...(over ? room.standings().filter((x) => x.place > 0) : [])];
+    const all = [...room.gone.filter((x) => x.why !== 'sacado').map(({ p }) => ({ p, place: LEFT })), ...(over ? room.standings().filter((x) => x.place > 0) : [])]
+      // Unas tablas no son una victoria de nadie.
+      .map((x) => (room.engine?.even && x.place === 1 ? { ...x, place: 2 } : x));
     const rows = all.filter((x) => x.p.user && !done.has(`${gameId}:${x.p.user.id}`)).map(({ p, place }) => [
       gameId, p.user!.id, place, p.score, p.stats.asked, p.stats.right, p.stats.steals, p.stats.betsWon, p.log.fast, p.log.reflex,
       JSON.stringify(p.log.topics), JSON.stringify(p.log.victims),
@@ -598,7 +600,7 @@ export class Accounts {
   turn(room: Room) {
     this.presences(room);
     const t = room.phase === 'difficulty' ? room.turn : null;
-    const tiles = room.phase === 'tile' ? room.domino!.playing : room.phase === 'throw' ? room.parchis!.playing : null;
+    const tiles = room.phase === 'tile' ? room.domino!.playing : room.phase === 'throw' ? room.parchis!.playing : room.phase === 'think' ? room.duelo!.playing : null;
     const key = room.phase === 'lobby' ? 'sala' : t ? `turno${t.n}` : tiles ? `ficha${tiles.n}` : '';
     const before = this.told.get(room);
     if (room.phase === 'lobby') { this.told.set(room, key); return; }
@@ -618,7 +620,7 @@ export class Accounts {
     } else if (tiles && before !== key) {
       this.told.set(room, key);
       const p = room.get(tiles.id);
-      if (p) tell(p, { title: '¡Te toca!', body: room.parchis ? 'Los dados te esperan.' : 'La mesa espera tu ficha.', go: 'Jugar' });
+      if (p) tell(p, { title: '¡Te toca!', body: room.parchis ? 'Los dados te esperan.' : room.duelo ? 'Es tu turno de mover.' : 'La mesa espera tu ficha.', go: 'Jugar' });
     }
   }
   private missed = new WeakMap<Player, { since: number; what: string }>();

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { moves as chess, type Chess } from '../shared/ajedrez.ts';
+import { moves as draughts, type Draughts } from '../shared/damas.ts';
 import { GAMES, type Action, type Game } from '../shared/types.ts';
 
 const { Room } = await import('../server/game.ts');
@@ -7,6 +9,8 @@ const { trade } = await import('../server/cuadrado/cambio.ts');
 
 type R = InstanceType<typeof Room>;
 const ALL = Object.keys(GAMES) as Game[];
+/** En estos juegan dos y los demás esperan su turno. */
+const duel = (g: Game) => g === 'damas' || g === 'ajedrez';
 const MIN = 60_000;
 const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -53,11 +57,11 @@ test('con más gente la partida sigue sin quien se fue, y la gana la última per
     for (const [i, name] of ['J0', 'J3', 'J1', 'J5', 'J2'].entries()) {
       pass(4000);
       if (room.playing) { room.quit(by(room, name).id); assert.equal(by(room, name), undefined); }
-      if (game === 'impostor' ? i < 3 : i < 4) assert.ok(room.playing || ['cuadrado', 'domino', 'parchis'].includes(game), `${game}: sigue con ${5 - i}`);
+      if (game === 'impostor' ? i < 3 : i < 4) assert.ok(room.playing || ['cuadrado', 'domino', 'parchis', 'damas', 'ajedrez'].includes(game), `${game}: sigue con ${5 - i}`);
     }
     const { phase, forfeit, won, gone } = result(room);
     assert.equal(phase, 'podium', game);
-    assert.ok(won.length > 0 && gone.length >= 2 && gone.every((x) => x.endsWith('sale')), JSON.stringify([game, won, gone]));
+    assert.ok(won.length > 0 && gone.length >= (duel(game) ? 1 : 2) && gone.every((x) => x.endsWith('sale')), JSON.stringify([game, won, gone]));
     // El impostor no se puede jugar entre dos: ahí acaba, y mandan los puntos.
     assert.equal(forfeit, game !== 'impostor', game);
     room.destroy();
@@ -89,7 +93,7 @@ test('sin señal: si se puede seguir, tres minutos para volver; si no, la partid
     pass(3 * MIN - 100);
     assert.ok(room.playing && by(room, 'J2'), `${game}: todavía tiene su sitio`);
     pass(200);
-    assert.deepEqual([result(room).gone, by(room, 'J2')], [['J2 tiempo'], undefined], game);
+    assert.deepEqual([result(room).gone, by(room, 'J2')], [duel(game) ? [] : ['J2 tiempo'], undefined], game);
     room.destroy();
 
     // Entre dos: se para, con la hora hasta la que se espera.
@@ -235,10 +239,10 @@ test('un corte del servidor en plena espera: se guarda quién se fue y se espera
   for (const game of ALL) {
     const room = start(game, 5);
     pass(3000);
-    room.quit(by(room, 'J1').id);
+    room.quit(by(room, duel(game) ? 'J3' : 'J1').id);
     const back: R = Room.restore(JSON.parse(JSON.stringify(room.saved)), () => {}, () => {});
     room.destroy();
-    assert.deepEqual([result(back).gone, back.view(null).paused !== null, back.view(null).wait], [['J1 sale'], true, null], game);
+    assert.deepEqual([result(back).gone, back.view(null).paused !== null, back.view(null).wait], [duel(game) ? [] : ['J1 sale'], true, null], game);
     pass(20 * MIN);
     assert.ok(back.playing && back.players.length === 4);
     for (const p of back.players) back.setConnected(p, true);
@@ -287,7 +291,7 @@ test('mil cosas a la vez, al azar: ninguna partida se rompe ni se queda parada',
       }
       return v;
     };
-    room.act(room.players[0], { type: 'start', game, minutes: 15, rounds: 3, letters: 3, goal: 100, squares: 2, tokens: 2, duos: seed % 2 > 0, dice: 1 + (seed % 3 > 0 ? 1 : 0) } as Action);
+    room.act(room.players[0], { type: 'start', game, minutes: 15, rounds: 3, letters: 3, goal: 100, squares: 2, tokens: 2, duos: seed % 2 > 0, dice: 1 + (seed % 3 > 0 ? 1 : 0), clock: [3, 5, 10, 0][seed % 4], size: seed % 2 ? 8 : 10, blow: seed % 3 > 0 } as Action);
     const id = room.gameId;
     // De miles de partidas de dominó, la más larga pasó por poco de 4000 pasos y acabó: con el triple, quien no llega es que se atascó.
     for (; step < 12_000 && room.playing && room.gameId === id; step++) {
@@ -354,6 +358,13 @@ function moves(room: R, me: string, rnd: () => number): Action[] {
   if (room.game === 'parchis') {
     const { turn, at, left, bonus, n: now } = v.parchis!;
     return [{ type: 'roll' }, ...(turn === null ? [] : [{ type: 'hop', i: n % (at[turn].length || 1), count: bonus ?? left[n % (left.length || 1)] ?? 0, n: yes ? now : n, both: yes } as Action])];
+  }
+  if (v.duelo) {
+    const { pos, n: now, blow } = v.duelo, all = !pos ? [] : room.game === 'ajedrez' ? chess(pos as Chess).map((m) => ({ path: [m.from, m.to], promo: m.promo })) : draughts(pos as Draughts, blow).map((m) => ({ path: m.path }));
+    return [
+      { type: 'hand', value: n % 2 }, ...(rnd() < 0.03 ? [{ type: 'draws', no: yes } as Action] : []), ...(rnd() < 0.002 ? [{ type: 'resign' } as Action] : []), ...(rnd() < 0.3 ? [{ type: 'blow', at: Math.floor(rnd() * 64), n: now } as Action] : []),
+      ...(all.length ? [{ type: 'piece', ...all[Math.floor(rnd() * all.length)], n: yes ? now : n } as Action] : []),
+    ];
   }
   const c = v.cuadrado!, x = c.mine && c.table && trade(c.mine, c.table, rnd);
   return [

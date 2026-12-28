@@ -23,6 +23,8 @@ export interface Table {
   /** Abre una fase con su reloj. Al acabarse el tiempo, o si alguien la cierra antes con `fire`, sigue `next`. */
   go(phase: Phase, ms: number, next: () => void): void;
   fire(): void;
+  /** Los milisegundos que le quedan a esta fase. */
+  readonly rest: number;
   /** Algo que pasa dentro de un rato, si para entonces la fase es la misma. En pausa, espera. */
   later(ms: number, fn: () => void): void;
   /** Le cuenta a todos cómo va la partida. */
@@ -65,6 +67,8 @@ export interface Engine {
   /** La persona ya no está en la sala, y quedan bastantes para seguir sin ella. */
   left(id: string): void;
   annul(): void;
+  /** Lo que hace «Saltar», si no basta con dar el tiempo por acabado. */
+  skip?(): void;
   finish(): void;
   /** Se acabó y se vuelve a la sala. */
   reset(): void;
@@ -79,4 +83,6 @@ export interface Engine {
   awards(): Award[];
   /** En qué puesto va alguien, si no basta con mirar sus puntos: en parejas ganan dos, y quien solo mira va en el cero. */
   place?(id: string): number;
+  /** Acabó en tablas: no ganó nadie. */
+  readonly even?: boolean;
 }

@@ -1,3 +1,5 @@
+import type { Chess } from './ajedrez.ts';
+import type { Draughts } from './damas.ts';
 import type { Laid, Side } from './domino.ts';
 
 export type Difficulty = 1 | 2 | 3;
@@ -35,7 +37,9 @@ export type Phase =
   // El cuadrado: cada pareja acuerda su seña, todos cambian cartas a la vez y, cuando alguien grita, se enseñan las manos.
   | 'sign' | 'swap' | 'show'
   // Parchís: se ve quién sale, se tira, ruedan los dados, se escoge ficha y anda. A veces no hay jugada, o la tercera seguida manda una a casa.
-  | 'first' | 'throw' | 'tumble' | 'move' | 'walk' | 'stuck' | 'burn' | 'crown';
+  | 'first' | 'throw' | 'tumble' | 'move' | 'walk' | 'stuck' | 'burn' | 'crown'
+  // Damas y ajedrez: se escoge mano para ver quién lleva las blancas, se enseña, juega cada quien en su turno y se ve cómo acabó.
+  | 'fists' | 'colors' | 'think' | 'over';
 
 export interface PlayerView {
   id: string; name: string; photo: number; color: string;
@@ -302,12 +306,52 @@ export interface ParchisView {
   /** El color que ganó o, en parejas, 0 para amarillo y rojo y 1 para azul y verde. */
   won: number | null;
 }
+// ───────── Damas y ajedrez ─────────
+
+/** Los minutos de cada quien, y los segundos que gana con cada jugada. El cero es sin reloj. */
+export const CLOCKS: Record<number, number> = { 3: 2, 5: 3, 10: 5, 0: 0 };
+/**
+ * Cómo acabó. Con ganador: jaque mate, sin fichas, sin jugadas, se acabó el tiempo, se rindió o se fue. Con tablas: rey ahogado, sin piezas
+ * para ganar, la misma posición repetida, demasiadas jugadas sin avanzar, un final que no se gana, de acuerdo, o la partida se cortó.
+ */
+export type DueloEnd = 'mate' | 'vacio' | 'bloqueo' | 'tiempo' | 'rendido' | 'solo' | 'ahogado' | 'material' | 'repetida' | 'jugadas' | 'final' | 'acuerdo' | 'corte';
+/** La última jugada: por dónde pasó, lo que se comió y dónde, y si con ella se coronó. */
+export interface DueloLast { path: number[]; eats: { at: number; p: string }[]; crown: boolean }
+export interface DueloView {
+  /** Las blancas y las negras. En la sala, y mientras se escoge mano, todavía no hay colores: son los dos sitios de la mesa. */
+  seats: (string | null)[];
+  /** Quienes esperan puesto, por orden. */
+  bench: string[];
+  minutes: number;
+  /** Las damas: el tablero de 8 o el de 10, y si se sopla la ficha que no come. */
+  size: 8 | 10; blow: boolean;
+  /** Cambia con cada partida; `n`, con cada jugada. */
+  key: number; n: number;
+  /** Quién escoge mano, y cuál escogió. */
+  picker: string | null; hand: number | null;
+  /** Cómo está el tablero, con lo que hace falta para saber las jugadas, y en qué casilla está cada pieza: -1 si se la comieron. */
+  pos: (Chess & Partial<Draughts>) | (Draughts & Partial<Chess>) | null; at: number[];
+  last: DueloLast | null;
+  /** Lo que se han comido, en orden: las mayúsculas y las minúsculas dicen de quién era. */
+  eaten: string;
+  turn: 0 | 1 | null;
+  /** Los milisegundos de cada quien al llegar el turno. A quien le toca se le van descontando. */
+  left: number[];
+  /** Quién ofreció tablas, y si a quien le toca le basta con reclamarlas. */
+  offer: 0 | 1 | null; claim: boolean;
+  /** Quien juega puede soplar todavía, y lo último que se sopló. */
+  chance: boolean; puff: { n: number; at: number; p: string; ok: boolean } | null;
+  won: 0 | 1 | null; end: DueloEnd | null;
+  /** Las partidas que se han ganado hoy en esta sala, el uno al otro. */
+  tally: number[];
+}
+
 /** Los minutos que se tarda más o menos, según las fichas, los dados y la gente. */
 export const PARCHIS_TIME = (tokens: number, dice: number, people: number) => Math.max(5, Math.round(((tokens === 4 ? (dice === 2 ? 7.2 : 9.2) : dice === 2 ? 2.7 : 4) * Math.max(2, Math.min(people, 4))) / 5) * 5);
 
 /** A qué se juega en la sala. `min`: la gente que hace falta para empezar. */
-export type Game = 'preguntas' | 'basta' | 'impostor' | 'domino' | 'cuadrado' | 'parchis';
-export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 }, domino: { name: 'Dominó', min: 2 }, cuadrado: { name: 'Cuadrado', min: 2 }, parchis: { name: 'Parchís', min: 2 } };
+export type Game = 'preguntas' | 'basta' | 'impostor' | 'domino' | 'cuadrado' | 'parchis' | 'damas' | 'ajedrez';
+export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 }, domino: { name: 'Dominó', min: 2 }, cuadrado: { name: 'Cuadrado', min: 2 }, parchis: { name: 'Parchís', min: 2 }, damas: { name: 'Damas', min: 2 }, ajedrez: { name: 'Ajedrez', min: 2 } };
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
@@ -324,7 +368,7 @@ export interface LiveCard {
 }
 /** Quien mira y quiere jugar la siguiente. */
 export interface Wisher { id: string; name: string; photo: number; frame: string | null }
-export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean; squares?: number; dice?: number; tokens?: number; duos?: boolean }
+export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean; squares?: number; dice?: number; tokens?: number; duos?: boolean; clock?: number; size?: number; blow?: boolean }
 /** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
   mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
@@ -355,7 +399,7 @@ export interface RoomView {
   /** Se acabó porque los rivales se fueron. */
   forfeit: boolean;
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
-  basta: BastaView | null; impostor: ImpostorView | null; domino: DominoView | null; cuadrado: CuadradoView | null; parchis: ParchisView | null;
+  basta: BastaView | null; impostor: ImpostorView | null; domino: DominoView | null; cuadrado: CuadradoView | null; parchis: ParchisView | null; duelo: DueloView | null;
   awards: Award[] | null;
 }
 
@@ -383,6 +427,8 @@ export type Action =
   | { type: 'tile'; tile: number; side: Side; n: number } | { type: 'seat'; id: string; at: number } | { type: 'pairs' }
   // Parchís: qué ficha muevo y cuánto cuento, con el tablero en la jugada `n`; con `both`, sigue con el otro dado. Se tira con `roll`.
   | { type: 'hop'; i: number; count: number; n: number; both?: boolean }
+  // Damas y ajedrez: qué mano escojo; qué pieza muevo y por dónde, con el tablero en la jugada `n`, y en qué se convierte el peón; soplar una ficha; ofrecer tablas, aceptarlas o reclamarlas, y no quererlas; rendirse.
+  | { type: 'hand'; value: number } | { type: 'piece'; path: number[]; promo?: string; n: number } | { type: 'blow'; at: number; n: number } | { type: 'draws'; no?: boolean } | { type: 'resign' }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
   | { type: 'kick'; id: string } | { type: 'again' } | { type: 'door'; door: Door };
 
