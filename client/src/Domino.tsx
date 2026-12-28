@@ -9,7 +9,7 @@ import { Dorso, Ficha, spoken, warmTiles } from './Ficha.tsx';
 import { ReactionBar, useFaces } from './fx.tsx';
 import { Hoja } from './Hoja.tsx';
 import { Corona, Listo } from './Iconos.tsx';
-import { Oido } from './Microfono.tsx';
+import { Micro, Oido } from './Microfono.tsx';
 import { act, serverNow } from './net.ts';
 import { ding, knock, rattle, slap, tap } from './sound.ts';
 import { Avatar, brief, byId, Clave, nameOf, Num } from './ui.tsx';
@@ -340,7 +340,8 @@ function Cuenta({ r, me }: { r: RoomView; me: number }) {
       </div>
       {prizes.length > 0 && <p className="dm-extras">{prizes.map((x, k) => <span key={k} className={`par-${side(x.seat)}`}>{PRIZES[x.kind].replace(/[¡!]/g, '')} <b>+{x.points}</b></span>)}</p>}
       <p className={`dm-total ${e.team === null ? '' : `par-${e.team}`}`}>{e.team === null ? <span>{e.kind === 'domino' ? 'Nadie anota' : 'Igualados: nadie anota'}</span> : <><span>{sideName(r, e.team, me)}</span><b>+{e.points}</b></>}</p>
-      {mine && <button className={`btn ${mine.done ? 'blanco' : 'mango'}`} disabled={mine.done} onClick={() => { tap(); act({ type: 'seen' }); }}><i className="dm-gasta" style={{ animationDuration: `${r.total}ms`, animationDelay: `${-gone(r)}ms`, animationPlayState: r.paused === null ? 'running' : 'paused' }} />{last ? 'Ver el podio' : 'Otra mano'}</button>}
+      {/* Con el teléfono acostado la cuenta tapa la barra de abajo: el micrófono pasa aquí. */}
+      {r.me && <div className="dm-sigue"><Micro r={r} como="junto" />{mine && <button className={`btn ${mine.done ? 'blanco' : 'mango'}`} disabled={mine.done} onClick={() => { tap(); act({ type: 'seen' }); }}><i className="dm-gasta" style={{ animationDuration: `${r.total}ms`, animationDelay: `${-gone(r)}ms`, animationPlayState: r.paused === null ? 'running' : 'paused' }} />{last ? 'Ver el podio' : 'Otra mano'}</button>}</div>}
     </section>
   );
 }

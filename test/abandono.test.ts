@@ -289,7 +289,8 @@ test('mil cosas a la vez, al azar: ninguna partida se rompe ni se queda parada',
     };
     room.act(room.players[0], { type: 'start', game, minutes: 15, rounds: 3, letters: 3, goal: 100, squares: 2, tokens: 2, duos: seed % 2 > 0, dice: 1 + (seed % 3 > 0 ? 1 : 0) } as Action);
     const id = room.gameId;
-    for (; step < 4000 && room.playing && room.gameId === id; step++) {
+    // De miles de partidas de dominó, la más larga pasó por poco de 4000 pasos y acabó: con el triple, quien no llega es que se atascó.
+    for (; step < 12_000 && room.playing && room.gameId === id; step++) {
       // Pasado el temporal vuelven quienes faltaban, y la partida tiene que llegar sola al final.
       if (step === 700) for (const q of [...room.players]) room.setConnected(q, true);
       const r = step < 700 ? rnd() : 0.112 + rnd() * 0.888, p = pick(room.players), off = room.players.filter((x) => !x.connected);
