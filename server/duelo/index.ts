@@ -298,7 +298,8 @@ export abstract class Duelo<P extends Pos> implements Engine {
     if (!m || m.stage !== 'piensa' || this.past.length < k) return;
     let f = this.past.pop()!;
     while (--k > 0) f = this.past.pop()!;
-    Object.assign(m, f, { n: m.n + 1, offer: null, plea: null });
+    // Hasta que se vuelva a mover no se pide otra vez: un «sí» repetido por mala señal contaría como otra petición.
+    Object.assign(m, f, { n: m.n + 1, offer: null, plea: null, begged: [m.n + 1, m.n + 1] });
     this.fresher();
     this.think();
   }

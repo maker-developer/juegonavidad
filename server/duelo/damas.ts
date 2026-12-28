@@ -73,8 +73,8 @@ export class Damas extends Duelo<Draughts> {
     const n = (one: string, more: string) => (x: number) => `${x} ${x === 1 ? one : more}`;
     return [
       ...this.best('comer', 'Buen diente', (d) => d.eaten, n('ficha', 'fichas')),
-      ...this.best('golpe', 'De una sola vez', (d) => (d.chain > 1 ? d.chain : 0), n('ficha', 'fichas')),
-      ...this.best('remate', 'Coronó', (d) => d.crowned, n('dama', 'damas')),
+      ...this.best('cadena', 'De una sola vez', (d) => (d.chain > 1 ? d.chain : 0), n('ficha', 'fichas')),
+      ...this.best('corona', 'Coronó', (d) => d.crowned, n('dama', 'damas')),
       ...this.best('lince', 'Buen ojo', (d) => d.blows, n('soplo', 'soplos')),
     ];
   }

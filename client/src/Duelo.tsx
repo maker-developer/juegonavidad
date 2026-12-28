@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from 'react';
 import { alike } from '../../shared/damas.ts';
-import type { DueloEnd, DueloView, RoomView } from '../../shared/types.ts';
+import type { DueloView, RoomView } from '../../shared/types.ts';
 import { ChatButton } from './Chat.tsx';
-import { after, checked, clockText, far, inkOf, isChess, loot, movesOf, reach, sideOf, spoken, spot, squareName, type Move, type Point } from './duelo.ts';
+import { after, checked, clockText, far, inkOf, isChess, loot, movesOf, reach, sideOf, spoken, spot, squareName, type Move, type Point, whyOf } from './duelo.ts';
 import { Campana, Figura3, pawn, Tablero, warmBoard, type Board } from './Escaque.tsx';
 import { Burst, ReactionBar, useFaces } from './fx.tsx';
-import { Cerrar, I, Sign } from './Iconos.tsx';
+import { Cerrar, I } from './Iconos.tsx';
+import { Bandera, Devolver, Iguales, Soplo } from './IconosJuego.tsx';
 import { Oido } from './Microfono.tsx';
 import { act, serverNow } from './net.ts';
 import { alarm, crowned, gulp, knock, puff, tap, thud, tick, win } from './sound.ts';
@@ -264,12 +265,6 @@ function Manos({ r, v }: { r: RoomView; v: DueloView }) {
 
 // ───────── Cómo acabó ─────────
 
-const DRAWS: Partial<Record<DueloEnd, string>> = { ahogado: 'Rey ahogado', material: 'Nadie puede dar mate', tiempo: 'Se acabó el tiempo', repetida: 'La misma posición tres veces', jugadas: 'Demasiadas jugadas sin comer', final: 'Un final que nadie gana', acuerdo: 'De acuerdo', corte: 'Partida cortada' };
-function whyOf(r: RoomView, v: DueloView): string {
-  const other = v.won === null ? '' : nameOf(r, v.seats[1 - v.won]);
-  if (v.won === null) return DRAWS[v.end!] ?? '';
-  return ({ mate: 'Jaque mate', tiempo: `A ${other} se le acabó el tiempo`, rendido: `${other} se rindió`, vacio: `${other} se quedó sin fichas`, bloqueo: `${other} no puede mover`, solo: `${other} se fue` } as Partial<Record<DueloEnd, string>>)[v.end!] ?? '';
-}
 /** Quién ganó, sobre el tablero, cuando ya se vio la última jugada. */
 function Fin({ r, v }: { r: RoomView; v: DueloView }) {
   const me = !!r.me && v.won !== null && v.seats[v.won] === r.me, ids = (v.won === null ? v.seats : [v.seats[v.won]]).filter((x): x is string => !!x), late = v.end === 'mate' ? 1500 : 700;
@@ -285,11 +280,6 @@ function Fin({ r, v }: { r: RoomView; v: DueloView }) {
 }
 
 // ───────── Los botones ─────────
-
-export const Bandera = () => <I><path d="M13 42V7" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /><path d="M15 8.500c6-3.500 11 2.500 21.500-.500 1.300-.4 2.500.600 2 2-1.300 3.500-3 5.500-3 8s1.700 4.500 3 8c.500 1.300-.500 2.300-1.700 2.500C28 30 22 24.500 15 28z" fill="currentColor" stroke="currentColor" strokeWidth="2.500" strokeLinejoin="round" /></I>;
-export const Iguales = () => <Sign d="M10 17.500h28M10 30.500h28" w={7} />;
-export const Devolver = () => <Sign d="M17.500 9 8.500 18l9 9M9.500 18H28a10.500 10.500 0 0 1 0 21H17" w={6} />;
-export const Soplo = () => <Sign d="M6 18h21a6 6 0 1 0-6-6M6 26.500h31a5.500 5.500 0 1 1-5.500 5.500M6 35h15.500a4.500 4.500 0 1 1-4.500 4.500" w={4.800} />;
 
 function Botones({ r, v, seat, live, blowing, setBlowing, open, close }: { r: RoomView; v: DueloView; seat: number; live: boolean; blowing: boolean; setBlowing: (x: boolean) => void; open: boolean; close: () => void }) {
   const claim = v.claim && live, busy = r.paused !== null, item = (icon: ReactNode, name: string, on: boolean, fn: () => void, more: { pressed?: boolean; label?: string } = {}) => <button disabled={!on || busy} aria-pressed={more.pressed} aria-label={more.label} onClick={() => { tap(); close(); fn(); }}>{icon}<span>{name}</span></button>;

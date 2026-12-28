@@ -38,8 +38,8 @@ export class Ajedrez extends Duelo<Chess> {
     const s = (n: number) => `${n} ${n === 1 ? 'vez' : 'veces'}`;
     return [
       ...this.best('comer', 'Buen diente', (d) => d.eaten, (n) => `${n} ${n === 1 ? 'pieza' : 'piezas'}`),
-      ...this.best('golpe', '¡Jaque!', (d) => d.checks, s),
-      ...this.best('remate', 'Peón coronado', (d) => d.crowned, s),
+      ...this.best('jaque', '¡Jaque!', (d) => d.checks, s),
+      ...this.best('corona', 'Peón coronado', (d) => d.crowned, s),
     ];
   }
 }

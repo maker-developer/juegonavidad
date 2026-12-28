@@ -261,6 +261,28 @@ def damas():
     studio(12, 0, 17, 100, (.06, 0, .03), ortho=1.9)
 
 
+def pulse(minutes):
+    """El reloj de dos esferas: la porción de color es el tiempo que le queda a cada quien. Un botón está pulsado, como en la mesa."""
+    white, rim = mat('#d5cef6', .34, 0, 1., .2, name='esmalte claro'), gold(); up = (math.radians(90), 0, 0)
+    box((2.74, .92, 1.5), white, (0, 0, 0), r=.36, seg=14); box((2.3, .8, .2), rim, (0, 0, -.77), r=.09)
+    a = math.radians(6 * minutes)
+    for x in (-.655, .655):
+        ring(.535, .085, rim, (x, -.45, -.02), up); plate([circle(.53)], mat('#fbf9ff', .4, 0, .6, name='esfera'), .05, .02, (x, -.455, -.02), up)
+        slice_ = [(0, 0)] + [(.45 * math.sin(-a * i / 24), .45 * math.cos(-a * i / 24)) for i in range(25)]
+        plate([slice_], mat('#ff3d57', .4, 0, .6, name='porción'), .03, .008, (x, -.49, -.02), up)
+        for i in range(12):
+            t, big = TAU * i / 12, i % 3 == 0; o = bar((.47 * math.sin(t), .47 * math.cos(t)), ((.385 if big else .425) * math.sin(t), (.385 if big else .425) * math.cos(t)), .045 if big else .03, ink(), .03, .06); join([o], (x, -.45, -.02), up)
+        hands = [bar((0, -.07), (0, .4), .07, ink(), .04, .1, .018), bar((0, 0), (0, .25), .085, ink(), .04, .085, .018)]
+        hands[0].rotation_euler = (0, 0, math.pi / 2 + a); hands[0].location = (-.165 * math.sin(a), .165 * math.cos(a), .1); hands[1].rotation_euler = (0, 0, math.pi / 2 + a / 12); hands[1].location = (-.125 * math.sin(a / 12), .125 * math.cos(a / 12), .085)
+        join(hands, (x, -.45, -.02), up); ball((x, -.57, -.02), .06, rim)
+    for x, h in ((-.655, .3), (.655, .13)):
+        o = lathe([(0, 0), (.27, 0), (.27, h - .07), (.25, h - .02), (.2, h), (0, h)], [mat('#ff3d57', .26)] if h > .2 else [rim], fine=3); o.location = (x, 0, .72); lathe([(0, 0), (.34, 0), (.34, .05), (.31, .08), (0, .08)], [rim], fine=2).location = (x, 0, .71)
+    studio(15, -14, 17, 100, (0, 0, .05), ortho=3.22)
+
+
+for _n in (3, 5, 10): ICONS[f'reloj{_n}'] = lambda n=_n: pulse(n)
+
+
 if __name__ == '__main__':
     out, what = os.path.abspath(sys.argv[1]), sys.argv[2]; os.makedirs(out, exist_ok=True)
     n = int(sys.argv[3]) if len(sys.argv) > 3 else 96; px = int(sys.argv[4]) if len(sys.argv) > 4 else 480; which = sys.argv[5] if len(sys.argv) > 5 else 'PNBRQK'; E = float(sys.argv[6]) if len(sys.argv) > 6 else E

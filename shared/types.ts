@@ -111,7 +111,7 @@ export interface TieView {
   mine: number | null; winner: string | null;
 }
 export interface Award {
-  icon: 'dobles' | 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena' | 'lince' | 'angel' | 'golpe' | 'corazonada' | 'sospecha' | 'remate' | 'muro' | 'capicua' | 'toctoc' | 'pesada' | 'cuadro' | 'grito' | 'tijera' | 'nervios' | 'manos';
+  icon: 'dobles' | 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena' | 'lince' | 'angel' | 'golpe' | 'corazonada' | 'sospecha' | 'remate' | 'muro' | 'capicua' | 'toctoc' | 'pesada' | 'cuadro' | 'grito' | 'tijera' | 'nervios' | 'manos' | 'jaque' | 'corona' | 'cadena';
   title: string; id: string; detail: string;
 }
 

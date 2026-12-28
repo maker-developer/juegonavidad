@@ -1,6 +1,7 @@
 import * as chess from '../../shared/ajedrez.ts';
 import * as damas from '../../shared/damas.ts';
-import type { DueloView, RoomView } from '../../shared/types.ts';
+import type { DueloEnd, DueloView, RoomView } from '../../shared/types.ts';
+import { nameOf } from './ui.tsx';
 
 /**
  * Lo que comparten las damas y el ajedrez en la pantalla: dónde cae cada casilla, adónde se puede ir y cómo queda la mesa después de mover.
@@ -75,3 +76,13 @@ const KIND: Record<string, string> = { P: 'Peón', N: 'Caballo', B: 'Alfil', R: 
 /** Para quien no ve la pantalla: «Caballo en g1». */
 export const spoken = (r: RoomView, v: DueloView, s: number) => `${isChess(r) ? KIND[v.pos!.board[s].toUpperCase()] : damas.isKing(v.pos!.board[s]) ? 'Dama' : 'Ficha'} en ${squareName(s, v.size)}`;
 export const squareName = (s: number, n: number) => 'abcdefghij'[s % n] + (Math.floor(s / n) + 1);
+
+const DRAWS: Partial<Record<DueloEnd, string>> = { ahogado: 'Rey ahogado', material: 'Nadie puede dar mate', tiempo: 'Se acabó el tiempo', repetida: 'La misma posición tres veces', jugadas: 'Demasiadas jugadas sin comer', final: 'Un final que nadie gana', acuerdo: 'De mutuo acuerdo', corte: 'Partida cortada' };
+/** Cómo acabó, en pocas palabras. */
+export function whyOf(r: RoomView, v: DueloView): string {
+  const other = v.won === null ? '' : nameOf(r, v.seats[1 - v.won]);
+  if (v.won === null) return DRAWS[v.end!] ?? '';
+  return ({ mate: 'Jaque mate', tiempo: `A ${other} se le acabó el tiempo`, rendido: `${other} se rindió`, vacio: `${other} se quedó sin fichas`, bloqueo: `${other} no puede mover`, solo: `${other} se fue` } as Partial<Record<DueloEnd, string>>)[v.end!] ?? '';
+}
+/** Lo mismo, para presumir: «Le gané a Ana, con jaque mate». */
+export const HOW: Partial<Record<DueloEnd, string>> = { mate: 'con jaque mate', tiempo: 'contra el reloj', rendido: 'y se rindió', vacio: 'sin dejarle fichas', bloqueo: 'sin dejarle jugadas', solo: 'y se fue de la mesa' };

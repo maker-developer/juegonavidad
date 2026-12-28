@@ -67,6 +67,8 @@ export function busy(r: RoomView): boolean {
     case 'sign': return r.cuadrado!.pairs && r.cuadrado!.seats.includes(r.me!) && !r.players.find((p) => p.id === r.me)?.done;
     case 'swap': return r.cuadrado!.seats.includes(r.me!);
     case 'throw': case 'move': return r.parchis!.seats[r.parchis!.turn!] === r.me;
+    case 'fists': return r.duelo!.picker === r.me;
+    case 'think': return r.duelo!.seats[r.duelo!.turn!] === r.me;
     default: return false;
   }
 }

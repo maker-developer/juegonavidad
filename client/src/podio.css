@@ -65,3 +65,6 @@
 
 /* clip no deja que el navegador corra la pantalla al enfocar una casilla; hidden queda para quien no lo conoce. Va en la misma hoja, después de su regla. */
 @supports (overflow: clip) { .fin, .fin-tv { overflow: clip; } }
+/* Una partida de dos: en tablas, los dos escalones son iguales y cada quien tiene su pieza. */
+.trebejo { position: relative; display: block; width: 4em; height: 4.5em; margin-bottom: .1em; } .trebejo > .es-pieza { left: calc(50% - .6215em); top: calc(80% - 1.262em); font-size: 2.8em; } @media (max-height: 480px) { .duo strong + small { display: none; } } .tablas .e2 { height: 92%; } .fin:not(.listo) .tablas .e2 { animation-delay: .8s; }
+.fin-tv h1 > small { display: block; margin-top: .1em; font: 600 .36em/1.2 var(--display); color: #6b3d00; text-shadow: none; }
