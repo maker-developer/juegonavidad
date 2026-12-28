@@ -20,6 +20,7 @@ import { tap } from './sound.ts';
 import { Tarjeta } from './Tarjeta.tsx';
 import { calm } from './transicion.ts';
 import { Avatar, brief, byId, fmt, leavers, nameOf, secs, table } from './ui.tsx';
+import { Comparte, Piden } from './Vivo.tsx';
 import './podio.css';
 
 /** El pedestal, en 3D: la tapa y el pie guardan su proporción y el cuerpo se estira hasta donde haga falta. Si no hay fotos, queda la columna plana. */
@@ -129,7 +130,7 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
   useEffect(() => praised, []);
   const others = r.players.filter((p) => p.alias && p.id !== r.me);
   useEffect(() => {
-    if (s?.me) for (const p of others) void ask('amigos:alias', { alias: p.alias }).then((x) => { if (x.ok) setRel((o) => ({ ...o, [p.id]: x.card })); });
+    if (s?.me && r.me) for (const p of others) void ask('amigos:alias', { alias: p.alias }).then((x) => { if (x.ok) setRel((o) => ({ ...o, [p.id]: x.card })); });
   }, [s?.me?.id, others.map((p) => p.alias).join()]);
   const people = Object.entries(rel).filter(([, c]) => c.rel !== 'amigo' || c.fresh);
   const add = (id: string, c: Card) => { tap(); void ask('amigos:cambiar', { op: c.rel === 'recibida' ? 'aceptar' : 'pedir', id: c.id }).then((x) => (x.ok ? setRel((o) => ({ ...o, [id]: { ...c, rel: x.rel!, fresh: true } })) : toast(x.error!))); };
@@ -138,10 +139,10 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const news = earned.filter((t) => s?.me && s.me.frame !== t.id).length;
   // Los trofeos recién ganados van primero: se tocan para ponérselos.
   const prizes: Row[] = s?.me ? earned.slice(0, 3).map((t) => ({ key: t.id, icon: TROPHY[t.id] ?? <Medalla />, color: '#fb4b61', title: t.name, text: s.me!.frame === t.id ? 'Lo llevas puesto' : 'Trofeo nuevo. Toca y póntelo', face: <Face c={{ ...s.me!, frame: t.id }} />, worn: s.me!.frame === t.id, wear: () => wear(t.id) })) : [];
-  const mine = byId(r, r.me)!, rows = [...prizes, ...awards(r)];
+  const mine = byId(r, r.me), rows = [...prizes, ...awards(r)];
   const parts: [Part, string, ReactNode][] = [['podio', 'Podio', <Trofeo />]];
   // Quien solo miraba no tiene resultado que contar.
-  if (mine.place) parts.push(['tarjeta', 'Compartir', <Avion />]);
+  if (mine?.place) parts.push(['tarjeta', 'Compartir', <Avion />]);
   if (people.length) parts.push(['gente', 'Agregar', <Fichas />]);
   if (rows.length) parts.splice(1, 0, ['premios', 'Premios', <Medalla />]);
   // La tabla hace falta si alguien se queda sin escalón.
@@ -152,7 +153,7 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
     <main className={`fin piel clara en-${part} ${done ? 'listo' : ''}`}>
       <Backdrop tone="mango" rays={part === 'podio'} />
       {part === 'podio' && <Confetti />}
-      <header>{menu}<div><h1 key={part} style={{ '--l': title.length } as CSSProperties}>{title}</h1>{part === 'podio' && mine.place > 1 && !paired(r) && <small>Quedaste en el {mine.place}.º lugar</small>}</div><ChatButton room /></header>
+      <header>{menu}<div><h1 key={part} style={{ '--l': title.length } as CSSProperties}>{title}</h1>{part === 'podio' && mine && mine.place > 1 && !paired(r) && <small>Quedaste en el {mine.place}.º lugar</small>}</div>{r.mira ? <Comparte r={r} /> : <ChatButton room />}</header>
       <section key={part}>
         {part === 'podio' && <Steps r={r} />}
         {part === 'tabla' && <Clasif r={r} />}
@@ -164,17 +165,18 @@ export function Podio({ r, menu }: { r: RoomView; menu: ReactNode }) {
           </div>
         )}
       </section>
+      {part === 'podio' && done && <Piden r={r} />}
       {(part === 'podio' || live) && <ReactionBar r={r} solo={part !== 'podio'} />}
-      {part === 'podio' && s?.on && !s.me && (s.google || s.mail) && <button className="btn noche" onClick={() => openSheet('entrar')}>Guardar mi resultado</button>}
-      {part === 'podio' && (
+      {part === 'podio' && !r.mira && s?.on && !s.me && (s.google || s.mail) && <button className="btn noche" onClick={() => openSheet('entrar')}>Guardar mi resultado</button>}
+      {part === 'podio' && !r.mira && (
         <footer>
           <button className="btn blanco" onClick={() => { tap(); void quit(); }}><Casa />Inicio</button>
           {host ? <button className="btn grande brilla" onClick={() => { tap(); act({ type: 'again' }); }}>Otra partida</button> : <p className="espera"><i /><i /><i /><span>{brief(r, byId(r, r.hostId), 12)} puede empezar otra</span></p>}
         </footer>
       )}
-      <nav className="nav" aria-label="Final" style={{ '--i': at, '--c': parts.length } as CSSProperties}>
+      {parts.length > 1 && <nav className="nav" aria-label="Final" style={{ '--i': at, '--c': parts.length } as CSSProperties}>
         <div><span className="luz" />{parts.map(([k, name, icon]) => <button key={k} aria-current={k === parts[at][0] ? 'page' : undefined} onClick={() => { if (k !== part) tap(); setPart(k); }}><i>{icon}{k === 'premios' && news > 0 && <em>{news}</em>}</i>{name}</button>)}</div>
-      </nav>
+      </nav>}
     </main>
   );
 }

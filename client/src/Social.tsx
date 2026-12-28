@@ -100,7 +100,7 @@ export function Social({ r }: { r: RoomView | null }) {
   const { session: s, sheet, sub, notice, toast: text } = useAccount();
   useVoz(r);
   // En plena partida, una invitación o una solicitud esperan: no se tapa el juego.
-  const busy = !!r && r.phase !== 'lobby' && r.phase !== 'podium';
+  const busy = !!r?.me && r.phase !== 'lobby' && r.phase !== 'podium';
   useEffect(() => { if (notice && !busy) { const t = setTimeout(seen, notice.kind === 'aceptada' ? 4000 : 20_000); return () => clearTimeout(t); } }, [notice, busy]);
   const chat = useChat();
   const { view } = chat;
@@ -119,7 +119,7 @@ export function Social({ r }: { r: RoomView | null }) {
   useEffect(() => { if (view?.kind === 'sala' && !r) show(null); }, [view, r]);
   const covers = !!view || (!!sheet && !!s?.on);
   useBrowserBack(covers, () => !!viewNow() || !!sheetNow());
-  if (r && !r.me) return null;
+  if (r && !r.me && !r.mira) return null;
   const n = notice && !busy && !(notice.kind === 'invitacion' && notice.code === r?.code) ? notice : null;
   const over = (
     <>
@@ -132,7 +132,7 @@ export function Social({ r }: { r: RoomView | null }) {
         </div>
       )}
       {!n && (!view || (chat.peek?.kind === 'charla' && view.kind !== 'lista')) && <Peek r={r} me={myId} quiet={!!r && mustPlay(r)} />}
-      {talking && !r && !(view && (view.kind === 'chat' || view.kind === 'charla') && view.id === talking) && <Globito me={myId} />}
+      {talking && !r?.me && !(view && (view.kind === 'chat' || view.kind === 'charla') && view.id === talking) && <Globito me={myId} />}
       {text && <div className="toast" role="status">{text}</div>}
     </>
   );
@@ -140,5 +140,5 @@ export function Social({ r }: { r: RoomView | null }) {
   if (view) return <ChatApp r={r}>{over}</ChatApp>;
   if (!sheet || !s?.on) return over;
   if (!s.me) return <Enter s={s} over={over} />;
-  return sheet === 'amigos' ? <Friends key={s.me.id} me={s.me} over={over} room={!!r} /> : <Profile key={s.me.id} me={s.me} over={over} room={!!r} />;
+  return sheet === 'amigos' ? <Friends key={s.me.id} me={s.me} over={over} room={!!r?.me} /> : <Profile key={s.me.id} me={s.me} over={over} room={!!r?.me} />;
 }

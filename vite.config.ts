@@ -22,6 +22,6 @@ export default defineConfig({
     outDir: '../dist', emptyOutDir: true, target: ['chrome69', 'safari13'], cssTarget: ['chrome69', 'safari13'],
     // Lo que casi nunca cambia va aparte: al publicar una versión nueva no hay que volver a bajarlo.
     // Tres páginas: el juego, la que se ve en la dirección vieja (server/sitio.ts) y la de privacidad.
-    rollupOptions: { input: ['client/index.html', 'client/mudanza.html', 'client/privacidad.html'], output: { codeSplitting: { groups: [{ name: 'estilos', test: /src[\\/](style|social|piel|hoja|dados|casillas|emociones|plena|piezas|chat|pasos|reglas|hogar|horno|microfono|charla)\.css$|@fontsource/ }, { name: 'base', test: /node_modules[\\/](react|react-dom|scheduler|socket\.io|engine\.io|@socket\.io)/ }] } } },
+    rollupOptions: { input: ['client/index.html', 'client/mudanza.html', 'client/privacidad.html'], output: { codeSplitting: { groups: [{ name: 'estilos', test: /src[\\/](style|social|piel|hoja|dados|casillas|emociones|plena|piezas|chat|pasos|reglas|hogar|horno|microfono|charla|vivo)\.css$|@fontsource/ }, { name: 'base', test: /node_modules[\\/](react|react-dom|scheduler|socket\.io|engine\.io|@socket\.io)/ }] } } },
   },
 });

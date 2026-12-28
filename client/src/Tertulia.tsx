@@ -4,7 +4,7 @@ import { sentar, type Corro, type Sitio } from './corro.ts';
 import { useFaces } from './fx.tsx';
 import { Corona } from './Iconos.tsx';
 import { Oido } from './Microfono.tsx';
-import { Avatar, brief, byId, Num } from './ui.tsx';
+import { Avatar, brief, byId, enMano, Num } from './ui.tsx';
 import './tertulia.css';
 
 /*
@@ -60,7 +60,7 @@ export function alrededor(r: RoomView, order: string[]): string[] {
 
 export function Tertulia({ r, ids, luz, carta, asiento, mantel, encima, children }: Props) {
   const [ref, [W, H]] = useCaja();
-  const tv = !r.me;
+  const tv = !enMano(r);
   const name = (id: string) => (id === r.me ? 'Tú' : brief(r, byId(r, id), 8));
   const face = useFaces(true);
   // Cuando no alumbra a nadie se apaga donde estaba.

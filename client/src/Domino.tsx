@@ -12,7 +12,8 @@ import { Corona, Listo } from './Iconos.tsx';
 import { Micro, Oido } from './Microfono.tsx';
 import { act, serverNow } from './net.ts';
 import { ding, knock, rattle, slap, tap } from './sound.ts';
-import { Avatar, brief, byId, Clave, nameOf, Num } from './ui.tsx';
+import { Avatar, brief, byId, Clave, enMano, nameOf, Num } from './ui.tsx';
+import { Comparte } from './Vivo.tsx';
 import './domino.css';
 
 type Rect = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
@@ -45,7 +46,7 @@ function Cadena({ r, line, picked, may, hot, choose, source }: {
   const seen = useRef({ key: -1, n: -1, flown: new Set<number>() });
   const newest = line.reduce((n, t) => Math.max(n, t[3]), -1);
   if (seen.current.key !== v.key) seen.current = { key: v.key, n: newest, flown: new Set() };
-  const [w, h] = size ?? [0, 0], most = Math.round(Math.min(h * 0.17, w * 0.105, r.me ? 54 : 84));
+  const [w, h] = size ?? [0, 0], most = Math.round(Math.min(h * 0.17, w * 0.105, enMano(r) ? 54 : 84));
   /** Por dónde dobla la cadena sale de la forma de la mesa. A media mano no cambia por unos píxeles, que las fichas saltarían; al girar el móvil, sí. */
   const cut = useRef<{ key: number; mat: Mat }>({ key: -1, mat: { w: 1, h: 1 } }), ready = w > 40 && h > 40;
   if (ready && (cut.current.key !== v.key || Math.abs(Math.log((w / h / cut.current.mat.w) * cut.current.mat.h)) > 0.35)) cut.current = { key: v.key, mat: { w: w / most, h: h / most } };
@@ -237,7 +238,7 @@ function Puesto({ r, i, at, fan, face }: { r: RoomView; i: number; at: string; f
   return (
     <div className={`dm-puesto en-${at} par-${sideOf(v.pairs, i)} ${playing || drew ? 'toca' : ''} ${v.passed === i ? 'pasa' : ''} ${over && v.end!.team === sideOf(v.pairs, i) ? 'gana' : ''}`}>
       <div className="dm-cara"><Avatar r={r} p={p} />{playing && <Aro r={r} />}{p && <Oido r={r} p={p} />}{face}</div>
-      <b>{brief(r, p, r.me ? 10 : 14)}</b>
+      <b>{brief(r, p, enMano(r) ? 10 : 14)}</b>
       <div className="dm-mano" ref={fan} aria-label={`${n} fichas`} style={n > 7 ? { '--k': (7 / n).toFixed(3) } as CSSProperties : undefined}>{r.phase !== 'deal' && !over && Array.from({ length: n }, (_, k) => <i key={k} className={drew && k === n - 1 ? 'nueva' : ''} />)}</div>
       {v.passed === i && <em>Paso</em>}
       {drew > 0 && <em key={drew}>{drew > 1 ? `Roba ${drew}` : 'Roba'}</em>}
@@ -280,7 +281,9 @@ const sideName = (r: RoomView, side: number, me: number) => {
 /** El marcador, en una placa de latón. Al tocarlo sale la libreta. */
 function Placa({ r, me, marks }: { r: RoomView; me: number; marks: number[] }) {
   const v = r.domino!, [open, setOpen] = useState(false), first = me >= 0 ? sideOf(v.pairs, me) : 0, all = marks.map((_, i) => (first + i) % marks.length), wide = { '--l': all.length } as CSSProperties;
-  const cell = (side: number) => <span key={side} className={`par-${side}`}><small>{sideName(r, side, me)}</small><b><Num value={marks[side]} /></b></span>, goal = <i key="a"><small>a</small>{v.goal}</i>;
+  // Quien no juega ve los nombres de cada pareja: largos no caben, y se recortan los dos por igual.
+  const tag = (side: number) => { const s = sideName(r, side, me); return me >= 0 || !v.pairs || s.length < 14 ? s : [side, side + 2].map((i) => { const x = brief(r, byId(r, v.seats[i]), 9); return x.length > 7 ? `${x.slice(0, 5)}…` : x; }).join(' y '); };
+  const cell = (side: number) => <span key={side} className={`par-${side}`}><small>{tag(side)}</small><b><Num value={marks[side]} /></b></span>, goal = <i key="a"><small>a</small>{v.goal}</i>;
   return (
     <>
       <button className={`dm-placa ${all.length > 2 ? 'varios' : ''}`} style={wide} onClick={() => { tap(); setOpen(true); }} aria-label="Ver la libreta">{all.length > 2 ? [...all.map(cell), goal] : [cell(all[0]), goal, cell(all[1])]}</button>
@@ -442,21 +445,21 @@ export function Domino({ r, menu }: { r: RoomView; menu: ReactNode }) {
   if (people < 4) { const at = people === 2 ? 'derecha' : 'arriba'; round.push([at, <Pozo key="pozo" r={r} at={at} pile={(el) => { pile.current = el; }} />]); }
   round.sort((a, b) => ROW.indexOf(a[0]) - ROW.indexOf(b[0]));
   return (
-    <main ref={root} className={`dm piel oscura ${r.me ? (seated ? 'dm-mia' : 'dm-mira') : 'dm-tv'} dm-de-${people} ${v.marks.length > 2 ? 'dm-varios' : ''} ${turn ? 'dm-toca' : ''} ${turn && s <= 5 ? 'dm-apura' : ''} ${over ? 'dm-fin' : ''}`}>
+    <main ref={root} className={`dm piel oscura ${seated ? 'dm-mia' : enMano(r) ? 'dm-mira' : 'dm-tv'} dm-de-${people} ${v.marks.length > 2 ? 'dm-varios' : ''} ${turn ? 'dm-toca' : ''} ${turn && s <= 5 ? 'dm-apura' : ''} ${over ? 'dm-fin' : ''}`}>
       <i className="dm-pano-fondo" aria-hidden />
-      <header className="dm-alto">{menu}<Placa r={r} me={me} marks={marks} />{r.me ? <ChatButton room write /> : <Clave code={r.code} />}</header>
+      <header className="dm-alto">{menu}<Placa r={r} me={me} marks={marks} />{r.mira ? <Comparte r={r} /> : r.me ? <ChatButton room write /> : <Clave code={r.code} />}</header>
       <div className="dm-puestos">{round.map(([, x]) => x)}</div>
       <Cadena r={r} line={line} picked={picked} may={picked === null ? [] : may(picked)} hot={hot} choose={(side) => { const el = root.current!.querySelector(`[data-t="${picked}"]`); if (picked !== null && el) play(picked, side, el.getBoundingClientRect()); }} source={source} />
       {r.phase === 'deal' && <Reparto key={v.key} r={r} source={source} well={well} />}
       {v.drew && v.drew.seat !== me && <Robo key={drawn} from={well} to={() => fans.current[v.drew!.seat]?.getBoundingClientRect() ?? null} />}
-      {r.me && <p className={`dm-aviso ${say ? '' : 'nada'}`} role="status"><span key={say}>{say}{turn && <b>{s}</b>}</span></p>}
+      {enMano(r) && <p className={`dm-aviso ${say ? '' : 'nada'}`} role="status"><span key={say}>{say}{turn && <b>{s}</b>}</span></p>}
       {seated && (
         <section className="dm-atril">
           <i className="dm-mecha">{turn && <u key={r.endsAt} style={{ animationDuration: `${r.total}ms`, animationDelay: `${-gone(r)}ms` }} />}</i>
           <Atril r={r} hand={over ? [] : hand} turn={turn} may={may} picked={picked} pick={pick} hover={hover} play={play} well={well} />
         </section>
       )}
-      {r.me && <footer className="dm-bajo"><ReactionBar r={r} caras={false} /></footer>}
+      {enMano(r) && <footer className={`dm-bajo ${r.mira ? 'vi-abajo' : ''}`}><ReactionBar r={r} caras={false} /></footer>}
       {prize && prize.n === v.n && <p key={v.won.length} className={`dm-premio par-${sideOf(v.pairs, prize.seat)}`} role="status">{PRIZES[prize.kind]}<b>+{prize.points}</b></p>}
       {over && act1 === 0 && <Titulo r={r} />}
       {over && act1 > 0 && <Cuenta r={r} me={me} />}

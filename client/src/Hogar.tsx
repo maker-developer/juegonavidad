@@ -14,6 +14,7 @@ import { goTo, Nav } from './Nav.tsx';
 import { goal, enter, lastMe, game, letters, minutes, pack, profile, rounds, squares } from './net.ts';
 import { PickGame, PickLetters, PickPack, PickGoal, PickRounds, PickSquares, PickTime, Step, useSteps } from './Pasos.tsx';
 import { shrink } from './photo.ts';
+import { Cartelera } from './Vivo.tsx';
 import { Help } from './Reglas.tsx';
 import { tap } from './sound.ts';
 import './hogar.css';
@@ -170,7 +171,7 @@ export function Home({ signal }: { signal?: ReactNode }) {
         <Escena face={welcome ? my : undefined} signal={signal}><Logo live={fresh()} /></Escena>
         <div className="abajo">
           {locked ? (
-            <><div className="card">{session && social ? <social.Login s={session} title={gate} /> : <Hueco title={gate} />}</div>
+            <><Cartelera /><div className="card">{session && social ? <social.Login s={session} title={gate} /> : <Hueco title={gate} />}</div>
               <button className="suave" onClick={() => { setTv(true); setError(''); }}><Tele /> Esta pantalla es la TV</button></>
           ) : (
             <form className="card welcome" onSubmit={start}>
@@ -204,6 +205,7 @@ export function Home({ signal }: { signal?: ReactNode }) {
             <button className="btn blanco teclado" onClick={typeCode}><Boleto />Código</button></div>
         )}
         {steps.step === 'inicio' && oops}
+        <Cartelera />
         {who && <Friends />}
       </div>
       {social && <social.PushTip />}

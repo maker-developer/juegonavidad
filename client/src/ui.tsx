@@ -62,6 +62,9 @@ export function Frame({ id }: { id: string | null | undefined }) {
   return art ? <svg className="marco" viewBox="0 0 120 120" aria-hidden dangerouslySetInnerHTML={{ __html: art }} /> : null;
 }
 
+/** Se ve en un teléfono: el de quien juega o el de quien mira. Lo demás es una TV. */
+export const enMano = (r: RoomView) => !!r.me || !!r.mira;
+
 export function Avatar({ r, p, className = '' }: { r: RoomView; p: PlayerView | undefined; className?: string }) {
   if (!p) return <span className={`avatar ${className}`}><b>?</b></span>;
   // Al acabar, a quien ya se fue a su casa no se le apaga la cara: solo a quien dejó la partida a la mitad.

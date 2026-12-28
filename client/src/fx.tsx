@@ -8,6 +8,7 @@ import { react, socket } from './net.ts';
 import { bop } from './sound.ts';
 import { Figura } from './tiles.tsx';
 import { Avatar, byId, nameOf, names } from './ui.tsx';
+import { Butaca } from './Vivo.tsx';
 
 const FEST = ['#ff5a6b', '#ffc42e', '#2cc67c', '#38a1ff', '#8f63ff', '#fff'];
 
@@ -158,15 +159,16 @@ export function ReactionBar({ r, solo, caras = true }: { r: RoomView; solo?: boo
   };
   const voz = useCompany(r) ? 'con-voz' : '';
   return (
-    <div className={`palco ${voz} ${solo ? 'solo' : ''}`}>
+    <div className={`palco ${voz} ${solo ? 'solo' : ''} ${r.mira ? 'vi-palco' : ''}`}>
       {!r.tv && !solo && caras && <Grada r={r} />}
+      {r.mira && <Butaca />}
       <div className="emojis" role="group" aria-label="Reacciones">
         {!solo && REACTIONS.map((e) => {
           const now = hot?.e === e;
           return <button key={e} className={now ? 'va vive' : ''} aria-label={reactionName(e)} onClick={() => send(e)}><span key={now ? hot.at : 0}><Emo e={e} /></span>{now && r.tv && <i key={`v${hot.at}`} className="lanzada"><Emo e={e} borde /></i>}</button>;
         })}
       </div>
-      <Micro r={r} />
+      {!r.mira && <Micro r={r} />}
     </div>
   );
 }

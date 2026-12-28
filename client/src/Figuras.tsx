@@ -225,7 +225,15 @@ export const Rueda = fig(<>
   <circle cx="24" cy="22" r="7.8" fill={GREY2} /><ellipse cx="24" cy="23.2" rx="7" ry="6.4" fill={INK} />{shine('M13 17.5c1-2.3 2.5-4 4.7-5.2', GREY3)}
 </>, 'engranaje');
 
+/** En vivo: la cámara de grabar, con sus dos carretes. */
+export const Rodaje = fig(<>
+  <circle cx="14" cy="13" r="9.5" fill={GOLD2} /><circle cx="14" cy="12" r="9.5" fill={GOLD} /><circle cx="14" cy="12" r="3.4" fill={INK} /><circle cx="31" cy="14.500" r="7.500" fill={GOLD2} /><circle cx="31" cy="13.500" r="7.500" fill={GOLD} /><circle cx="31" cy="13.500" r="2.700" fill={INK} />
+  <path fill={INK} d="M35 30.500 46 24v18l-11-6z" /><rect x="3" y="22" width="34" height="22" rx="6.500" fill={RED2} /><rect x="3" y="20" width="34" height="21.500" rx="6.500" fill={RED} />{shine('M8 27.500c0-2 1-3.500 3-3.500', RED3)}
+</>, 'vivo');
+
 // ───────── Signos de un color ─────────
+/** Cuánta gente mira. */
+export const Ojo = sign(<><path stroke="currentColor" strokeWidth="3" d="M2.200 12C4.500 7.500 8 5.200 12 5.200s7.500 2.300 9.800 6.800c-2.300 4.500-5.800 6.800-9.800 6.800S4.500 16.500 2.200 12z" /><circle cx="12" cy="12" r="3.600" fill="currentColor" /></>);
 export const Puntos = sign(<g fill="currentColor"><circle cx="4.6" cy="12" r="2.6" /><circle cx="12" cy="12" r="2.6" /><circle cx="19.4" cy="12" r="2.6" /></g>);
 export const Lupa = sign(<><circle cx="10.3" cy="10.3" r="6.8" stroke="currentColor" strokeWidth="3.2" /><path stroke="currentColor" strokeWidth="4" d="M16 16l4.7 4.7" /></>);
 export const Visto = sign(<path stroke="currentColor" strokeWidth="3.7" d="M4.3 13l5 5L19.7 6.5" />);

@@ -18,12 +18,13 @@ import './hogar.css';
 import './horno.css';
 import './microfono.css';
 import './charla.css';
+import './vivo.css';
 import { report, watchScreen } from './fallos.ts';
 import { Component, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { RoomView } from '../../shared/types.ts';
 import { Listo } from './Iconos.tsx';
-import { lastMe, quit, seat, useAsleep, useRoom } from './net.ts';
+import { lastMe, mirando, quit, seat, useAsleep, useRoom } from './net.ts';
 import { boot } from './cuenta.ts';
 import { bringSocial, useSocial } from './aparte.ts';
 import { bootChat, joinFrom } from './chat.ts';
@@ -32,6 +33,7 @@ import { bringTable, cradle } from './Escena.tsx';
 import { Home } from './Hogar.tsx';
 import { Sure } from './sure.tsx';
 import { calm, morph } from './transicion.ts';
+import { EnVivo } from './Vivo.tsx';
 import ave from './ave.svg';
 
 type Screen = 'carga' | 'vuelve' | 'inicio' | 'sala' | 'juego';
@@ -122,7 +124,8 @@ function App() {
   return (
     <>
       {screen !== 'inicio' && signal}
-      {Part && r ? <Part key={screen === 'sala' ? r.code : screen} r={r} /> : screen === 'inicio' ? <Home signal={signal} /> : screen === 'vuelve' ? <Boot text="Volviendo a la sala…" exit="Salir de esa sala" /> : <Boot />}
+      {Part && r ? <Part key={screen === 'sala' ? r.code : screen} r={r} /> : screen === 'inicio' ? <Home signal={signal} /> : screen === 'vuelve' ? <Boot text={mirando() ? 'Entrando a mirar…' : 'Volviendo a la sala…'} exit={mirando() ? 'Ir al inicio' : 'Salir de esa sala'} /> : <Boot />}
+      <EnVivo r={room} />
       {social && <social.Social r={room} />}
       <Sure />
     </>

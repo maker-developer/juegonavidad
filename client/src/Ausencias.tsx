@@ -4,7 +4,7 @@ import type { GoneView, PlayerView, RoomView } from '../../shared/types.ts';
 import { Pausa } from './IconosJuego.tsx';
 import { act, serverNow } from './net.ts';
 import { tap } from './sound.ts';
-import { Avatar, brief, byId } from './ui.tsx';
+import { Avatar, brief, byId, enMano } from './ui.tsx';
 
 /*
  * Lo que se ve cuando falta gente: la pausa, la espera con lo que queda para volver y el aviso de que alguien ya no sigue.
@@ -43,7 +43,7 @@ export function EnPausa({ r }: { r: RoomView }) {
     return () => { delete top.dataset.parada; };
   }, []);
   return (
-    <div className={`en-pausa piel ${r.wait ? 'falta' : ''} ${r.me ? '' : 'en-grande'}`} role="status">
+    <div className={`en-pausa piel ${r.wait ? 'falta' : ''} ${enMano(r) ? '' : 'en-grande'}`} role="status">
       <div>
         {r.wait ? <Espera r={r} /> : <><Pausa /><b>En pausa</b></>}
         {!!r.me && r.me === r.hostId && <button className={`btn ${r.wait ? 'blanco' : 'mango'}`} onClick={go}>{r.wait ? 'Esperar más' : 'Seguir'}</button>}
@@ -74,5 +74,5 @@ export function SeFue({ r }: { r: RoomView }) {
     return () => clearTimeout(t);
   }, [note]);
   if (!note) return null;
-  return <p key={note.text} className={`se-fue ${r.me ? '' : 'en-grande'} ${note.faces.length ? '' : 'sin-cara'}`} style={{ animationDelay: `0s, ${note.more ? 4.7 : 3.5}s` }} role="status"><Caras r={r} list={note.faces} /><span>{note.text}{note.more && <small>{note.more}</small>}</span></p>;
+  return <p key={note.text} className={`se-fue ${enMano(r) ? '' : 'en-grande'} ${note.faces.length ? '' : 'sin-cara'}`} style={{ animationDelay: `0s, ${note.more ? 4.7 : 3.5}s` }} role="status"><Caras r={r} list={note.faces} /><span>{note.text}{note.more && <small>{note.more}</small>}</span></p>;
 }

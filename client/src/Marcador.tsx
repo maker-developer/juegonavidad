@@ -11,6 +11,7 @@ import { serverNow } from './net.ts';
 import { tap } from './sound.ts';
 import { Figura } from './tiles.tsx';
 import { Avatar, brief, byId, fmt, leavers, nameOf, Num, onTurn, ranked, table } from './ui.tsx';
+import { Comparte } from './Vivo.tsx';
 
 /** ¿Corre el tiempo para alguien? Mientras dura el suspenso se esconde. */
 export function timed(r: RoomView): boolean {
@@ -207,7 +208,7 @@ export function Hud({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const show = () => { tap(); setOpen(true); };
   return (
     <header className="hud">
-      <div className="hud-fila">{menu}<div>{timed(r) ? <Clock r={r} /> : <Tiempo r={r} />}</div><ChatButton room write /></div>
+      <div className="hud-fila">{menu}<div>{timed(r) ? <Clock r={r} /> : <Tiempo r={r} />}</div>{r.mira ? <Comparte r={r} /> : <ChatButton room write />}</div>
       {/* En la mesa redonda, los puntos están en el sitio de cada quien. */}
       {!r.impostor?.theme && <>{r.tv ? <Yo r={r} show={show} /> : <Ranking key={String(flat)} r={r} tv={flat} show={show} />}<Passed r={r} /></>}
       <Hoja open={open} close={() => setOpen(false)} title="Ranking">

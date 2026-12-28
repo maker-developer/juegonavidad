@@ -39,6 +39,7 @@ export function Backdrop({ tone, rays, bar = TONES[tone] }: { tone: Tone; rays?:
 export const judging = (r: RoomView) => r.phase === 'check' && !!r.me && !r.players.find((p) => p.id === r.me)?.done && r.basta!.words!.some((w) => w.ok === null && !w.ids.includes(r.me!));
 /** ¿Tiene algo que tocar? Entonces los emojis dejan todo el sitio a los botones. */
 export function busy(r: RoomView): boolean {
+  if (!r.me) return false;
   const t = r.turn;
   const g = r.mini;
   const mine = t?.targetId === r.me;
