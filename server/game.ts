@@ -563,6 +563,8 @@ export class Room implements Table {
     this.forfeit = this.camps(rest) < 2;
     this.engine?.finish();
     if (this.phase !== 'podium') this.toPodium();
+    // Se cortó porque se fue gente, sin que nadie pudiera desempatar: con lo mismo hecho empatan, y no se sortea.
+    if (this.champion?.why === 'la suerte') this.champion = null;
   }
   /** En las preguntas, si le tocaba a quien se fue, le toca a otra persona. */
   private without(id: string) {

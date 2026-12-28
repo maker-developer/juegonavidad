@@ -140,7 +140,7 @@ function tellTrivia(room: Room, all: Result[]): Story | null {
   const gap = first.p.score - second.p.score;
   const lines: StoryLine[] = [];
   lines.push({ icon: 'corona', text: gap === 0
-    ? `${first.p.name} y ${second.p.name} empataron a puntos y hubo que desempatar.`
+    ? `${both([first.p, second.p])} empataron a puntos y hubo que desempatar.`
     : gap <= 60 ? `Por ${times(gap, 'punto', 'puntos')} no ganó ${second.p.name}. Esa duele.`
       : gap >= 500 ? `Le sacó ${gap} puntos a ${second.p.name}. Eso fue un abuso.`
         : `${second.p.name} se quedó a ${gap} puntos.` });
@@ -189,7 +189,7 @@ function tellBasta(room: Room, basta: Basta, all: Result[]): Story | null {
   const lines: StoryLine[] = [];
   const gap = first.p.score - second.p.score;
   lines.push({ icon: 'corona', text: gap === 0
-    ? `${first.p.name} y ${second.p.name} empataron a puntos y hubo que desempatar.`
+    ? `${both([first.p, second.p])} empataron a puntos y hubo que desempatar.`
     : gap <= 100 ? `Por ${times(gap, 'punto', 'puntos')} no ganó ${second.p.name}. Una palabra y era otra historia.`
       : gap >= 1000 ? `Le sacó ${gap} puntos a ${second.p.name}. Eso fue un abuso.`
         : `${second.p.name} se quedó a ${gap} puntos.` });
@@ -230,7 +230,7 @@ function tellImpostor(room: Room, impostor: Impostor, all: Result[]): Story | nu
   const lines: StoryLine[] = [];
   const gap = first.p.score - second.p.score;
   lines.push({ icon: 'corona', text: gap === 0
-    ? `${first.p.name} y ${second.p.name} empataron a puntos y hubo que desempatar.`
+    ? second.place === 1 ? `${both([first.p, second.p])} empataron a ${points(first.p.score)}. Esto pide revancha.` : `${both([first.p, second.p])} empataron a puntos y hubo que desempatar.`
     : gap <= 100 ? `Por ${times(gap, 'punto', 'puntos')} no ganó ${second.p.name}. Un voto y era otra historia.`
       : `${second.p.name} se quedó a ${gap} puntos.` });
   const thief = impostor.best && room.face(impostor.best.id);

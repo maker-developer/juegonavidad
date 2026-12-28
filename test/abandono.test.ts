@@ -64,6 +64,21 @@ test('con más gente la partida sigue sin quien se fue, y la gana la última per
   }
 });
 
+test('El impostor se acaba al quedar dos: gana quien lleve más puntos y, si llevan los mismos, empatan sin sorteo', (t) => {
+  clock(t);
+  for (const ahead of [false, true]) {
+    const room = start('impostor', 4);
+    // La ronda a medias no cuenta: los puntos son los que había al repartir.
+    if (ahead) (room.impostor as unknown as { marks: Map<string, { score: number }> }).marks.get(by(room, 'J3').id)!.score = 100;
+    room.quit(by(room, 'J0').id);
+    assert.ok(room.playing);
+    room.quit(by(room, 'J1').id);
+    assert.deepEqual(result(room), { phase: 'podium', forfeit: false, won: ahead ? ['J3'] : ['J2', 'J3'], gone: ['J0 sale', 'J1 sale'] });
+    assert.deepEqual(room.standings().map((x) => x.edge), [null, null]);
+    room.destroy();
+  }
+});
+
 test('sin señal: si se puede seguir, tres minutos para volver; si no, la partida se para y se espera uno', (t) => {
   const pass = clock(t);
   for (const game of ALL.filter((g) => GAMES[g].min === 2)) {

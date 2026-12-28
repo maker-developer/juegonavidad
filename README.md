@@ -16,6 +16,7 @@ Siempre se juega con personas: hacen falta dos, y cuatro en El impostor. Vale ig
 |---|---|
 | Alguien abandona | Pierde y sale de la sala. Los demás siguen, y en el final se ve que se fue |
 | Se queda una sola persona | Gana, sin seguir jugando. Por parejas, gana la que quede |
+| En El impostor quedan dos | Se acaba, porque no se puede jugar. Gana quien lleve más puntos y, con los mismos, empatan |
 | Alguien pierde la señal | Se le guarda el sitio 3 minutos. Si no vuelve, es como si abandonara |
 | Sin esa persona no se puede seguir | La partida se para y se la espera 1 minuto, con la cuenta a la vista. Quien manda en la sala puede esperar más |
 | Alguien vuelve después de perder | Entra otra vez con los puntos de quien menos tenga: irse no da ventaja |
