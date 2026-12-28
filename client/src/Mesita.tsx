@@ -40,7 +40,7 @@ export function Mesita({ r, invite }: { r: RoomView; invite?: () => void }) {
         {v.seats.map((id, i) => {
           const p = byId(r, id), at = WHERE[(i - bottom + 4) % 4];
           return (
-            <div key={at} className={`asiento en-${at} par-${team(i)} ${p ? (p.connected ? '' : 'lejos') : 'vacio'} ${sel && sel === id ? 'elegido' : ''} ${sel && sel !== id ? 'cambia' : ''}`}>
+            <div key={at} className={`silla en-${at} par-${team(i)} ${p ? (p.connected ? '' : 'lejos') : 'vacio'} ${sel && sel === id ? 'elegido' : ''} ${sel && sel !== id ? 'cambia' : ''}`}>
               <button onClick={() => touch(p, i)} disabled={!r.me} aria-pressed={!!sel && sel === id} aria-label={p ? p.name : 'Puesto libre'}><span key={id ?? 'libre'}>{p ? face(p) : <i className="hueco-libre"><Mas /></i>}</span><b>{p ? brief(r, p, 9) : 'Libre'}</b></button>
               {p && !sel && out(p)}
             </div>
