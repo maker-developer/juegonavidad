@@ -19,6 +19,10 @@ export function brief(r: RoomView, p: PlayerView | undefined, max = 9): string {
 /** Cambia cuando entra alguien, se va o cambia de cara. */
 export const crew = (r: RoomView) => r.players.map((p) => `${p.id}${p.photo}${p.color}${p.frame ?? ''}`).join();
 export const ranked = (r: RoomView) => [...r.players].sort((a, b) => (a.place || 99) - (b.place || 99));
+/** Quienes dejaron la partida. A quien sacaron no se le cuenta, y quien volvió a entrar ya sale con los demás. */
+export const leavers = (r: RoomView) => r.gone.filter((p) => p.why !== 'sacado' && !r.players.some((q) => q.place > 0 && (p.alias ? q.alias === p.alias : q.name === p.name)));
+/** Todo el mundo, de mejor a peor, y al final quienes se fueron. En el podio no sale quien solo miraba. */
+export const table = (r: RoomView): PlayerView[] => [...ranked(r).filter((p) => p.place > 0 || r.phase !== 'podium'), ...leavers(r)];
 /** De quién es el momento: el turno, quien tiene la bomba o quien tira la letra. */
 export const onTurn = (r: RoomView) => (r.domino ? (r.domino.turn === null ? null : r.domino.seats[r.domino.turn]) : r.impostor ? r.impostor.speaker ?? (r.phase === 'guess' ? r.impostor.caught![0] : null) : r.basta ? (r.phase === 'toss' || r.phase === 'letter' ? r.basta.thrower : r.phase === 'round' ? r.basta.caller : null) : r.mini ? r.mini.holder : r.turn?.targetId);
 export const fmt = (n: number) => String(n).replace('-', '−');
@@ -60,8 +64,10 @@ export function Frame({ id }: { id: string | null | undefined }) {
 
 export function Avatar({ r, p, className = '' }: { r: RoomView; p: PlayerView | undefined; className?: string }) {
   if (!p) return <span className={`avatar ${className}`}><b>?</b></span>;
+  // Al acabar, a quien ya se fue a su casa no se le apaga la cara: solo a quien dejó la partida a la mitad.
+  const off = !p.connected && (r.phase !== 'podium' || r.gone.some((x) => x.id === p.id));
   return (
-    <span className={`avatar ${className} ${p.connected ? '' : 'off'} ${p.frame ? 'framed' : ''}`} data-quien={p.id} style={{ '--c': p.color } as CSSProperties}>
+    <span className={`avatar ${className} ${off ? 'off' : ''} ${p.frame ? 'framed' : ''}`} data-quien={p.id} style={{ '--c': p.color } as CSSProperties}>
       {p.photo ? <img src={`/foto/${r.code}/${p.id}?v=${p.photo}`} alt="" /> : <b>{[...p.name][0]?.toUpperCase()}</b>}
       <Frame id={p.frame} />
     </span>

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ends, halves, lay, sideOf, sides, team, type Laid, type Side } from '../../shared/domino.ts';
+import { listed } from '../../shared/texto.ts';
 import type { DominoPrize, DominoView, RoomView } from '../../shared/types.ts';
 import { camera, chain, landing, type Mat, type Spot } from './cadena.ts';
 import { ChatButton } from './Chat.tsx';
@@ -273,7 +274,7 @@ function Robo({ from, to }: { from: () => Rect | null; to: () => Rect | null }) 
 const sideName = (r: RoomView, side: number, me: number) => {
   const name = (i: number) => brief(r, byId(r, r.domino!.seats[i]), 9);
   if (!r.domino!.pairs) return side === me ? 'Tú' : name(side);
-  return me >= 0 ? (team(me) === side ? 'Nosotros' : 'Ellos') : `${name(side)} y ${name(side + 2)}`;
+  return me >= 0 ? (team(me) === side ? 'Nosotros' : 'Ellos') : listed([name(side), name(side + 2)]);
 };
 
 /** El marcador, en una placa de latón. Al tocarlo sale la libreta. */
@@ -338,7 +339,7 @@ function Cuenta({ r, me }: { r: RoomView; me: number }) {
         ); })}
       </div>
       {prizes.length > 0 && <p className="dm-extras">{prizes.map((x, k) => <span key={k} className={`par-${side(x.seat)}`}>{PRIZES[x.kind].replace(/[¡!]/g, '')} <b>+{x.points}</b></span>)}</p>}
-      <p className={`dm-total ${e.team === null ? '' : `par-${e.team}`}`}>{e.team === null ? <span>Igualados: nadie anota</span> : <><span>{sideName(r, e.team, me)}</span><b>+{e.points}</b></>}</p>
+      <p className={`dm-total ${e.team === null ? '' : `par-${e.team}`}`}>{e.team === null ? <span>{e.kind === 'domino' ? 'Nadie anota' : 'Igualados: nadie anota'}</span> : <><span>{sideName(r, e.team, me)}</span><b>+{e.points}</b></>}</p>
       {mine && <button className={`btn ${mine.done ? 'blanco' : 'mango'}`} disabled={mine.done} onClick={() => { tap(); act({ type: 'seen' }); }}><i className="dm-gasta" style={{ animationDuration: `${r.total}ms`, animationDelay: `${-gone(r)}ms`, animationPlayState: r.paused === null ? 'running' : 'paused' }} />{last ? 'Ver el podio' : 'Otra mano'}</button>}
     </section>
   );
