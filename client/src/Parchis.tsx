@@ -11,7 +11,8 @@ import { Cara, Peon, Tabla, warmPieces } from './Peon.tsx';
 import { ding, knock, swoop, tap, toc, win } from './sound.ts';
 import { FULL, homeAt, layout, placeAt, spot, type Point } from './tablon.ts';
 import { calm } from './transicion.ts';
-import { Avatar, brief, byId, Clave, nameOf } from './ui.tsx';
+import { Avatar, brief, byId, Clave, enMano, nameOf } from './ui.tsx';
+import { Comparte } from './Vivo.tsx';
 import './parchis.css';
 
 /** Lo que ya corrió del reloj, para que una animación entre por donde va. */
@@ -317,7 +318,7 @@ export function Parchis({ r, menu }: { r: RoomView; menu: ReactNode }) {
   const v = r.parchis!, own = useRef(-1);
   // Quien lleva dos colores porque su pareja se fue sigue viendo la mesa desde su sitio.
   if (!r.me || v.seats[own.current] !== r.me) own.current = r.me ? v.seats.indexOf(r.me) : -1;
-  const seated = own.current >= 0, seat = seated ? own.current : 0, turn = seated && v.turn !== null && v.seats[v.turn] === r.me && PLAYING.has(r.phase);
+  const seated = own.current >= 0, hand = enMano(r), seat = seated ? own.current : 0, turn = seated && v.turn !== null && v.seats[v.turn] === r.me && PLAYING.has(r.phase);
   const [picked, pick] = useState<number | null>(null);
   const [die, setDie] = useState<number | null>(null);
   const [sent, setSent] = useState('');
@@ -335,16 +336,16 @@ export function Parchis({ r, menu }: { r: RoomView; menu: ReactNode }) {
   useEffect(() => { if (r.phase === 'stuck') { const t = setTimeout(knock, 120); return () => clearTimeout(t); } }, [r.phase, v.n]);
   const told = useTold(r), say = !seated && r.me && r.phase === 'first' && !told ? 'Esperas tu puesto' : sayOf(r, turn, told), at = v.turn !== null && (r.phase !== 'first' || told) ? v.turn : null;
   return (
-    <main className={`pa piel oscura ${r.me ? (seated ? 'pa-juega' : 'pa-mira') : 'pa-tv'} ${mine ? 'pa-toca' : ''} ${mine && s <= 5 ? 'pa-apura' : ''} ${r.phase === 'crown' ? 'pa-fin' : ''}`} data-de={v.turn ?? undefined}>
+    <main className={`pa piel oscura ${seated ? 'pa-juega' : r.mira ? 'pa-publico' : hand ? 'pa-mira' : 'pa-tv'} ${mine ? 'pa-toca' : ''} ${mine && s <= 5 ? 'pa-apura' : ''} ${r.phase === 'crown' ? 'pa-fin' : ''}`} data-de={v.turn ?? undefined}>
       <header className="pa-alto">
-        {r.me ? menu : <div className="pa-menu">{menu}</div>}
-        {r.me ? <p className={`pa-placa ${say ? '' : 'pa-nada'}`} role="status">{at !== null && <Peon key={at} c={at} />}<span key={say}>{say}</span>{mine && <b>{s}</b>}</p>
+        {hand ? menu : <div className="pa-menu">{menu}</div>}
+        {hand ? <p className={`pa-placa ${say ? '' : 'pa-nada'}`} role="status">{at !== null && <Peon key={at} c={at} />}<span key={say}>{say}</span>{mine && <b>{s}</b>}</p>
           : <Turno key={at ?? 'nadie'} r={r} at={at} />}
-        {r.me ? <ChatButton room write /> : <Clave code={r.code} />}
+        {r.mira ? <Comparte r={r} /> : r.me ? <ChatButton room write /> : <Clave code={r.code} />}
       </header>
       <Tablon r={r} seat={seat} live={live} die={die} picked={picked} pick={pick} send={(i, g) => { setSent(now); act({ type: 'hop', i, count: g.n, n: v.n, ...(g.both && { both: true }) }); }} />
       <Bandeja r={r} turn={turn && r.paused === null} live={live} die={die} setDie={(n) => { tap(); pick(null); setDie(die === n ? null : n); }} />
-      {r.me && <footer className="pa-bajo"><ReactionBar r={r} caras={false} /></footer>}
+      {hand && <footer className={`pa-bajo ${r.mira ? 'vi-abajo' : ''}`}><ReactionBar r={r} caras={false} /></footer>}
       {r.phase === 'crown' && v.won !== null && <Gana r={r} />}
     </main>
   );

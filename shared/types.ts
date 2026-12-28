@@ -316,7 +316,7 @@ export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' 
 export const DOORS = ['privada', 'amistades', 'publica'] as const;
 export type Door = (typeof DOORS)[number];
 /** Los juegos que todavía no están preparados para quien mira: sus partidas son siempre privadas. */
-export const UNSEEN: readonly Game[] = ['parchis'];
+export const UNSEEN: readonly Game[] = [];
 /** Una partida que se puede mirar, como sale en el inicio. `id` abre su enlace y sus fotos; el código de la sala no sale nunca. */
 export interface LiveCard {
   id: string; game: Game; host: string; people: { id: string; name: string; photo: number; color: string; frame: string | null }[]; count: number;
