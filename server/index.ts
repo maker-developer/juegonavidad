@@ -7,13 +7,14 @@ import { deflateSync, inflateSync } from 'node:zlib';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { MAX_PLAYERS, Room, SCALE, type Gone, type Player, type Snapshot } from './game.ts';
-import { GAMES, REACTIONS, STICKERS, type Action, type RoomMessage } from '../shared/types.ts';
+import { GAMES, REACTIONS, STICKERS, type Action, type LiveCard, type RoomMessage } from '../shared/types.ts';
 import { Trees } from './tree.ts';
 import { Accounts, mailer } from './cuentas.ts';
 import { openDb } from './db.ts';
 import { Faults } from './fallos.ts';
 import { Voices } from './microfono.ts';
 import { doors, evict, stayAwake } from './sitio.ts';
+import { Lives } from './vivo.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(import.meta.dirname, '../dist');
@@ -49,18 +50,20 @@ const { moved, gone, page } = doors(app, {
   dist: DIST, home: PUBLIC_URL, old: RENDER_EXTERNAL_URL, open, until,
   pass: async (req) => (await accounts?.pass(req)) ?? '', arrive: async (req, res, pass) => { await accounts?.arrive(req, res, pass); },
   game: (code) => { const r = rooms.get(code); return r && GAMES[r.game].name; },
+  live: (id) => { const r = lives.room(id); return r && r.door === 'publica' ? { game: GAMES[r.game].name, people: r.players.filter((p) => p.connected).map((p) => p.name) } : undefined; },
 });
 if (PUBLIC_URL && RENDER_EXTERNAL_URL) stayAwake(PUBLIC_URL);
 const faults = new Faults();
 faults.routes(app);
 app.get('/api/red', (_req, res) => { res.json({ url: lanUrl() }); });
 app.get('/foto/:code/:id', (req, res) => {
-  const photo = rooms.get(req.params.code)?.face(req.params.id)?.photo;
+  const photo = (rooms.get(req.params.code) ?? lives.room(req.params.code))?.face(req.params.id)?.photo;
   if (!photo) { res.status(404).end(); return; }
   res.set({ 'Content-Type': photo.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
   res.send(photo.data);
 });
 const voices = new Voices(io, (code) => rooms.get(code));
+const lives = new Lives(io, { rooms: () => rooms.values(), ties: async (s) => (await accounts?.ties(s)) ?? null, strict: () => !!accounts?.required });
 const trees = new Trees(io, app, {
   newCode, parsePhoto, isRoom: (code) => rooms.has(code),
   moveScreens(seat: any, code) {
@@ -171,12 +174,13 @@ const lastSaved = new WeakMap<Room, Snapshot>();
 const lastUsed = new WeakMap<Room, number>();
 
 /** Un recado corto para todos los aparatos de la sala. */
-const whisper = (room: Room, event: string, data: unknown) => { io.to(room.code).emit(event, data); };
+const whisper = (room: Room, event: string, data: unknown) => { lives.relay(room.code, event, data); };
 
 function broadcast(room: Room) {
   accounts?.record(room);
   accounts?.turn(room);
   voices.follow(room);
+  lives.follow(room);
   const ids = io.sockets.adapter.rooms.get(room.code);
   if (!ids) return;
   giveHeld(room, ids);
@@ -236,7 +240,7 @@ function newCode() {
  * `gone`: la sala o el puesto ya no existen, no vale la pena reintentar. `why`: la sala sigue, pero sin esa persona; la dejó, se le acabó
  * el tiempo para volver, la sacaron o, si no estaba jugando, simplemente ya no está.
  */
-type Reply = (r: { ok: true; code: string; token?: string; tree?: boolean } | { ok: false; error: string; gone?: boolean; login?: boolean; why?: Gone['why'] | 'fuera' }) => void;
+type Reply = (r: { ok: true; code?: string; token?: string; tree?: boolean; list?: LiveCard[]; on?: boolean } | { ok: false; error: string; gone?: boolean; login?: boolean; why?: Gone['why'] | 'fuera' }) => void;
 
 /** Las conexiones de un puesto: puede haber más de una, si tiene el juego abierto en dos pestañas. */
 const holding = (code: string, id: string) =>
@@ -257,11 +261,13 @@ function enter(s: Socket, room: Room, player: Player | null) {
   held.delete(s);
   s.emit('estado', room.view(player?.id ?? null));
   if (player) s.emit('sala:chats', deaf(room, player.id) ? [] : talks.get(room) ?? []);
+  lives.greet(s);
 }
 
 /** Esta conexión deja la sala. Si era la última de su puesto y no vuelve enseguida, esa persona está sin señal. */
 function leave(s: Socket) {
   const { code, playerId } = s.data as { code?: string; playerId?: string | null };
+  lives.out(s);
   s.data = {};
   if (!code) return;
   s.leave(code);
@@ -389,7 +395,8 @@ io.on('connection', (s) => {
 
   // Un móvil que se desbloquea pregunta si sigue dentro y recibe el estado al día.
   on('sincronizar', (_d, reply) => {
-    const { code, playerId } = s.data;
+    const { code, playerId } = s.data, seen = lives.see(s);
+    if (seen) { s.emit('estado', seen); return reply({ ok: true, code: seen.code }); }
     const room = rooms.get(code);
     if (!room || (playerId && !room.get(playerId))) return reply({ ok: false, error: 'fuera' });
     s.emit('estado', room.view(playerId ?? null));
@@ -399,9 +406,30 @@ io.on('connection', (s) => {
   let lastReaction = 0;
   on('reaccion', (d) => {
     const { code, playerId } = s.data;
-    if (!playerId || !REACTIONS.includes(d.emoji) || Date.now() - lastReaction < 350) return;
+    if (!REACTIONS.includes(d.emoji) || Date.now() - lastReaction < 350) return;
     lastReaction = Date.now();
-    io.to(code).emit('reaccion', { id: playerId, emoji: d.emoji });
+    if (s.data.mira) lives.cheer(s, d.emoji);
+    else if (playerId) lives.relay(code, 'reaccion', { id: playerId, emoji: d.emoji });
+  });
+
+  // ───────── En vivo: mirar sin jugar ─────────
+
+  let looked = 0;
+  on('vivos', async (_d, reply) => {
+    if (Date.now() - looked < 500) return reply({ ok: false, error: 'Espera un momento' });
+    looked = Date.now();
+    reply({ ok: true, code: '', list: await lives.list(s) });
+  });
+  on('mirar', async (d, reply) => {
+    if (s.data.playerId) return reply({ ok: false, error: 'Primero sal de tu sala' });
+    if (s.data.code) leave(s);
+    await lives.enter(s, d.id, reply);
+  });
+  on('quiero', (d, reply) => lives.wish(s, d.on === true, cleanName(d.name), reply));
+  on('quiero:responder', (d, reply) => {
+    const room = rooms.get(s.data.code);
+    if (!room) return reply({ ok: false, error: 'Ya no estás en la sala' });
+    lives.answer(s, room, d.id, d.yes === true, reply);
   });
 
   let talk: number[] = [];
@@ -446,6 +474,7 @@ setInterval(() => {
     if (Date.now() - room.touched > ROOM_TTL) {
       room.destroy();
       rooms.delete(code);
+      lives.drop(code);
     }
   }
 }, 10 * 60 * 1000).unref();

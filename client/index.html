@@ -25,11 +25,11 @@
     <meta name="apple-mobile-web-app-title" content="Sabichoso" />
     <meta name="mobile-web-app-capable" content="yes" />
     <script>
-      // Antes de nada: los enlaces cortos (/KMPT, /@ana49, /tv, /tv/KMPT) pasan a ser los de siempre,
+      // Antes de nada: los enlaces cortos (/KMPT, /@ana49, /tv, /tv/KMPT, /vivo/x7k2mq9b) pasan a ser los de siempre,
       // y lo que trae quien viene de la dirección vieja (client/mudanza.html) se guarda aquí si no había nada.
       (function () {
-        var l = location, m = /^\/(?:(tv)(?:\/([bcdfghjklmnpqrstvwxz]{4}))?|@(\w{3,20})|([bcdfghjklmnpqrstvwxz]{4}))\/?$/i.exec(l.pathname), q = l.search.slice(1), bag = /^#m=(.+)/.exec(l.hash);
-        if (m) q = (m[1] ? 'tv' + (m[2] ? '&sala=' + m[2] : '') : m[3] ? 'amigo=' + m[3] : 'sala=' + m[4]) + (q ? '&' + q : '');
+        var l = location, m = /^\/(?:(tv)(?:\/([bcdfghjklmnpqrstvwxz]{4}))?|@(\w{3,20})|([bcdfghjklmnpqrstvwxz]{4})|vivo\/([a-z0-9]{8}))\/?$/i.exec(l.pathname), q = l.search.slice(1), bag = /^#m=(.+)/.exec(l.hash);
+        if (m) q = (m[1] ? 'tv' + (m[2] ? '&sala=' + m[2] : '') : m[3] ? 'amigo=' + m[3] : m[4] ? 'sala=' + m[4] : 'vivo=' + m[5]) + (q ? '&' + q : '');
         if (bag) bag[1].split('&').forEach(function (x) {
           var i = x.indexOf('='), k = x.slice(0, i), v = x.slice(i + 1);
           if (['usadas', 'sonido', 'juego', 'paquete', 'minutos', 'letras', 'rondas', 'puntos'].indexOf(k) < 0) return;

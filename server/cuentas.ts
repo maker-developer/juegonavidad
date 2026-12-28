@@ -10,6 +10,7 @@ import type { Db } from './db.ts';
 import { SCALE, type Player, type Room } from './game.ts';
 import type { Voices } from './microfono.ts';
 import { tell } from './tabla.ts';
+import type { Ties } from './vivo.ts';
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 180;
@@ -305,7 +306,7 @@ export class Accounts {
   /** Con alguna forma de entrar configurada, para jugar hay que tener cuenta. */
   get required() { return !!(this.opt.google || this.opt.mail); }
   /** La cuenta de esta conexión. Si al conectar falló la base, lo intenta otra vez; si sigue fallando, avisa con un error. */
-  async player(s: Socket): Promise<{ id: string; alias: string } | null> {
+  async player(s: Socket): Promise<Row | null> {
     const u = (await this.who.get(s)) ?? (await this.fromCookie(s.handshake));
     if (u) this.who.set(s, Promise.resolve(u));
     return u;
@@ -431,6 +432,7 @@ export class Accounts {
   }
   /** La amistad entre dos personas cambió: sus listas y su conversación se ponen al día sin esperar. */
   private changed(ids: string[], except?: Socket, talks = true) {
+    for (const id of ids) this.bonds.delete(id);
     for (const id of ids) for (const s of this.live.get(id) ?? []) {
       if (s !== except) s.emit('amistades');
       if (talks) s.emit('chat', { kind: 'lista' });
@@ -449,6 +451,20 @@ export class Accounts {
       const rel = Accounts.rel(me, u);
       return { ...Accounts.card(u, rel), ...(rel === 'amigo' ? { status: this.status(u.id), duel: duel.get(u.id) ?? [0, 0] } : {}) };
     });
+  }
+  /** Con quién tiene amistad y con quién hay un bloqueo. Lo pregunta la lista de partidas en vivo cada pocos segundos: se guarda un rato. */
+  private bonds = new Map<string, { at: number; friends: Set<string>; blocked: Set<string> }>();
+  async ties(s: Socket): Promise<Ties | null> {
+    const u = await this.player(s);
+    if (!u) return null;
+    let x = this.bonds.get(u.id);
+    if (!x || Date.now() - x.at > 120_000) {
+      const rows = await this.db.query(`select case when a = $1 then b else a end id, state from friends where (a = $1 or b = $1) and state in ('amigos', 'bloqueo')`, [u.id]);
+      const all = (state: string) => new Set<string>(rows.filter((f) => f.state === state).map((f) => f.id));
+      if (this.bonds.size > 2000) this.bonds.clear();
+      this.bonds.set(u.id, (x = { at: Date.now(), friends: all('amigos'), blocked: all('bloqueo') }));
+    }
+    return { id: u.id, name: u.name, photo: u.photo_v, frame: u.frame, friends: x.friends, blocked: x.blocked };
   }
   private async between(me: string, other: string) {
     return (await this.db.query('select state, by_id from friends where a = $1 and b = $2', Accounts.pair(me, other)))[0] as { state: string; by_id: string } | undefined;
@@ -550,6 +566,7 @@ export class Accounts {
     }
     if (op === 'desbloquear') {
       await this.db.query(`delete from friends where a = $1 and b = $2 and state = 'bloqueo' and by_id = $3`, [a, b, me.id]);
+      for (const x of [me.id, id]) this.bonds.delete(x);
       return { ok: true, rel: null };
     }
     return { ok: false, error: 'No se pudo' };

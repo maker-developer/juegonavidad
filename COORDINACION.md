@@ -30,6 +30,8 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 ## Ahora mismo
 
+**Partidas en vivo (B, empezado el 28 de diciembre, sin publicar).** Lo pidió Alejandro: quien manda en la sala escoge si la partida es privada, solo para sus amistades o en vivo para cualquiera, y quien entra la mira, también sin cuenta. Quien mira va por una conexión aparte (`mirar`): no es una TV ni cuenta para la voz, y no recibe el código, las manos ni la copia de la partida. Archivos nuevos, de B: `server/vivo.ts`, `client/src/vivo.ts`, `Vivo.tsx`, `vivo.css` y `test/vivo.test.ts`. En los de A se tocan pocas líneas: `server/index.ts`, `server/game.ts` (`door`, `air` y la acción `door`), `server/sitio.ts`, `net.ts`, `main.tsx`, `Juego.tsx`, `Phone.tsx`, `fx.tsx`, `Marcador.tsx`, `Sala.tsx`, `Hogar.tsx`, `Podio.tsx` y los textos de quien mira en `Domino.tsx`, `Cuadrado.tsx` e `Impostor.tsx`. **Si vas a tocar alguno, avisa aquí primero.** En los juegos nuevos: `r.mira` es quien solo mira; no tiene puesto ni nada que tocar.
+
 **Estado:** unido y publicado todo lo de las dos hasta el 27 de diciembre: el inicio, la sala, los juegos, la TV y el podio de A, y las amistades, el perfil, los chats, El impostor hablado y la voz en vivo de B, también en los chats. Lo publicó B, con el sí de Alejandro. El cuadrado también está terminado y publicado.
 
 **Se publica desde la rama `publicada`** (27 de diciembre, con el sí de Alejandro). Así cada quien puede subir a la suya lo que tenga a medias. **Antes de desplegar, mira que el servicio de Render diga `publicada`:** si todavía dice la rama de A, saldría también lo que no está terminado. En ella no se trabaja: lo terminado y probado entra con `git merge --no-ff` cuando Alejandro lo diga. Los pasos están en el README, en «Publicar».

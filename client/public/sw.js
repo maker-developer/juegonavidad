@@ -4,8 +4,8 @@ const MOVED = false;
 const CACHE = MOVED ? 'mudanza' : 'sabichoso-2';
 const PAGE = '/';
 const LIST = '/piezas';
-/** Los enlaces cortos (una sala, una persona, la TV) abren la misma página. La cuenta es la de server/sitio.ts. */
-const SHORT = /^\/(?:(tv)(?:\/([bcdfghjklmnpqrstvwxz]{4}))?|@(\w{3,20})|([bcdfghjklmnpqrstvwxz]{4}))\/?$/i;
+/** Los enlaces cortos (una sala, una persona, la TV, una partida en vivo) abren la misma página. La cuenta es la de server/sitio.ts. */
+const SHORT = /^\/(?:(tv)(?:\/([bcdfghjklmnpqrstvwxz]{4}))?|@(\w{3,20})|([bcdfghjklmnpqrstvwxz]{4})|vivo\/([a-z0-9]{8}))\/?$/i;
 /** Con el servidor dormido, el alojamiento contesta con una pantalla suya. Solo vale la del juego, que trae esta marca. */
 const ours = (r) => r.ok && r.headers.has('x-sabichoso');
 
