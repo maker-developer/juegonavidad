@@ -23,6 +23,7 @@
 
 /* «¿Seguro?»: una pregunta y dos botones iguales */
 .sure { max-width: 380px; width: 90vw; margin: auto; border-radius: 34px; } .sure > div { gap: 22px; padding: 28px 20px 20px; text-align: center; } .cajon.sure h2 { font: 600 1.42rem/1.25 var(--display); text-shadow: none; } .sure h2 small { display: block; margin-top: 8px; font: 500 1.0625rem/1.3 var(--display); opacity: .86; } .sure .par { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 12px; gap: 12px; } /* Con botones largos, uno debajo del otro y el principal arriba. */ .sure .par.dos { grid-template-columns: 1fr; } .sure .par.dos > :last-child { order: -1; }
+@media (max-width: 340px) { .sure > div { padding-left: 16px; padding-right: 16px; } .sure .par { grid-gap: 10px; gap: 10px; } .sure .par:not(.dos) .btn { padding-left: 8px; padding-right: 8px; font-size: 1.15rem; } }
 
 /* En pausa, o esperando a quien falta: un velo sobre la escena. El menú de arriba sigue a mano. */
 /* Por encima de todo lo de la partida, menos la cabecera y las reacciones con su micrófono. */ .en-pausa { position: fixed; z-index: 12; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; padding: calc(66px + env(safe-area-inset-top)) 0 calc(80px + env(safe-area-inset-bottom)); background: #0e0a2699; animation: opaca .3s; }

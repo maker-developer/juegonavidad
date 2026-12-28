@@ -24,7 +24,7 @@ export function Sure() {
     <dialog ref={ref} className="cajon sure piel" onCancel={(e) => { e.preventDefault(); answer(false); }} onClick={(e) => e.target === ref.current && answer(false)}>
       <div>
         <h2>{a.text}{a.more && <small>{a.more}</small>}</h2>
-        <div className={!a.no ? '' : a.no === 'Cancelar' ? 'par' : 'par dos'}>
+        <div className={!a.no ? '' : a.no === 'Cancelar' && a.yes.length < 11 ? 'par' : 'par dos'}>
           {a.no && <button className="btn blanco" onClick={() => answer(false)}>{a.no}</button>}
           <button className={`btn ${a.bad ? '' : 'verde'}`} onClick={() => answer(true)}>{a.yes}</button>
         </div>
