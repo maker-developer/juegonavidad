@@ -8,7 +8,22 @@ Juego de preguntas, apuestas, robos y dados para 2 a 12 personas, cada una desde
    Con una TV conectada, ella enseña el tablero a pantalla completa y los móviles quedan como mandos.
 3. El anfitrión 👑 elige de qué son las preguntas (Mundo, Cine, Series, Deportes, Música, Cuba o Mezcla) y la duración, y empieza. En el menú ☰ puede pausar, anular una pregunta o ir a la final.
 
-Para ver el juego por dentro sin nadie más, crea la sala con el nombre **Alejandro** y empieza: entran 3 jugadores simulados.
+## Si falta gente
+
+Siempre se juega con personas: hacen falta dos, y cuatro en El impostor. Vale igual para todos los juegos.
+
+| Qué pasa | Qué hace el juego |
+|---|---|
+| Alguien abandona | Pierde y sale de la sala. Los demás siguen, y en el final se ve que se fue |
+| Se queda una sola persona | Gana, sin seguir jugando. Por parejas, gana la que quede |
+| Alguien pierde la señal | Se le guarda el sitio 3 minutos. Si no vuelve, es como si abandonara |
+| Sin esa persona no se puede seguir | La partida se para y se la espera 1 minuto, con la cuenta a la vista. Quien manda en la sala puede esperar más |
+| Alguien vuelve después de perder | Entra otra vez con los puntos de quien menos tenga: irse no da ventaja |
+| Quien manda saca a alguien | No se le cuenta como derrota |
+| Se va quien manda | Pasa a mandar otra persona |
+
+Quién se va y cuándo lo decide `server/game.ts` (`muster`, `part`, `end`); lo que se ve está en `client/src/Ausencias.tsx`. Si alguien sale sin señal,
+el teléfono guarda la despedida y la manda en cuanto pueda (`farewell`, en `net.ts`). Lo prueba `test/abandono.test.ts`.
 
 ## El tablero y los minijuegos
 - 32 casillas: regalo, carbón, robo, escudo, doble, cambio, cohete, duelo, cárcel, carta sorpresa (10 cartas), fiesta y seguros.
@@ -76,7 +91,10 @@ Hay dos archivos que no se escriben a mano:
 
 ### Añadir otro juego
 Cada juego tiene su carpeta en `server` y su pantalla en `client/src`; `room.game` dice cuál se juega. La sala, el ranking, la TV, el chat, el podio,
-las reconexiones y la copia de respaldo son los mismos para todos. Se añade su losa en «¿A qué jugamos?» (`Hogar.tsx`) y sus láminas en `Reglas.tsx`.
+las reconexiones, los abandonos y la copia de respaldo son los mismos para todos. Se añade su losa en «¿A qué jugamos?» (`Hogar.tsx`) y sus láminas en `Reglas.tsx`.
+
+Cumple `Engine` (`server/mesa.ts`). Para que alguien pueda irse a media partida le bastan tres cosas: `left(id)`, que sigue sin esa persona, y `least` y `camps`, que dicen
+cuántos bandos hacen falta y cuántos quedan. Si tiene cabecera propia, se apunta en `hoja.css` donde pone `data-parada`: así el menú y el micrófono siguen a mano mientras se espera a alguien.
 
 ## El impostor
 
@@ -100,8 +118,7 @@ Son 3, 5, 8 o 12 rondas; la última vale el doble. Con un televisor, la mesa se 
 | Caer y adivinar la palabra (quien votó bien no suma) | 200 |
 
 La partida está en `server/impostor/index.ts` y las cartas, los votos y el centro, en `client/src/Impostor.tsx`. La mesa es aparte, por si otro
-juego la quiere: `corro.ts` calcula dónde se sienta cada quien y cuánto sitio queda en el centro, y `Tertulia.tsx` la dibuja. Los robots no
-hablan: su pista sale escrita, y `shared/pistas.ts` cuida que valga.
+juego la quiere: `corro.ts` calcula dónde se sienta cada quien y cuánto sitio queda en el centro, y `Tertulia.tsx` la dibuja.
 Las palabras son `server/impostor/palabras.txt`: `# Categoría|dibujo` y debajo `palabra/otro nombre/…`. El servidor nunca manda la palabra
 a la TV ni al impostor antes de que acabe la ronda.
 
@@ -111,9 +128,8 @@ Con el juego de 28, hasta el doble seis. Se juega con quienes haya, hacia la der
 
 | Personas | Cómo se juega |
 |---|---|
-| Una | Con tres robots, en parejas |
 | Dos o tres | Cada quien por su cuenta. Las fichas que sobran son el pozo |
-| Cuatro | En parejas: va contigo quien se sienta enfrente. Si alguien se va, lo cubre un robot |
+| Cuatro | En parejas: va contigo quien se sienta enfrente. Si alguien se va, su puesto termina la mano solo y después sigue cada quien por su cuenta |
 | Más de cuatro | En parejas: la que pierde deja su sitio a quienes esperan |
 
 | Qué | Cómo |
@@ -129,7 +145,7 @@ Si la partida empezó de dos o tres, quien llega después entra en la mano sigui
 Cada jugada tiene 25 segundos; si se acaban, el juego pone una ficha que case. A quien se quedó sin señal se le espera menos.
 El servidor manda a cada persona solo sus fichas: las de los demás, y la que alguien roba, no llegan ni a la TV ni a otro móvil.
 
-- `server/domino/index.ts` lleva la partida y `robot.ts`, los robots. `shared/domino.ts` es lo que comparten servidor y pantalla.
+- `server/domino/index.ts` lleva la partida y `jugada.ts`, la ficha que se pone por quien no juega a tiempo. `shared/domino.ts` es lo que comparten servidor y pantalla.
 - `client/src/Domino.tsx` es la mesa y el atril, donde las fichas llegan sin ordenar y nada dice cuáles sirven; `Ficha.tsx`, la ficha; `cadena.ts`, cómo se dobla la cadena para que quepa, con los dobles siempre cruzados; `Mesita.tsx`, los puestos en la sala.
 - Las fichas y la madera salen de `arte/domino.py`, `arte/fichas.py` y `arte/pareja.py`.
 
@@ -140,9 +156,8 @@ y cada carta es de quien la toca antes.
 
 | Personas | Cómo se juega |
 |---|---|
-| Una | Con tres robots, en parejas |
-| Dos o tres | Cada quien por su cuenta, sin señas; si se prefiere, con robots y en parejas |
-| De cuatro a doce | En parejas: va contigo quien tienes enfrente. Si son impares, un robot completa la última |
+| Dos o tres | Cada quien por su cuenta, sin señas |
+| De cuatro a doce | En parejas: va contigo quien tienes enfrente. Si son impares, una de ellas es un trío, con una sola seña para los tres |
 
 | Qué | Cómo |
 |---|---|
@@ -156,7 +171,7 @@ y cada carta es de quien la toca antes.
 El servidor resuelve los cambios en el orden en que llegan. A cada persona le manda solo sus cartas y la seña de su pareja: las manos de todos se
 enseñan al acabar la ronda, y a la TV no llega ninguna seña.
 
-- `server/cuadrado/index.ts` lleva la partida y `robot.ts`, los robots. `shared/cuadrado.ts` es lo que comparten servidor y pantalla.
+- `server/cuadrado/index.ts` lleva la partida y `cambio.ts`, lo que cambia por quien se fue. `shared/cuadrado.ts` es lo que comparten servidor y pantalla.
 - `client/src/Cuadrado.tsx` es la mesa; `Naipe.tsx`, la carta; `Gestos.tsx`, los gestos; `Lados.tsx`, el marcador que se va cerrando; `Duplas.tsx`, las parejas en la sala.
 - Los gestos salen de `arte/gestos.py` y los dibujos del juego, de `arte/cuadrado.py`.
 
