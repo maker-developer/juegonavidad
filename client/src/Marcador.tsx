@@ -5,12 +5,12 @@ import { busy } from './Fondo.tsx';
 import { useFaces } from './fx.tsx';
 import { Hoja } from './Hoja.tsx';
 import { Bote, Corona, Listo } from './Iconos.tsx';
-import { Crono, DadoLetra, Espia } from './IconosJuego.tsx';
+import { Crono, DadoLetra, Espia, Puerta } from './IconosJuego.tsx';
 import { Oido } from './Microfono.tsx';
 import { serverNow } from './net.ts';
 import { tap } from './sound.ts';
 import { Figura } from './tiles.tsx';
-import { Avatar, brief, byId, fmt, nameOf, Num, onTurn, ranked } from './ui.tsx';
+import { Avatar, brief, byId, fmt, leavers, nameOf, Num, onTurn, ranked, table } from './ui.tsx';
 
 /** ¿Corre el tiempo para alguien? Mientras dura el suspenso se esconde. */
 export function timed(r: RoomView): boolean {
@@ -138,12 +138,16 @@ export function Ranking({ r, tv, show }: { r: RoomView; tv?: boolean; show?: () 
   );
 }
 
-/** Todo el mundo, del primero al último. Los renglones se reparten el alto que haya. */
-export function Clasif({ r, from = 0 }: { r: RoomView; from?: number }) {
-  const list = ranked(r).slice(from);
+/** Todo el mundo, del primero al último, y al final quienes se fueron. Los renglones se reparten el alto que haya. `up`: quienes ya salen en los escalones de al lado. */
+export function Clasif({ r, up }: { r: RoomView; up?: string[] }) {
+  const list = table(r).filter((p) => !up?.includes(p.id)), left = new Set(leavers(r).map((p) => p.id)), over = r.phase === 'podium';
   return (
     <ol className="clasif" style={{ '--f': list.length, '--m': Math.ceil(list.length / 2) } as CSSProperties}>
-      {list.map((p) => <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected ? '' : 'lejos'}`}><em>{p.place}</em><Avatar r={r} p={p} /><b>{from ? brief(r, p, list.length > 6 ? 7 : 9) : p.name}</b>{r.phase !== 'podium' && <Marcas p={p} />}<Oido r={r} p={p} fila /><strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong></li>)}
+      {list.map((p) => {
+        const name = up ? brief(r, p, list.length > 6 ? 7 : 9) : p.name;
+        if (left.has(p.id)) return <li key={p.id} className="dejo"><em><Puerta /></em><Avatar r={r} p={p} /><b>{name}</b><strong>Se fue</strong></li>;
+        return <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected || over ? '' : 'lejos'}`}><em>{p.place || '–'}</em><Avatar r={r} p={p} /><b>{name}</b>{!over && <Marcas p={p} />}<Oido r={r} p={p} fila /><strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong></li>;
+      })}
     </ol>
   );
 }

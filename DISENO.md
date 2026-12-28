@@ -109,7 +109,7 @@ La de El impostor, y la de cualquier juego donde se esté sentado con los demás
 ## Estilos que no chocan
 - Una mesa de cartas (`Cuadrado.tsx`): el ancho de la carta sale del sitio que quede, no de una medida fija (`--g` la mía, `--m` la del centro). Lo que se toca, a la mano; acostado, la mesa a un lado y mis cartas al otro.
 - Todo el CSS es global y se va sumando: inicio, sala, juego, podio. Antes de estrenar una clase o un `@keyframes`, busca que no exista: `.renglon` de
-  ¡Basta! descolocaba las filas del chat, y con El impostor volvió a pasar ya publicado. Lo vigila `test/estilos.test.ts`.
+  ¡Basta! descolocaba las filas del chat, y con El impostor volvió a pasar ya publicado. Entre juegos pasa igual: un `.asiento` de El impostor descolocaba la sala del dominó. Lo vigila `test/estilos.test.ts`.
 - **En Safari**, lo que va dentro de una lista que se desplaza lleva `flex: none`. Si puede encoger, mide lo mismo que la pantalla y no se mueve; en Chrome sí, y no se nota.
 - **Un botón que se toca con el teclado abierto** cuenta al levantar el dedo (`firm`, en `Chat.tsx`). Con el clic normal, el iPhone baja el teclado y ese toque se pierde.
 - **Teles de 2020 a 2022:** una letra suelta en `display: grid` con `place-items: center` necesita `text-align: left`, o sale corrida. Y nada puede

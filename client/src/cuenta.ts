@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Card, Notice, Session, Trophy } from '../../shared/types.ts';
 import { calling } from './charla.ts';
 import { report } from './fallos.ts';
-import { enter, profile, quit, seat, socket } from './net.ts';
+import { enter, goodbye, profile, quit, seat, socket } from './net.ts';
 import { pop } from './sound.ts';
 
 /** La pantalla abierta: amistades, perfil o entrar. */
@@ -84,11 +84,11 @@ export const reconnect = () => { socket.disconnect().connect(); };
 /** Entrar en una sala, dejando la que haya. Recargar es empezar de limpio; pero si se está hablando en un chat cortaría la voz, y entonces se entra sin recargar. */
 export async function goToRoom(code: string) {
   if (!calling()) {
-    if (seat.get()?.token) { socket.emit('salir'); seat.set(null); }
+    await goodbye();
     location.href = `/?sala=${code}&ya`;
     return;
   }
-  if (seat.get()) quit();
+  if (seat.get()) void quit();
   seen(); openSheet(null);
   const mine = profile.get();
   const r = await enter('unirse', { code, name: mine.name || state.session?.me?.name, photo: mine.photo });

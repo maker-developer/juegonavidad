@@ -33,9 +33,9 @@ function useSala(): Look {
   const here = (ids: string[]) => ids.flatMap((id) => inRoom(id) ?? []);
   return { ...v, open: here(v.open), off: here(v.off), lost: here(v.lost), near: [], by: null, ask: false };
 }
-/** Las demás personas de la sala. Con robots no hay a quién hablarle. */
-export const company = (r: RoomView) => (r.me ? r.players.filter((p) => p.id !== r.me && !(r.robots && p.name.endsWith('(robot)'))) : []);
-/** ¿Hay con quién hablar? También si solo hay robots y se está en una charla. */
+/** Las demás personas de la sala. */
+export const company = (r: RoomView) => (r.me ? r.players.filter((p) => p.id !== r.me) : []);
+/** ¿Hay con quién hablar? También a solas, si se está en una charla. */
 export const useCompany = (r: RoomView) => { const v = useMic(); return !!v.call || company(r).length > 0; };
 /** Con el micrófono abierto, o en una charla, su botón no se quita de la vista en ningún momento. */
 export const useOpenMic = () => { const v = useMic(); return !!v.call || v.mic !== 'cerrado'; };

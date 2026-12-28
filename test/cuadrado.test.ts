@@ -1,10 +1,10 @@
 process.env.TIME_SCALE = '0.002';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inPairs, mate, rank, seatsFor, sideOf, SIGNS, square, suit } from '../shared/cuadrado.ts';
+import { crew, inPairs, mates, rank, sideOf, SIGNS, square, suit } from '../shared/cuadrado.ts';
 
 const { Room } = await import('../server/game.ts');
-const { trade } = await import('../server/cuadrado/robot.ts');
+const { trade } = await import('../server/cuadrado/cambio.ts');
 
 type R = InstanceType<typeof Room>;
 const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -41,12 +41,14 @@ const all = (room: R) => { const h = raw(room); return [...h.hands.flat(), ...h.
 test('las cartas y los puestos', () => {
   assert.equal(suit(0), 'picas'); assert.equal(suit(51), 'diamantes'); assert.equal(rank(52), 0);
   assert.ok(square(ACES)); assert.ok(!square([0, 13, 26, 1])); assert.ok(!square([0, 13, 26]));
-  assert.deepEqual([0, 1, 2, 3].map((s) => sideOf(true, s)), [0, 0, 1, 1]);
-  assert.deepEqual([0, 1, 2].map((s) => sideOf(false, s)), [0, 1, 2]);
-  assert.deepEqual([0, 1, 2, 3].map(mate), [1, 0, 3, 2]);
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 12].map((n) => seatsFor(n, false)), [4, 2, 3, 4, 6, 6, 12]);
-  assert.deepEqual([1, 2, 3, 4, 5].map((n) => seatsFor(n, true)), [4, 4, 4, 4, 6]);
-  assert.deepEqual([1, 2, 3, 4].map((n) => inPairs(n, false)), [true, false, false, true]);
+  const sides = (pairs: boolean, n: number) => Array.from({ length: n }, (_, s) => sideOf(pairs, s, n));
+  assert.deepEqual(sides(true, 4), [0, 0, 1, 1]);
+  assert.deepEqual(sides(false, 3), [0, 1, 2]);
+  assert.deepEqual([5, 7].map((n) => sides(true, n)), [[0, 0, 1, 1, 1], [0, 0, 1, 1, 2, 2, 2]], 'con gente impar, los tres últimos van juntos');
+  assert.deepEqual([crew(true, 1, 5), crew(true, 0, 5), crew(false, 2, 3)], [[2, 3, 4], [0, 1], [2]]);
+  assert.deepEqual([0, 1, 2, 3].map((s) => mates(true, s, 4)), [[1], [0], [3], [2]]);
+  assert.deepEqual([1, 3].map((s) => mates(true, s, 5)), [[0], [2, 4]]);
+  assert.deepEqual([1, 2, 3, 4].map(inPairs), [false, false, false, true]);
 });
 
 test('nadie ve las cartas de otro ni la seña de otra pareja, y la TV no ve ninguna', () => {
@@ -173,7 +175,7 @@ test('gana quien cierra el cuadrado; con empate arriba se sigue', () => {
   }
 });
 
-test('entre dos o tres: sin robots ni señas, y cada quien grita lo suyo', () => {
+test('entre dos o tres: sin señas, y cada quien grita lo suyo', () => {
   for (const n of [2, 3]) {
     const room = start(n);
     assert.equal(phase(room), 'swap');
@@ -191,15 +193,39 @@ test('entre dos o tres: sin robots ni señas, y cada quien grita lo suyo', () =>
   }
 });
 
-test('con robots: a solas siempre, y entre dos o tres si se piden', () => {
-  const one = start(1);
-  assert.equal(view(one).pairs, true); assert.equal(one.players.filter((p) => p.bot).length, 3);
-  for (const [n, bots] of [[2, 2], [3, 1]]) {
-    const room = start(n, { bots: true });
-    assert.equal(view(room).pairs, true); assert.equal(room.players.filter((p) => p.bot).length, bots); assert.equal(phase(room), 'sign');
+test('con gente impar, la última pareja es un trío: grita cualquiera de los otros dos, y cortan al que las tenga', () => {
+  for (const [n, sides] of [[5, 2], [7, 3], [9, 4], [11, 5]]) {
+    const room = start(n), v = view(room);
+    assert.deepEqual([v.pairs, v.seats.length, v.marks.length, room.players.length, phase(room)], [true, n, sides, n, 'sign']);
+    assert.ok(v.seats.every((id) => id && room.get(id)!.in));
+    room.destroy();
   }
-  const five = start(5);
-  assert.equal(view(five).seats.length, 6); assert.equal(five.players.filter((p) => p.bot).length, 1);
+  const room = open(start(5)), key = () => view(room).key, [a, b, c, d, e] = [0, 1, 2, 3, 4].map((i) => seat(room, i));
+  // Las tiene quien va en medio: gritar lo suyo no vale, y le sirve cualquiera de los suyos.
+  hold(room, { 3: ACES });
+  room.act(d, { type: 'square', key: key() }); assert.equal(phase(room), 'swap');
+  room.act(e, { type: 'square', key: key() });
+  assert.deepEqual([view(room).end!.kind, view(room).end!.of, view(room).marks], ['cuadrado', 3, [0, 1]]);
+  assert.deepEqual([c, d, e].map((p) => p.score), [1, 1, 1]);
+  fire(room); open(room); hold(room, { 2: ACES, 3: KINGS });
+  // Con dos cuadrados en el trío, quien tiene uno sí puede gritar por el del otro.
+  room.act(c, { type: 'square', key: key() }); assert.deepEqual([view(room).end!.kind, view(room).end!.of, view(room).marks], ['cuadrado', 3, [0, 2]]);
+  // En falso: nadie lo tenía, y el punto es de los demás.
+  fire(room); open(room); hold(room, {});
+  room.act(d, { type: 'square', key: key() }); assert.deepEqual([view(room).end!.kind, view(room).marks], ['falso', [1, 2]]);
+  // El corte encuentra las cartas en cualquiera de las tres manos.
+  for (const [at, i] of [2, 3, 4].entries()) {
+    fire(room); open(room); game(room).squares = 9; hold(room, { [i]: ACES });
+    room.act([a, b, a][at], { type: 'cut', side: 1, key: key() }); assert.deepEqual([view(room).end!.kind, view(room).end!.of], ['corte', i]);
+  }
+  assert.deepEqual(view(room).marks, [4, 2]);
+  // La seña es de los tres, y si alguien la cambia, los otros dos la miran otra vez.
+  fire(room);
+  for (const p of [c, d, e]) room.act(p, { type: 'seen' });
+  room.act(d, { type: 'sign', value: 5 });
+  assert.deepEqual([c, d, e].map((p) => view(room, p.id).sign), [5, 5, 5]);
+  assert.ok([c, d, e].every((p) => !room.view(null).players.find((x) => x.id === p.id)!.done));
+  room.destroy();
 });
 
 test('en la sala: quien manda mueve a cualquiera, los demás solo se sientan donde no hay nadie', () => {
@@ -208,56 +234,151 @@ test('en la sala: quien manda mueve a cualquiera, los demás solo se sientan don
   const [host, , , , last] = room.players;
   room.act(host, { type: 'setup', game: 'cuadrado' });
   const ids = () => view(room).seats.map((id) => (id ? room.get(id)!.name : null));
-  assert.deepEqual(ids(), ['J0', 'J1', 'J2', 'J3', 'J4', null]);
+  assert.deepEqual(ids(), ['J0', 'J1', 'J2', 'J3', 'J4']);
   room.act(last, { type: 'seat', id: last.id, at: 0 }); assert.deepEqual(ids()[0], 'J0');
-  room.act(last, { type: 'seat', id: last.id, at: 5 }); assert.deepEqual(ids(), ['J0', 'J1', 'J2', 'J3', null, 'J4']);
-  room.act(host, { type: 'seat', id: last.id, at: 1 }); assert.deepEqual(ids(), ['J0', 'J4', 'J2', 'J3', null, 'J1']);
+  room.act(host, { type: 'seat', id: last.id, at: 1 }); assert.deepEqual(ids(), ['J0', 'J4', 'J2', 'J3', 'J1']);
   room.act(last, { type: 'pairs' }); assert.deepEqual(ids()[1], 'J4');
-  const mates = new Set<string>();
-  for (let i = 0; i < 5; i++) { mates.add(ids()[1] ?? 'robot'); room.act(host, { type: 'pairs' }); }
-  assert.equal(mates.size, 5, 'cambiando parejas se juega con todos');
-  // Se va uno: quedan cuatro, y las parejas que ya estaban siguen juntas.
-  const before = ids();
-  room.act(room.players[0], { type: 'kick', id: room.players[4].id });
-  assert.equal(view(room).seats.length, 4);
-  const pairs = (l: (string | null)[]) => l.reduce<string[]>((o, x, i) => (i % 2 ? o : [...o, [x, l[i + 1]].sort().join()]), []);
-  assert.ok(pairs(ids()).some((x) => pairs(before).includes(x)));
+  // Con gente impar da la vuelta toda la mesa: el trío va cambiando, y a los cinco toques está como al principio.
+  const before = ids(), trios = new Set<string>();
+  for (let i = 0; i < 5; i++) { trios.add(ids().slice(2).sort().join()); room.act(host, { type: 'pairs' }); }
+  assert.deepEqual([trios.size, ids()], [5, before]);
+  // Llega otra persona: se deshace el trío. Se va una de otra pareja: vuelve a haberlo, y nadie más se mueve.
+  room.join('J5', null);
+  assert.deepEqual(ids(), ['J0', 'J4', 'J2', 'J3', 'J1', 'J5']);
+  const with5 = new Set<string | null>();
+  for (let i = 0; i < 5; i++) { with5.add(ids()[1]); room.act(host, { type: 'pairs' }); }
+  assert.equal(with5.size, 5, 'cambiando parejas se juega con todos');
+  room.act(host, { type: 'kick', id: room.players.find((p) => p.name === 'J2')!.id });
+  assert.deepEqual(ids(), ['J0', 'J4', 'J1', 'J5', 'J3']);
   room.act(host, { type: 'start', game: 'cuadrado' });
-  assert.deepEqual(pairs(ids()).length, 2);
+  assert.deepEqual([ids(), view(room).marks], [['J0', 'J4', 'J1', 'J5', 'J3'], [0, 0]]);
+  room.destroy();
 });
 
-test('quien llega ocupa el sitio de un robot en la ronda siguiente, y a quien se va lo cubre uno', () => {
-  const room = open(start(5));
+test('a solas en la sala queda un hueco delante, y quien no está al empezar no juega', () => {
+  const room: R = new Room('TEST', () => {}, dice(5)); freeze(room);
+  const host = room.join('J0', null);
+  room.act(host, { type: 'setup', game: 'cuadrado' });
+  assert.deepEqual(view(room).seats, [host.id, null]);
+  assert.equal(room.view(host.id).canStart, false);
+  for (let i = 1; i < 6; i++) room.join(`J${i}`, null);
+  const [, , out] = room.players;
+  assert.equal(view(room).seats.length, 6);
+  room.setConnected(out, false);
+  room.act(host, { type: 'start', game: 'cuadrado' });
+  assert.deepEqual([view(room).seats.length, view(room).seats.includes(out.id), out.in], [5, false, false]);
+  // La pareja de quien falta no se queda a medias: forma el trío con la última.
+  assert.deepEqual(view(room).seats.map((id) => room.get(id)!.name), ['J0', 'J1', 'J4', 'J5', 'J3']);
+  room.destroy();
+});
+
+const names = (room: R) => view(room).seats.map((id) => room.face(id!)!.name);
+const leave = (room: R, name: string) => room.quit(room.players.find((p) => p.name === name)!.id);
+/** Una ronda sin dueño, y la siguiente. */
+const next = (room: R) => { hold(room, {}); while (phase(room) !== 'show') fire(room); game(room).blank = 0; fire(room); };
+
+test('quien llega con la partida empezada entra en la ronda siguiente: completa, forma pareja nueva o hace trío', () => {
+  const room = open(start(4)); game(room).squares = 9; game(room).marks = [2, 1];
   const late = room.join('Tarde', null);
-  assert.equal(view(room, late.id).mine, null);
-  hold(room, { 0: ACES });
-  room.act(seat(room, 1), { type: 'square', key: view(room).key });
-  fire(room);
-  assert.ok(view(room).seats.includes(late.id)); assert.equal(room.players.filter((p) => p.bot).length, 0);
-  open(room);
-  const gone = seat(room, 1), at = 1;
-  room.act(room.players[0], { type: 'kick', id: gone.id });
-  assert.equal(phase(room), 'swap');
-  assert.ok(seat(room, at).bot, 'su mano la sigue un robot');
-  assert.deepEqual(view(room).marks, [1, 0, 0]);
-  // Llegan dos más: uno releva al robot y el otro trae pareja.
-  const p = room.join('Sexta', null), q = room.join('Séptima', null);
-  hold(room, {}); room.act(seat(room, 0), { type: 'square', key: view(room).key }); fire(room);
-  const v = view(room);
-  assert.equal(v.seats.length, 8); assert.ok(v.seats.includes(p.id) && v.seats.includes(q.id)); assert.equal(v.marks.length, 4);
-  assert.equal(room.players.filter((x) => x.bot).length, 1);
+  assert.deepEqual([view(room, late.id).mine, late.in, room.view(late.id).stake], [null, false, false], 'mira, y si se va no pierde nada');
+  next(room);
+  assert.deepEqual([names(room), view(room).marks], [['J0', 'J1', 'J2', 'J3', 'Tarde'], [2, 1]], 'con quienes llevan menos puntos');
+  assert.deepEqual([late.in, late.score], [true, 1]);
+  // Llega otra: se lleva de pareja a la tercera del trío, que no pierde lo que llevaba.
+  room.join('Sexta', null); open(room); next(room);
+  assert.deepEqual([names(room), view(room).marks], [['J0', 'J1', 'J2', 'J3', 'Tarde', 'Sexta'], [2, 1, 1]]);
+  // Llegan dos a la vez: son pareja, y empiezan de cero.
+  room.join('Siete', null); room.join('Ocho', null); open(room); next(room);
+  assert.deepEqual([names(room).slice(6), view(room).marks], [['Siete', 'Ocho'], [2, 1, 1, 0]]);
+  room.destroy();
 });
 
-test('entre tres se va alguien y siguen dos; se va otro y entra un robot', () => {
+test('se va alguien en plena ronda: su mano sigue, y en la siguiente se rehacen las parejas sin perder puntos', () => {
+  const room = open(start(5)); game(room).squares = 9; game(room).marks = [3, 1];
+  leave(room, 'J1');
+  assert.deepEqual([phase(room), names(room)[1], view(room).seats.length], ['swap', 'J1', 5], 'su puesto se queda hasta el final de la ronda');
+  assert.deepEqual(room.view(null).gone.map((p) => [p.name, p.why]), [['J1', 'sale']]);
+  hold(room, { 1: ACES });
+  // La mano de quien se fue junta cuatro: su pareja puede gritarlo.
+  room.act(seat(room, 0), { type: 'square', key: view(room).key }); assert.deepEqual([view(room).end!.kind, view(room).marks], ['cuadrado', [4, 1]]);
+  fire(room);
+  assert.deepEqual([names(room), view(room).marks, view(room).pairs], [['J0', 'J4', 'J2', 'J3'], [4, 1], true], 'la tercera del trío se va con quien se quedó a solas');
+  // Quedan tres: ya no salen dos parejas y cada quien sigue por su cuenta con los puntos que llevaba.
+  open(room); leave(room, 'J2'); next(room);
+  assert.deepEqual([names(room), view(room).marks, view(room).pairs, phase(room)], [['J0', 'J4', 'J3'], [4, 4, 1], false, 'swap']);
+  assert.deepEqual(room.players.map((p) => p.score).sort(), [1, 4, 4]);
+  room.destroy();
+});
+
+test('dos parejas se quedan a medias: quienes quedan se juntan', () => {
+  const room = open(start(6)); game(room).squares = 9; game(room).marks = [2, 3, 1];
+  leave(room, 'J0'); leave(room, 'J3'); next(room);
+  assert.deepEqual([names(room), view(room).marks], [['J1', 'J2', 'J4', 'J5'], [3, 1]]);
+  // Y sin trío que deshacer, quien se queda a solas va con quienes llevan los puntos más parecidos.
+  const other = open(start(6)); game(other).squares = 9; game(other).marks = [2, 5, 1];
+  leave(other, 'J0'); next(other);
+  assert.deepEqual([names(other), view(other).marks], [['J2', 'J3', 'J4', 'J5', 'J1'], [5, 1]]);
+  room.destroy(); other.destroy();
+});
+
+test('los puntos de una pareja que se fue ya no compiten, y si solo queda un lado, gana', () => {
+  const room = open(start(6)); game(room).marks = [3, 1, 0];
+  leave(room, 'J0'); leave(room, 'J1');
+  assert.equal(phase(room), 'swap');
+  hold(room, {}); room.act(seat(room, 2), { type: 'square', key: view(room).key });
+  assert.deepEqual([view(room).end!.kind, view(room).end!.gain], ['falso', [2]], 'a quien no está no se le regala nada');
+  assert.deepEqual(room.view(null).players.map((p) => p.place), [1, 1, 1, 1]);
+  leave(room, 'J2'); assert.equal(phase(room), 'show');
+  leave(room, 'J3');
+  assert.deepEqual([phase(room), room.view(null).forfeit], ['podium', true]);
+  assert.deepEqual(room.view(null).players.map((p) => [p.name, p.place]), [['J4', 1], ['J5', 1]], 'gana la pareja entera');
+  room.destroy();
+});
+
+test('entre tres se va alguien y siguen dos; se va otra persona y gana quien queda', () => {
   const room = start(3);
   const [a, b, c] = [0, 1, 2].map((i) => seat(room, i));
   game(room).marks = [0, 1, 2];
-  room.act(room.players[0], { type: 'kick', id: b.id }); assert.equal(phase(room), 'swap');
+  room.quit(b.id); assert.equal(phase(room), 'swap');
   room.act(a, { type: 'square', key: view(room).key }); fire(room);
   assert.deepEqual(view(room).seats, [a.id, c.id]); assert.deepEqual(view(room).marks, [0, 3]);
-  room.act(room.players[0], { type: 'kick', id: c.id });
-  hold(room, { 0: ACES }); room.act(a, { type: 'square', key: view(room).key }); fire(room);
-  assert.equal(view(room).seats.length, 2); assert.ok(view(room).seats.some((id) => room.get(id)?.bot)); assert.deepEqual(view(room).marks, [1, 0]);
+  room.quit(c.id);
+  assert.deepEqual([phase(room), room.view(null).forfeit, room.view(null).players.map((p) => [p.id, p.place])], ['podium', true, [[a.id, 1]]]);
+});
+
+/** El pulso de la mesa, a mano: aquí los relojes están parados. */
+const beat = (room: R, n: number, done: () => boolean) => { for (let i = 0; i < n && !done(); i++) game(room).pulse(); assert.ok(done(), 'no pasó'); };
+test('la mano de quien no está ayuda a su pareja: cambia cartas, hace la seña y grita por ella, y no corta ni hace teatro', () => {
+  const room = open(start(4)), [a, b, c] = [0, 1, 2].map((i) => seat(room, i));
+  room.quit(b.id); told.length = 0;
+  hold(room, { 1: [0, 13, 26, 5] }, [39, 2, 3, 4]);
+  beat(room, 40, () => square(raw(room).hands[1]));
+  beat(room, 40, () => told.some((x) => x.event === 'gesto'));
+  assert.ok(told.every((x) => x.data.id === b.id && x.data.sign === game(room).signs[0]), 'solo la seña de verdad, y solo la suya');
+  room.act(a, { type: 'square', key: view(room).key }); assert.deepEqual([view(room).end!.kind, view(room).marks], ['cuadrado', [1, 0]]);
+  fire(room);
+  // Sin señal se le aguanta un rato quieta; luego hace lo mismo, hasta que vuelve.
+  const other = open(start(4)), [x, y] = [0, 1].map((i) => seat(other, i));
+  hold(other, { 0: ACES }); other.setConnected(y, false);
+  const show = () => { game(other).quiet.clear(); other.act(x, { type: 'gesture', value: game(other).signs[0] }); };
+  for (let i = 0; i < 20; i++) { show(); game(other).pulse(); }
+  assert.equal(phase(other), 'swap', 'todavía puede volver');
+  for (let i = 0; i < 10; i++) game(other).pulse();
+  other.act(x, { type: 'gesture', value: (game(other).signs[0] + 1) % 6 });
+  for (let i = 0; i < 30; i++) game(other).pulse();
+  assert.equal(phase(other), 'swap', 'un gesto cualquiera no lo confunde');
+  show(); beat(other, 40, () => phase(other) === 'show');
+  assert.deepEqual([view(other).end!.kind, view(other).end!.by, view(other).marks], ['cuadrado', 1, [1, 0]]);
+  assert.ok(c); room.destroy(); other.destroy();
+});
+
+test('por su cuenta, la mano de quien no está se queda quieta', () => {
+  const room = start(3), b = seat(room, 1);
+  hold(room, { 1: [0, 13, 26, 5] }, [39, 2, 3, 4]);
+  room.quit(b.id);
+  for (let i = 0; i < 60; i++) game(room).pulse();
+  assert.deepEqual(raw(room).hands[1], [0, 13, 26, 5]);
+  room.destroy();
 });
 
 test('si nadie junta nada tres rondas seguidas, se acaba', () => {
@@ -296,16 +417,20 @@ test('quien vuelve el primero tras una caída ve su seña mientras se espera a l
     // Con la ronda cobrada no se reparte hasta que haya alguien; a medias, se reparte enseguida.
     assert.equal(v.key > 0, wait); assert.ok(v.end === null && v.hands === null && v.mine === null);
     if (wait) continue;
-    x.get(me)!.connected = true; fire(x);
+    x.setConnected(x.get(me)!, true);
+    assert.deepEqual([phase(x), view(x, me).key, x.view(me).wait?.ids.length], ['sign', 0, 3], 'a solas no se reparte');
+    // Con alguien de la otra pareja ya se puede seguir.
+    x.setConnected(seat(x, 0), true); fire(x);
     assert.equal(phase(x), 'sign'); assert.ok(view(x, me).key > 0); assert.equal(view(x, me).sign, game(room).signs[1]);
+    x.destroy();
   }
   // Y si se van todos con la ronda ya cobrada, tampoco se enseña la vieja.
   const y = open(start(4)); hold(y, { 0: ACES }); y.act(seat(y, 1), { type: 'square', key: view(y).key });
   const one = seat(y, 0); for (const p of y.players) p.connected = false;
-  fire(y); assert.equal(phase(y), 'sign'); assert.ok(view(y, one.id).key === 0 && view(y, one.id).hands === null && view(y, one.id).sign !== null);
+  fire(y); assert.equal(y.view(null).wait, null, 'sin nadie delante no hay cuenta atrás'); assert.equal(phase(y), 'sign'); assert.ok(view(y, one.id).key === 0 && view(y, one.id).hands === null && view(y, one.id).sign !== null);
 });
 
-test('el robot junta el número que más tiene y no rompe lo que lleva', () => {
+test('la mano que se juega sola junta el número que más tiene y no rompe lo que lleva', () => {
   const rnd = dice(3);
   assert.deepEqual(trade([0, 13, 5, 7], [26, 3, 4, 8], rnd)!.take, 26);
   assert.ok([5, 7].includes(trade([0, 13, 5, 7], [26, 3, 4, 8], rnd)!.give));
@@ -314,25 +439,32 @@ test('el robot junta el número que más tiene y no rompe lo que lleva', () => {
   assert.deepEqual(trade([0, 13, 26, 7], [39, 2, 3, 4], rnd), { take: 39, give: 7 });
 });
 
-test('partidas con robots y relojes de verdad llegan solas al podio', async () => {
-  await Promise.all([1, 2, 3, 5, 8, 12].map(async (n) => {
-    const room: R = new Room('TEST', () => {});
+test('partidas enteras con relojes de verdad: parejas, tríos y cada quien por su cuenta', async () => {
+  await Promise.all([2, 3, 4, 5, 7, 8, 11, 12].map(async (n) => {
+    // Quien ve la seña de los suyos la grita.
+    const room: R = new Room('TEST', () => {}, Math.random, (r, event, data: any) => {
+      if (event !== 'gesto') return;
+      const v = view(r, data.id), at = v.seats.indexOf(data.id);
+      const [mate] = mates(true, at, v.seats.length).filter((s) => r.get(v.seats[s])?.connected);
+      if (mate !== undefined && data.sign === v.sign && square(raw(r).hands[at])) setTimeout(() => r.act(r.get(v.seats[mate])!, { type: 'square', key: v.key }), 2);
+    });
     for (let i = 0; i < n; i++) room.join(`J${i}`, null);
-    room.act(room.players[0], { type: 'start', game: 'cuadrado', bots: n === 3 });
-    // A quien no toca nada lo cubre un robot solo si se le va la señal.
-    for (const p of room.players.slice(1)) if (!p.bot) p.connected = false;
-    const people = room.players.filter((p) => !p.bot);
-    for (let t = 0; room.phase !== 'podium' && t < 400; t++) {
-      await new Promise((r) => setTimeout(r, 25));
-      const me = people[0], v = view(room, me.id);
-      if (room.phase !== 'swap' || !v.mine) continue;
-      const x = trade(v.mine, v.table!, Math.random);
-      if (x) room.act(me, { type: 'swap', ...x }); else if (square(v.mine)) room.act(me, v.pairs ? { type: 'gesture', value: v.sign! } : { type: 'square', key: v.key });
+    room.act(room.players[0], { type: 'start', game: 'cuadrado' });
+    assert.equal(view(room).pairs, n > 3);
+    for (let t = 0; room.phase !== 'podium' && t < 600; t++) {
+      await new Promise((r) => setTimeout(r, 12));
+      if (room.phase !== 'swap') continue;
+      for (const p of [...room.players]) {
+        const v = view(room, p.id);
+        if (!v.mine) break;
+        const x = trade(v.mine, v.table!, Math.random);
+        if (x) room.act(p, { type: 'swap', ...x }); else if (square(v.mine)) room.act(p, v.pairs ? { type: 'gesture', value: v.sign! } : { type: 'square', key: v.key });
+      }
     }
     assert.equal(room.phase, 'podium', `con ${n}`);
     const v = room.view(null);
     assert.ok(v.awards!.length > 0); assert.ok(Math.max(...view(room).marks) >= 4);
-    assert.ok(v.players.some((p) => p.place === 1));
+    assert.ok(v.players.some((p) => p.place === 1) && v.players.every((p) => p.place > 0));
     room.destroy();
   }));
 });

@@ -5,7 +5,7 @@ import { io, type Socket } from 'socket.io-client';
 import type { RoomMessage, RoomView } from '../shared/types.ts';
 
 // Servidor sin base de datos: así se juega sin cuenta y se prueba solo el chat de la sala.
-const PORT = 3977, URL = `http://localhost:${PORT}`;
+const PORT = 3979, URL = `http://localhost:${PORT}`;
 const { DATABASE_URL: _, ...env } = process.env;
 let log = '';
 const server = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { env: { ...env, PORT: String(PORT), TIME_SCALE: '0.3' } });

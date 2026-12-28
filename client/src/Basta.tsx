@@ -99,7 +99,7 @@ const Arriba = ({ r, menu, letter, right }: { r: RoomView; menu: ReactNode; lett
 );
 
 /** Las seis casillas a la vez. Dura hasta que alguien grita, con el teclado abierto o sin él. */
-export function Apunte({ r, menu }: { r: RoomView; menu: ReactNode }) {
+export function Apunte({ r, menu, children }: { r: RoomView; menu: ReactNode; children?: ReactNode }) {
   const b = r.basta!;
   const open = r.phase === 'write' && r.paused === null;
   const box = useRef<HTMLElement>(null);
@@ -167,12 +167,13 @@ export function Apunte({ r, menu }: { r: RoomView; menu: ReactNode }) {
       <button ref={shout} className={`btn grande grito ${ready ? 'brilla' : ''}`} aria-disabled={!ready} style={{ '--n': n } as CSSProperties}
         onPointerDown={(e) => { if (e.button) return; e.preventDefault(); call(); }} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { if (!e.detail) call(); }}><u /><span>¡BASTA!</span></button>
       <Splash r={r} />
+      {children}
     </main>
   );
 }
 
 /** Muerte súbita: una sola casilla, y la primera palabra que valga gana la partida. */
-export function Subita({ r, menu }: { r: RoomView; menu: ReactNode }) {
+export function Subita({ r, menu, children }: { r: RoomView; menu: ReactNode; children?: ReactNode }) {
   const b = r.basta!, s = b.sudden!, c = b.cats[0];
   const box = useRef<HTMLElement>(null);
   const [text, setText] = useState('');
@@ -204,6 +205,7 @@ export function Subita({ r, menu }: { r: RoomView; menu: ReactNode }) {
       </div>
       <button className={`btn grande mango grito ${ok ? 'brilla' : ''}`} aria-disabled={!ok} style={{ '--n': ok ? 6 : 0 } as CSSProperties}
         onPointerDown={(e) => { if (e.button) return; e.preventDefault(); send(); }} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { if (!e.detail) send(); }}><span>¡Ya!</span></button>
+      {children}
     </main>
   );
 }

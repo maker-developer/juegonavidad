@@ -1,7 +1,7 @@
 /** Amistades: la lista, la ficha de cada persona y el sitio para agregar. Con espacio, la lista y lo abierto van juntos. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fold, match } from '../../shared/buscar.ts';
-import type { Account, Card, Rivalry, Stats } from '../../shared/types.ts';
+import { LEFT, type Account, type Card, type Rivalry, type Stats } from '../../shared/types.ts';
 import { ask, loadFriends, openSheet, playWith, refresh, seen, statusOf, toast, useAccount } from './cuenta.ts';
 import { forgetTalks, show, talkTo, useChat } from './chat.ts';
 import { Face } from './Cara.tsx';
@@ -69,7 +69,9 @@ const Past = ({ r }: { r: Rivalry | null }) => !r?.games ? null : (
     <h3>Últimas partidas</h3>
     <ul className="pasado">{r.last.map((g) => {
       const how = g.place < g.theirPlace ? 'gano' : g.place > g.theirPlace ? 'pierdo' : 'igual';
-      return <li key={g.at} className={how}><i>{how === 'gano' ? <Corona /> : null}</i><b>{{ gano: 'Ganaste', pierdo: 'Perdiste', igual: 'Empate' }[how]}</b><span>{fmt(g.score)} a {fmt(g.theirScore)}</span><time>{date(g.at)}</time></li>;
+      // Si alguien dejó la partida, los puntos ya no dicen nada.
+      const [me, them] = [g.place >= LEFT, g.theirPlace >= LEFT];
+      return <li key={g.at} className={how}><i>{how === 'gano' ? <Corona /> : null}</i><b>{me && them ? 'Abandonaron' : { gano: 'Ganaste', pierdo: 'Perdiste', igual: 'Empate' }[how]}</b><span>{me && them ? '' : me ? 'Abandonaste' : them ? 'Abandonó' : `${fmt(g.score)} a ${fmt(g.theirScore)}`}</span><time>{date(g.at)}</time></li>;
     })}</ul>
   </section>
 );

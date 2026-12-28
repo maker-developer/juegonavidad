@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import {
   BOARD, BOOST, GAMES, GOALS, LETTERS, POINTS, ROUNDS, SAFE, SQUARES,
   type Action, type Award, type CardView, type Delta, type Difficulty, type Game, type MiniKind,
-  type LandIcon, type MoveView, type Pack, type Phase, type QuestionView, type Records, type RoomView, type Settings,
+  type LandIcon, type GoneView, type MoveView, type Pack, type Phase, type PlayerView, type QuestionView, type Records, type RoomView, type Settings,
 } from '../shared/types.ts';
 import { BANK, QUESTIONS, type Question } from './questions/index.ts';
 import { Basta } from './basta/index.ts';
@@ -15,7 +15,7 @@ import type { Edge, Engine, Table } from './mesa.ts';
 import { CARDS, dilemmas, guesses, own, prompts, SYMBOLS, type Guess } from './party.ts';
 
 /** Acelera el reloj en las pruebas (0.01 = cien veces más rápido). */
-const SCALE = Number(process.env.TIME_SCALE ?? 1);
+export const SCALE = Number(process.env.TIME_SCALE ?? 1);
 
 export const MAX_PLAYERS = 12;
 const START_SCORE = 300;
@@ -26,6 +26,17 @@ const BET_WIN = 20;
 /** Extra para los tres primeros en acertar la final: premia la rapidez y evita empates. */
 const FINAL_BONUS = [15, 10, 5];
 const TIE_ROUNDS = 3;
+
+/** Lo que se le guarda el sitio a quien se queda sin señal mientras los demás siguen jugando. Después, ha abandonado. */
+const AWAY = 180_000;
+/** Si sin esa persona no se puede seguir, la partida se para y se le espera menos. Si se fueron todos a la vez, como en un apagón, lo de arriba. */
+const HOLD = 60_000;
+/** Lo que tarda el mando en pasar a otra persona cuando quien lo tiene se queda sin señal. */
+const COMMAND = 25_000;
+/** Al volver de una espera, lo mínimo que queda en el reloj para situarse. */
+const BREATH = 4000;
+/** A quien le toca y se queda sin señal: lo que se espera antes de seguir. */
+const SLOW = 6000;
 
 const T = {
   spin: 5600, difficulty: 12000, bet: 20000, answer: ANSWER_MS, suspense: 900, steal: 5000, stealAnswer: 5000,
@@ -53,8 +64,15 @@ const COLORS = [
 export interface Player {
   id: string; token: string; name: string; color: string;
   photo: { type: string; data: Buffer } | null; photoV: number;
-  connected: boolean; score: number; pos: number; turns: number;
-  shield: boolean; double: boolean; bot: boolean;
+  connected: boolean;
+  /** Desde cuándo está sin señal. Con la partida parada no corre. */
+  awayAt: number;
+  /** Juega esta partida: si la deja, la pierde. No la juega quien espera puesto ni quien no ha aparecido desde que empezó. */
+  in: boolean;
+  /** Se fue con el podio puesto. Su sitio se queda hasta la siguiente, para que a nadie se le mueva el resultado. */
+  out: boolean;
+  score: number; pos: number; turns: number;
+  shield: boolean; double: boolean;
   /** Cayó en la cárcel: si falla su próxima pregunta, no tira. */
   jail: boolean;
   stats: Stats;
@@ -79,13 +97,19 @@ export interface Stats {
 export interface Log { topics: Record<string, [number, number]>; victims: Record<string, number>; fast: number | null; reflex: number | null }
 const freshLog = (): Log => ({ topics: {}, victims: {}, fast: null, reflex: null });
 
+/** Alguien que dejó la partida, o a quien sacaron. */
+export interface Gone { p: Player; why: GoneView['why'] }
+/** La misma persona, aunque haya vuelto a entrar. */
+const same = (a: Player, b: Player) => (a.user && b.user ? a.user.id === b.user.id : a.name === b.name);
+
+type Kept = Omit<Player, 'photo' | 'photoV' | 'connected' | 'awayAt'>;
 /** Lo necesario para reconstruir la sala si el servidor se reinicia. */
 export interface Snapshot {
   at: number; code: string; stage: 'sala' | 'juego' | 'podio'; hostId: string; minutes: number; pack?: Pack; left: number;
   turnCount: number; lastTarget: string; used: string[]; seen: [string, number][]; usedPrompts: string[]; pot?: number; best?: Records; gameId?: string;
   champion: Champion | null;
   game?: Game; letters?: number; rounds?: number; engine?: unknown;
-  players: Omit<Player, 'photo' | 'photoV' | 'connected'>[];
+  players: Kept[]; gone?: { p: Kept; why: Gone['why'] }[]; forfeit?: boolean;
 }
 
 interface Champion { id: string; why: string }
@@ -128,10 +152,6 @@ const byEdges = (a: Player, b: Player, edges: Edge[]) => {
 const THEME = new Map(QUESTIONS.map((q) => [q.id, q.category]));
 const HOME = new Map(QUESTIONS.map((q) => [q.category, q.pack]));
 
-/** Quien puede empezar sin nadie más para ver el juego por dentro, con jugadores simulados. */
-const TESTER = 'alejandro';
-const BOTS = ['Lola (robot)', 'Papo (robot)', 'Yuya (robot)', 'Tito (robot)'];
-
 const freshStats = (): Stats => ({
   asked: 0, right: 0, steals: 0, bets: 0, betsWon: 0, eats: 0, eaten: 0, party: 0,
   unique: 0, shared: 0, alone: 0, valid: 0, calls: 0, fallen: 0, peak: 0, peakAt: '',
@@ -171,8 +191,16 @@ export class Room implements Table {
   private next: (() => void) | null = null;
   private endsAt = 0;
   private total = 0;
+  /** El tiempo que se le quitó a quien le toca porque se le fue la señal: si vuelve antes, lo recupera. */
+  private cut = 0;
   private pausedLeft: number | null = null;
-  private autoPaused = false;
+  /** Por qué está parada: la paró quien manda, no hay nadie, o falta gente para seguir. */
+  private halt: 'mano' | 'nadie' | 'falta' | null = null;
+  /** Desde cuándo se espera a la gente que falta, y cuánto. */
+  private since = 0;
+  private patience = HOLD;
+  /** La próxima vez que toca pasar lista. */
+  private watch: ReturnType<typeof setTimeout> | null = null;
   private gameEndsAt = 0;
 
   turn: Turn | null = null;
@@ -195,6 +223,10 @@ export class Room implements Table {
   private tie: Tie | null = null;
   private champion: Champion | null = null;
   deltas: Delta[] = [];
+  /** Quienes ya no están en esta partida. */
+  gone: Gone[] = [];
+  /** Se acabó porque los rivales se fueron. */
+  forfeit = false;
 
   constructor(code: string, onChange: (room: Room) => void, rnd: () => number = Math.random, onWhisper: Room['onWhisper'] = () => {}) {
     this.code = code;
@@ -224,42 +256,55 @@ export class Room implements Table {
     this.saved = {
       at: Date.now(), code: this.code, hostId: this.hostId, minutes: this.minutes, pack: this.pack, pot: this.pot, best: this.best, gameId: this.gameId,
       stage: this.phase === 'lobby' ? 'sala' : this.phase === 'podium' ? 'podio' : 'juego',
-      left: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
+      left: this.timeLeft, forfeit: this.forfeit,
       turnCount: this.turnCount, lastTarget: this.lastTarget,
       used: [...this.used], seen: [...this.seen], usedPrompts: [...this.usedPrompts], champion: this.champion,
       game: this.game, letters: this.letters, rounds: this.rounds, engine: this.engine?.save(),
-      players: this.players.map(({ photo, photoV, connected, ...p }) => ({
-        ...p, stats: { ...p.stats }, ...this.engine?.mark(p.id), log: structuredClone(p.log), themes: [...p.themes], turns: open && p.id === this.turn!.targetId ? p.turns - 1 : p.turns,
-      })),
+      players: this.players.map((p) => ({ ...Room.keep(p), ...this.engine?.mark(p.id), turns: open && p.id === this.turn!.targetId ? p.turns - 1 : p.turns })),
+      gone: this.gone.map(({ p, why }) => ({ p: Room.keep(p), why })),
     };
   }
+  private static keep({ photo, photoV, connected, awayAt, ...p }: Player): Kept { return { ...p, stats: { ...p.stats }, log: structuredClone(p.log), themes: [...p.themes] }; }
 
   static restore(s: Snapshot, onChange: (room: Room) => void, onWhisper?: Room['onWhisper']): Room {
     const room = new Room(s.code, onChange, undefined, onWhisper);
+    const back = (p: Kept): Player => ({
+      ...p, stats: { ...freshStats(), ...p.stats }, jail: !!p.jail, themes: p.themes ?? [], user: p.user ?? null, log: p.log ?? freshLog(), in: p.in ?? s.stage !== 'sala', out: !!p.out,
+      photo: null, photoV: 0, connected: false, awayAt: Date.now(),
+    });
     Object.assign(room, {
       hostId: s.hostId, minutes: s.minutes, pack: s.pack ?? 'cuba', game: s.game ?? 'preguntas', letters: s.letters ?? 5, rounds: s.rounds ?? 5, turnCount: s.turnCount, lastTarget: s.lastTarget,
       pot: s.pot ?? 0, used: new Set(s.used), seen: new Map(s.seen ?? []), usedPrompts: new Set(s.usedPrompts), saved: s,
       champion: s.champion ?? null, best: s.best ?? { answer: null, reflex: null }, gameId: s.gameId ?? randomUUID(),
-      players: s.players.map((p) => ({ ...p, stats: { ...freshStats(), ...p.stats }, jail: !!p.jail, themes: p.themes ?? [], user: p.user ?? null, log: p.log ?? freshLog(), photo: null, photoV: 0, connected: p.bot })),
+      players: s.players.map(back), gone: (s.gone ?? []).map(({ p, why }) => ({ p: back(p), why })), forfeit: !!s.forfeit,
     });
     room.engine?.load(s.engine);
+    // Una partida de cuando se podía jugar con robots no se puede seguir sin ellos: se vuelve a la sala.
+    const robots = s.players.filter((p) => (p as { bot?: boolean }).bot).map((p) => p.id);
+    if (robots.length) {
+      room.players = room.players.filter((p) => !robots.includes(p.id));
+      room.regroup();
+      return room;
+    }
     if (s.stage === 'podio') room.phase = 'podium';
     if (s.stage === 'juego' && room.engine) room.engine.resume();
     else if (s.stage === 'juego') {
       room.gameEndsAt = Date.now() + s.left;
-      room.move = {
-        dice: [], from: 0, to: -1, count: 0, steps: 0, back: false, again: false, icon: 'pasos', pick: null, card: null,
-        text: 'Hubo un corte, pero la partida está a salvo. Seguimos en un momento…',
-      };
-      // Unos segundos para que vuelvan todos los móviles.
+      room.move = Room.still('Hubo un corte, pero la partida está a salvo. Seguimos en un momento…');
+      // Unos segundos para que vuelvan todos los móviles, que no empiezan a contar hasta que haya con quién jugar.
       room.go('landed', 9000, () => room.startTurn());
     }
+    room.muster();
     return room;
   }
 
+  /** Un letrero en el tablero, sin turno ni dados. */
+  private static still = (text: string): MoveView => ({ dice: [], from: 0, to: -1, count: 0, steps: 0, back: false, again: false, icon: 'pasos', pick: null, card: null, text });
+
   /** Red de seguridad: si una fase se quedó sin reloj, la partida sigue. */
   watchdog() {
-    if (this.phase === 'lobby' || this.phase === 'podium' || this.pausedLeft !== null) return;
+    this.muster();
+    if (!this.playing || this.pausedLeft !== null) return;
     if (this.timer && Date.now() - this.endsAt < 5000) return;
     console.error(`[${this.code}] atascada en ${this.phase}; se continúa`);
     this.rescue();
@@ -272,33 +317,31 @@ export class Room implements Table {
   // ───────── Jugadores ─────────
 
   join(name: string, photo: Player['photo']): Player {
-    const inGame = this.phase !== 'lobby';
+    const { playing } = this;
     const taken = new Set(this.players.map((p) => p.color));
+    // Con la partida empezada se entra con los puntos de quien menos tiene o tenía: irse y volver no da ventaja.
+    const floor = playing ? [...this.players, ...this.gone.map((x) => x.p)].map((p) => p.score) : [];
     const p: Player = {
       id: randomUUID().slice(0, 8), token: randomUUID(), name, photo, photoV: photo ? 1 : 0,
       color: COLORS.find((c) => !taken.has(c)) ?? COLORS[0],
-      connected: true, bot: false, pos: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [], user: null, log: freshLog(),
-      score: inGame && this.players.length ? Math.min(...this.players.map((x) => x.score)) : this.engine ? 0 : START_SCORE,
-      turns: inGame ? this.minTurns() : 0,
+      connected: true, awayAt: 0, in: playing && !this.engine?.queue, out: false,
+      pos: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [], user: null, log: freshLog(),
+      score: floor.length ? Math.min(...floor) : this.engine ? 0 : START_SCORE,
+      turns: playing ? this.minTurns() : 0,
     };
-    this.players.push(p);
-    if (!this.hostId) this.hostId = p.id;
-    this.save();
-    this.changed();
-    return p;
-  }
-
-  /** Une el puesto a una cuenta. Una cuenta ocupa un solo puesto. */
-  /** Un robot para un puesto vacío. */
-  recruit(): Player {
-    const p = this.join(BOTS.find((n) => !this.players.some((x) => x.name === n)) ?? `Robot ${this.players.length + 1}`, null);
-    p.bot = true;
+    this.quietly(() => {
+      this.players.push(p);
+      if (!this.get(this.hostId)) this.hostId = p.id;
+      this.save();
+      this.muster();
+    });
     return p;
   }
 
   /** Le toca responder y los demás ya ven su pregunta. */
   onTheSpot(id: string) { return this.engine ? this.engine.busy() : (this.phase === 'bet' || this.phase === 'answer') && this.turn?.targetId === id; }
 
+  /** Une el puesto a una cuenta. Una cuenta ocupa un solo puesto. */
   link(p: Player, user: { id: string; alias: string; frame?: string | null }) {
     if (p.user?.id === user.id && p.user.alias === user.alias) return;
     if ((p.user && p.user.id !== user.id) || this.players.some((x) => x !== p && x.user?.id === user.id)) return;
@@ -310,7 +353,7 @@ export class Room implements Table {
     this.changed();
   }
   unlink(userId: string) {
-    for (const p of this.players) if (p.user?.id === userId) p.user = null;
+    for (const p of [...this.players, ...this.gone.map((x) => x.p)]) if (p.user?.id === userId) p.user = null;
     if (this.saved) this.saved = { ...this.saved, players: this.saved.players.map((x) => (x.user?.id === userId ? { ...x, user: null } : x)) };
     this.changed();
   }
@@ -325,15 +368,17 @@ export class Room implements Table {
 
   setConnected(p: Player, on: boolean) {
     if (p.connected === on) return;
-    if (on) p.turns = Math.max(p.turns, this.minTurns());
-    p.connected = on;
-    if (on && this.autoPaused) this.resume();
-    if (!on && !this.humans().length && this.timer) {
-      this.pause();
-      this.autoPaused = true;
-    }
-    this.changed();
-    if (!on) this.checkDone();
+    this.quietly(() => {
+      if (on) {
+        p.turns = Math.max(p.turns, this.minTurns());
+        p.out = false;
+        // Faltaba al empezar y acaba de aparecer.
+        if (this.playing && !this.engine?.queue) p.in = true;
+      } else p.awayAt = Date.now();
+      p.connected = on;
+      this.muster();
+    });
+    this.checkDone();
   }
 
   setTv(on: boolean) {
@@ -341,24 +386,12 @@ export class Room implements Table {
     this.changed();
   }
 
-  /** Si el anfitrión se fue, otro toma el mando. */
-  ensureHost() {
-    const host = this.get(this.hostId);
-    if (host?.connected) return;
-    const other = this.humans()[0];
-    if (other) {
-      this.hostId = other.id;
-      this.changed();
-    }
-  }
-
   get(id: string | null | undefined) { return this.players.find((p) => p.id === id); }
+  /** También quien ya se fue: su cara sigue saliendo donde jugó. */
+  face(id: string) { return this.get(id) ?? this.gone.find((x) => x.p.id === id)?.p; }
   live() { return this.players.filter((p) => p.connected); }
-  private humans() { return this.live().filter((p) => !p.bot); }
-  private canStart() {
-    const humans = this.humans();
-    return humans.length >= GAMES[this.game].min || (humans.length === 1 && humans[0].name.toLowerCase() === TESTER);
-  }
+  get playing() { return this.phase !== 'lobby' && this.phase !== 'podium'; }
+  private canStart() { return this.live().length >= GAMES[this.game].min; }
   private minTurns() {
     const live = this.live();
     return live.length ? Math.min(...live.map((p) => p.turns)) : 0;
@@ -368,7 +401,14 @@ export class Room implements Table {
 
   changed() {
     this.touched = Date.now();
-    if (!this.mounting) this.onChange(this);
+    if (!this.hush) this.onChange(this);
+  }
+  private hush = 0;
+  /** Varias cosas seguidas y un solo aviso: con la mesa a medias, ninguna pantalla sabría qué pintar. */
+  private quietly(fn: () => void) {
+    this.hush++;
+    try { fn(); } finally { this.hush--; }
+    this.changed();
   }
 
   whisper(event: string, data: unknown) { this.onWhisper(this, event, data); }
@@ -378,10 +418,11 @@ export class Room implements Table {
     this.phase = phase;
     this.next = next;
     this.total = ms;
-    this.pausedLeft = null;
-    this.arm(ms * SCALE);
+    // Con la partida parada, lo que venga espera también.
+    if (this.pausedLeft !== null) this.pausedLeft = ms * SCALE;
+    else this.arm(ms * SCALE);
+    this.cut = 0;
     this.changed();
-    this.wakeBots();
   }
   private arm(ms: number) {
     this.endsAt = Date.now() + ms;
@@ -402,30 +443,192 @@ export class Room implements Table {
       this.rescue();
     }
   }
-  private pause() {
-    if (!this.timer) return;
-    this.stop();
-    this.pausedLeft = Math.max(0, this.endsAt - Date.now());
-    this.gameEndsAt -= Date.now();
+  /** Algo que pasa dentro de un rato, si para entonces la fase es la misma. */
+  later(ms: number, fn: () => void) {
+    const step = this.next;
+    const run = () => {
+      if (this.next !== step) return;
+      if (this.pausedLeft !== null) return void setTimeout(run, 1000 * SCALE).unref();
+      try { fn(); } catch (err) { console.error(`[${this.code}] algo aplazado en ${this.phase}`, err); }
+    };
+    setTimeout(run, ms * SCALE).unref();
+  }
+  /** Lo que queda de partida. */
+  private get timeLeft() { return this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(); }
+  private pause(why: 'mano' | 'nadie' | 'falta') {
+    if (this.pausedLeft === null) {
+      if (!this.timer) return;
+      this.stop();
+      this.pausedLeft = Math.max(0, this.endsAt - Date.now());
+      this.gameEndsAt -= Date.now();
+    }
+    this.halt = why;
+    this.since = Date.now();
   }
   private resume() {
-    this.autoPaused = false;
-    if (this.pausedLeft === null) return;
-    this.gameEndsAt += Date.now();
-    const left = this.pausedLeft;
+    const { pausedLeft: left, halt } = this, now = Date.now();
+    this.halt = null;
+    if (left === null) return;
+    this.gameEndsAt += now;
     this.pausedLeft = null;
-    this.arm(left);
+    // Con la partida parada nadie se perdía nada: quien falte vuelve a tener todo su tiempo.
+    for (const p of this.players) if (!p.connected) p.awayAt = now;
+    this.arm(halt === 'mano' ? left : Math.max(left, Math.min(BREATH, this.total) * SCALE));
   }
-  destroy() { this.stop(); }
+  private unpause() { this.halt = null; this.pausedLeft = null; }
+  /** Esta sala ya no es la buena, o se borró: que nada de lo que quedaba en marcha hable por ella. */
+  destroy() {
+    this.stop();
+    if (this.watch) clearTimeout(this.watch);
+    this.next = null;
+    this.onChange = () => {};
+    this.dead = true;
+  }
+  private dead = false;
+
+  // ───────── Quién está ─────────
+
+  /** Entre cuántos bandos se juega con esta gente. */
+  private camps(people: Player[]) { return this.engine?.camps?.(people) ?? people.filter((p) => p.in).length; }
+  private enough(people: Player[]) { return this.camps(people) >= (this.engine?.least ?? 2); }
+  /** A quiénes se espera cuando falta gente: los que, si vuelven, cuentan para seguir. */
+  private get missing() { return this.players.filter((p) => !p.connected && this.camps([p])); }
+  private deadline(p: Player) { return Math.max(p.awayAt, this.since) + this.patience * SCALE; }
+  /** A quién espera la partida, parada, y hasta qué hora. */
+  get wait(): RoomView['wait'] {
+    if (this.halt !== 'falta') return null;
+    const list = this.missing;
+    return { ids: list.map((p) => p.id), until: Math.min(...list.map((p) => this.deadline(p))) };
+  }
+  /** Quienes jugaron esta partida, también si la dejaron. A quien sacaron no se le cuenta. */
+  get cast() { return [...this.players.filter((p) => p.in), ...this.gone.filter((x) => x.why !== 'sacado').map((x) => x.p)]; }
+  private alarm(ms: number) { this.watch = setTimeout(() => this.muster(), ms); this.watch.unref?.(); }
+
+  /**
+   * Pasa lista. Se hace cada vez que alguien llega, se va o pierde la señal, y cuando a alguien se le acaba el tiempo para volver.
+   * Aquí se decide todo: quién manda, si la partida se para a esperar, si sigue por donde iba y a quién ya no se le espera más.
+   */
+  private muster() {
+    if (this.watch) clearTimeout(this.watch);
+    this.watch = null;
+    if (this.dead) return;
+    const now = Date.now(), here = this.live(), host = this.get(this.hostId);
+    let soon = Infinity, news = false;
+    const due = (at: number) => { if (at > now) soon = Math.min(soon, at); return at <= now; };
+
+    const boss = !host ? here[0] ?? this.players[0] : here.length && !host.connected && (host.out || due(host.awayAt + COMMAND * SCALE)) ? here[0] : null;
+    if (boss) { this.hostId = boss.id; news = true; }
+    if (this.playing && this.halt !== 'mano' && (this.timer || this.pausedLeft !== null)) {
+      // Ni volviendo todos se podría seguir.
+      if (!this.enough(this.players)) return this.part([], 'tiempo');
+      if (!here.length) {
+        // Nadie delante: se para sin cuenta atrás.
+        if (this.halt !== 'nadie') { this.pause('nadie'); news = true; }
+      } else if (this.enough(here)) {
+        if (this.halt) { this.resume(); news = true; }
+        const late = this.players.filter((p) => !p.connected && due(p.awayAt + AWAY * SCALE));
+        if (late.length) return this.part(late, 'tiempo');
+      } else {
+        if (this.halt !== 'falta') { this.patience = this.halt === 'nadie' ? AWAY : HOLD; this.pause('falta'); news = true; }
+        const late = this.missing.filter((p) => due(this.deadline(p)));
+        if (late.length) return this.part(late, 'tiempo');
+      }
+    }
+    if (soon < Infinity) this.alarm(soon - now + 1);
+    if (!news) return;
+    this.changed();
+    this.checkDone();
+  }
+
+  /** Dejan la partida. Quien la abandona la pierde; a quien sacan no se le cuenta. */
+  private part(list: Player[], why: Gone['why']) {
+    const { playing } = this;
+    this.quietly(() => {
+      this.players = this.players.filter((p) => !list.includes(p));
+      if (playing) {
+        const left = list.filter((p) => p.in);
+        this.gone = [...this.gone.filter((x) => !left.some((p) => same(p, x.p))), ...left.map((p) => ({ p, why }))];
+        if (!this.enough(this.players)) this.end(why);
+        else for (const { id } of list) if (this.playing) if (this.engine) this.engine.left(id); else this.without(id);
+      } else this.trim();
+      this.save();
+      this.muster();
+    });
+    this.checkDone();
+  }
+  /** Ya no hay con quién jugar: gana quien sigue aquí. Si la mesa la vació quien manda, sacando gente, la partida no cuenta. */
+  private end(why: Gone['why']) {
+    const rest = this.players.filter((p) => p.in);
+    if (why === 'sacado' || !rest.length) return this.regroup();
+    this.forfeit = this.camps(rest) < 2;
+    this.engine?.finish();
+    if (this.phase !== 'podium') this.toPodium();
+    // Se cortó porque se fue gente, sin que nadie pudiera desempatar: con lo mismo hecho empatan, y no se sortea.
+    if (this.champion?.why === 'la suerte') this.champion = null;
+  }
+  /** En las preguntas, si le tocaba a quien se fue, le toca a otra persona. */
+  private without(id: string) {
+    const { turn: t, mini: g } = this;
+    t?.bets.delete(id);
+    g?.votes.delete(id);
+    g?.backs.delete(id);
+    if (this.tie) {
+      this.tie.ids = this.tie.ids.filter((x) => x !== id);
+      if (this.tie.ids.length < 2) this.toPodium();
+      return;
+    }
+    if (this.final || !t) return;
+    if (g) { if (g.duel?.includes(id) && this.phase !== 'miniResult') this.startTurn(); return; }
+    if (t.thiefId === id && this.phase === 'stealAnswer') return this.reveal();
+    // La respuesta y el robo se terminan de ver; después, sin nadie a quien le toque tirar, viene otro turno.
+    if (t.targetId === id && !['steal', 'stealAnswer', 'reveal'].includes(this.phase)) this.startTurn();
+  }
+  /** De vuelta a la sala con quienes siguen. A quien perdió la señal hace un momento se le guarda el sitio. */
+  private regroup() {
+    const now = Date.now();
+    this.stop();
+    this.unpause();
+    this.next = null;
+    this.phase = 'lobby';
+    this.engine?.reset();
+    this.turn = this.move = this.mini = this.final = this.tie = this.champion = null;
+    this.forfeit = false;
+    this.deltas = [];
+    this.players = this.players.filter((p) => !p.out && (p.connected || now - p.awayAt < AWAY * SCALE));
+    for (const p of this.players) Object.assign(p, { score: START_SCORE, pos: 0, in: false });
+    if (!this.get(this.hostId)) this.hostId = (this.live()[0] ?? this.players[0])?.id ?? '';
+    this.trim();
+    this.save();
+  }
+  /** Los récords de la sala son de quien sigue en ella. */
+  private trim() {
+    const { answer, reflex } = this.best;
+    this.best = { answer: this.get(answer?.id) ? answer : null, reflex: this.get(reflex?.id) ? reflex : null };
+  }
+  /** Se va por su propio pie. */
+  quit(id: string) { this.dismiss(id, 'sale'); }
+  private dismiss(id: string, why: Gone['why']) {
+    const p = this.get(id);
+    if (!p) return;
+    if (this.phase !== 'podium') return this.part([p], why);
+    this.quietly(() => {
+      Object.assign(p, { out: true, connected: false, awayAt: Date.now() });
+      if (this.players.every((x) => x.out)) this.regroup();
+      this.save();
+      this.muster();
+    });
+  }
+
   /** Al cambiar una copia vieja por otra más nueva: quien ya había vuelto sigue dentro. */
   adopt(old: Room) {
     this.tvs = old.tvs;
     for (const q of old.players) {
       const p = this.get(q.id);
       if (!p) continue;
-      p.connected = q.connected;
+      Object.assign(p, { connected: q.connected, awayAt: q.awayAt });
       if (q.photo) Object.assign(p, { photo: q.photo, photoV: Math.max(p.photoV, q.photoV) });
     }
+    this.muster();
   }
 
   // ───────── Utilidades ─────────
@@ -507,18 +710,14 @@ export class Room implements Table {
 
   // ───────── Turno ─────────
 
-  /** Mientras se monta la partida no se avisa a nadie: con ella a medias, ninguna pantalla sabría qué pintar. */
-  private mounting = false;
-
-  private startGame(minutes: number) {
-    this.mounting = true;
-    try { this.mount(minutes); } finally { this.mounting = false; }
-    this.changed();
-  }
+  private startGame(minutes: number) { this.quietly(() => { this.mount(minutes); this.muster(); }); }
   private mount(minutes: number) {
+    const now = Date.now();
+    this.unpause();
     this.minutes = minutes;
-    if (!this.seating && this.humans().length === 1) for (let i = 0; i < 3; i++) this.recruit();
-    this.gameEndsAt = Date.now() + minutes * 60000 * SCALE;
+    this.gone = [];
+    this.forfeit = false;
+    this.gameEndsAt = now + minutes * 60000 * SCALE;
     this.turnCount = 0;
     this.lastTarget = '';
     this.final = null;
@@ -533,7 +732,8 @@ export class Room implements Table {
     this.used.clear();
     this.gameId = randomUUID();
     for (const p of this.players) {
-      Object.assign(p, { score: this.engine ? 0 : START_SCORE, pos: 0, turns: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [], log: freshLog() });
+      if (!p.connected) p.awayAt = now;
+      Object.assign(p, { in: p.connected, score: this.engine ? 0 : START_SCORE, pos: 0, turns: 0, shield: false, double: false, jail: false, stats: freshStats(), themes: [], log: freshLog() });
     }
     this.turn = null;
     this.move = null;
@@ -546,26 +746,25 @@ export class Room implements Table {
     else this.startTurn();
   }
 
-  /** Nadie conectado: se espera a que alguien vuelva. */
+  /** Falta gente para seguir: se queda aquí, en pausa, hasta que vuelva. */
   empty(phase: Phase, next: () => void): boolean {
-    if (this.humans().length) return false;
+    if (this.enough(this.live())) return false;
     this.go(phase, 5000, next);
-    this.pause();
-    this.autoPaused = true;
+    this.muster();
     return true;
   }
 
   private startTurn() {
-    this.move = null;
+    const live = this.live();
+    this.turn = null;
     this.mini = null;
     this.deltas = [];
-    const live = this.live();
+    this.move = this.enough(live) ? null : Room.still('Seguimos en un momento…');
     if (this.empty('landed', () => this.startTurn())) return;
-    this.turn = null;
     this.save();
     const min = this.minTurns();
     const even = live.every((p) => p.turns === min);
-    if (even && this.turnCount > 0 && Date.now() >= this.gameEndsAt) return this.startFinal();
+    if (even && this.turnCount > 0 && this.timeLeft <= 0) return this.startFinal();
 
     const pool = live.filter((p) => p.turns === min);
     const fresh = pool.filter((p) => p.id !== this.lastTarget);
@@ -588,7 +787,9 @@ export class Room implements Table {
 
   private openBets() {
     const t = this.turn!;
-    const target = this.get(t.targetId)!;
+    const target = this.get(t.targetId);
+    // Se anuló la pregunta de alguien que ya se fue.
+    if (!target) return this.startTurn();
     // Si a ese nivel no le quedan preguntas, sale del más cercano y vale lo que ese nivel.
     t.question = this.draw(t.difficulty!, target);
     t.difficulty = t.question.difficulty;
@@ -617,7 +818,7 @@ export class Room implements Table {
     const own = kind === 'answer' ? 'fast' : 'reflex';
     if (p && ms !== null) p.log[own] = Math.min(p.log[own] ?? Infinity, ms);
     const old = this.best[kind];
-    if (p && ms !== null && !p.bot && (!old || ms < old.ms)) this.best = { ...this.best, [kind]: { id: p.id, ms, n } };
+    if (p && ms !== null && (!old || ms < old.ms)) this.best = { ...this.best, [kind]: { id: p.id, ms, n } };
   }
 
   private targetAnswered(value: number | null) {
@@ -943,7 +1144,7 @@ export class Room implements Table {
     // De repente: si hace rato que no juegan todos, puede saltar un minijuego solo.
     this.calm++;
     const chance = [0, 0, 0, 0.3, 0.55][this.calm] ?? 1;
-    if (chance && this.rnd() < chance && Date.now() < this.gameEndsAt) return this.startMini(true);
+    if (chance && this.rnd() < chance && this.timeLeft > 0) return this.startMini(true);
     this.startTurn();
   }
 
@@ -1218,38 +1419,41 @@ export class Room implements Table {
     // El juego ya dice quién ganó, y pueden ser dos: no hay nada que sortear.
     if (this.engine?.place) return;
     const [first, ...others] = this.standings().map((x) => x.p);
-    const same = others.filter((p) => p.score === first.score && byEdges(p, first, this.edges) === 0);
+    const same = others.filter((p) => p.in && p.score === first.score && byEdges(p, first, this.edges) === 0);
     if (same.length) this.champion = { id: this.pickOne([first, ...same]).id, why: 'la suerte' };
   }
 
   private get edges() { return this.engine?.edges ?? EDGES; }
 
-  /** Durante la partida, los mismos puntos comparten puesto; en el podio se aplican los desempates. */
+  /** Durante la partida, los mismos puntos comparten puesto; en el podio se aplican los desempates, y quien no jugó va en el cero. */
   standings(): { p: Player; place: number; edge: string | null }[] {
     const { engine } = this;
-    if (engine?.place) return this.players.map((p) => ({ p, place: engine.place!(p.id), edge: null })).sort((a, b) => (a.place || 9) - (b.place || 9));
-    const over = this.phase === 'podium';
+    if (engine?.place) return this.players.map((p) => ({ p, place: engine.place!(p.id), edge: null })).sort((a, b) => (a.place || 99) - (b.place || 99));
+    const over = this.phase === 'podium', out = over ? this.players.filter((p) => !p.in) : [];
     const top = (p: Player) => (over && p.id === this.champion?.id ? 1 : 0);
     const compare = (a: Player, b: Player) => b.score - a.score || (over ? top(b) - top(a) || byEdges(a, b, this.edges) : 0);
-    const list = [...this.players].sort(compare);
+    const list = this.players.filter((p) => !out.includes(p)).sort(compare);
     let place = 0;
-    return list.map((p, i) => {
+    return [...list.map((p, i) => {
       if (!i || compare(list[i - 1], p) !== 0) place = i + 1;
       const next = list[i + 1];
       const tied = over && next?.score === p.score;
       const edge = !tied ? null : top(p) ? this.champion!.why
         : this.edges.find(([, value]) => value(p) !== value(next))?.[0] ?? null;
       return { p, place, edge };
-    });
+    }), ...out.map((p) => ({ p, place: 0, edge: null }))];
   }
 
   toPodium() {
     this.stop();
+    this.unpause();
     this.next = null;
     this.phase = 'podium';
     this.champion = null;
     if (this.players.length) this.crown();
     this.deltas = [];
+    // Quien se fue y volvió a entrar sale una sola vez.
+    this.gone = this.gone.filter((x) => !this.players.some((p) => p.in && same(p, x.p)));
     this.save();
     this.changed();
   }
@@ -1270,66 +1474,23 @@ export class Room implements Table {
     ];
   }
 
-  // ───────── Jugadores simulados ─────────
-
-  /** Cada robot hace lo suyo tras una pausa, si la fase sigue siendo la misma. */
-  private wakeBots() {
-    if (this.engine) return this.engine.wake();
-    const step = this.next;
-    for (const p of this.live()) {
-      if (!p.bot) continue;
-      setTimeout(() => {
-        if (this.next !== step || !this.get(p.id)) return;
-        const a = this.botMove(p);
-        if (a) this.act(p, a);
-      }, (this.mini?.kind === 'reflejos' ? 250 + this.rnd() * 700 : this.phase === 'steal' || this.phase === 'stealAnswer' ? 900 + this.rnd() * 2800 : 1500 + this.rnd() * 4500) * SCALE).unref();
-    }
-  }
-  later(ms: number, fn: () => void) {
-    const step = this.next;
-    const run = () => {
-      if (this.next !== step) return;
-      if (this.pausedLeft !== null) return void setTimeout(run, 1000 * SCALE).unref();
-      try { fn(); } catch (err) { console.error(`[${this.code}] robot en ${this.phase}`, err); }
-    };
-    setTimeout(run, ms * SCALE).unref();
-  }
-  private botMove(p: Player): Action | null {
-    const guess = (q: ActiveQuestion) => (this.rnd() < 0.6 ? q.answer : Math.floor(this.rnd() * 4));
-    const other = () => this.pickOne(this.players.filter((o) => o !== p)).id;
-    switch (this.phase) {
-      case 'difficulty': return { type: 'difficulty', value: this.pickOne(this.levels()) };
-      case 'bet': return { type: 'bet', value: this.rnd() < 0.5 };
-      case 'answer': return { type: 'answer', value: guess(this.turn!.question!) };
-      case 'steal': return this.rnd() < 0.35 ? { type: 'buzz' } : null;
-      case 'stealAnswer': return { type: 'answer', value: guess(this.turn!.question!) };
-      case 'roll': return { type: 'roll' };
-      case 'pick': return { type: 'pick', id: other() };
-      case 'miniShow': return this.mini!.duel && !this.mini!.duel.includes(p.id) ? { type: 'mini', value: this.pickOne(this.mini!.duel) } : null;
-      case 'miniAsk': {
-        const g = this.mini!;
-        if (g.duel ? !g.duel.includes(p.id) : g.holder && g.holder !== p.id) return null;
-        if (g.kind === 'reflejos') return { type: 'mini', value: Date.now() - g.startedAt };
-        if (g.kind === 'minoria') return { type: 'mini', value: Math.floor(this.rnd() * 2) };
-        if (g.guess) {
-          const [, answer, min, max] = g.guess;
-          return { type: 'mini', value: Math.round(Math.min(max, Math.max(min, answer + (this.rnd() - 0.5) * (max - min) * 0.5))) };
-        }
-        return { type: 'mini', value: g.question ? guess(g.question) : other() };
-      }
-      case 'finalBet': return { type: 'finalBet', value: Math.floor(this.rnd() * 20) * 10 };
-      case 'finalAsk': return { type: 'finalAnswer', value: guess(this.final!.question) };
-      case 'tieAsk': return { type: 'tieAnswer', value: guess(this.tie!.question!) };
-      default: return null;
-    }
-  }
-
   // ───────── Acciones ─────────
 
+  /** A quien le toca se le fue la señal: unos segundos y se sigue. Si vuelve antes, recupera el tiempo que tenía. */
+  private hurry(id: string | null) {
+    const here = !!this.get(id)?.connected, slow = SLOW * SCALE, left = this.endsAt - Date.now();
+    if (here ? !this.cut : this.cut || left <= slow) return;
+    this.stop();
+    this.arm(here ? left + this.cut : slow);
+    this.cut = here ? 0 : left - slow;
+    this.changed();
+  }
   /** Pasa de fase antes de tiempo si ya todos hicieron lo suyo. */
   private checkDone() {
     if (!this.timer) return;
     if (this.engine) return this.engine.check();
+    if (['difficulty', 'answer', 'roll', 'pick'].includes(this.phase)) return this.hurry(this.turn!.targetId);
+    if (this.phase === 'stealAnswer') return this.hurry(this.turn!.thiefId);
     const live = this.live();
     const all = (ids: { has(id: string): boolean }, skip?: string | null) =>
       live.every((p) => p.id === skip || ids.has(p.id));
@@ -1353,7 +1514,7 @@ export class Room implements Table {
   }
 
   act(p: Player, a: Action) {
-    if (p.id === this.hostId && this.hostAct(a)) return;
+    if (p.id === this.hostId && this.hostAct(p, a)) return;
     // En la sala, quien manda sienta a cualquiera; los demás, solo a sí mismos y donde no haya nadie.
     if (a.type === 'seat') {
       if (this.phase !== 'lobby' || !this.seating || typeof a.id !== 'string') return;
@@ -1470,20 +1631,19 @@ export class Room implements Table {
   draft(p: Player, d: Record<string, unknown>) { if (this.timer || this.pausedLeft !== null) this.engine?.draft(p, d); }
 
   /** Lo que escogió quien creó la sala. Lo que no valga se queda como estaba. */
-  setup({ game, minutes, pack, letters, rounds, goal, prizes, squares, bots }: { [K in keyof Settings]?: unknown }) {
+  setup({ game, minutes, pack, letters, rounds, goal, prizes, squares }: { [K in keyof Settings]?: unknown }) {
     if (typeof game === 'string' && Object.hasOwn(GAMES, game)) this.game = game as Game;
     if (typeof letters === 'number' && Object.hasOwn(LETTERS, letters)) this.letters = letters;
     if (typeof rounds === 'number' && Object.hasOwn(ROUNDS, rounds)) this.rounds = rounds;
     if (this.domino && GOALS.includes(goal as number)) this.domino.goal = goal as number;
     if (this.domino && typeof prizes === 'boolean') this.domino.prizes = prizes;
     if (this.cuadrado && typeof squares === 'number' && Object.hasOwn(SQUARES, squares)) this.cuadrado.squares = squares;
-    if (this.cuadrado && typeof bots === 'boolean') this.cuadrado.bots = bots;
     if ([15, 30, 45, 60].includes(minutes as number)) this.minutes = minutes as number;
     // Una app sin selector no manda paquete: sigue el que tenía la sala.
     if (typeof pack === 'string' && Object.hasOwn(BANK, pack)) this.pack = pack as Pack;
   }
 
-  private hostAct(a: Action): boolean {
+  private hostAct(p: Player, a: Action): boolean {
     switch (a.type) {
       case 'start':
         if (this.phase === 'lobby') {
@@ -1497,9 +1657,9 @@ export class Room implements Table {
         if (this.phase === 'lobby') { this.setup(a); this.changed(); }
         return true;
       case 'pause':
-        if (this.pausedLeft !== null) this.resume();
-        else this.pause();
-        this.changed();
+        // Mientras se espera a alguien, pausar quita la cuenta atrás; al seguir, vuelve a contar si aún falta.
+        if (this.playing) this.quietly(() => { if (this.halt === 'mano') this.resume(); else this.pause('mano'); this.muster(); });
+        this.checkDone();
         return true;
       case 'skip':
         if (this.timer) this.fire();
@@ -1523,52 +1683,21 @@ export class Room implements Table {
         }
         return true;
       case 'finish':
-        if (this.phase !== 'lobby' && this.phase !== 'podium' && !this.final) {
-          if (this.pausedLeft !== null) this.resume();
+        if (this.playing && !this.final) this.quietly(() => {
+          this.resume();
           if (this.engine) this.engine.finish();
           else this.startFinal();
-        }
+          this.muster();
+        });
         return true;
       case 'kick':
-        this.kick(a.id);
+        if (a.id !== p.id) this.dismiss(a.id, 'sacado');
         return true;
       case 'again':
-        if (this.phase === 'podium') {
-          this.phase = 'lobby';
-          this.engine?.reset();
-          this.final = null;
-          this.tie = null;
-          this.champion = null;
-          this.turn = null;
-          this.players = this.players.filter((x) => x.connected && !x.bot);
-          this.players.forEach((x) => Object.assign(x, { score: START_SCORE, pos: 0 }));
-          this.save();
-          this.changed();
-        }
+        if (this.phase === 'podium') this.quietly(() => { this.regroup(); this.muster(); });
         return true;
     }
     return false;
-  }
-
-  private kick(id: string) {
-    if (id === this.hostId || !this.get(id)) return;
-    const involved = !this.final && this.turn && this.phase !== 'lobby'
-      && (this.turn.targetId === id || this.turn.thiefId === id || !!this.mini?.duel?.includes(id));
-    this.players = this.players.filter((p) => p.id !== id);
-    this.turn?.bets.delete(id);
-    this.mini?.votes.delete(id);
-    this.mini?.backs.delete(id);
-    if (this.tie) this.tie.ids = this.tie.ids.filter((x) => x !== id);
-    if (this.engine && this.phase !== 'lobby' && this.phase !== 'podium') this.engine.left(id);
-    this.save();
-    if (this.tie && this.phase !== 'podium' && this.tie.ids.length < 2) return this.toPodium();
-    if (involved) {
-      if (this.pausedLeft !== null) this.resume();
-      this.startTurn();
-    } else {
-      this.changed();
-      this.checkDone();
-    }
   }
 
   // ───────── Lo que ve cada uno ─────────
@@ -1600,17 +1729,18 @@ export class Room implements Table {
     // Ni la mecha de la bomba ni el «¡ya!» se pueden ver venir.
     const secret = (this.phase === 'miniAsk' && g?.kind === 'bomba') || (this.phase === 'miniShow' && g?.kind === 'reflejos');
     const rank = new Map(this.standings().map((x) => [x.p.id, x]));
+    const face = (p: Player): PlayerView => ({
+      id: p.id, name: p.name, alias: p.user?.alias ?? null, frame: p.user?.frame ?? null, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,
+      connected: p.connected, shield: p.shield, double: p.double, jail: p.jail, done: done(p),
+      place: rank.get(p.id)?.place ?? 0, edge: rank.get(p.id)?.edge ?? null,
+    });
 
     return {
       code: this.code, now: Date.now(), phase: this.phase, endsAt: secret ? 0 : this.endsAt, total: secret ? 0 : this.total * SCALE,
       paused: this.pausedLeft, tv: this.tvs > 0, hostId: this.hostId, canStart: this.canStart(), me: me?.id ?? null, game: this.game, minutes: this.minutes, pack: this.pack, letters: this.letters, rounds: this.rounds,
-      pot: this.pot, best: this.best, robots: this.players.some((p) => p.bot),
-      gameLeft: this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(),
-      players: this.players.map((p) => ({
-        id: p.id, name: p.name, alias: p.user?.alias ?? null, frame: p.user?.frame ?? null, photo: p.photoV, color: p.color, score: p.score, pos: p.pos,
-        connected: p.connected, shield: p.shield, double: p.double, jail: p.jail, done: done(p),
-        place: rank.get(p.id)!.place, edge: rank.get(p.id)!.edge,
-      })),
+      pot: this.pot, best: this.best, gameLeft: this.timeLeft,
+      players: this.players.map(face), gone: this.phase === 'lobby' ? [] : this.gone.map(({ p, why }) => ({ ...face(p), connected: false, done: false, why })),
+      wait: this.wait, stake: this.playing && !!me?.in, forfeit: this.forfeit,
       deltas: this.deltas,
       turn: t && {
         n: t.n, targetId: t.targetId, wheel: t.wheel, pool: t.pool, difficulty: t.difficulty,
@@ -1648,7 +1778,8 @@ export class Room implements Table {
       },
       basta: this.basta?.view(me) ?? null,
       impostor: this.impostor?.view(me) ?? null, domino: this.domino?.view(me) ?? null, cuadrado: this.cuadrado?.view(me) ?? null,
-      awards: this.phase === 'podium' ? this.awards() : null,
+      // Si solo queda una persona, los premios serían todos suyos.
+      awards: this.phase !== 'podium' ? null : this.players.filter((p) => p.in).length > 1 ? this.awards() : [],
     };
   }
 }

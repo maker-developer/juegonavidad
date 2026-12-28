@@ -1,25 +1,21 @@
 import type { Action, Award, CuadradoEnd, CuadradoView } from '../../shared/types.ts';
-import { inPairs, mate, seatsFor, SIDES, sideOf, SIGNS, square } from '../../shared/cuadrado.ts';
+import { crew, inPairs, mates, SIDES, sideOf, SIGNS, square } from '../../shared/cuadrado.ts';
 import type { Player } from '../game.ts';
 import type { Edge, Engine, Table } from '../mesa.ts';
-import { trade } from './robot.ts';
+import { trade } from './cambio.ts';
 
 const T = { sign: 16000, again: 9000, swap: 8000, solo: 6500, show: 8000 };
-/** El pulso de la mesa, para los robots y para contar el rato. */
+/** El pulso de la mesa, para contar el rato y para mover la mano de quien no está. */
 const BEAT = 250;
 /** Entre un gesto y el siguiente de la misma persona. */
 const REST = 4;
-/** Lo que aguanta la mano de alguien a quien se le fue la señal antes de que la cubra un robot. */
+/** Lo que aguanta la mano de alguien a quien se le fue la señal antes de jugarse sola. */
 const AWAY = 24;
 /** Si en tantas mesas nadie junta cuatro, la ronda se queda sin dueño. */
 const LAPS = 24;
-const MOST = 12;
 
-/** Lo que sospecha un robot la primera, la segunda y las demás veces que ve el mismo gesto, si era verdad y si era teatro. */
-const DOUBT = { real: [0.05, 0.11, 0.18], fake: [0, 0.008, 0.02] };
-
-/** Lo que un robot piensa hacer, y en qué pulso. */
-interface Mind { trade: number; sign: number; fake: number; shout: number; cut: number; whom: number; away: number; seen: Map<string, number> }
+/** Lo que hará, y en qué pulso, la mano de quien no está. */
+interface Mind { trade: number; sign: number; shout: number; away: number }
 interface Round {
   /** Cambia con cada reparto, también si la ronda se anula. */
   key: number;
@@ -31,26 +27,29 @@ interface Round {
   last: { seat: number; at: number; took: number; left: number; n: number } | null;
   end: CuadradoEnd | null;
 }
-interface Saved { pairs: boolean; seats: (string | null)[]; marks: number[]; signs: number[]; n: number; squares: number; bots: boolean; key: number; blank: number; open: boolean }
+/** Quienes juegan juntos, con sus puntos y su seña. */
+interface Team { ids: string[]; marks: number; sign: number }
+interface Saved { pairs: boolean; seats: (string | null)[]; marks: number[]; signs: number[]; n: number; squares: number; key: number; blank: number; open: boolean }
 
 /**
  * El cuadrado: cuatro cartas en la mano y cuatro en la mesa, que todos cambian a la vez. Quien junta cuatro del mismo número se lo
  * dice a su pareja con una seña secreta, y es la pareja quien grita. Quien descubre la seña de los demás, la corta.
+ * Con gente impar, una de las parejas es un trío: grita cualquiera de las otras dos personas.
  * Entre dos o tres no hay señas: cada quien grita lo suyo. Cada punto es un lado del cuadrado; gana quien lo cierra.
  */
 export class Cuadrado implements Engine {
   readonly label = 'cuadrado';
   readonly edges: Edge[] = [];
   readonly champion = null;
+  readonly queue = true;
   private t: Table;
   pairs = true;
   /** Cuántos cuadrados hay que cerrar. */
   squares = 1;
-  /** Entre dos o tres, si se prefieren robots para jugar en parejas. */
-  bots = false;
+  /** Los puestos, de dos en dos; el trío, si lo hay, al final. */
   private seats: (string | null)[] = [];
   marks: number[] = [];
-  /** La seña de cada lado. Solo la ve su pareja. */
+  /** La seña de cada lado. Solo la ven quienes van juntos. */
   private signs: number[] = [];
   n = 0;
   private key = 0;
@@ -62,8 +61,6 @@ export class Cuadrado implements Engine {
   private falls = 0;
   /** Rondas seguidas en que nadie juntó nada: con tres, es que ya no hay nadie jugando. */
   private blank = 0;
-  /** Los cortes en falso de los robots en esta partida. */
-  private burnt = 0;
   /** Cambia cada vez que se abre una mesa: el pulso de la anterior se apaga solo. */
   private run = 0;
   /** Al volver de una copia: si la ronda quedó a medias o ya estaba cobrada. */
@@ -75,24 +72,71 @@ export class Cuadrado implements Engine {
 
   // ───────── Los puestos ─────────
 
-  private get people() { return this.t.players.filter((p) => !p.bot && p.connected).length; }
   private at(seat: number): Player | undefined { return this.t.get(this.seats[seat]); }
   private seatOf(id: string) { return this.seats.indexOf(id); }
-  private side(seat: number) { return sideOf(this.pairs, seat); }
+  private side(seat: number) { return sideOf(this.pairs, seat, this.seats.length); }
+  private crew(side: number) { return crew(this.pairs, side, this.seats.length); }
+  /** ¿Queda alguien en ese lado? Los puntos de quien se fue ya no compiten. */
+  private alive(side: number) { return this.crew(side).some((s) => this.at(s)); }
+  /** Entre cuántos lados se juega con esta gente. */
+  camps(people: Player[]) { return new Set(people.flatMap((p) => { const s = this.seatOf(p.id); return s < 0 ? [] : this.side(s); })).size; }
+  private fresh() { return Math.floor(this.t.rnd() * SIGNS.length); }
 
-  /** En la sala: quien llega ocupa el primer hueco, y los huecos que sobran se cierran sin separar a las parejas ya hechas. */
-  private sit(now = this.t.phase === 'lobby') {
-    if (!now) return;
-    const people = this.t.players.filter((p) => !p.bot), here = new Set(people.map((p) => p.id));
-    const s = this.seats.map((id) => (id && here.has(id) ? id : null));
-    for (const p of people) if (!s.includes(p.id)) { const gap = s.indexOf(null); if (gap < 0) s.push(p.id); else s[gap] = p.id; }
-    const need = Math.max(seatsFor(this.people, this.bots), people.length);
-    while (s.length < need) s.push(null);
-    while (s.length > need) { const last = s.pop()!; if (last) s[s.indexOf(null)] = last; }
-    this.seats = s;
+  /** Los equipos que hay ahora, solo con quien siga aquí. */
+  private teams(pairs: boolean, here: (id: string) => boolean): Team[] {
+    const n = this.seats.length, many = pairs ? Math.max(1, n >> 1) : n;
+    return Array.from({ length: many }, (_, side) => ({
+      ids: crew(pairs, side, n).flatMap((s) => { const id = this.seats[s]; return id && here(id) ? [id] : []; }),
+      marks: this.marks[side] ?? 0, sign: this.signs[side] ?? this.fresh(),
+    })).filter((x) => x.ids.length);
   }
-  /** Otras parejas: el primer puesto se queda y los demás dan una vuelta. */
-  swirl() { this.sit(); const [a, ...rest] = this.seats; rest.push(rest.shift()!); this.seats = [a, ...rest]; }
+  /**
+   * Junta a quien llega y a quien se quedó sin pareja sin separar a las que ya están: de dos en dos y, si sobra alguien, un trío.
+   * Quien entra de cero se empareja con quien entra de cero; quien ya tenía puntos los conserva.
+   */
+  private match(teams: Team[], wait: string[]): Team[] {
+    const news = [...wait], alone = () => teams.filter((x) => x.ids.length === 1), trio = () => teams.find((x) => x.ids.length > 2);
+    for (const x of alone()) if (news.length) x.ids.push(news.shift()!);
+    for (let two = alone(); two.length > 1; two = alone()) {
+      const [a, b] = two;
+      teams = teams.filter((x) => x !== b);
+      Object.assign(a, { ids: [...a.ids, ...b.ids], marks: Math.max(a.marks, b.marks) });
+    }
+    while (news.length > 1) teams.push({ ids: news.splice(0, 2), marks: 0, sign: this.fresh() });
+    const [one] = alone(), three = trio();
+    if (one && three) one.ids.push(three.ids.pop()!);
+    else if (one && teams.length > 1) {
+      // Con quienes lleven los puntos más parecidos; si da igual, con los últimos.
+      const to = teams.filter((x) => x !== one).reduce((a, b) => (Math.abs(b.marks - one.marks) <= Math.abs(a.marks - one.marks) ? b : a));
+      teams = teams.filter((x) => x !== one);
+      to.ids.push(...one.ids);
+    } else if (news.length && three) teams.push({ ids: [three.ids.pop()!, news[0]], marks: three.marks, sign: this.fresh() });
+    else if (news.length && teams.length) teams.reduce((a, b) => (b.marks <= a.marks ? b : a)).ids.push(news[0]);
+    else if (news.length) teams.push({ ids: news, marks: 0, sign: this.fresh() });
+    return teams;
+  }
+  /** Los sienta, con el trío al final. */
+  private settle(teams: Team[]) {
+    const list = [...teams].sort((a, b) => +(a.ids.length > 2) - +(b.ids.length > 2));
+    this.seats = list.flatMap((x) => x.ids);
+    this.marks = list.map((x) => x.marks);
+    this.signs = list.map((x) => x.sign);
+  }
+
+  /** En la sala: quien llega se sienta con quien esté sin pareja. A solas queda un hueco delante. */
+  private sit() {
+    if (this.t.phase !== 'lobby') return;
+    const here = (id: string) => !!this.t.get(id);
+    this.marks = [];
+    this.settle(this.match(this.teams(true, here), this.t.players.filter((p) => !this.seats.includes(p.id)).map((p) => p.id)));
+    while (this.seats.length < 2) this.seats.push(null);
+  }
+  /** Otras parejas: el primer puesto se queda y los demás dan una vuelta. Con gente impar la dan todos, y así el trío va cambiando. */
+  swirl() {
+    this.sit();
+    const [a, ...rest] = this.seats;
+    this.seats = this.seats.length % 2 ? [...rest, a] : [a, ...rest.slice(1), rest[0]];
+  }
   move(id: string, at: number) {
     this.sit();
     const from = this.seats.indexOf(id);
@@ -101,58 +145,41 @@ export class Cuadrado implements Engine {
   }
   free(at: number) { this.sit(); return at >= 0 && at < this.seats.length && this.seats[at] === null; }
 
-  private dismiss(p: Player) { this.t.players = this.t.players.filter((x) => x !== p); }
-  /** Quién juega la ronda que viene: los que llegan ocupan el sitio de un robot o traen el suyo; quien se fue deja un robot. */
+  /** Quién juega la ronda que viene: entran quienes esperaban y se rehacen las parejas que se quedaron cojas. */
   private fill() {
-    const wait = this.t.players.filter((p) => !p.bot && p.connected && !this.seats.includes(p.id)).map((p) => p.id);
-    for (let i = 0; i < this.seats.length; i++) {
-      const now = this.at(i);
-      if (now && (!now.bot || !wait.length)) continue;
-      this.seats[i] = wait.shift() ?? null;
-      if (now) this.dismiss(now);
-    }
-    const open = (id: string) => { this.seats.push(id); if (this.side(this.seats.length - 1) >= this.marks.length) { this.marks.push(0); this.signs.push(this.fresh()); } };
-    while (wait.length && this.seats.length < MOST) open(wait.shift()!);
-    const drop = (from: number, many: number) => { for (const id of this.seats.splice(from, many)) { const p = this.t.get(id); if (p?.bot) this.dismiss(p); } this.marks.splice(from / many, 1); this.signs.splice(from / many, 1); };
-    if (this.pairs) {
-      if (this.seats.length % 2) open(this.t.recruit().id);
-      // Dos robots juntos solo hacen falta para llegar a cuatro.
-      const idle = (i: number) => [i, i + 1].every((s) => !this.at(s) || this.at(s)!.bot);
-      for (let i = this.seats.length - 2; i >= 0 && this.seats.length > 4; i -= 2) if (idle(i)) drop(i, 2);
-      this.seats = this.seats.map((id) => id ?? this.t.recruit().id);
-    } else {
-      for (let i = this.seats.length - 1; i >= 0; i--) if (!this.seats[i]) drop(i, 1);
-      const bot = this.seats.findIndex((_, i) => this.at(i)?.bot);
-      if (bot >= 0 && this.seats.length > 2) drop(bot, 1);
-      if (this.seats.length < 2) open(this.t.recruit().id);
+    const wait = this.t.live().filter((p) => !this.seats.includes(p.id)).map((p) => p.id);
+    const teams = this.teams(this.pairs, (id) => !!this.t.get(id)), many = teams.reduce((n, x) => n + x.ids.length, wait.length);
+    if (this.pairs && inPairs(many)) this.settle(this.match(teams, wait));
+    else {
+      // Ya no salen dos parejas: cada quien sigue por su cuenta, con los puntos de la suya.
+      this.settle([...teams.flatMap((x) => x.ids.map((id) => ({ ...x, ids: [id] }))), ...wait.map((id) => ({ ids: [id], marks: 0, sign: this.fresh() }))]);
+      this.pairs = false;
     }
     this.tally();
   }
-  private fresh() { return Math.floor(this.t.rnd() * SIGNS.length); }
-  private tally() { for (const p of this.t.players) { const s = this.seatOf(p.id); p.score = s < 0 ? 0 : this.marks[this.side(s)] ?? 0; } }
+  /** Los puntos son de todo el lado; quien mira no tiene, y si se va no pierde nada. */
+  private tally() { for (const p of this.t.players) { const s = this.seatOf(p.id); p.in = s >= 0; p.score = s < 0 ? 0 : this.marks[this.side(s)] ?? 0; } }
 
   // ───────── La ronda ─────────
 
   start() {
-    this.sit(true);
-    this.pairs = inPairs(this.people, this.bots);
-    const here = this.seats.filter((id): id is string => !!this.t.get(id)?.connected);
-    // En parejas se respetan las de la sala; a solas, se juega con quien esté.
-    if (!this.pairs) this.seats = here;
-    this.seats = this.seats.map((id) => (id && this.t.get(id) ? id : null));
-    const sides = this.pairs ? Math.ceil(this.seats.length / 2) : this.seats.length;
-    this.marks = Array(sides).fill(0);
-    this.signs = this.marks.map(() => this.fresh());
+    // Se respetan las parejas de la sala, con quien esté.
+    const here = (id: string) => !!this.t.get(id)?.connected, wait = this.t.live().filter((p) => !this.seats.includes(p.id)).map((p) => p.id);
+    this.marks = [];
+    this.signs = [];
+    this.pairs = inPairs(this.t.live().length);
+    this.settle(this.pairs ? this.match(this.teams(true, here), wait) : [...this.teams(false, here), ...wait.map((id) => ({ ids: [id], marks: 0, sign: 0 }))]);
     this.n = 0;
     this.h = null;
-    this.falls = this.blank = this.burnt = 0;
+    this.falls = this.blank = 0;
+    this.tally();
     this.next();
   }
 
   private next(): void {
     if (this.t.empty('sign', () => this.next())) return;
-    const top = Math.max(...this.marks);
-    if ((top >= this.goal && this.marks.filter((x) => x === top).length === 1) || this.blank > 2) return this.t.toPodium();
+    const marks = this.marks.filter((_, side) => this.alive(side)), top = Math.max(...marks);
+    if ((top >= this.goal && marks.filter((x) => x === top).length === 1) || this.blank > 2) return this.t.toPodium();
     this.n++;
     this.deal();
   }
@@ -212,37 +239,38 @@ export class Cuadrado implements Engine {
     if (!SIGNS[sign] || this.beat < (this.quiet.get(seat) ?? 0)) return;
     this.quiet.set(seat, this.beat + REST);
     this.t.whisper('gesto', { id: this.seats[seat], sign, key: `${this.h!.key}-${seat}-${this.beat}` });
-    this.notice(seat, sign);
+    // La mano de quien no está también entiende la seña de su pareja, y grita por ella.
+    if (sign !== this.signs[this.side(seat)] || !this.at(seat)?.connected) return;
+    for (const s of mates(true, seat, this.seats.length)) if (this.auto(s)) this.mind(s).shout ||= this.beat + 5 + this.t.rnd() * 5;
   }
 
-  /** «¡Cuadrado!»: en parejas se grita por la otra persona; a solas, por uno. */
+  /** «¡Cuadrado!»: en parejas se grita por alguien de los suyos; a solas, por uno. */
   private shout(seat: number) {
-    const h = this.h!, of = this.pairs ? mate(seat) : seat, side = this.side(seat);
-    // Quien lo tiene no puede gritarlo: es cosa de su pareja. No se le castiga por los nervios.
-    if (this.pairs && square(h.hands[seat]) && !square(h.hands[of])) return;
-    if (square(h.hands[of])) {
-      const a = this.at(of), b = this.at(seat);
-      if (a) a.stats.squares++;
-      if (b && this.pairs) b.stats.yells++;
-      return this.close({ kind: 'cuadrado', by: seat, of }, [side]);
+    const h = this.h!, side = this.side(seat), ours = this.pairs ? mates(true, seat, this.seats.length) : [seat], of = ours.find((s) => square(h.hands[s]));
+    if (of === undefined) {
+      // Quien lo tiene no puede gritarlo: es cosa de su pareja. No se le castiga por los nervios.
+      if (square(h.hands[seat])) return;
+      const p = this.at(seat);
+      if (p) p.stats.blunders++;
+      return this.close({ kind: 'falso', by: seat, of: ours[0] }, this.marks.map((_, i) => i).filter((i) => i !== side));
     }
-    const p = this.at(seat);
-    if (p) p.stats.blunders++;
-    this.close({ kind: 'falso', by: seat, of }, this.marks.map((_, i) => i).filter((i) => i !== side));
+    const a = this.at(of), b = this.at(seat);
+    if (a) a.stats.squares++;
+    if (b && this.pairs) b.stats.yells++;
+    this.close({ kind: 'cuadrado', by: seat, of }, [side]);
   }
 
   /** «¡Corto!»: hay alguien en esa pareja con las cuatro. */
   private cut(seat: number, side: number) {
     const h = this.h!, mine = this.side(seat);
     if (!this.pairs || side === mine || !Number.isInteger(side) || side < 0 || side >= this.marks.length) return;
-    const of = [side * 2, side * 2 + 1].find((s) => square(h.hands[s])), p = this.at(seat);
+    const theirs = this.crew(side), of = theirs.find((s) => square(h.hands[s])), p = this.at(seat);
     if (p) p.stats[of === undefined ? 'blunders' : 'cuts']++;
-    if (of === undefined && this.alone(seat)) this.burnt++;
-    this.close({ kind: of === undefined ? 'fallo' : 'corte', by: seat, of: of ?? side * 2 }, [of === undefined ? side : mine]);
+    this.close({ kind: of === undefined ? 'fallo' : 'corte', by: seat, of: of ?? theirs[0] }, [of === undefined ? side : mine]);
   }
 
-  private close(end: Pick<CuadradoEnd, 'kind' | 'by' | 'of'>, gain: number[]) {
-    const marks = [...this.marks];
+  private close(end: Pick<CuadradoEnd, 'kind' | 'by' | 'of'>, points: number[]) {
+    const marks = [...this.marks], gain = points.filter((i) => this.alive(i));
     for (const i of gain) this.marks[i]++;
     this.h!.end = { ...end, gain, marks, sign: end.kind === 'corte' ? this.signs[this.side(end.of)] : null };
     this.blank = end.kind === 'nadie' ? this.blank + 1 : 0;
@@ -252,39 +280,39 @@ export class Cuadrado implements Engine {
     this.t.go('show', T.show, () => this.next());
   }
 
-  // ───────── Robots ─────────
+  // ───────── La mano de quien no está ─────────
 
   private mind(seat: number): Mind {
-    const rnd = this.t.rnd;
     let m = this.minds.get(seat);
-    if (!m) this.minds.set(seat, m = { trade: 5 + rnd() * 6, sign: 0, fake: 12 + rnd() * 40, shout: 0, cut: 0, whom: 0, away: 0, seen: new Map() });
+    if (!m) this.minds.set(seat, m = { trade: this.beat + 5 + this.t.rnd() * 6, sign: 0, shout: 0, away: 0 });
     return m;
   }
-  /** Quién juega solo este puesto: un robot, o la mano de alguien que lleva un rato sin señal. */
-  private alone(seat: number) { const p = this.at(seat); return !p || p.bot || this.mind(seat).away > AWAY; }
-
+  /**
+   * Se fue, o lleva un rato sin señal, y alguien de los suyos sigue aquí: para no dejarlo sin partida, su mano cambia cartas, hace la
+   * seña cuando las junta y grita por quien se la haga. No hace teatro ni corta a nadie. Por su cuenta, la mano se queda quieta.
+   */
+  private auto(seat: number) {
+    const p = this.at(seat);
+    if (!this.pairs || (p && (p.connected || this.mind(seat).away <= AWAY))) return false;
+    return mates(true, seat, this.seats.length).some((s) => this.at(s)?.connected);
+  }
   private pulse() {
-    const h = this.h, rnd = this.t.rnd;
+    const h = this.h, { rnd } = this.t;
     if (!h || h.end) return;
     this.beat++;
     for (const seat of this.t.shuffle(this.seats.map((_, i) => i))) {
-      // Un grito cierra la ronda: lo que pensaban los demás ya no cuenta.
+      // Un grito cierra la ronda: lo que venía después ya no cuenta.
       if (this.h !== h || h.end) return;
-      const m = this.mind(seat), p = this.at(seat);
-      m.away = p && !p.connected ? m.away + 1 : 0;
-      if (!this.alone(seat) || !this.seats[seat]) continue;
+      const m = this.mind(seat);
+      m.away = this.at(seat)?.connected ? 0 : m.away + 1;
+      if (!this.auto(seat)) { m.shout = 0; continue; }
       if (m.shout && this.beat >= m.shout) { m.shout = 0; this.shout(seat); continue; }
-      if (m.cut && this.beat >= m.cut) { m.cut = 0; this.cut(seat, m.whom); continue; }
       if (square(h.hands[seat])) {
         if (!m.sign) m.sign = this.beat + 3 + rnd() * 5;
-        else if (this.beat >= m.sign) { m.sign = this.beat + 9 + rnd() * 9; if (this.pairs) this.gesture(seat, this.signs[this.side(seat)]); else this.shout(seat); }
+        else if (this.beat >= m.sign) { m.sign = this.beat + 9 + rnd() * 9; this.gesture(seat, this.signs[this.side(seat)]); }
         continue;
       }
       m.sign = 0;
-      if (this.pairs && this.beat >= m.fake) {
-        m.fake = this.beat + 22 + rnd() * 46;
-        this.gesture(seat, (this.signs[this.side(seat)] + 1 + Math.floor(rnd() * (SIGNS.length - 1))) % SIGNS.length);
-      }
       if (this.beat < m.trade) continue;
       m.trade = this.beat + 5 + rnd() * 7;
       const x = trade(h.hands[seat], h.table, rnd);
@@ -292,31 +320,10 @@ export class Cuadrado implements Engine {
     }
   }
 
-  /** Lo que piensan los robots al ver un gesto: su pareja lo entiende y los demás, a veces, sospechan. */
-  private notice(from: number, sign: number) {
-    const rnd = this.t.rnd, side = this.side(from), has = square(this.h!.hands[from]);
-    for (let seat = 0; seat < this.seats.length; seat++) {
-      if (seat === from || !this.alone(seat)) continue;
-      const m = this.mind(seat);
-      if (seat === mate(from)) { if (sign === this.signs[side] && !m.shout) m.shout = this.beat + 5 + rnd() * 5; }
-      else if (this.side(seat) !== side && !m.cut) {
-        // Quien repite un gesto se delata. Cada corte en falso los vuelve más prudentes.
-        const key = `${from}-${sign}`, times = m.seen.get(key) ?? 0;
-        m.seen.set(key, times + 1);
-        if (rnd() < DOUBT[has ? 'real' : 'fake'][Math.min(times, 2)] / (1 + this.burnt)) { m.cut = this.beat + 5 + rnd() * 7; m.whom = side; }
-      }
-    }
-  }
-  wake() {
-    if (this.t.phase !== 'sign') return;
-    // Entre robots no hay nada que acordar.
-    if (!this.waiting().length) this.t.later(600, () => this.t.fire());
-  }
-
   // ───────── Lo que hace cada persona ─────────
 
   /** A quién se espera en esta fase. */
-  private waiting() { return this.t.players.filter((p) => !p.bot && p.connected && this.seatOf(p.id) >= 0 && !this.ready.has(p.id)); }
+  private waiting() { return this.t.live().filter((p) => this.seatOf(p.id) >= 0 && !this.ready.has(p.id)); }
 
   act(p: Player, a: Action) {
     const seat = this.seatOf(p.id), h = this.h;
@@ -325,8 +332,8 @@ export class Cuadrado implements Engine {
     if (phase === 'sign') {
       if (a.type === 'sign' && SIGNS[a.value]) {
         this.signs[this.side(seat)] = a.value;
-        // Si se cambia, la otra persona tiene que volver a mirarla.
-        for (const s of [seat, mate(seat)]) this.ready.delete(this.seats[s] ?? '');
+        // Si se cambia, quienes van juntos tienen que volver a mirarla.
+        for (const s of this.crew(this.side(seat))) this.ready.delete(this.seats[s] ?? '');
         return this.t.changed();
       }
       if (a.type === 'seen') { this.ready.add(p.id); this.t.changed(); this.check(); }
@@ -345,39 +352,30 @@ export class Cuadrado implements Engine {
   done(p: Player) { return this.ready.has(p.id); }
   busy() { return this.t.phase === 'swap' || this.t.phase === 'sign'; }
 
-  /** Su mano la sigue un robot, para que su pareja no se quede sola. */
-  left(id: string) {
-    const seat = this.seatOf(id);
-    if (seat < 0) return;
-    this.seats[seat] = null;
-    if (this.pairs && this.h && !this.h.end) { this.minds.delete(seat); this.seats[seat] = this.t.recruit().id; }
-    this.tally();
-    this.check();
-  }
+  /** Su puesto se queda en la mesa hasta que se reparta otra vez. */
+  left() { /* Lo demás lo hace el pulso: ve que ya no está. */ }
   annul() { if (this.h && !this.h.end) this.deal(); }
   finish() { this.t.toPodium(); }
+  /** Las parejas se quedan como estaban. */
   reset() {
     this.h = null;
     this.pairs = true;
     this.marks = [];
     this.minds.clear();
-    // Los robots se van de la sala; las parejas de personas se quedan como estaban.
-    this.seats = this.seats.map((id) => (id && !this.t.get(id)?.bot ? id : null));
   }
   rescue() { if (++this.falls > 3) return this.finish(); if (!this.h || this.h.end) return this.next(); this.deal(); }
 
-  place(id: string) { const s = this.seatOf(id); return s < 0 ? 0 : 1 + this.marks.filter((x) => x > this.marks[this.side(s)]).length; }
+  place(id: string) { const s = this.seatOf(id); return s < 0 ? 0 : 1 + this.marks.filter((x, side) => x > this.marks[this.side(s)] && this.alive(side)).length; }
 
   // ───────── Copia de seguridad ─────────
 
-  save(): Saved { return structuredClone({ pairs: this.pairs, seats: this.seats, marks: this.marks, signs: this.signs, n: this.n, squares: this.squares, bots: this.bots, key: this.key, blank: this.blank, open: !!this.h && !this.h.end }); }
+  save(): Saved { return structuredClone({ pairs: this.pairs, seats: this.seats, marks: this.marks, signs: this.signs, n: this.n, squares: this.squares, key: this.key, blank: this.blank, open: !!this.h && !this.h.end }); }
   mark() { return null; }
   load(x: unknown) {
     const s = x as Saved | null | undefined;
     if (!s?.seats) return;
-    const { open, ...rest } = structuredClone(s);
-    Object.assign(this, rest);
-    this.half = open;
+    const { pairs, seats, marks, signs, n, squares, key, blank } = structuredClone(s);
+    Object.assign(this, { pairs, seats, marks, signs, n, squares, key, blank, half: s.open });
   }
   /** La ronda que estaba en juego se reparte otra vez, con los mismos puntos; si ya estaba cobrada, se pasa a la siguiente. */
   resume() { if (!this.marks.length) return this.start(); if (!this.half) return this.next(); this.n = Math.max(1, this.n); this.deal(); }
@@ -389,7 +387,7 @@ export class Cuadrado implements Engine {
     // Mientras se espera a que vuelva alguien, la ronda de antes ya no cuenta y la siguiente no se ha repartido.
     const lobby = this.t.phase === 'lobby', h = lobby || (this.t.phase === 'sign' && this.h?.end) ? null : this.h, seat = me ? this.seatOf(me.id) : -1, on = this.t.phase === 'swap' || this.t.phase === 'show';
     return {
-      pairs: lobby ? inPairs(this.people, this.bots) : this.pairs, seats: [...this.seats], squares: this.squares, bots: this.bots, goal: this.goal,
+      pairs: lobby ? inPairs(this.t.live().length) : this.pairs, seats: [...this.seats], squares: this.squares, goal: this.goal,
       marks: [...this.marks], round: this.n, key: h?.key ?? 0, lap: h?.lap ?? 0, n: h?.n ?? 0,
       table: h && on ? [...h.table] : null, last: h?.last ?? null,
       mine: h && on && seat >= 0 ? [...h.hands[seat]] : null, tries: h && seat >= 0 ? h.tries[seat] : 0,

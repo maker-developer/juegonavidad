@@ -138,7 +138,7 @@ test('al instante: la otra persona se entera de los cambios y de quién entra, j
   assert.deepEqual(await flush(n), ['amistades']);
 
   // Empieza a jugar, lo sacan de la sala y se va.
-  const room: any = { code: 'PRES', phase: 'spin', turn: null, players: [{ id: 'p1', bot: false, user: { id: ivan.me.id } }], get: () => undefined };
+  const room: any = { code: 'PRES', phase: 'spin', turn: null, players: [{ id: 'p1', user: { id: ivan.me.id } }], get: () => undefined };
   rooms.set('PRES', room);
   ivan.peer.data = { code: 'PRES', playerId: 'p1' };
   accounts.turn(room); accounts.turn(room);
@@ -201,7 +201,7 @@ test('avisos: uno de muestra al activarlos, y al empezar la partida o al tocarte
   assert.equal((await ana.ask('avisos', { endpoint: 'https://fcm.googleapis.com/ana', keys, hello: true })).ok, true);
   await soon();
   assert.match(pushed[0].body, /Avisos activados/);
-  const player = { id: 'p1', bot: false, user: { id: ana.me.id } };
+  const player = { id: 'p1', user: { id: ana.me.id } };
   const room: any = { code: 'TURN', phase: 'lobby', turn: null, players: [player], get: () => player };
   accounts.turn(room);
   room.phase = 'spin'; accounts.turn(room); await soon();
@@ -305,14 +305,84 @@ test('resultados: se guardan una vez, dan estadísticas y rivalidad, y se van co
   assert.equal(((await a.ask('cuenta')) as Session).me, null);
 });
 
-test('una cuenta ocupa un solo puesto y las partidas con robots no cuentan', async () => {
+test('una cuenta ocupa un solo puesto, y a solas no hay partida que guardar', async () => {
   const c = await login('Caro');
   const room = new Room('GGGG', (r) => accounts.record(r)) as any;
   const [x, y] = [room.join('Uno', null), room.join('Dos', null)];
   room.link(x, c.me); room.link(y, c.me);
   assert.equal(y.user, null);
-  y.bot = true; room.gameId = 'con-robot'; room.phase = 'podium';
+  room.quit(y.id);
+  Object.assign(x, { in: true }); room.gameId = 'a-solas'; room.phase = 'podium';
   accounts.record(room);
   await soon();
-  assert.equal((await db.query(`select 1 from games where id = 'con-robot'`)).length, 0);
+  assert.equal((await db.query(`select 1 from games where id = 'a-solas'`)).length, 0);
+});
+
+test('abandonar es perder: se apunta en el acto, la partida sigue, y a quien sacan no se le cuenta', async () => {
+  const [a, b, c, d] = [await login('Nadia'), await login('Omar'), await login('Pilar'), await login('Quico')];
+  await a.ask('amigos:cambiar', { op: 'pedir', id: b.me.id });
+  await b.ask('amigos:cambiar', { op: 'aceptar', id: a.me.id });
+  const room = new Room('ABAN', (r) => { accounts.record(r); accounts.turn(r); }) as any;
+  room.arm = function (ms: number) { this.stop(); this.endsAt = Date.now() + ms; this.timer = setTimeout(() => {}, 1e8); this.timer.unref(); };
+  const [pa, pb, pc, pd] = [a, b, c, d].map((u) => { const p = room.join(u.me.name, null); room.link(p, u.me); return p; });
+  room.act(pa, { type: 'start', minutes: 15, pack: 'mundo' });
+  const saved = async () => { await soon(); return (await db.query('select user_id, place from results where game_id = $1 order by place, user_id', [room.gameId])).map((r) => [r.user_id, r.place]); };
+  const game = async () => (await db.query('select players, ended_at from games where id = $1', [room.gameId]))[0];
+  assert.deepEqual(await saved(), []);
+  Object.assign(pb, { score: 9000 }); Object.assign(pb.stats, { asked: 4, right: 4 });
+  room.quit(pb.id);
+  assert.deepEqual([room.playing, await saved()], [true, [[b.me.id, 99]]], 'no hace falta esperar al final');
+  assert.equal((await game()).players, 4);
+  const st = (await b.ask('cuenta:datos', { id: b.me.id })).stats as Stats;
+  assert.deepEqual([st.games, st.wins, st.podiums, st.right], [1, 0, 0, 4]);
+  assert.deepEqual(st.trophies.filter((t) => t.won).map((t) => t.id), [], 'ni la terminó ni la hizo perfecta');
+  room.act(pa, { type: 'kick', id: pc.id });
+  assert.equal((await saved()).length, 1);
+  await db.query(`update games set ended_at = now() - interval '1 hour' where id = $1`, [room.gameId]);
+  room.quit(pd.id);
+  assert.deepEqual([room.phase, room.forfeit], ['podium', true]);
+  assert.deepEqual(await saved(), [[a.me.id, 1], ...[b.me.id, d.me.id].sort().map((id) => [id, 99])]);
+  const g = await game();
+  assert.ok(g.players === 4 && Date.now() - +new Date(g.ended_at) < 60_000, 'la hora es la del final');
+  accounts.record(room);
+  assert.equal((await saved()).length, 3);
+  assert.deepEqual((await a.ask('amigos')).friends[0].duel, [1, 0]);
+  assert.equal(((await a.ask('cuenta:datos', { id: a.me.id })).stats as Stats).wins, 1);
+  room.destroy();
+});
+
+test('antes de darle la partida por perdida se le avisa: una vez si se paró por su culpa y otra si sigue sin volver', async () => {
+  const [a, b, c] = [await login('Selma'), await login('Tito'), await login('Uma')];
+  await b.ask('avisos', { endpoint: 'https://fcm.googleapis.com/tito', keys: { p256dh: 'x', auth: 'y' } });
+  const got = () => pushed.filter((x) => x.endpoint.endsWith('/tito')).map((x) => JSON.parse(x.body).title as string);
+  const seat = (code: string, who: (typeof a)[]) => {
+    const room = new Room(code, (r) => accounts.turn(r)) as any;
+    room.arm = function (ms: number) { this.stop(); this.endsAt = Date.now() + ms; this.timer = setTimeout(() => {}, 1e8); this.timer.unref(); };
+    room.alarm = () => {};
+    const seats = who.map((u) => { const p = room.join(u.me.name, null); room.link(p, u.me); return p; });
+    room.act(seats[0], { type: 'start', minutes: 15, pack: 'mundo' });
+    return { room, seats };
+  };
+  await soon(); pushed.length = 0;
+  // Entre dos: la partida se para y se le llama enseguida.
+  const two = seat('AVI2', [a, b]);
+  two.room.setConnected(two.seats[1], false); await soon();
+  assert.deepEqual(got(), [], 'si tiene el juego delante no hace falta');
+  b.s.emit('visible', false); await soon();
+  two.room.changed(); two.room.changed(); await soon();
+  assert.deepEqual(got(), ['Te están esperando']);
+  assert.equal(JSON.parse(pushed.at(-1)!.body).url, '/?sala=AVI2&ya');
+  two.room.setConnected(two.seats[1], true); two.room.setConnected(two.seats[1], false); await soon();
+  assert.equal(got().length, 2, 'se fue otra vez');
+  two.room.destroy(); pushed.length = 0;
+  // Entre tres siguen sin esperar: al minuto se le recuerda, y no se insiste.
+  const three = seat('AVI3', [a, b, c]);
+  await soon(); pushed.length = 0;
+  three.room.setConnected(three.seats[1], false); await soon();
+  assert.deepEqual(got(), []);
+  three.seats[1].awayAt -= 61_000; three.room.changed(); three.room.changed(); await soon();
+  assert.deepEqual(got(), ['La partida sigue sin ti']);
+  three.room.destroy();
+  b.s.emit('visible', true);
+  await db.query('delete from pushes');
 });

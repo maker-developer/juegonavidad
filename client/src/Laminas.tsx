@@ -5,7 +5,7 @@ import { Figura } from './tiles.tsx';
 import { Ficha } from './Ficha.tsx';
 import { Pieza } from './Horno.tsx';
 import { I, Ruleta } from './Iconos.tsx';
-import { Crono, CuatroCartas, DadoLetra, Espia, DobleSeis, Pulsador, Medalla, Robot } from './IconosJuego.tsx';
+import { Crono, CuatroCartas, DadoLetra, Espia, DobleSeis, Pulsador, Medalla } from './IconosJuego.tsx';
 import { PALOS } from './Naipe.tsx';
 
 /* Los temas. Cada uno es una pieza en 3D con su cielo detrás, los dos con el mismo centro. */
@@ -59,7 +59,6 @@ export const Marcos = ({ n }: { n: number }) => <i className={`esfera marcos n${
 export const SQUARE_SHADES: [string, string][] = [['#b48bff', '#7639e0'], ['#ff86ad', '#dd3a78'], ['#ffb545', '#ee7414']];
 export const CuadrosArt = () => <i className="arte chico de-cuadros" aria-hidden><svg className="ico" viewBox="0 0 40 40" focusable="false"><path d="M8 5H32" /><path d="M35 8V32" /><path d="M32 35H8" /><path d="M5 32V8" /></svg></i>;
 export const CambioArt = () => <i className="arte chico de-cambio" aria-hidden><Pieza k="cambio" plan={<Diana />} /></i>;
-export const RobotArt = ({ on }: { on: boolean }) => <i className={`arte chico de-robots ${on ? '' : 'sin'}`} aria-hidden><Robot /></i>;
 export const GOAL_SHADES: [string, string][] = [['#2fc3a0', '#0b7a66'], ['#4a9dff', '#2563eb'], ['#9a6bff', '#6433dc']];
 export const PuntosArt = () => <i className="arte chico de-puntos" aria-hidden><Pieza k="diana" plan={<Diana />} /></i>;
 export const PremioArt = ({ on }: { on: boolean }) => <i className={`arte chico de-premios ${on ? '' : 'sin'}`} aria-hidden><Medalla /></i>;

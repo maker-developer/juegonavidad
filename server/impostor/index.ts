@@ -1,5 +1,4 @@
 import type { Action, Award, ImpostorView, Phase } from '../../shared/types.ts';
-import { clueFault } from '../../shared/pistas.ts';
 import type { Player } from '../game.ts';
 import type { Edge, Engine, Table } from '../mesa.ts';
 import { THEMES, type Secret, type Theme } from './palabras.ts';
@@ -11,12 +10,9 @@ export const IMPOSTOR_POINTS = { vote: 100, hidden: 300, stolen: 200 };
 const LAPS = 2;
 /** A quien se le va la señal cuando le toca se le espera un poco, por si vuelve. */
 const AWAY = 6000;
-/** Con menos gente no hay a quién acusar. */
-export const IMPOSTOR_MIN = 4;
 const PAIR_FROM = 8;
 
-interface Clue { id: string; lap: number; text: string | null }
-interface Guess { text: string; ok: boolean }
+interface Clue { id: string; lap: number; said: boolean }
 interface Round {
   /** Cambia con cada palabra, también si se anula. */
   key: number; theme: Theme; secret: Secret;
@@ -24,7 +20,7 @@ interface Round {
   order: string[]; impostors: string[];
   seen: Set<string>; turn: number; clues: Clue[];
   votes: Map<string, string[]>; sealed: Set<string>; votedAt: number;
-  caught: string[]; guesses: Map<string, Guess>; verdict: Map<string, boolean>; gains: Map<string, number>;
+  caught: string[]; guesses: Map<string, boolean>; verdict: Map<string, boolean>; gains: Map<string, number>;
 }
 interface Saved { n: number; total: number; key: number; deck: string[]; times: Record<string, number>; best: Heist | null }
 /** El mejor golpe: quien, sin saber la palabra, la adivinó. */
@@ -40,6 +36,9 @@ export class Impostor implements Engine {
     ['mejor ojo y más rápido', (p) => (p.stats.found ? -p.stats.voteMs / p.stats.found : -Infinity)],
   ];
   readonly champion = null;
+  readonly queue = true;
+  /** Se empieza entre cuatro. Si alguien se va se puede seguir entre tres; con dos ya no hay a quién acusar. */
+  readonly least = 3;
   private t: Table;
   total = 5;
   private n = 0;
@@ -56,6 +55,9 @@ export class Impostor implements Engine {
 
   constructor(t: Table) { this.t = t; }
 
+  /** Quien espera a la palabra siguiente también cuenta: con quienes hay se puede jugar otra. */
+  camps(people: Player[]) { return people.length; }
+
   // ───────── La palabra ─────────
 
   start() {
@@ -69,7 +71,7 @@ export class Impostor implements Engine {
   private next(): void {
     this.t.deltas = [];
     if (this.t.empty('secret', () => this.next())) return;
-    if (this.n >= this.total || this.t.live().length < 3) return this.t.toPodium();
+    if (this.n >= this.total) return this.t.toPodium();
     this.marks = new Map(this.t.players.map((p) => [p.id, { score: p.score, stats: { ...p.stats } }]));
     this.safe = { n: this.n, total: this.total, key: this.key, deck: [...this.deck], times: { ...this.times }, best: this.best };
     this.n++;
@@ -116,6 +118,7 @@ export class Impostor implements Engine {
 
   private deal() {
     const [theme, secret] = this.draw();
+    for (const p of this.t.live()) p.in = true;
     const ids = this.t.live().map((p) => p.id);
     const impostors = this.choose(ids, ids.length >= PAIR_FROM ? 2 : 1);
     for (const id of impostors) this.times[id] = (this.times[id] ?? 0) + 1;
@@ -141,12 +144,12 @@ export class Impostor implements Engine {
   private speak(): void {
     const r = this.r!;
     // A quien no está no se le espera.
-    while (r.turn < r.order.length * LAPS && !this.t.get(r.order[r.turn % r.order.length])?.connected) this.say(r, null);
+    while (r.turn < r.order.length * LAPS && !this.t.get(r.order[r.turn % r.order.length])?.connected) this.say(r, false);
     if (r.turn >= r.order.length * LAPS) return this.ballot();
-    this.t.go('clue', r.order.length > 8 ? T.clueMany : T.clue, () => { this.say(r, null); this.speak(); });
+    this.t.go('clue', r.order.length > 8 ? T.clueMany : T.clue, () => { this.say(r, false); this.speak(); });
   }
-  private say(r: Round, text: string | null) {
-    r.clues.push({ id: r.order[r.turn % r.order.length], lap: this.lap(r), text });
+  private say(r: Round, said: boolean) {
+    r.clues.push({ id: r.order[r.turn % r.order.length], lap: this.lap(r), said });
     r.turn++;
   }
 
@@ -165,20 +168,16 @@ export class Impostor implements Engine {
     for (const id of r.order) if (!r.impostors.includes(id)) { const p = this.t.get(id); if (p) p.stats.accused += got(id); }
     this.t.go('tally', T.tally, () => this.t.go('unmask', T.unmask, () => this.last()));
   }
-  /** Quienes están, sin contar a los robots. */
-  private folk(ids: string[]) { return ids.filter((id) => { const p = this.t.get(id); return p?.connected && !p.bot; }); }
+  private folk(ids: string[]) { return ids.filter((id) => this.t.get(id)?.connected); }
   /** La última oportunidad de quien cayó: dice la palabra en voz alta. Si cayeron dos, se ponen de acuerdo. */
   private last() {
     const r = this.r!;
-    if (!r.caught.some((id) => this.t.get(id)?.connected)) return this.sum();
+    if (!this.folk(r.caught).length) return this.sum();
     // Aunque se le acabe el tiempo se pregunta al grupo: pudo decirla y olvidarse de tocar el botón.
     this.t.go('guess', T.guess, () => (this.folk(r.caught).length ? this.ask() : this.sum()));
   }
-  /** Deciden quienes sabían la palabra. Jugando contra robots, la propia persona. */
-  private judges(r: Round) {
-    const crew = this.folk(r.order.filter((id) => !r.impostors.includes(id)));
-    return crew.length ? crew : this.folk(r.caught);
-  }
+  /** Deciden quienes sabían la palabra. */
+  private judges(r: Round) { return this.folk(r.order.filter((id) => !r.impostors.includes(id))); }
   /** La palabra queda a la vista de todos, y el grupo dice si era esa la que se oyó. */
   private ask() {
     const r = this.r!;
@@ -187,13 +186,18 @@ export class Impostor implements Engine {
       const said = [...r.verdict.values()], yes = said.filter(Boolean).length;
       // En la duda, a favor de quien adivinaba.
       const ok = yes > 0 && yes * 2 >= said.length;
-      for (const id of r.caught) r.guesses.set(id, { text: '', ok });
+      for (const id of r.caught) r.guesses.set(id, ok);
       this.sum();
     });
   }
 
   private factor() { return this.n >= this.total && this.total > 1 ? 2 : 1; }
   private sum() {
+    this.pay();
+    this.falls = 0;
+    this.t.go('close', T.close, () => this.next());
+  }
+  private pay() {
     const r = this.r!;
     const k = this.factor();
     const gain = (id: string, n: number, why: string) => {
@@ -202,7 +206,7 @@ export class Impostor implements Engine {
       this.t.add(p, n * k, why);
       r.gains.set(id, (r.gains.get(id) ?? 0) + n * k);
     };
-    const stolen = (id: string) => !!r.guesses.get(id)?.ok;
+    const stolen = (id: string) => !!r.guesses.get(id);
     for (const id of r.impostors) {
       const p = this.t.get(id);
       if (!r.caught.includes(id)) { gain(id, IMPOSTOR_POINTS.hidden, 'no lo descubrieron'); if (p) p.stats.hidden++; }
@@ -217,8 +221,6 @@ export class Impostor implements Engine {
       const paid = hits.filter((x) => !stolen(x)).length;
       if (paid) gain(id, paid * IMPOSTOR_POINTS.vote, 'buen ojo');
     }
-    this.falls = 0;
-    this.t.go('close', T.close, () => this.next());
   }
 
   // ───────── Acciones ─────────
@@ -235,8 +237,7 @@ export class Impostor implements Engine {
     }
     if (a.type === 'clue') {
       if (this.speaker !== p.id) return;
-      // Ya la dijo de viva voz. Solo la de un robot va escrita.
-      this.say(r, p.bot && a.value ? a.value : '');
+      this.say(r, true);
       return this.speak();
     }
     if (a.type === 'accuse') {
@@ -250,10 +251,9 @@ export class Impostor implements Engine {
       return this.check();
     }
     if (a.type === 'guess') {
-      if (phase !== 'guess' || !r.caught.includes(p.id)) return;
-      // Lo de un robot va escrito y se sabe si acertó; lo de una persona lo oyó el grupo.
-      if (p.bot && a.value) r.guesses.set(p.id, { text: a.value, ok: a.value === r.secret.names[0] });
-      return this.t.fire();
+      // Ya la dijo de viva voz: lo que oyó el grupo lo decide el grupo.
+      if (phase === 'guess' && r.caught.includes(p.id)) this.t.fire();
+      return;
     }
     if (a.type === 'judge') {
       if (phase !== 'verdict' || typeof a.value !== 'boolean' || !this.judges(r).includes(p.id)) return;
@@ -264,8 +264,9 @@ export class Impostor implements Engine {
   }
   draft() { /* Aquí nadie escribe. */ }
 
-  /** Les toca hablar y no están: unos segundos y se sigue. */
+  /** Les toca hablar y no están: unos segundos y se sigue. Si es que se fueron, enseguida. */
   private hold(ids: string[]) {
+    if (!ids.some((id) => this.t.get(id))) return this.t.fire();
     const out = () => !ids.some((id) => this.t.get(id)?.connected);
     if (out()) this.t.later(AWAY, () => { if (out()) this.t.fire(); });
   }
@@ -305,18 +306,18 @@ export class Impostor implements Engine {
     const phase = this.t.phase;
     const [lap, at, speaking] = [Math.floor(r.turn / r.order.length), r.turn % r.order.length, this.speaker === id];
     r.order.splice(mine, 1);
-    r.clues = r.clues.filter((c) => c.id !== id);
-    r.votes.delete(id);
-    r.verdict.delete(id);
-    for (const [who, v] of r.votes) if (v.includes(id)) { r.votes.delete(who); r.sealed.delete(who); }
-    r.gains.delete(id);
-    if (phase === 'close') return;
-    // Sin impostor, o con muy poca gente, la ronda no tiene sentido: se reparte otra.
+    // Con los votos ya contados, la ronda se termina de ver y se cobra.
+    if (!['secret', 'clue', 'vote'].includes(phase)) return;
+    // Sin impostor, o con muy poca gente, no tiene sentido: se reparte otra palabra.
     if (r.impostors.includes(id) || r.order.length < 3) {
       this.undo();
       this.n--;
       return this.next();
     }
+    r.clues = r.clues.filter((c) => c.id !== id);
+    r.votes.delete(id);
+    // Quien la señalaba tiene que señalar a otra persona.
+    for (const [who, v] of r.votes) if (v.includes(id)) { r.votes.delete(who); r.sealed.delete(who); }
     if (phase !== 'clue') return;
     r.turn = lap * r.order.length + at - Number(mine < at);
     if (speaking) this.speak();
@@ -327,8 +328,10 @@ export class Impostor implements Engine {
     this.deal();
   }
   finish() {
-    // La ronda a medias no cuenta; la que ya se cobró, sí.
-    if (this.t.phase !== 'close') this.undo();
+    const r = this.r;
+    // La ronda a medias no cuenta. Si ya se votó y a quien descubrieron se fue sin intentar adivinar la palabra, se cobra.
+    if (r && ['tally', 'unmask', 'guess', 'verdict'].includes(this.t.phase) && !r.caught.some((id) => this.t.get(id))) this.pay();
+    else if (this.t.phase !== 'close') this.undo();
     this.t.toPodium();
   }
   reset() { this.r = null; this.best = null; }
@@ -352,37 +355,6 @@ export class Impostor implements Engine {
   }
   /** Unos segundos para que vuelvan todos. La ronda que se jugaba empieza otra vez, con otra palabra. */
   resume() { this.t.go('secret', 9000, () => this.next()); }
-
-  // ───────── Robots ─────────
-
-  wake() {
-    const r = this.r;
-    if (!r) return;
-    const rnd = this.t.rnd;
-    for (const p of this.t.live()) {
-      if (!p.bot || !r.order.includes(p.id)) continue;
-      const guilty = r.impostors.includes(p.id);
-      switch (this.t.phase) {
-        case 'secret': this.t.later(1500 + rnd() * 2500, () => this.act(p, { type: 'seen' })); break;
-        case 'clue':
-          if (this.speaker === p.id) this.t.later(2600 + rnd() * 3000, () => {
-            const said = r.clues.flatMap((c) => c.text ?? []);
-            const free = r.theme.hints.filter((h) => !clueFault(h, guilty ? null : r.secret.names, said));
-            if (free.length) this.act(p, { type: 'clue', value: this.t.pickOne(free) });
-          });
-          break;
-        case 'vote':
-          this.t.later(4000 + rnd() * 9000, () => {
-            const others = this.t.shuffle(r.order.filter((id) => id !== p.id));
-            const known = !guilty && rnd() < 0.45 ? r.impostors : [];
-            this.act(p, { type: 'accuse', ids: [...new Set([...known, ...others])].slice(0, r.impostors.length) });
-          });
-          break;
-        case 'guess':
-          if (r.caught.includes(p.id) && !this.folk(r.caught).length) this.t.later(3500 + rnd() * 4000, () => this.act(p, { type: 'guess', value: (rnd() < 0.4 ? r.secret : this.t.pickOne(r.theme.words)).names[0] }));
-      }
-    }
-  }
 
   // ───────── Lo que ve cada quien ─────────
 

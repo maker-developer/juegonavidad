@@ -5,13 +5,13 @@ import { Cerrar, Trofeo, Volver } from './Iconos.tsx';
 import { Altavoz, Esquinas, Libro, Otra, Pausa, Puerta, Rayas, Sacar, Saltar, Seguir } from './IconosJuego.tsx';
 import { Cuelga } from './Microfono.tsx';
 import { hangUp, useMic } from './microfono.ts';
-import { act, quit } from './net.ts';
+import { act, askLeave, quit } from './net.ts';
 import { Help } from './Reglas.tsx';
 import { setSound, soundOn, tap } from './sound.ts';
 import { ifSure } from './sure.tsx';
 import { Avatar, brief, Clave } from './ui.tsx';
 
-export const leave = () => ifSure('¿Salir de la sala?', 'Salir', true, () => quit());
+export const leave = () => void askLeave().then((ok) => { if (ok) void quit(); });
 
 /** El menú: el código para quien llega tarde y todo lo que se puede hacer, en losas iguales. */
 export function Menu({ r }: { r: RoomView }) {
@@ -57,7 +57,7 @@ export function Menu({ r }: { r: RoomView }) {
                   {item(<Sacar />, 'Sacar', () => setOut(true), !others.length, { stay: true, label: 'Sacar a alguien' })}
                 </>
               )}
-              {item(<Puerta />, 'Salir', () => (r.me ? leave() : quit()), false, { label: 'Salir de la sala' })}
+              {item(<Puerta />, r.stake ? 'Abandonar' : 'Salir', () => (r.me ? leave() : quit()), false, { label: r.stake ? 'Abandonar la partida' : 'Salir de la sala' })}
             </div>
             {call && <button className="btn grande ch-cuelga" aria-label="Colgar la charla" onClick={() => { tap(); hangUp(); close(); }}><Cuelga />Colgar</button>}
           </>

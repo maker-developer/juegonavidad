@@ -6,7 +6,7 @@ import { Avion, Dado } from './Iconos.tsx';
 import { Bajar } from './IconosJuego.tsx';
 import { tap } from './sound.ts';
 import { frameSvg, FRAMES } from './marcos.ts';
-import { byId, fmt, ranked } from './ui.tsx';
+import { byId, fmt, leavers, ranked } from './ui.tsx';
 import happy from './ave-feliz.svg';
 import sad from './ave-mal.svg';
 
@@ -23,9 +23,9 @@ function moment(r: RoomView, me: PlayerView): [string, string] {
   // Suelto, «12 únicas» no dice nada: se cuenta en qué juego fue.
   if (mine) return [mine.title, r.game !== 'preguntas' ? `${mine.detail} en ${GAMES[r.game].name}` : mine.detail];
   if (r.best.answer?.id === me.id) return ['La respuesta más rápida', secs(r.best.answer.ms)];
-  const all = ranked(r).filter((p) => p.place > 0);
-  const next = all[all.indexOf(me) + 1];
-  if (next) return [`Le gané a ${next.name}`, `por ${fmt(me.score - next.score)} puntos`];
+  const next = ranked(r).find((p) => p.place > me.place);
+  if (next && next.score < me.score) return [`Le gané a ${next.name}`, `por ${fmt(me.score - next.score)} puntos`];
+  if (r.forfeit) return ['Aguanté hasta el final', 'y me quedé con la partida'];
   return ['Esto no se queda así', 'quiero la revancha'];
 }
 
@@ -65,7 +65,8 @@ const SHRIK = "400 $ 'Shrikhand', serif", FRED = "600 $ 'Fredoka Variable', sans
 export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
   await Promise.all([SHRIK, FRED, NUN].map((f) => document.fonts?.load(f.replace('$', '80px'), 'Añ1').catch(() => {})));
   const all = ranked(r).filter((p) => p.place > 0);
-  const [won, last] = [me.place === 1, me.place === all.length && all.length > 2];
+  // Quien se fue también jugó, y quedó por detrás de todos.
+  const many = all.length + leavers(r).length, won = me.place === 1, last = me.place === many && many > 2;
   const src = (p: PlayerView) => (p.photo ? load(`/foto/${r.code}/${p.id}?v=${p.photo}`) : Promise.resolve(null));
   const top = all.slice(0, 3);
   const [photo, bird, ...faces] = await Promise.all([src(me), load(last ? sad : happy), ...top.map(src)]);
@@ -89,7 +90,7 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
   circle(g, photo, me, W / 2, Y, R);
   await frame(g, me.frame, W / 2, Y, R);
 
-  const title = won ? ((r.domino ?? r.cuadrado)?.pairs ? '¡Ganamos!' : '¡Gané!') : last ? 'Último lugar' : me.place === 2 ? 'Segundo lugar' : me.place === 3 ? 'Tercer lugar' : `Puesto ${me.place} de ${all.length}`;
+  const title = won ? ((r.domino ?? r.cuadrado)?.pairs ? '¡Ganamos!' : '¡Gané!') : last ? 'Último lugar' : me.place === 2 ? 'Segundo lugar' : me.place === 3 ? 'Tercer lugar' : `Puesto ${me.place} de ${many}`;
   text(g, title, W / 2, 806, 128, 960, SHRIK, won ? INK : MANGO);
   text(g, `${me.name}, ${fmt(me.score)} puntos`, W / 2, 876, 52, 940, FRED, on);
 
@@ -115,7 +116,7 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
     text(g, fmt(p.score), x + 124, 1190, 32, cell - 138, NUN, ink, 'left');
   });
   const when = new Date().toLocaleDateString('es', { day: 'numeric', month: 'long' });
-  text(g, `${when}, jugamos ${all.length}`, 70, 1288, 34, 420, NUN, on, 'left');
+  text(g, `${when}, jugamos ${many}`, 70, 1288, 34, 420, NUN, on, 'left');
   text(g, location.host, W - 70, 1288, 34, 500, NUN, on, 'right');
 
   return new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error('la tarjeta no se pudo crear'))), 'image/jpeg', 0.92));

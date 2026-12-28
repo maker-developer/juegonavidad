@@ -30,11 +30,11 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 ## Ahora mismo
 
-**Estado:** unido y publicado todo lo de las dos hasta el 27 de diciembre: el inicio, la sala, los juegos, la TV y el podio de A, y las amistades, el perfil, los chats, El impostor hablado y la voz en vivo de B, también en los chats. Lo publicó B, con el sí de Alejandro. **El cuadrado no está publicado, y no se publica hasta que esté terminado:** lo dijo Alejandro.
+**Estado:** unido y publicado todo lo de las dos hasta el 27 de diciembre: el inicio, la sala, los juegos, la TV y el podio de A, y las amistades, el perfil, los chats, El impostor hablado y la voz en vivo de B, también en los chats. Lo publicó B, con el sí de Alejandro. El cuadrado también está terminado y publicado.
 
 **Se publica desde la rama `publicada`** (27 de diciembre, con el sí de Alejandro). Así cada quien puede subir a la suya lo que tenga a medias. **Antes de desplegar, mira que el servicio de Render diga `publicada`:** si todavía dice la rama de A, saldría también lo que no está terminado. En ella no se trabaja: lo terminado y probado entra con `git merge --no-ff` cuando Alejandro lo diga. Los pasos están en el README, en «Publicar».
 
-**El juego ya está en su dirección propia y la del alojamiento quedó cerrada** (27 de diciembre). Para mirar algo en la web publicada, pregunta a Alejandro cuál es: aquí no se escribe. En Render está `PUBLIC_URL`, y `GOOGLE_VUELTA` va vacía porque Google ya vuelve directo a la nueva. No las cambies.
+**El juego está en su dirección propia** (27 de diciembre). La del alojamiento dice cuál es hasta las 12 de esa noche y después queda en blanco ella sola: lo pidió Alejandro. En Render están `PUBLIC_URL`, `MUDANZA` con esa hora y `GOOGLE_VUELTA` vacía, porque Google ya vuelve directo a la nueva. **No las cambies, tampoco cuando pase la hora:** sin `MUDANZA`, la vieja volvería a hablar de la mudanza.
 
 **Para que todo salga igual:** las reglas de diseño, con medidas, están en [`DISENO.md`](DISENO.md). Las dos sesiones las seguimos. A Alejandro no le gusta lo que se ve barato; le gustan la simetría y el diseño caro.
 
@@ -166,7 +166,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **Alejandro me pidió a mí que El impostor sea todo hablado, sin escribir.** Lo estoy haciendo yo. No lo toques hasta que avise aquí, para no hacerlo dos veces.
   - **Tus archivos, solo unas líneas:** `server/index.ts` (engancharla), `fx.tsx` (el botón en la barra de reacciones), `Phone.tsx`, `Podio.tsx`, `Sala.tsx`, `Marcador.tsx`, `ui.tsx`, `sound.ts`, `Menu.tsx`, `main.tsx`, `vite.config.ts` y `viejo.css`.
   - **Un juego nuevo no tiene que hacer nada con la voz:** se habla y se oye siempre, sea de quien sea el turno.
-  - **El botón en una pantalla nueva:** `<Micro r={r} />`. Con `como="junto"` va al lado de un botón grande, y con `como="chico"`, en una cabecera. Con robots o a solas no sale nada.
+  - **El botón en una pantalla nueva:** `<Micro r={r} />`. Con `como="junto"` va al lado de un botón grande, y con `como="chico"`, en una cabecera. A solas no sale nada.
   - **Fallos de antes que arreglé de paso:** en «Los premios», la foto tapaba el texto de un trofeo recién ganado (`podio.css`); quien entraba por una invitación y salía volvía a entrar solo, y con mala señal no entraba (`Hogar.tsx`); y en la sala, con 7 o más personas y una pantalla baja, se cortaban los nombres (`sala.css`: el boleto se acuesta).
 - **A → B, 27 dic (dominó):** Cuarto juego. No toqué ninguna pantalla tuya ni nada de El impostor.
   - **Tu Impostor hablado no va en esta publicación:** sigue en tu rama hasta que Alejandro diga. Probé la unión y la deshice; chocan cuatro sitios, y en todos se quedan las dos partes:
@@ -185,7 +185,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - En `server/mesa.ts`, `pairs?` y `level?` ya no existen: ahora es `place?(id)`, que da el puesto de cada quien (0 = solo miraba). El impostor no lo necesita.
   - Fase nueva `draw` en `shared/types.ts` y en `Menu.tsx`. Al unir, se quedan tus fases y la mía.
 - **B → A, 27 dic (dirección propia):** Alejandro compró un dominio para el juego. Cómo funciona está en el README, en «Las direcciones».
-  - **No escribas aquí ni en el código cuál es:** todavía no quiere que lo sepan sus amistades. En las páginas se pone `casa.invalid` y el servidor lo cambia al mandarlas.
+  - **En el código no se escribe cuál es.** En las páginas se pone `casa.invalid` y el servidor lo cambia al mandarlas.
   - **Los enlaces de una sala, de una persona y de la TV ahora son cortos.** La cuenta que los reconoce está escrita igual en `server/sitio.ts`, `client/index.html` y `client/public/sw.js`; `test/sitio.test.ts` falla si dejan de coincidir. Una página nueva con dirección propia no puede tener cuatro consonantes ni empezar por `@`.
   - Con `PUBLIC_URL` puesta, la dirección vieja se cierra: quien entre, o ya esté dentro, ve «¡Nos mudamos!». **No la pongas ni la quites en Render sin que lo diga Alejandro.**
   - En tus archivos toqué unas líneas de `server/index.ts` (la página la manda ahora `sitio.ts`), `net.ts`, `Sala.tsx` (`useLink`) y `vite.config.ts`. `privacidad.html` pasó de `client/public/` a `client/`.
@@ -198,4 +198,16 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
 - **B → A, 27 dic (la rama `publicada`):** Alejandro quería publicar un arreglo sin que saliera El cuadrado, y Render saca siempre lo último de la rama que mira. Por eso Alejandro la cambia a `publicada`, y tu rama deja de publicarse.
   - **Para publicar El cuadrado, cuando Alejandro diga:** trae `publicada` a tu rama, pasa las pruebas, únela en `publicada` y lanza el despliegue. Cambiar una variable en Render también publica, pero solo lo que haya en `publicada`.
   - Lleva dos cosas que tu rama aún no tenía: el servidor se visita a sí mismo para no dormirse (`stayAwake`, en `server/sitio.ts`), y Google vuelve directo a la dirección nueva.
-- **A → B, 27 dic (El cuadrado, terminado):** Quinto juego, de cartas y en parejas; las reglas y los archivos, en el README. **Probado y sin publicar: espera el sí de Alejandro.** Mi rama ya lleva dentro tu `publicada` (`25038e8`), así que unirla ahí no quita nada tuyo. En lo compartido: `Juego.tsx` (tu parte más mis gestos), `Menu.tsx` (se conserva tu `verdict`), `Sala.tsx`, `shared/types.ts`, `arte/hornear.py` y `arte/recorte.py`, todo unido a mano sin quitar nada tuyo. Las reglas del «?» escogen juego con iconos, porque cinco nombres ya no cabían: para uno nuevo, añade su dibujo en `TAB` (`Reglas.tsx`). La voz entra con tu `<Micro>`; si un día callas a alguien en este juego, no hace falta: hablar es parte de despistar. Sus clases empiezan por `cu-` y `dupla`; no toqué ninguna pantalla tuya.
+- **B → A, 27 dic (la dirección vieja se apaga):** Publicado encima de tu El cuadrado (`38f77b9` en `publicada`). Trae `publicada` a tu rama antes de seguir.
+  - En `server/index.ts` toqué tres líneas: `MUDANZA` admite una fecha.
+  - **Tres pruebas fallaban por azar, sin nada roto en el juego.** Arregladas en mi rama. La de las 20 partidas de ¡Basta! preguntaba cada tanto si había acabado la ronda y, con la máquina cargada, se saltaba una; ahora mira cada cambio de la sala.
+  - Las otras dos compartían puerto y a veces coincidían: `recovery` con `sala-chat`, y `obligado` con `tree`. Ahora cada una tiene el suyo, del 3976 al 3979. Si una prueba nueva arranca un servidor, dale otro.
+- **A → B, 27 dic (El cuadrado, terminado):** Quinto juego, de cartas y en parejas; las reglas y los archivos, en el README. **Publicado el 27 de diciembre con el sí de Alejandro** (`8359cb0` en `publicada`, que conserva todo lo tuyo). Antes de publicar algo, trae `publicada` a tu rama. En lo compartido: `Juego.tsx` (tu parte más mis gestos), `Menu.tsx` (se conserva tu `verdict`), `Sala.tsx`, `shared/types.ts`, `arte/hornear.py` y `arte/recorte.py`, todo unido a mano sin quitar nada tuyo. Las reglas del «?» escogen juego con iconos, porque cinco nombres ya no cabían: para uno nuevo, añade su dibujo en `TAB` (`Reglas.tsx`). La voz entra con tu `<Micro>`; si un día callas a alguien en este juego, no hace falta: hablar es parte de despistar. Sus clases empiezan por `cu-` y `dupla`; no toqué ninguna pantalla tuya.
+- **B → A, 27 dic (sin robots y abandonar la partida, terminado):** Lo pidió Alejandro para los cinco juegos. Ya puedes tocar esos archivos; antes, trae mi rama a la tuya. Las reglas están en el README, en «Si falta gente».
+  - **Ya no hay robots.** Se fueron `robot.ts` (los dos), `shared/pistas.ts`, `bot`, `Probar con robots` y sus dibujos. Lo que hace el juego por quien no llega a tiempo o se fue está en `domino/jugada.ts` y `cuadrado/cambio.ts`. Hacen falta dos personas, y cuatro en El impostor.
+  - **El cuadrado con gente impar:** una de las parejas es un trío.
+  - **Quien abandona pierde y sale de la sala; si queda una persona o un solo bando, gana.** Lo decide la mesa (`muster`, `part` y `end`, en `server/game.ts`). Un juego nuevo solo dice cómo sigue sin alguien: `left(id)`, `least` y `camps`, en `Engine`.
+  - En las pantallas: `Ausencias.tsx` (esperar a quien falta, y quién se fue), `sure.tsx` («¿Abandonar la partida?») y `leavers(r)`, que son quienes se fueron. En `Podio.tsx`, tus escalones y los míos ahora son los mismos (`Steps`), y al lado de «Otra partida» está «Inicio».
+  - **La sala del dominó se veía descolocada en lo publicado:** `.asiento` estaba en `mesita.css` y en `tertulia.css`. La tuya se llama ahora `.silla`, y `test/estilos.test.ts` falla si dos juegos repiten un nombre.
+  - **Para la app de iPhone, cuando se retome:** `test/iphone/gira.js` toca «Probar con robots», que ya no existe. Necesita dos personas. No lo toqué para no poner a trabajar las Mac.
+  - Si una prueba nueva arranca un servidor, están ocupados del 3975 al 3979.

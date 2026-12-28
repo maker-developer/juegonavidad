@@ -2,18 +2,20 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import express, { type Express, type Request, type Response } from 'express';
 import type { Server, Socket } from 'socket.io';
 import webpush from 'web-push';
-import { FRAME_RANK, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Stats, type Trophy } from '../shared/types.ts';
+import { FRAME_RANK, LEFT, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Stats, type Trophy } from '../shared/types.ts';
 import { fold, match } from '../shared/buscar.ts';
 import type { Times } from './charla.ts';
 import { Chat } from './chat.ts';
 import type { Db } from './db.ts';
-import type { Player, Room } from './game.ts';
+import { SCALE, type Player, type Room } from './game.ts';
 import type { Voices } from './microfono.ts';
 import { tell } from './tabla.ts';
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 180;
 const CODE_MINUTES = 10;
+/** Con la partida en marcha, lo que lleva fuera alguien cuando se le recuerda que vuelva. */
+const REMIND = 60_000 * SCALE;
 const RESERVED = new Set(['sabichoso', 'admin', 'soporte', 'ayuda', 'moderador', 'oficial', 'robot']);
 /** Solo se manda a los servicios de avisos de los navegadores. */
 const PUSH_HOSTS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)$/;
@@ -314,32 +316,36 @@ export class Accounts {
     void this.who.get(s)?.then((u) => { if (u && s.data.code === room.code && s.data.playerId === p.id) room.link(p, u); }).catch(() => {});
   }
 
-  /** Guarda el resultado de cada cuenta al llegar al podio. Se puede llamar las veces que haga falta. */
+  /** Guarda el resultado de cada cuenta: al llegar al podio, y en cuanto alguien abandona. Se puede llamar las veces que haga falta. */
   record(room: Room) {
-    if (room.phase !== 'podium' || !room.gameId || room.players.length < 2 || room.players.some((p) => p.bot)) return;
+    const over = room.phase === 'podium', { cast, gameId } = room;
+    if (!gameId || cast.length < 2 || room.phase === 'lobby') return;
     let done = this.recorded.get(room);
     if (!done) this.recorded.set(room, (done = new Set()));
-    const gameId = room.gameId;
-    // En el dominó, quien se quedó esperando puesto no tiene lugar.
-    const rows = room.standings().filter((x) => x.place > 0 && x.p.user && !done.has(`${gameId}:${x.p.user.id}`)).map(({ p, place }) => [
+    // Quien abandona ya perdió, aunque la partida siga. A quien sacaron no se le apunta nada, y quien se quedó esperando puesto no tiene lugar.
+    const all = [...room.gone.filter((x) => x.why !== 'sacado').map(({ p }) => ({ p, place: LEFT })), ...(over ? room.standings().filter((x) => x.place > 0) : [])];
+    const rows = all.filter((x) => x.p.user && !done.has(`${gameId}:${x.p.user.id}`)).map(({ p, place }) => [
       gameId, p.user!.id, place, p.score, p.stats.asked, p.stats.right, p.stats.steals, p.stats.betsWon, p.log.fast, p.log.reflex,
       JSON.stringify(p.log.topics), JSON.stringify(p.log.victims),
     ]);
     if (!rows.length) return;
     for (const r of rows) done.add(`${gameId}:${r[1]}`);
-    const game = [gameId, room.label, room.length, room.players.length];
-    const story = tell(room);
-    const [code, users] = [room.code, room.players.flatMap((p) => (p.user ? [p.user.id] : []))];
+    const game = [gameId, room.label, room.length, cast.length];
+    const story = over ? tell(room) : null;
+    const [code, users] = [room.code, cast.flatMap((p) => (p.user ? [p.user.id] : []))];
     let had: Map<string, Trophy[]> | null = null;
     const save = async (tries: number): Promise<void> => {
       try {
         if (!had) { had = new Map(); for (const r of rows) had.set(r[1] as string, await this.won(r[1] as string)); }
         await this.db.query('insert into games (id, pack, minutes, players) values ($1, $2, $3, $4) on conflict do nothing', game);
+        let fresh = 0;
         for (const r of rows) {
-          await this.db.query(
+          fresh += (await this.db.query(
             `insert into results select $1::text, u.id, $3::int, $4::int, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::jsonb, $12::jsonb
-             from users u where u.id = $2 on conflict do nothing`, r);
+             from users u where u.id = $2 on conflict do nothing returning place`, r)).length;
         }
+        // Si alguien la había dejado antes, estaba apuntada con la hora y la gente de entonces.
+        if (over && fresh) await this.db.query('update games set players = greatest(players, $2), ended_at = now() where id = $1', [gameId, cast.length]);
         for (const [id, before] of had) await this.earn(id, before);
         if (story) await this.chat.chronicle({ id: gameId, code, at: Date.now() }, users, story);
       } catch (err) {
@@ -581,9 +587,10 @@ export class Accounts {
     if (room.phase === 'lobby') { this.told.set(room, key); return; }
     const url = `/?sala=${room.code}&ya`;
     const tell = (p: Player, note: object) => {
-      if (!p.user || p.bot || this.looking(p.user.id) || !this.limit.ok(`turno:${p.user.id}`, 1, 20_000)) return;
+      if (!p.user || this.looking(p.user.id) || !this.limit.ok(`turno:${p.user.id}`, 1, 20_000)) return;
       this.push(p.user.id, { ...note, tag: 'turno', url }, 60).catch((err) => console.error('aviso de turno', err.message));
     };
+    this.miss(room, url);
     if (before === 'sala') {
       this.told.set(room, 'empezo');
       for (const p of room.players) tell(p, { title: '¡Empezó la partida!', body: `Te esperan en la sala ${room.code}`, go: 'Volver' });
@@ -597,13 +604,29 @@ export class Accounts {
       if (p) tell(p, { title: '¡Te toca!', body: 'La mesa espera tu ficha.', go: 'Jugar' });
     }
   }
-  /** Manda un aviso a los teléfonos de esa persona y dice a cuántos llegó. */
+  private missed = new WeakMap<Player, { since: number; what: string }>();
+  /** A quien se quedó sin señal, o salió un momento, se le avisa antes de darle la partida por perdida. */
+  private miss(room: Room, url: string) {
+    const { wait } = room, now = Date.now();
+    for (const p of room.players) {
+      if (!p.in || p.connected || !p.user || !room.playing) continue;
+      const what = wait?.ids.includes(p.id) ? 'espera' : now - p.awayAt > REMIND ? 'sigue' : '';
+      const old = this.missed.get(p);
+      if (!what || (old?.since === p.awayAt && old.what === what) || this.looking(p.user.id)) continue;
+      this.missed.set(p, { since: p.awayAt, what });
+      const note = what === 'espera' ? { title: 'Te están esperando', body: 'La partida se paró por ti. Vuelve enseguida o la pierdes.' }
+        : { title: 'La partida sigue sin ti', body: 'Te guardamos el sitio un par de minutos. Si no vuelves, la pierdes.' };
+      this.push(p.user.id, { ...note, tag: 'turno', url, go: 'Volver' }, 60).catch((err) => console.error('aviso de espera', err.message));
+    }
+  }
+
   /** Lo que tiene por atender: solicitudes y conversaciones sin leer. Es también el número del icono. */
   private async waiting(id: string) {
     const [f] = await this.db.query(`select count(*)::int n from friends where (a = $1 or b = $1) and state = 'pedida' and by_id <> $1`, [id]);
     return { pending: f.n as number, unread: await this.chat.unread(id) };
   }
 
+  /** Manda un aviso a los teléfonos de esa persona y dice a cuántos llegó. */
   private async push(id: string, note: object, ttl: number): Promise<number> {
     const subs = await this.db.query('select endpoint, keys from pushes where user_id = $1 and ($2::text is null or site = $2)', [id, this.opt.only?.() ?? null]);
     if (!subs.length) return 0;
@@ -633,24 +656,25 @@ export class Accounts {
   }
   private async stats(id: string): Promise<Stats> {
     const [[t], [topic], [victim], [social]] = await Promise.all([
-      this.db.query(`select count(*)::int games, count(*) filter (where place = 1)::int wins, count(*) filter (where place <= 3)::int podiums,
+      this.db.query(`select count(*)::int games, count(*) filter (where place < ${LEFT})::int finished, count(*) filter (where place = 1)::int wins, count(*) filter (where place <= 3)::int podiums,
         coalesce(sum(asked), 0)::int asked, coalesce(sum(right_), 0)::int "right", coalesce(sum(steals), 0)::int steals,
         coalesce(sum(bets_won), 0)::int "betsWon", min(fast) fast, min(reflex) reflex,
-        coalesce(bool_or(asked >= 4 and right_ = asked), false) perfect from results where user_id = $1`, [id]),
+        coalesce(bool_or(asked >= 4 and right_ = asked and place < ${LEFT}), false) perfect from results where user_id = $1`, [id]),
       this.db.query(`select key as name, sum((value->>0)::int)::int "right", sum((value->>1)::int)::int asked from results, jsonb_each(topics)
         where user_id = $1 group by key having sum((value->>1)::int) >= 3 order by sum((value->>0)::int)::float / sum((value->>1)::int) desc, asked desc, key limit 1`, [id]),
       this.db.query(`select key as name, sum(value::int)::int times from results, jsonb_each_text(victims) where user_id = $1 group by key order by times desc, key limit 1`, [id]),
       this.db.query(`select count(*)::int n from friends where (a = $1 or b = $1) and state = 'amigos'`, [id]),
     ]);
-    const { perfect, ...rest } = t;
+    // Una partida abandonada cuenta como jugada y perdida, pero no como terminada.
+    const { perfect, finished, ...rest } = t;
     const trophy = (tid: string, name: string, how: string, won: boolean): Trophy => ({ id: tid, name, how, won });
     const reach = (tid: string, name: string, how: string, have: number, need: number): Trophy => ({ ...trophy(tid, name, how, have >= need), count: [Math.min(have, need), need] });
     return {
       ...rest, topic: topic ?? null, victim: victim ?? null,
       trophies: [
-        trophy('estreno', 'Estreno', 'Termina tu primera partida', t.games >= 1),
+        trophy('estreno', 'Estreno', 'Termina tu primera partida', finished >= 1),
         trophy('corona', 'Corona', 'Gana una partida', t.wins >= 1),
-        reach('fijo', 'De la casa', 'Juega 10 partidas', t.games, 10),
+        reach('fijo', 'De la casa', 'Termina 10 partidas', finished, 10),
         reach('leyenda', 'Leyenda', 'Gana 10 partidas', t.wins, 10),
         trophy('perfecto', 'Sin fallar', 'Acierta todas tus preguntas en una partida, con 4 o más', perfect),
         reach('sabio', 'Sabichoso', 'Acierta 100 preguntas', t.right, 100),

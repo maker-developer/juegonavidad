@@ -48,6 +48,10 @@ export interface PlayerView {
   /** En el podio: por qué quedó por delante de alguien con sus mismos puntos. */
   edge: string | null;
 }
+/** Quien ya no está en la partida: la dejó, se quedó demasiado rato sin señal, o quien manda la sacó. */
+export interface GoneView extends PlayerView { why: 'sale' | 'tiempo' | 'sacado' }
+/** El puesto que se le apunta a quien abandona: detrás de cualquiera que haya terminado. */
+export const LEFT = 99;
 export interface Delta { id: string; amount: number; why: string }
 export interface QuestionView {
   category: string; text: string; options: string[]; correct: number | null;
@@ -166,8 +170,8 @@ export interface ImpostorView {
   lap: number; laps: number;
   /** Quienes juegan esta ronda, en el orden en que hablan: como están sentados, empezando cada vez por una persona distinta. */
   order: string[]; speaker: string | null;
-  /** Las pistas se dicen en voz alta: `''`, la dijo; `null`, no estaba o se le acabó el tiempo. Con letras, la de un robot, que no habla. */
-  clues: { id: string; lap: number; text: string | null }[];
+  /** Las pistas se dicen en voz alta. Sin `said`: no estaba o se le acabó el tiempo. */
+  clues: { id: string; lap: number; said: boolean }[];
   /** Cuántos impostores hay. */
   count: number;
   /** Lo que solo sabe esta persona. `names`: la palabra y sus otros nombres; el impostor no la tiene. Quien solo mira, nada. */
@@ -175,8 +179,8 @@ export interface ImpostorView {
   /** Quienes ya votaron. A quién, no se sabe hasta el recuento. */
   sealed: string[]; myVote: string[] | null; votes: Record<string, string[]> | null;
   impostors: string[] | null; caught: string[] | null;
-  /** Si quien cayó dijo la palabra. `text`: la que probó un robot. */
-  guesses: Record<string, { text: string; ok: boolean }>;
+  /** Si quien cayó dijo la palabra. */
+  guesses: Record<string, boolean>;
   /** Quienes deciden si la dijo, y lo que va diciendo cada quien. */
   judges: string[]; verdict: Record<string, boolean>;
   word: string | null;
@@ -185,7 +189,6 @@ export interface ImpostorView {
 /** Cuántas rondas se pueden jugar, y los minutos que duran más o menos. */
 export const ROUNDS: Record<number, number> = { 3: 9, 5: 15, 8: 24, 12: 36 };
 
-/** A qué se juega en la sala. `min`: la gente que hace falta. */
 // ───────── Dominó ─────────
 
 /** Lo que vale aparte: cerrar por los dos lados, que el siguiente pase en la salida o que pasen los otros tres. */
@@ -194,7 +197,7 @@ export interface DominoEnd {
   kind: 'domino' | 'tranque';
   /** Quien puso la última ficha. */
   seat: number;
-  /** La pareja o la persona que ganó la mano, o nadie si el tranque quedó igualado. */
+  /** La pareja o la persona que ganó la mano, o nadie: el tranque quedó igualado, o la cerraron las fichas de alguien que se fue. */
   team: number | null;
   /** Lo que le quedó en la mano a cada puesto, y lo que se anota la pareja. */
   count: number[]; points: number;
@@ -204,7 +207,7 @@ export interface DominoEnd {
 export interface DominoView {
   /** Si se juega en parejas o cada quien por su cuenta. */
   pairs: boolean;
-  /** Los puestos en el orden del turno; en parejas, 0 y 2 van juntos, y 1 y 3 también. En la sala son cuatro y puede haber huecos. */
+  /** Los puestos en el orden del turno; en parejas, 0 y 2 van juntos, y 1 y 3 también. En la sala son cuatro y puede haber huecos. Quien se va conserva el suyo hasta que se reparte otra vez. */
   seats: (string | null)[];
   /** Quienes esperan para sentarse, por orden. */
   bench: string[];
@@ -239,7 +242,7 @@ export const GOAL_TIME: Record<number, number> = { 100: 10, 150: 15, 200: 20 };
 export interface CuadradoEnd {
   /** Lo cantó su pareja, lo cortó otra, se gritó sin que estuviera, se cortó a quien no lo tenía, o nadie las juntó. */
   kind: 'cuadrado' | 'corte' | 'falso' | 'fallo' | 'nadie';
-  /** Quien gritó y de quién era la mano que se miró. */
+  /** Quien gritó y de quién era la mano que se miró. En un trío, si no las tenía nadie, `of` es una cualquiera de las dos. */
   by: number; of: number;
   /** Los lados que ganan punto, y cómo iba el marcador antes. */
   gain: number[]; marks: number[];
@@ -249,10 +252,10 @@ export interface CuadradoEnd {
 export interface CuadradoView {
   /** Si se juega en parejas, con señas, o cada quien por su cuenta. */
   pairs: boolean;
-  /** Los puestos, de dos en dos: 0 va con 1, 2 con 3… En la sala puede haber huecos. */
+  /** Los puestos, de dos en dos: 0 va con 1, 2 con 3… Con gente impar, los tres últimos van juntos. En la sala, a solas, hay un hueco. Quien se va conserva el suyo hasta que se reparte otra vez. */
   seats: (string | null)[];
-  /** Cuántos cuadrados hay que cerrar, si entre dos o tres se quieren robots para jugar en parejas, y los puntos que hacen falta. */
-  squares: number; bots: boolean; goal: number;
+  /** Cuántos cuadrados hay que cerrar, y los puntos que hacen falta. */
+  squares: number; goal: number;
   /** Los puntos de cada pareja o de cada puesto. */
   marks: number[];
   /** Qué ronda es, una clave que cambia con cada reparto, cuántas mesas van y cuántos cambios. */
@@ -269,13 +272,14 @@ export interface CuadradoView {
 /** Cuántos cuadrados se cierran, y los minutos que se tarda más o menos. */
 export const SQUARES: Record<number, number> = { 1: 5, 2: 10, 3: 15 };
 
+/** A qué se juega en la sala. `min`: la gente que hace falta para empezar. */
 export type Game = 'preguntas' | 'basta' | 'impostor' | 'domino' | 'cuadrado';
-export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 }, domino: { name: 'Dominó', min: 1 }, cuadrado: { name: 'Cuadrado', min: 1 } };
+export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 }, domino: { name: 'Dominó', min: 2 }, cuadrado: { name: 'Cuadrado', min: 2 } };
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
 /** Lo que se elige antes de empezar. */
-export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean; squares?: number; bots?: boolean }
+export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean; squares?: number }
 /** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
   mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
@@ -295,8 +299,14 @@ export interface RoomView {
   /** Lo que se pierde en el tablero; se lo lleva quien complete la vuelta. */
   pot: number;
   players: PlayerView[]; deltas: Delta[]; best: Records;
-  /** Partida de prueba: no cuenta para las cuentas. */
-  robots: boolean;
+  /** Quienes se fueron de esta partida, o a quienes sacaron. */
+  gone: GoneView[];
+  /** Falta gente para seguir: la partida espera a estas personas hasta esa hora del servidor. Si no vuelven, la pierden. */
+  wait: { ids: string[]; until: number } | null;
+  /** Si me voy ahora, pierdo. */
+  stake: boolean;
+  /** Se acabó porque los rivales se fueron. */
+  forfeit: boolean;
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
   basta: BastaView | null; impostor: ImpostorView | null; domino: DominoView | null; cuadrado: CuadradoView | null;
   awards: Award[] | null;
@@ -319,7 +329,7 @@ export type Action =
   // ¡Basta!: tirar la letra, gritar con todo escrito, decir que una palabra no vale, dar el resto por bueno y probar suerte en el desempate.
   | { type: 'toss' } | { type: 'basta'; words: string[]; key?: number } | { type: 'object'; value: number; on: boolean } | { type: 'agree' } | { type: 'word'; value: string }
   // El impostor, que se juega hablando: ya vi mi palabra, ya dije mi pista, a quién señalo, ya dije la palabra que creo que es, y si quien cayó la dijo.
-  | { type: 'seen' } | { type: 'clue'; value?: string } | { type: 'accuse'; ids: string[] } | { type: 'guess'; value?: string } | { type: 'judge'; value: boolean }
+  | { type: 'seen' } | { type: 'clue' } | { type: 'accuse'; ids: string[] } | { type: 'guess' } | { type: 'judge'; value: boolean }
   // El cuadrado: qué carta cojo y cuál dejo, un gesto, cantar lo de mi pareja y cortar a otra. `key` es la ronda, para que un grito tarde no cuente en la siguiente.
   | { type: 'sign'; value: number } | { type: 'swap'; take: number; give: number } | { type: 'gesture'; value: number } | { type: 'square'; key: number } | { type: 'cut'; side: number; key: number }
   // Dominó: qué ficha pongo y por qué lado, con la mesa en la jugada `n`; y en la sala, quién se sienta en qué puesto.
@@ -434,7 +444,11 @@ export const VOICE_MAX = 60_000;
 export const POLL_MAX = 8;
 export interface StoryLine { icon: 'corona' | 'robo' | 'ridiculo' | 'rayo'; text: string }
 /** La crónica de una partida. */
-export interface Story { title: string; top: { id: string | null; name: string; place: number; score: number }[]; people: number; lines: StoryLine[] }
+export interface Story {
+  title: string; top: { id: string | null; name: string; place: number; score: number }[]; people: number; lines: StoryLine[];
+  /** Ganó porque los demás se fueron. */
+  forfeit?: boolean;
+}
 
 export interface TableRow {
   id: string; games: number; wins: number; podiums: number; asked: number; right: number; steals: number; bets: number;

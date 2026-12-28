@@ -5,7 +5,7 @@ import { bounds, camera, chain, landing, room as space, scale } from '../client/
 import { ends, lay, SET, sides, sum, team, type Laid, type Side } from '../shared/domino.ts';
 
 const { Room } = await import('../server/game.ts');
-const { moves, think } = await import('../server/domino/robot.ts');
+const { moves, think } = await import('../server/domino/jugada.ts');
 
 type R = InstanceType<typeof Room>;
 /** Un azar que siempre da lo mismo, para poder repetir una partida que falle. */
@@ -219,31 +219,81 @@ test('quien no juega a tiempo no para la partida, y a quien se queda sin señal 
   assert.equal(wait(), 7000);
 });
 
-test('los robots cubren los puestos vacíos, y llega gente a ocuparlos en el siguiente reparto', () => {
-  const room = start(1, {}, dice(5));
-  assert.equal(room.players.length, 4);
-  assert.equal(room.players.filter((p) => p.bot).length, 3);
+const names = (room: R) => view(room).seats.map((id) => (id ? room.face(id)!.name : null));
+const leave = (room: R, name: string) => room.quit(room.players.find((p) => p.name === name)!.id);
+/** Juega sola hasta la cuenta. */
+const count = (room: R) => { for (let i = 0; i < 400 && phase(room) !== 'count'; i++) { if (phase(room) === 'tile') (room.domino as any).auto(); else fire(room); } assert.equal(phase(room), 'count'); };
+
+test('se va alguien en plena mano: sus fichas las sigue jugando el juego, y en el siguiente reparto entra quien esperaba', () => {
+  const room = start(4, {}, dice(5));
   const late = room.join('Tarde', null);
-  assert.deepEqual(view(room).bench, [late.id]);
-  room.act(room.players[0], { type: 'annul' });
-  assert.ok(view(room).seats.includes(late.id));
-  assert.equal(room.players.length, 4);
-  assert.equal(room.players.filter((p) => p.bot).length, 2);
-  // Quien se va deja sus fichas a un robot.
+  assert.deepEqual([view(room).bench, late.in, room.view(late.id).stake], [[late.id], false, false], 'mira, y si se va no pierde nada');
   fire(room);
-  const at = view(room).seats.indexOf(late.id), hand = [...raw(room).hands[at]];
-  room.act(room.players[0], { type: 'kick', id: late.id });
-  assert.equal(room.players.length, 4);
-  assert.ok(seat(room, at).bot);
-  assert.deepEqual(raw(room).hands[at], hand);
+  const at = 2, hand = [...raw(room).hands[at]], [mate] = [view(room).seats[0]!];
+  room.domino!.marks = [40, 10];
+  leave(room, names(room)[at]!);
+  assert.deepEqual([phase(room), raw(room).hands[at], view(room).seats.length], ['tile', hand, 4]);
+  assert.deepEqual(room.view(null).gone.map((p) => p.why), ['sale']);
+  // Le toca a la silla vacía: juega enseguida, sin esperar 25 segundos.
+  for (let i = 0; i < 60 && view(room).turn !== at; i++) if (phase(room) === 'tile') (room.domino as any).auto(); else fire(room);
+  while (phase(room) !== 'tile' && phase(room) !== 'count') fire(room);
+  if (view(room).turn === at) assert.equal((room as any).total, 1500);
+  count(room);
+  const before = view(room).marks;
+  fire(room);
+  assert.deepEqual([view(room).seats[at], view(room).seats[0], view(room).pairs, view(room).marks, view(room).bench], [late.id, mate, true, before, []], 'hereda el puesto y los puntos de esa pareja');
+  assert.deepEqual([late.in, late.score], [true, before[0]]);
+  room.destroy();
+});
+
+test('de cuatro se va alguien y nadie espera: cada quien sigue por su cuenta, con los puntos de su pareja', () => {
+  const room = start(4, { goal: 200 }, dice(8));
+  room.domino!.marks = [60, 45]; room.domino!.sheet = [[60, 45]];
+  fire(room);
+  const [a, b, , d] = names(room);
+  leave(room, names(room)[2]!);
+  assert.equal(phase(room), 'tile', 'quedan los dos lados: sigue');
+  count(room);
+  const [x, y] = view(room).marks, sheet = view(room).sheet;
+  fire(room);
+  assert.deepEqual([view(room).pairs, names(room), view(room).marks], [false, [a, b, d], [x, y, y]]);
+  assert.deepEqual(view(room).sheet, sheet.map(([p, q]) => [p, q, q]));
+  assert.equal(view(room).pool, 7, 'entre tres sobra un pozo');
+  assert.deepEqual(room.view(null).players.map((p) => p.score).sort(), [x, y, y].sort());
+  room.destroy();
+});
+
+test('quien se va ya no puede ganar, y si solo queda un lado, gana', () => {
+  // La pareja que iba por delante se levanta entera.
+  const room = start(4, { goal: 200 }, dice(8));
+  fire(room); room.domino!.marks = [190, 5];
+  const [a, b, c, d] = names(room);
+  leave(room, a!); assert.equal(phase(room), 'tile');
+  leave(room, c!);
+  assert.deepEqual([phase(room), room.view(null).forfeit], ['podium', true]);
+  assert.deepEqual(room.view(null).players.map((p) => [p.name, p.place]).sort(), [[b, 1], [d, 1]].sort());
+  assert.deepEqual(room.view(null).gone.map((p) => p.name), [a, c]);
+  // Por su cuenta: sale quien se fue, y la mano no es de nadie.
+  const three = start(3, { goal: 100 }, dice(4));
+  fire(three); three.domino!.marks = [95, 10, 20];
+  leave(three, 'J0');
+  set(three, [[66], [55, 54], [33, 32]], [lay(65, 1, [], 1, 0)], 0, { pool: [] });
+  (three.domino as any).auto();
+  assert.deepEqual([phase(three), view(three).end!.team, view(three).marks], ['count', null, [95, 10, 20]]);
+  assert.deepEqual(three.view(null).players.map((p) => p.place).sort(), [1, 2], 'los puntos de quien no está no compiten');
+  fire(three);
+  assert.deepEqual([names(three), view(three).marks], [['J2', 'J1'], [10, 20]]);
+  leave(three, 'J2');
+  assert.deepEqual([phase(three), three.view(null).forfeit, three.view(null).players.map((p) => [p.name, p.place])], ['podium', true, [['J1', 1]]]);
+  room.destroy(); three.destroy();
 });
 
 /** Una partida entera con gente que pone cualquier cosa que case. Entre dos o tres, cada quien por su cuenta. */
-test('de dos o tres se juega sin robots: siete por persona, lo demás al pozo, y roba quien no lleva', () => {
+test('de dos o tres: siete por persona, lo demás al pozo, y roba quien no lleva', () => {
   let drawn = 0, passes = 0, blocked = 0, level = 0;
   for (let g = 1; g <= 40; g++) {
-    const n = 2 + (g % 2), rnd = dice(g * 53), room = start(n, { goal: g % 3 ? 100 : 150, prizes: g % 4 === 0 }, rnd), names = room.players.map((p) => p.id);
-    assert.equal(room.players.filter((p) => p.bot).length, 0, 'sin robots');
+    const n = 2 + (g % 2), rnd = dice(g * 53), room = start(n, { goal: g % 3 ? 100 : 150, prizes: g % 4 === 0 }, rnd), names = [...view(room).seats];
+    assert.equal(room.players.length, n, 'juegan quienes son');
     let before = view(room).marks, last = -1, lead = -1;
     const all = (h: any) => new Set([...h.hands.flat(), ...h.pool, ...h.line.map(([a, b]: Laid) => Math.max(a, b) * 10 + Math.min(a, b))]).size;
     for (let step = 0; phase(room) !== 'podium'; step++) {
@@ -304,9 +354,9 @@ test('de dos o tres se juega sin robots: siete por persona, lo demás al pozo, y
 });
 
 test('de dos o tres, la gente entra y sale entre manos y cada quien conserva sus puntos', () => {
-  const room = start(3, {}, dice(9)), [a, b, c] = room.players;
-  const count = () => { for (let i = 0; i < 400 && phase(room) !== 'count'; i++) { if (phase(room) === 'tile') (room.domino as any).auto(); else fire(room); } assert.equal(phase(room), 'count'); };
-  count();
+  const room = start(3, { goal: 200 }, dice(9)), [a, b, c] = [0, 1, 2].map((i) => seat(room, i));
+  assert.equal(room.hostId, a.id);
+  count(room);
   const marks = Object.fromEntries(view(room).seats.map((id, i) => [id, view(room).marks[i]]));
   assert.ok(view(room).marks.some((x) => x > 0));
   // Llega alguien: entra en la mano siguiente, a cero, y ya no queda pozo.
@@ -317,33 +367,29 @@ test('de dos o tres, la gente entra y sale entre manos y cada quien conserva sus
   assert.deepEqual(view(room).marks, [marks[a.id], marks[b.id], marks[c.id], 0]);
   assert.equal(view(room).pairs, false, 'la partida empezó sin parejas y así sigue');
   assert.equal(view(room).pool, 0);
-  // Se va alguien a media mano: un robot la termina y en la siguiente ya no está.
+  // Se va alguien a media mano: sus fichas la terminan y en la siguiente ya no está.
   fire(room);
   room.act(a, { type: 'kick', id: b.id });
-  assert.equal(room.players.filter((p) => p.bot).length, 1);
-  count();
+  assert.deepEqual([room.players.length, view(room).seats.includes(b.id)], [3, true]);
+  count(room);
   const next = view(room).seats[view(room).end!.next], keep = Object.fromEntries(view(room).seats.map((id, i) => [id, view(room).marks[i]]));
   fire(room);
-  if (phase(room) === 'deal') {
-    assert.equal(room.players.filter((p) => p.bot).length, 0);
-    assert.deepEqual(view(room).seats, [a, c, d].map((p) => p.id));
-    assert.deepEqual(view(room).marks, [keep[a.id], keep[c.id], keep[d.id]]);
-    assert.ok(view(room).sheet.every((x) => x.length === 3));
-    if ([a, c, d].some((p) => p.id === next)) assert.equal(view(room).seats[view(room).lead], next, 'sale quien le tocaba');
-    // Se quedan solo dos y luego una: esa sigue contra un robot.
-    room.act(a, { type: 'kick', id: c.id });
-    room.act(a, { type: 'annul' });
-    assert.deepEqual(view(room).seats, [a.id, d.id]);
-    room.act(a, { type: 'kick', id: d.id });
-    room.act(a, { type: 'annul' });
-    assert.equal(view(room).seats.length, 2);
-    assert.ok(room.players.length === 2 && room.players.some((p) => p.bot));
-  }
-  room.act(a, { type: 'finish' });
+  assert.equal(phase(room), 'deal');
+  assert.deepEqual(view(room).seats, [a, c, d].map((p) => p.id));
+  assert.deepEqual(view(room).marks, [keep[a.id], keep[c.id], keep[d.id]]);
+  assert.ok(view(room).sheet.every((x) => x.length === 3));
+  if ([a, c, d].some((p) => p.id === next)) assert.equal(view(room).seats[view(room).lead], next, 'sale quien le tocaba');
+  // Quedan dos y siguen; se va una más y se acabó: gana quien queda.
+  room.act(a, { type: 'kick', id: c.id });
+  room.act(a, { type: 'annul' });
+  assert.deepEqual(view(room).seats, [a.id, d.id]);
+  room.quit(d.id);
+  assert.deepEqual([phase(room), room.view(null).forfeit, view(room).seats.length], ['podium', true, 2]);
+  assert.deepEqual(room.view(null).players.map((p) => [p.id, p.place]), [[a.id, 1]]);
   room.act(a, { type: 'again' });
   assert.equal(phase(room), 'lobby');
   assert.deepEqual(view(room).seats, [a.id, null, null, null]);
-  assert.equal(view(room).pairs, true, 'a solas, en parejas y con robots');
+  assert.deepEqual([view(room).pairs, room.view(a.id).canStart], [false, false]);
 });
 
 test('en la sala se ve cómo se va a jugar, y volver a jugar no cambia a nadie de lado', () => {
@@ -353,12 +399,13 @@ test('en la sala se ve cómo se va a jugar, y volver a jugar no cambia a nadie d
     for (let i = 0; i < n; i++) room.join(`J${i}`, null);
     const host = room.players[0], id = (i: number) => room.players[i]?.id ?? null;
     room.act(host, { type: 'setup', game: 'domino' });
-    assert.equal(view(room).pairs, n < 2 || n > 3);
+    assert.equal(view(room).pairs, n > 3);
     assert.equal(view(room).seats.length, 4);
     assert.deepEqual(view(room).seats, [id(0), id(2), id(1), id(3)], 'el segundo se sienta enfrente');
     const was = view(room).seats;
     room.act(host, { type: 'start' });
-    assert.equal(room.players.filter((p) => p.bot).length, n === 1 ? 3 : 0, 'solo hay robots si no hay nadie más');
+    if (n === 1) { assert.equal(phase(room), 'lobby', 'a solas no se empieza'); room.destroy(); continue; }
+    assert.equal(room.players.length, n);
     if (n === 2 || n === 3) assert.deepEqual(view(room).seats, was.filter(Boolean));
     room.act(host, { type: 'finish' });
     room.act(host, { type: 'again' });
@@ -448,6 +495,7 @@ test('si el servidor se cae, la mano sigue con las mismas fichas', () => {
   assert.equal(back.domino!.prizes, true);
   assert.ok(['tile', 'pass', 'count'].includes(back.phase));
   // Si se cae mientras alguien pasa, al volver no pasa dos veces.
+  for (const p of back.players) back.setConnected(p, true);
   set(back, [[11, 22], [66, 65, 64], [33, 44], [55, 21]], [], 1, { lead: 1, must: 66, won: [] });
   place(back, 66);
   assert.equal(phase(back), 'pass');
@@ -461,24 +509,27 @@ test('si el servidor se cae, la mano sigue con las mismas fichas', () => {
   assert.ok(back.view(null).players.length === 4);
 });
 
-test('una partida guardada antes de que hubiera pozo sigue en parejas, con sus robots', () => {
-  const room = start(1, {}, dice(12));
+test('una partida guardada antes de que hubiera pozo sigue en parejas; si llevaba robots, se vuelve a la sala', () => {
+  const room = start(4, {}, dice(12));
   for (let i = 0; i < 9 && phase(room) !== 'tile'; i++) fire(room);
   room.save();
   const old = JSON.parse(JSON.stringify(room.saved)), box = Object.values(old).find((x: any) => x?.h?.hands) as any ?? old.domino;
   assert.ok(box?.h, 'la copia lleva la mano');
   delete box.pairs; delete box.h.pool; delete box.h.drew;
-  const back: R = Room.restore(old, () => {});
+  const back: R = Room.restore(structuredClone(old), () => {});
   freeze(back);
   assert.equal(view(back).pairs, true);
   assert.equal(view(back).pool, 0);
-  assert.equal(back.players.filter((p) => p.bot).length, 3);
   assert.deepEqual(raw(back).hands, raw(room).hands);
-  for (let i = 0; i < 400 && phase(back) !== 'count'; i++) if (phase(back) === 'tile') (back.domino as any).auto(); else fire(back);
-  assert.equal(phase(back), 'count');
+  count(back);
+  // Las copias de antes traían robots, que ya no existen: la partida no puede seguir igual y se espera en la sala.
+  for (const p of old.players.slice(1)) p.bot = true;
+  const alone: R = Room.restore(old, () => {});
+  assert.deepEqual([phase(alone), alone.players.map((p) => p.name), alone.game], ['lobby', ['J0'], 'domino']);
+  assert.deepEqual(view(alone).seats, [alone.players[0].id, null, null, null]);
 });
 
-test('los robots juegan bien: ganan a quien pone lo primero que casa', () => {
+test('lo que el juego pone por quien falta no es cualquier cosa: gana a quien pone lo primero que casa', () => {
   const rnd = dice(3), won = [0, 0];
   for (let g = 0; g < 120; g++) {
     const deck = [...SET].map((t) => ({ t, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.t);
@@ -505,13 +556,17 @@ test('los robots juegan bien: ganan a quien pone lo primero que casa', () => {
   assert.ok(won[0] > won[1] * 1.3, won.join(' a '));
 });
 
-test('una partida con robots y relojes de verdad llega sola al podio', async () => {
-  const room: R = new Room('TEST', () => {});
-  room.join('Sola', null);
-  room.act(room.players[0], { type: 'start', game: 'domino' });
-  const until = Date.now() + 25000;
-  while (room.phase !== 'podium' && Date.now() < until) await new Promise((ok) => setTimeout(ok, 20));
-  assert.equal(room.phase, 'podium');
+test('partidas con relojes de verdad llegan solas al podio aunque nadie toque nada', async () => {
+  await Promise.all([2, 3, 4].map(async (n) => {
+    const room: R = new Room('TEST', () => {});
+    for (let i = 0; i < n; i++) room.join(`J${i}`, null);
+    room.act(room.players[0], { type: 'start', game: 'domino' });
+    const until = Date.now() + 25000;
+    while (room.phase !== 'podium' && Date.now() < until) await new Promise((ok) => setTimeout(ok, 20));
+    assert.equal(room.phase, 'podium', `con ${n}`);
+    assert.equal(room.view(null).forfeit, false);
+    room.destroy();
+  }));
 });
 
 test('la cadena cabe en cualquier pantalla, sin montarse y casando por donde se tocan', () => {

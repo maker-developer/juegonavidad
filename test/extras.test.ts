@@ -7,6 +7,7 @@ import { deviceOf, Faults, scrub } from '../server/fallos.ts';
 import { groupTable, type PlayedRow } from '../server/tabla.ts';
 import { soon, world, type User } from './ayuda.ts';
 
+const { Room } = await import('../server/game.ts');
 const w = await world();
 
 test('tabla: victorias, rachas, rivalidades y récords', () => {
@@ -27,6 +28,15 @@ test('tabla: victorias, rachas, rivalidades y récords', () => {
   assert.deepEqual(Object.fromEntries(t.records.map((r) => [r.kind, [r.id, r.value]])), { puntos: ['a', 1200], robos: ['b', 2], rapida: ['a', 900], reflejos: ['a', 210] });
   assert.deepEqual(t.last.map((x) => [x.id, x.people]), [['b', 2], ['b', 2], ['a', 2]]);
   assert.deepEqual(groupTable(people, []), { games: 0, rows: [], duels: [], records: [], last: [] });
+  // Quien abandona pierde aunque fuera ganando: ni récord de puntos, ni racha. Y la que dejaron todos no sale entre las últimas.
+  const left = groupTable(people, [
+    row(6, 'a', 99, 8000), row(6, 'b', 99, 10),
+    row(5, 'b', 1, 300), row(5, 'a', 99, 7000),
+    row(4, 'a', 1, 900), row(4, 'b', 2, 100),
+  ]);
+  assert.deepEqual(left.rows.map((r) => [r.id, r.wins, r.games, r.best]).sort(), [['a', 1, 3, 900], ['b', 1, 3, 300]]);
+  assert.equal(left.records.find((r) => r.kind === 'puntos')!.value, 900);
+  assert.deepEqual(left.last.map((x) => [x.id, x.score]), [['b', 300], ['a', 900]]);
 });
 
 const group = async (owner: User, name: string, who: User[]) => {
@@ -78,9 +88,25 @@ test('crónica: sale una vez, donde toca, y el aviso es para quien se la perdió
   assert.equal((await a.ask('chat:borrar', { id: stories(a, home)[0].id })).ok, false);
   assert.equal((await a.ask('chat:enviar', { chat: home, kind: 'cronica', body: 'x', key: 'falsa' })).ok, false);
 
+  // Se va una a media partida: gana la otra, y la cotorra lo cuenta tal cual.
+  const quit = new Room('ADIO', (r) => w.accounts.record(r)) as any;
+  const [x, y] = [a, b].map((u) => { const p = quit.join(u.me.name, null); quit.link(p, u.me); return p; });
+  quit.act(x, { type: 'start', minutes: 15, pack: 'mundo' }); clearTimeout(quit.timer);
+  Object.assign(x.stats, { asked: 2, right: 1 }); Object.assign(y.stats, { asked: 2, right: 2 }); y.score = 5000;
+  quit.quit(y.id); await soon(200);
+  const tale = stories(a, home).at(-1)!;
+  assert.equal(tale.body, 'Ganó Rita: su rival se fue');
+  assert.deepEqual([tale.story!.forfeit, tale.story!.people, tale.story!.top.map((p) => p.name)], [true, 2, ['Rita']]);
+  assert.match(tale.story!.lines.find((l) => l.icon === 'ridiculo')!.text, /Saul se fue a media partida/);
+  // Si nadie llegó a jugar nada, no hay nada que contar.
+  const none = new Room('NADA', (r) => w.accounts.record(r)) as any;
+  const [q, z] = [a, b].map((u) => { const p = none.join(u.me.name, null); none.link(p, u.me); return p; });
+  none.act(q, { type: 'start', minutes: 15, pack: 'mundo' }); none.quit(z.id); await soon(200);
+  assert.equal(stories(a, home).at(-1)!.id, tale.id);
+
   const { table } = await c.ask('chat:tabla', { chat: home });
-  assert.equal(table.games, 2);
-  assert.deepEqual(table.rows.map((r: any) => r.wins), [1, 1]);
+  assert.equal(table.games, 4);
+  assert.deepEqual(table.rows.map((r: any) => r.wins), [3, 1]);
   assert.equal((await c.ask('chat:tabla', { chat: work })).ok, false, 'la tabla es del grupo');
 });
 
