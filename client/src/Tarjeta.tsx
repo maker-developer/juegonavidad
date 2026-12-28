@@ -90,7 +90,7 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
   circle(g, photo, me, W / 2, Y, R);
   await frame(g, me.frame, W / 2, Y, R);
 
-  const title = won ? ((r.domino ?? r.cuadrado)?.pairs ? '¡Ganamos!' : '¡Gané!') : last ? 'Último lugar' : me.place === 2 ? 'Segundo lugar' : me.place === 3 ? 'Tercer lugar' : `Puesto ${me.place} de ${many}`;
+  const title = won ? ((r.domino ?? r.cuadrado ?? r.parchis)?.pairs ? '¡Ganamos!' : '¡Gané!') : last ? 'Último lugar' : me.place === 2 ? 'Segundo lugar' : me.place === 3 ? 'Tercer lugar' : `Puesto ${me.place} de ${many}`;
   text(g, title, W / 2, 806, 128, 960, SHRIK, won ? INK : MANGO);
   text(g, `${me.name}, ${fmt(me.score)} puntos`, W / 2, 876, 52, 940, FRED, on);
 

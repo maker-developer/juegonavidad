@@ -3,6 +3,7 @@ import { LEFT, type GroupTable, type Story, type StoryLine, type TableRow } from
 import type { Basta } from './basta/index.ts';
 import type { Cuadrado } from './cuadrado/index.ts';
 import type { Domino } from './domino/index.ts';
+import type { Parchis } from './parchis/index.ts';
 import type { Impostor } from './impostor/index.ts';
 import type { Player, Room } from './game.ts';
 
@@ -13,7 +14,7 @@ export interface PlayedRow {
 interface Person { id: string; name: string }
 
 /** Los juegos que no son de preguntas, como quedan guardados. */
-const OTHER = new Set(['basta', 'impostor', 'domino', 'cuadrado']);
+const OTHER = new Set(['basta', 'impostor', 'domino', 'cuadrado', 'parchis']);
 
 /**
  * La tabla de un grupo, con las partidas en que coincidieron al menos dos de sus personas.
@@ -112,7 +113,7 @@ function sides(all: Result[]) {
 export function tell(room: Room): Story | null {
   const all = results(room);
   const story = room.basta ? tellBasta(room, room.basta, all) : room.impostor ? tellImpostor(room, room.impostor, all)
-    : room.domino ? tellDomino(room, room.domino, all) : room.cuadrado ? tellCuadrado(room, room.cuadrado, all) : tellTrivia(room, all);
+    : room.domino ? tellDomino(room, room.domino, all) : room.cuadrado ? tellCuadrado(room, room.cuadrado, all) : room.parchis ? tellParchis(room, room.parchis, all) : tellTrivia(room, all);
   if (!story) return null;
   // Quien se va hace el ridículo, sin discusión.
   const won = all.filter((x) => x.place === 1).map((x) => x.p), left = all.filter((x) => x.place === LEFT).map((x) => x.p), many = left.length > 1;
@@ -266,6 +267,27 @@ function tellDomino(room: Room, domino: Domino, all: Result[]): Story | null {
   if (deaf.stats.knocks > 1) lines.push({ icon: 'ridiculo', text: pick([`${deaf.name} pasó ${deaf.stats.knocks} veces. La mesa ya se sabe sus nudillos.`, `${deaf.name} tocó la mesa ${deaf.stats.knocks} veces: no llevaba nada.`], seed + 'r') });
   return {
     title: pick(['¡Ficha y a la mesa!', '¡Se trancó la noche!', '¡Dominó!'], seed),
+    top: [], people: 0, lines,
+  };
+}
+
+function tellParchis(room: Room, game: Parchis, all: Result[]): Story | null {
+  if (!room.gameId || all.length < 2) return null;
+  const seed = room.gameId;
+  const { up, down, tied, plural } = sides(all);
+  const most = (value: (x: (typeof all)[number]['p']) => number) => [...all].sort((x, y) => value(y.p) - value(x.p))[0].p;
+  const lines: StoryLine[] = [];
+  // A quien iba detrás le quedaban estas por llegar.
+  const short = down.length ? Math.min(...down.map((p) => game.missing(p.id))) : 0;
+  lines.push({ icon: 'corona', text: tied ? 'Iban igualados. Esto pide revancha.' : short === 1
+    ? `${both(up)} ${plural ? 'llegaron' : 'llegó'} a la meta cuando a los demás les faltaba una sola ficha.`
+    : `${both(up)} ${plural ? 'metieron' : 'metió'} todas sus fichas en la meta.` });
+  const hungry = most((p) => p.stats.bites), sad = most((p) => p.stats.bitten), lucky = most((p) => p.stats.doubles);
+  if (hungry.stats.bites > 0) lines.push({ icon: 'robo', text: hungry.stats.bites > 1 ? `${hungry.name} se comió ${hungry.stats.bites} fichas y contó veinte por cada una.` : `${hungry.name} se comió una ficha y contó veinte.` });
+  if (sad.stats.bitten > 1) lines.push({ icon: 'ridiculo', text: pick([`${sad.name} volvió a casa ${sad.stats.bitten} veces. Ya se sabe el camino.`, `A ${sad.name} le comieron ${sad.stats.bitten} fichas. Buen provecho a los demás.`], seed + 'r') });
+  else if (lucky.stats.doubles > 3) lines.push({ icon: 'rayo', text: `A ${lucky.name} los dados le dejaron repetir ${lucky.stats.doubles} veces.` });
+  return {
+    title: pick(['¡Todas en la meta!', '¡Come y cuenta veinte!', '¡No pasa nadie!'], seed),
     top: [], people: 0, lines,
   };
 }

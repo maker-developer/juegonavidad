@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { GAMES, GOALS, GOAL_TIME, LETTERS, PACKS, ROUNDS, SQUARES, type Game, type Pack } from '../../shared/types.ts';
+import { GAMES, GOALS, GOAL_TIME, LETTERS, PACKS, PARCHIS_TIME, ROUNDS, SQUARES, type Game, type Pack } from '../../shared/types.ts';
 import { useBar } from './Fondo.tsx';
 import { Listo, Volver } from './Iconos.tsx';
-import { Abanico, GOAL_SHADES, Dial, GameArt, HUES, Losetas, Marcos, PackArt, Rondas, SHADES, SQUARE_SHADES } from './Laminas.tsx';
-import { goal, game, letters, minutes, pack, rounds, squares } from './net.ts';
+import { Abanico, GOAL_SHADES, Dial, GameArt, HUES, Losetas, Marcos, PackArt, Rondas, SHADES, SQUARE_SHADES, Montoncito, TOKEN_SHADES } from './Laminas.tsx';
+import { goal, game, letters, minutes, pack, rounds, squares, tokens } from './net.ts';
 import { tap } from './sound.ts';
 import { canMorph, morph } from './transicion.ts';
 import './pasos.css';
@@ -120,6 +120,16 @@ export function PickSquares({ value, pick, busy }: { value: number; pick: (n: nu
   return (
     <div className={`ratos cuantas tres ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Cuadrados">
       {Object.keys(SQUARES).map(Number).map((n, i) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} cuadrado${n > 1 ? 's' : ''}, unos ${SQUARES[n]} minutos`} style={{ '--luz': SQUARE_SHADES[i][0], '--cara': SQUARE_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Marcos n={n} /><b>{n}<small>{SQUARES[n]} min</small></b><i className="sello"><Listo /></i></button>)}
+    </div>
+  );
+}
+/** Con cuántas fichas se juega al parchís, y lo que se tarda siendo tantos. */
+export function PickTokens({ value, dice, people = 4, pick, busy }: { value: number; dice: number; people?: number; pick: (n: number) => void; busy?: boolean }) {
+  const [hit, choose] = useStamp<number>((n) => { tokens.set(n); pick(n); });
+  const on = hit ?? value;
+  return (
+    <div className={`ratos cuantas dos ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Fichas">
+      {[2, 4].map((n, i) => { const min = PARCHIS_TIME(n, dice, people); return <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} fichas cada quien, unos ${min} minutos`} style={{ '--luz': TOKEN_SHADES[i][0], '--cara': TOKEN_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Montoncito n={n} /><b>{n}<small>{min} min</small></b><i className="sello"><Listo /></i></button>; })}
     </div>
   );
 }

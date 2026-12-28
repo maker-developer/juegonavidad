@@ -1,0 +1,3 @@
+/* Las piezas del parchís que también salen en la sala, en las reglas y al escoger: el tablero con sus números y la moneda de los premios. */
+.pa-tabla, .pa-numeros { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; } .pa-numeros text { font: 600 .5px var(--display); text-anchor: middle; fill: #6b4a22; } .pa-numeros .claro { fill: #fff; }
+.pa-moneda { display: grid; justify-items: center; align-items: center; border-radius: 50%; font: 700 .8em/1 var(--display); color: #4a2304; background: radial-gradient(circle at 36% 28%, #fff3c4, #ffcf4a 42%, #e0961a 88%); box-shadow: inset 0 0 0 .09em #fff3c499, inset 0 -.12em .1em #8b520c66; font-variant-numeric: tabular-nums; }

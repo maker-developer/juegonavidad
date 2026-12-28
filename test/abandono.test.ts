@@ -53,7 +53,7 @@ test('con más gente la partida sigue sin quien se fue, y la gana la última per
     for (const [i, name] of ['J0', 'J3', 'J1', 'J5', 'J2'].entries()) {
       pass(4000);
       if (room.playing) { room.quit(by(room, name).id); assert.equal(by(room, name), undefined); }
-      if (game === 'impostor' ? i < 3 : i < 4) assert.ok(room.playing || game === 'cuadrado' || game === 'domino', `${game}: sigue con ${5 - i}`);
+      if (game === 'impostor' ? i < 3 : i < 4) assert.ok(room.playing || ['cuadrado', 'domino', 'parchis'].includes(game), `${game}: sigue con ${5 - i}`);
     }
     const { phase, forfeit, won, gone } = result(room);
     assert.equal(phase, 'podium', game);
@@ -249,7 +249,7 @@ test('un corte del servidor en plena espera: se guarda quién se fue y se espera
 });
 
 /**
- * Partidas al azar en los cinco juegos, con gente que entra, se va, pierde la señal y vuelve, pausas, expulsiones y caídas del servidor.
+ * Partidas al azar en todos los juegos, con gente que entra, se va, pierde la señal y vuelve, pausas, expulsiones y caídas del servidor.
  * Después de cada cosa: nada falló por dentro, todo el que sale en pantalla tiene nombre, el reloj anda o se sabe por qué está parado, y al final siempre hay podio.
  */
 test('mil cosas a la vez, al azar: ninguna partida se rompe ni se queda parada', (t) => {
@@ -287,7 +287,7 @@ test('mil cosas a la vez, al azar: ninguna partida se rompe ni se queda parada',
       }
       return v;
     };
-    room.act(room.players[0], { type: 'start', game, minutes: 15, rounds: 3, letters: 3, goal: 100, squares: 2 } as Action);
+    room.act(room.players[0], { type: 'start', game, minutes: 15, rounds: 3, letters: 3, goal: 100, squares: 2, tokens: 2, duos: seed % 2 > 0, dice: 1 + (seed % 3 > 0 ? 1 : 0) } as Action);
     const id = room.gameId;
     for (; step < 4000 && room.playing && room.gameId === id; step++) {
       // Pasado el temporal vuelven quienes faltaban, y la partida tiene que llegar sola al final.
@@ -349,6 +349,10 @@ function moves(room: R, me: string, rnd: () => number): Action[] {
   if (room.game === 'domino') {
     const d = v.domino!, tile = d.must ?? d.mine?.[n % (d.mine.length || 1)] ?? 0;
     return [{ type: 'tile', tile, side: (n % 2) as 0 | 1, n: d.n }, { type: 'seen' }];
+  }
+  if (room.game === 'parchis') {
+    const { turn, at, left, bonus, n: now } = v.parchis!;
+    return [{ type: 'roll' }, ...(turn === null ? [] : [{ type: 'hop', i: n % (at[turn].length || 1), count: bonus ?? left[n % (left.length || 1)] ?? 0, n: yes ? now : n, both: yes } as Action])];
   }
   const c = v.cuadrado!, x = c.mine && c.table && trade(c.mine, c.table, rnd);
   return [
