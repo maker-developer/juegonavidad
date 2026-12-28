@@ -23,7 +23,7 @@ import { Clave, crew } from './ui.tsx';
 import './juego.css';
 
 /** La TV: el tablero rodea la pantalla. En el centro, lo que pasa; a la derecha, el ranking. */
-function Tele({ r, stage, cheer }: { r: RoomView; stage: ReactNode; cheer: ReactNode }) {
+function Tele({ r, stage, cheer, children }: { r: RoomView; stage: ReactNode; cheer: ReactNode; children?: ReactNode }) {
   const tone = toneOf(r);
   const Marco = r.basta ? Abecedario : r.impostor ? Vitrina : Board;
   return (
@@ -43,6 +43,7 @@ function Tele({ r, stage, cheer }: { r: RoomView; stage: ReactNode; cheer: React
       {cheer}
       <Splash r={r} />
       <Grada r={r} tv />
+      {children}
     </main>
   );
 }
@@ -77,10 +78,13 @@ export function Game({ r }: { r: RoomView }) {
   const kept = ['steal', 'stealAnswer', 'reveal', 'miniResult', 'finalResult', 'tieResult'].includes(r.phase) || (r.phase === 'answer' && !!r.me && r.me !== t?.targetId);
   // En El impostor nadie se levanta de la mesa en toda la partida. En el repaso de ¡Basta!, las palabras se quedan en su sitio y cambian de color al sellarse.
   const stage = r.impostor ? <ImpostorStage r={r} /> : <div className={`stage ph-${r.phase} ${kept ? 'fija' : ''}`} key={r.phase === 'marks' ? key.replace('marks', 'check') : key}>{r.basta ? <BastaStage r={r} /> : <Stage r={r} />}</div>;
-  const over = <>{r.paused !== null && <EnPausa r={r} />}<SeFue r={r} /></>;
+  const halt = r.paused !== null && <EnPausa r={r} />, over = <>{halt}<SeFue r={r} /></>;
   if (r.domino) return <><Domino r={r} menu={<Menu r={r} />} />{over}</>;
   if (r.cuadrado) return <><Cuadrado r={r} menu={<Menu r={r} />} />{over}</>;
-  if (r.me && (r.phase === 'write' || r.phase === 'stop')) return <><Apunte key={r.basta!.key} r={r} menu={<Menu r={r} />} />{over}</>;
-  if (r.me && r.phase === 'sudden' && r.basta!.sudden!.ids.includes(r.me)) return <><Subita key={r.basta!.sudden!.round} r={r} menu={<Menu r={r} />} />{over}</>;
-  return <>{r.me ? <Phone r={r} stage={stage} menu={<Menu r={r} />} cheer={cheer} /> : <Tele r={r} stage={stage} cheer={cheer} />}{over}</>;
+  // La TV y la hoja de ¡Basta! son capas aparte: la pausa va dentro de ellas, para que su cabecera siga a mano.
+  const inside = <>{null}<SeFue r={r} /></>;
+  if (!r.me) return <><Tele r={r} stage={stage} cheer={cheer}>{halt}</Tele>{inside}</>;
+  if (r.phase === 'write' || r.phase === 'stop') return <><Apunte key={r.basta!.key} r={r} menu={<Menu r={r} />}>{halt}</Apunte>{inside}</>;
+  if (r.phase === 'sudden' && r.basta!.sudden!.ids.includes(r.me)) return <><Subita key={r.basta!.sudden!.round} r={r} menu={<Menu r={r} />}>{halt}</Subita>{inside}</>;
+  return <><Phone r={r} stage={stage} menu={<Menu r={r} />} cheer={cheer} />{over}</>;
 }

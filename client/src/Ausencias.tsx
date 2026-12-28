@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { listed } from '../../shared/texto.ts';
 import type { GoneView, PlayerView, RoomView } from '../../shared/types.ts';
 import { Pausa } from './IconosJuego.tsx';
@@ -35,6 +35,13 @@ function Espera({ r }: { r: RoomView }) {
 /** La pausa se ve en todas las pantallas; seguir, o esperar sin cuenta atrás, solo quien creó la sala. */
 export function EnPausa({ r }: { r: RoomView }) {
   const go = () => { tap(); act({ type: 'pause' }); };
+  // El menú, el chat y el micrófono siguen a mano; el resto de la partida queda debajo. Y el teclado se baja, que taparía la espera.
+  useLayoutEffect(() => {
+    const top = document.documentElement;
+    top.dataset.parada = '';
+    document.querySelector<HTMLInputElement>('.hojaletra input:focus')?.blur();
+    return () => { delete top.dataset.parada; };
+  }, []);
   return (
     <div className={`en-pausa piel ${r.wait ? 'falta' : ''} ${r.me ? '' : 'en-grande'}`} role="status">
       <div>

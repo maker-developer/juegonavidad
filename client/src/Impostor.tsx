@@ -144,6 +144,11 @@ function Centro({ r, v, box, bajo, pick }: { r: RoomView; v: ImpostorView; box: 
   const faltan = rest.length === 1 ? `Falta ${nameOf(r, rest[0]).split(' ')[0]}` : `Faltan ${rest.length}`;
   const titulo = (text: string, max = 0.2) => <h2 key={text} style={{ fontSize: talla(text, box.w, Math.min(box.w * max, box.h * 0.24), text.length < 14) }}>{text}</h2>;
   const rubro = <p className="asunto"><Asunto k={v.theme!.icon} />{v.theme!.name}</p>;
+  // Me toca hablar y tengo el micrófono cerrado: abrirlo y seguir. Uno al lado del otro si la mesa es ancha; con poco alto, solo lo imprescindible.
+  const sordo = (hint: string, short: string, done: ReactNode) => {
+    const fila = box.w > 270, alto = box.h / 16, cabe = alto > (fila ? 8 : 12.5);
+    return <>{r.phase === 'clue' && alto > (fila ? 10.5 : 15) && rubro}{titulo(cabe ? 'Te toca' : short)}{cabe && <p className="susurro">{hint}</p>}<div className={`sordo ${fila ? 'en-fila' : alto < 9 ? 'justo' : ''}`}><Abre r={r} />{done}</div></>;
+  };
   switch (r.phase) {
     case 'secret':
       if (me && !did) return null;
@@ -151,12 +156,13 @@ function Centro({ r, v, box, bajo, pick }: { r: RoomView; v: ImpostorView; box: 
       return <><Asunto k={v.theme!.icon} big />{titulo(v.theme!.name)}<p className="susurro">{r.me ? 'Entras en la próxima ronda' : v.count > 1 ? 'Hay dos impostores' : 'Hay un impostor'}</p></>;
     case 'clue': {
       const mine = v.speaker === r.me;
+      if (mine && falta) return sordo('Di una palabra', 'Te toca', <Boton key={`${v.key}${v.lap}`} onPress={() => act({ type: 'clue' })}>Listo</Boton>);
       return (
         <>
           {rubro}
           {titulo(mine ? 'Te toca' : nameOf(r, v.speaker).split(' ')[0])}
           <p className="susurro">{mine ? 'Di una palabra' : v.lap === v.laps ? 'Última vuelta' : 'Primera vuelta'}</p>
-          {(!mine || falta || !bajo) && <div className="ranura">{mine && falta ? <Abre r={r} /> : <Voz r={r} id={v.speaker!} />}</div>}
+          {(!mine || !bajo) && <div className="ranura"><Voz r={r} id={v.speaker!} /></div>}
           {mine && <Boton key={`${v.key}${v.lap}`} onPress={() => act({ type: 'clue' })}>Listo</Boton>}
         </>
       );
@@ -175,11 +181,12 @@ function Centro({ r, v, box, bajo, pick }: { r: RoomView; v: ImpostorView; box: 
     case 'unmask': return <><Espia big />{titulo(`${v.impostors!.length > 1 ? 'Eran' : 'Era'} ${names(r, v.impostors!)}`, 0.17)}</>;
     case 'guess': {
       const mine = v.caught!.includes(r.me!);
+      if (mine && falta) return sordo('Di cuál era la palabra', 'Di la palabra', <Boton key={v.key} onPress={() => act({ type: 'guess' })}>Listo</Boton>);
       return (
         <>
           {titulo(mine ? 'Te toca' : names(r, v.caught!))}
           <p className="susurro">{mine ? 'Di cuál era la palabra' : '¿Sabrá la palabra?'}</p>
-          <div className="ranura">{mine && falta ? <Abre r={r} /> : v.caught!.map((id) => <Voz key={id} r={r} id={id} />)}</div>
+          <div className="ranura">{v.caught!.map((id) => <Voz key={id} r={r} id={id} />)}</div>
           {mine && <Boton key={v.key} onPress={() => act({ type: 'guess' })}>Listo</Boton>}
         </>
       );
@@ -270,7 +277,9 @@ export function ImpostorStage({ r }: { r: RoomView }) {
         {me && !v.impostors && <MiCarta key={v.key} r={r} v={v} c={c} first={first} up={!!up} flip={flip} done={() => { setUp(0); act({ type: 'seen' }); }} />}
       </>}>
       {(c) => {
-        const box = away ? c.amplio : c.centro, bajo = box.h < c.em * 11.9;
+        // El sombrero de mi careta asoma por encima de mi foto: ese trozo no es del centro.
+        const full = away ? c.amplio : c.centro, hat = away && me && v.impostors!.includes(me) ? c.u * 0.3 : 0;
+        const box = { ...full, y: full.y - hat / 2, h: full.h - hat }, bajo = box.h < c.em * 11.9;
         return (
           <div className={`nucleo ph-${r.phase} ${bajo ? 'bajo' : ''}`} key={`${r.phase}${v.key}`} style={{ left: box.x - box.w / 2, top: box.y - box.h / 2, width: box.w, height: box.h }}>
             <Centro r={r} v={v} box={box} bajo={bajo} pick={pick} />
