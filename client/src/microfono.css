@@ -56,7 +56,8 @@
 
 /* Los avisos, por encima del botón y no tapándolo */
 .partida ~ .toast, .sala ~ .toast { bottom: calc(108px + env(safe-area-inset-bottom)); }
-.fin .palco > .micro { top: -9px; margin-left: -31px; width: 62px; height: 60px; border-radius: 21px; } .fin .palco > .micro::before { border-radius: 27px; } .fin .palco > .micro > i > .ico { width: 42px; height: 42px; }
+/* En el final la barra no toca el borde de la pantalla: no le hace falta el hueco de la raya del iPhone. */
+.fin .con-voz > .emojis { min-height: 0; padding-bottom: 4px; } .fin .palco > .micro { top: -9px; margin-left: -31px; width: 62px; height: 60px; border-radius: 21px; } .fin .palco > .micro::before { border-radius: 27px; } .fin .palco > .micro > i > .ico { width: 42px; height: 42px; }
 /* Acostado y con las manos ocupadas, la barra se encoge: cada punto de alto es para la pregunta. */
 @media (max-height: 600px) and (max-width: 619px) { .partida .palco > .micro { top: -8px; width: 62px; height: 60px; margin-left: -31px; border-radius: 21px; } .partida .palco > .micro::before { border-radius: 27px; } .partida .palco > .micro > i > .ico { width: 43px; height: 43px; } .partida .con-voz { margin-top: 3px; }
   .juntos .oido > i { right: auto; left: -12px; bottom: 0; } .micro.junto { width: 68px; height: 62px; margin-right: 12px; border-radius: 23px; } .micro.junto::before { border-radius: 29px; } .micro.junto > i > .ico { width: 43px; height: 43px; } }

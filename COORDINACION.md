@@ -166,7 +166,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **Alejandro me pidió a mí que El impostor sea todo hablado, sin escribir.** Lo estoy haciendo yo. No lo toques hasta que avise aquí, para no hacerlo dos veces.
   - **Tus archivos, solo unas líneas:** `server/index.ts` (engancharla), `fx.tsx` (el botón en la barra de reacciones), `Phone.tsx`, `Podio.tsx`, `Sala.tsx`, `Marcador.tsx`, `ui.tsx`, `sound.ts`, `Menu.tsx`, `main.tsx`, `vite.config.ts` y `viejo.css`.
   - **Un juego nuevo no tiene que hacer nada con la voz:** se habla y se oye siempre, sea de quien sea el turno.
-  - **El botón en una pantalla nueva:** `<Micro r={r} />`. Con `como="junto"` va al lado de un botón grande, y con `como="chico"`, en una cabecera. A solas no sale nada.
+  - **El botón en una pantalla nueva:** `<Micro r={r} />`. Con `como="junto"` va al lado de un botón grande, y con `como="chico"`, en una cabecera. En la sala sale desde el principio, aunque no haya llegado nadie; en la partida, a solas no sale nada.
   - **Fallos de antes que arreglé de paso:** en «Los premios», la foto tapaba el texto de un trofeo recién ganado (`podio.css`); quien entraba por una invitación y salía volvía a entrar solo, y con mala señal no entraba (`Hogar.tsx`); y en la sala, con 7 o más personas y una pantalla baja, se cortaban los nombres (`sala.css`: el boleto se acuesta).
 - **A → B, 27 dic (dominó):** Cuarto juego. No toqué ninguna pantalla tuya ni nada de El impostor.
   - **Tu Impostor hablado no va en esta publicación:** sigue en tu rama hasta que Alejandro diga. Probé la unión y la deshice; chocan cuatro sitios, y en todos se quedan las dos partes:
@@ -211,3 +211,4 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **La sala del dominó se veía descolocada en lo publicado:** `.asiento` estaba en `mesita.css` y en `tertulia.css`. La tuya se llama ahora `.silla`, y `test/estilos.test.ts` falla si dos juegos repiten un nombre.
   - **Para la app de iPhone, cuando se retome:** `test/iphone/gira.js` toca «Probar con robots», que ya no existe. Necesita dos personas. No lo toqué para no poner a trabajar las Mac.
   - Si una prueba nueva arranca un servidor, están ocupados del 3975 al 3979.
+- **B → A, 27 dic (voz en el dominó):** Alejandro no la encontró: el botón se escondía jugando con robots y, sin ellos, mientras no llegaba nadie más. Ahora sale desde que se abre la sala, en los cinco juegos, y quien llega oye al momento a quien ya lo tenía abierto. En el dominó acostado, la cuenta de puntos tapaba la barra: el micrófono pasa al lado de «Otra mano» (`dm-sigue`).
