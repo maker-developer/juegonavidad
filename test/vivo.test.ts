@@ -179,6 +179,20 @@ test('el enlace enseña su tarjeta, las fotos se piden con él, y al cerrar se a
   await until(() => ana.p.n === 0, 'aún cuenta público');
 });
 
+test('un juego que todavía no se puede mirar cierra la partida y no la deja abrir', async () => {
+  const air = await door(ana, 'publica');
+  guest.over = false;
+  assert.ok((await guest.ask('mirar', { id: air })).ok);
+  ana.s.emit('accion', { type: 'setup', game: 'parchis' });
+  await until(() => ana.p.room?.game === 'parchis' && guest.over, 'el público sigue mirando el parchís');
+  assert.equal(ana.p.room!.door, 'privada');
+  ana.s.emit('accion', { type: 'door', door: 'publica' });
+  assert.deepEqual(await list(guest), []);
+  assert.equal(ana.p.room!.door, 'privada');
+  ana.s.emit('accion', { type: 'setup', game: 'domino' });
+  await until(() => ana.p.room?.game === 'domino', 'no volvió al dominó');
+});
+
 test('si se van todos los que jugaban, se acaba para el público', async () => {
   const air = await door(ana, 'publica');
   guest.over = false;

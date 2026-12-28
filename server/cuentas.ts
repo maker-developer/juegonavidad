@@ -598,7 +598,7 @@ export class Accounts {
   turn(room: Room) {
     this.presences(room);
     const t = room.phase === 'difficulty' ? room.turn : null;
-    const tiles = room.phase === 'tile' ? room.domino!.playing : null;
+    const tiles = room.phase === 'tile' ? room.domino!.playing : room.phase === 'throw' ? room.parchis!.playing : null;
     const key = room.phase === 'lobby' ? 'sala' : t ? `turno${t.n}` : tiles ? `ficha${tiles.n}` : '';
     const before = this.told.get(room);
     if (room.phase === 'lobby') { this.told.set(room, key); return; }
@@ -618,7 +618,7 @@ export class Accounts {
     } else if (tiles && before !== key) {
       this.told.set(room, key);
       const p = room.get(tiles.id);
-      if (p) tell(p, { title: '¡Te toca!', body: 'La mesa espera tu ficha.', go: 'Jugar' });
+      if (p) tell(p, { title: '¡Te toca!', body: room.parchis ? 'Los dados te esperan.' : 'La mesa espera tu ficha.', go: 'Jugar' });
     }
   }
   private missed = new WeakMap<Player, { since: number; what: string }>();

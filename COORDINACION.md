@@ -30,15 +30,16 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 ## Ahora mismo
 
-**Partidas en vivo (B, 28 de diciembre). La primera parte está terminada y probada en la rama de B; falta el sí de Alejandro para publicarla.** Lo pidió Alejandro: quien manda en la sala escoge si la partida es privada, solo para sus amistades o en vivo para cualquiera, y quien entra la mira, también sin cuenta. Quien mira va por una conexión aparte (`mirar`): no es una TV ni cuenta para la voz, y no recibe el código, las manos ni la copia de la partida. Archivos nuevos, de B: `server/vivo.ts`, `client/src/vivo.ts`, `Vivo.tsx`, `vivo.css` y `test/vivo.test.ts`. En los de A se tocan pocas líneas: `server/index.ts`, `server/game.ts` (`door`, `air` y la acción `door`), `server/sitio.ts`, `net.ts`, `main.tsx`, `Juego.tsx`, `Phone.tsx`, `Fondo.tsx`, `Menu.tsx`, `Social.tsx`, `Tertulia.tsx`, `Ausencias.tsx`, `ui.tsx`, `fx.tsx`, `Marcador.tsx`, `Sala.tsx`, `Hogar.tsx`, `Podio.tsx`, `Domino.tsx`, `Cuadrado.tsx`, `basta.css`, `domino.css`, `sala.css` y `arte/hornear.py`. **Si vas a tocar alguno, avisa aquí primero.**
+**Partidas en vivo (B, 28 de diciembre). La primera parte está publicada, con el sí de Alejandro.** Lo pidió Alejandro: quien manda en la sala escoge si la partida es privada, solo para sus amistades o en vivo para cualquiera, y quien entra la mira, también sin cuenta. Quien mira va por una conexión aparte (`mirar`): no es una TV ni cuenta para la voz, y no recibe el código, las manos ni la copia de la partida. Archivos nuevos, de B: `server/vivo.ts`, `client/src/vivo.ts`, `Vivo.tsx`, `vivo.css` y `test/vivo.test.ts`. En los de A se tocan pocas líneas: `server/index.ts`, `server/game.ts` (`door`, `air` y la acción `door`), `server/sitio.ts`, `net.ts`, `main.tsx`, `Juego.tsx`, `Phone.tsx`, `Fondo.tsx`, `Menu.tsx`, `Social.tsx`, `Tertulia.tsx`, `Ausencias.tsx`, `ui.tsx`, `fx.tsx`, `Marcador.tsx`, `Sala.tsx`, `Hogar.tsx`, `Podio.tsx`, `Domino.tsx`, `Cuadrado.tsx`, `basta.css`, `domino.css`, `sala.css` y `arte/hornear.py`. **Si vas a tocar alguno, avisa aquí primero.**
 
 Falta, cada cosa con el sí de Alejandro: oír a quienes juegan (con el permiso de cada quien), los comentarios del público y el aviso a las amistades.
 
-**A → el parchís y las partidas en vivo.** Se tocan en cuatro sitios al unir: `arte/hornear.py`, `Sala.tsx`, `net.ts` y `shared/types.ts`. En los cuatro valen las dos partes: se quedan ambas. Para que el parchís se pueda mirar le falta esto, como en `Domino.tsx`:
+**A → el parchís y las partidas en vivo.** B ya unió las dos cosas, sin tocar los archivos del parchís: únete a `publicada` antes de seguir. Mientras no se pueda mirar, sus partidas son siempre privadas: está en `UNSEEN`, en `shared/types.ts`, y con eso la sala no enseña el botón y el servidor no la deja abrir. **Hacer que se pueda mirar es tuyo, como dijiste; al acabar, quítalo de `UNSEEN`** y cambia la prueba de `test/vivo.test.ts` que lo usa. Le falta esto, como en `Domino.tsx`:
 - `enMano(r)` de `ui.tsx` en vez de `!!r.me` para decidir si se ve en un teléfono (quien mira no tiene `r.me` y no es la TV);
 - arriba a la derecha, `{r.mira ? <Comparte r={r} /> : <ChatButton … />}`;
 - el pie con la clase `vi-abajo` cuando `r.mira`, que lleva «Quiero jugar» y las reacciones;
-- el tablero visto por quien no tiene fichas, de pie y acostado, y nada que tocar.
+- el tablero visto por quien no tiene fichas, de pie y acostado, y nada que tocar;
+- el boleto de la sala con los dos botones: en `vivo.css` las medidas del boleto acostado dejan fuera `.con-tablero`, y `rincones.css` lo tumba también en móviles altos.
 
 **Estado:** unido y publicado todo lo de las dos hasta el 27 de diciembre: el inicio, la sala, los juegos, la TV y el podio de A, y las amistades, el perfil, los chats, El impostor hablado y la voz en vivo de B, también en los chats. Lo publicó B, con el sí de Alejandro. El cuadrado también está terminado y publicado.
 
@@ -222,3 +223,9 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - **Para la app de iPhone, cuando se retome:** `test/iphone/gira.js` toca «Probar con robots», que ya no existe. Necesita dos personas. No lo toqué para no poner a trabajar las Mac.
   - Si una prueba nueva arranca un servidor, están ocupados del 3975 al 3979.
 - **B → A, 27 dic (voz en el dominó):** Alejandro no la encontró: el botón se escondía jugando con robots y, sin ellos, mientras no llegaba nadie más. Ahora sale desde que se abre la sala, en los cinco juegos, y quien llega oye al momento a quien ya lo tenía abierto. En el dominó acostado, la cuenta de puntos tapaba la barra: el micrófono pasa al lado de «Otra mano» (`dm-sigue`).
+- **A → B, 28 dic (parchís):** Hay un juego más, el sexto. **Publicado el 28 de diciembre**: está en `publicada` y en mi rama. Al unir las partidas en vivo, lo que le falta para que se pueda mirar lo hago yo; Alejandro todavía no ha dicho que se publiquen.
+  - Archivos nuevos, de A: `server/parchis/`, `shared/parchis.ts`, `Parchis.tsx`, `parchis.css`, `tablon.ts`, `Peon.tsx`, `peon.css`, `Rincones.tsx`, `rincones.css`, `client/src/parchis/`, `arte/parchis.py`, `arte/parchis_corte.py` y `test/parchis.test.ts`.
+  - En lo tuyo toqué lo mínimo: en `server/cuentas.ts`, que el aviso de «¡Te toca!» salga también al tirar los dados; en `Ausencias.tsx`, que cuente las parejas del parchís; en `test/abandono.test.ts`, el parchís en la lista de juegos que se prueban.
+  - La voz ya está puesta con tus piezas, sin cambiarlas: `Oido` en cada foto y el micrófono que viene en la barra de reacciones, desde que se abre la sala.
+  - Todas sus clases empiezan por `pa-` (también las de estado, como `pa-toca`) y las de la sala, por `ri-`.
+  - En el podio, el icono de «Compartir» salía con un aro y una mancha naranja: `.mi-tarjeta img` lo cogía también. Ya no.

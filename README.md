@@ -176,6 +176,43 @@ enseñan al acabar la ronda, y a la TV no llega ninguna seña.
 - `client/src/Cuadrado.tsx` es la mesa; `Naipe.tsx`, la carta; `Gestos.tsx`, los gestos; `Lados.tsx`, el marcador que se va cerrando; `Duplas.tsx`, las parejas en la sala.
 - Los gestos salen de `arte/gestos.py` y los dibujos del juego, de `arte/cuadrado.py`.
 
+## Parchís
+
+El de 68 casillas y cuatro colores. Se juega con cuatro fichas o con dos, y con dos dados o con uno.
+
+| Personas | Cómo se juega |
+|---|---|
+| Dos | Una enfrente de la otra, cada quien por su cuenta |
+| Tres | Cada quien por su cuenta, con una casa vacía |
+| Cuatro | Cada quien por su cuenta o, si se elige, en parejas: va contigo quien tienes enfrente |
+| Más de cuatro | Las demás personas esperan y, en la partida siguiente, entran por quienes iban detrás |
+
+| Qué | Cómo |
+|---|---|
+| Quién empieza | Cada quien tira un dado y sale el más alto; si empatan, tiran otra vez |
+| Salir | Con un cinco sale una ficha, a la fuerza. También vale si los dos dados suman cinco. Si la salida está llena y hay una rival, se la come |
+| Contar | Cada dado se cuenta aparte, con la misma ficha o con dos distintas |
+| Comer | Quien cae sobre una rival la manda a su casa y cuenta 20 con la ficha que quiera. En las cuatro salidas y los ocho seguros no se come |
+| Barrera | Dos fichas del mismo color en una casilla no dejan pasar a nadie. En una casilla caben dos |
+| Repetir | Con dobles se tira otra vez, y hay que abrir la barrera propia si se puede. A los terceros, la última ficha que se movió vuelve a su casa, salvo que ya esté en su pasillo |
+| Con un dado | Repite el seis, y cuenta siete si no queda ninguna en casa. Con todas en casa hay tres intentos para sacar el cinco |
+| Llegar | Se entra en la meta con el número justo, y se cuentan 10 con otra ficha |
+| En parejas | No se comen entre ellas. Quien mete todas las suyas sigue tirando por su pareja, y ganan juntas |
+| Ganar | Gana quien mete antes todas. Los puntos son las casillas que anduvo cada quien |
+
+El parchís no tiene un reglamento único. Estas son las reglas en que coinciden la mayoría de los que se consultaron:
+[EcuRed](https://www.ecured.cu/Juego_de_Parch%C3%ADs), [Wikipedia](https://es.wikipedia.org/wiki/Parchis), [parchis.es](https://www.parchis.es/reglas-del-parchis.html),
+[Masters of Games](https://www.mastersofgames.com/rules/parchis-rules-instructions-guide.htm), [Ludoteka](https://www.ludoteka.com/clasika/parchis.html) y, para las parejas,
+[otra vez Ludoteka](https://www.ludoteka.com/juegos/parchis/parchis-por-parejas/1000).
+
+Hay 15 segundos para tirar y 20 para cada ficha. Si se acaban, el juego tira o mueve la que mejor deje el tablero. Lo que no tiene elección se mueve solo.
+Si alguien abandona, recoge sus fichas; en parejas, las lleva quien se queda.
+
+- `shared/parchis.ts` es el tablero y las reglas, lo mismo para el servidor y para la pantalla. `server/parchis/index.ts` lleva la partida y `jugada.ts`, la ficha que se mueve por quien no juega a tiempo.
+- `client/src/Parchis.tsx` es la mesa; `tablon.ts`, el sitio exacto de cada ficha; `Peon.tsx`, el tablero, la ficha y la cara del dado; `Rincones.tsx`, los colores en la sala.
+- El tablero se mide en casillas: cada una es de 2 × 1, los brazos de 6 × 8, las casas de 7 × 7 y la meta de 4 × 4. Son las mismas medidas en `tablon.ts` y en `arte/parchis.py`: si cambia una, cambia la otra.
+- `arte/parchis.py` hornea el tablero, las fichas y los dados, y `arte/parchis_corte.py` los deja como se usan. Hay cuatro tableros porque cada quien ve su color abajo a la derecha.
+
 ## Cómo está hecho
 - `server/`: Node + Express + Socket.IO. Todas las reglas están en `server/game.ts` y se ejecutan en el servidor.
 - `client/`: React + Vite. Solo pinta el estado que recibe.

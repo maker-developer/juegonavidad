@@ -89,6 +89,15 @@ export const squares = {
   get: (): number => { const n = Number(read('cuadrados')); return n in SQUARES ? n : 1; },
   set: (n: number) => write('cuadrados', String(n)),
 };
+/** El parchís: con cuántas fichas y con cuántos dados. */
+export const tokens = {
+  get: (): number => (read('fichas') === '2' ? 2 : 4),
+  set: (n: number) => write('fichas', String(n)),
+};
+export const dice = {
+  get: (): number => (read('dados') === '1' ? 1 : 2),
+  set: (n: number) => write('dados', String(n)),
+};
 export const pack = {
   get: (): Pack => { const p = read('paquete') as Pack; return p && p in PACKS ? p : 'mundo'; },
   set: (p: Pack) => write('paquete', p),
@@ -132,7 +141,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv' | 'mirar
   if ([(data as { code?: string }).code, (data as { id?: string }).id].includes(left)) left = '';
   try {
     const r: Reply = await socket.timeout(12000).emitWithAck(event, {
-      ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get(), rounds: rounds.get(), goal: goal.get(), squares: squares.get() } : event === 'mirar' ? {} : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
+      ...data, ...(event === 'crear' ? { game: game.get(), pack: pack.get(), minutes: minutes.get(), letters: letters.get(), rounds: rounds.get(), goal: goal.get(), squares: squares.get(), tokens: tokens.get(), dice: dice.get() } : event === 'mirar' ? {} : { backup: read('respaldo') }), ...(event === 'crear' || event === 'unirse' ? { used: used() } : {}), ...(event === 'volver' ? { photo: profile.get().photo } : {}),
     });
     if (leaving) return r;
     if (r.ok && r.token) seat.set({ code: r.code!, token: r.token });
@@ -154,7 +163,7 @@ export async function enter(event: 'crear' | 'unirse' | 'volver' | 'tv' | 'mirar
 let joined = false;
 let moment = '';
 let held: { a: Action; at: string; left: number } | null = null;
-const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round, r.basta?.key, r.basta?.at, r.basta?.sudden?.round, r.impostor?.key, r.impostor?.clues.length, r.domino?.key, r.domino?.n, r.cuadrado?.key].join();
+const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round, r.basta?.key, r.basta?.at, r.basta?.sudden?.round, r.impostor?.key, r.impostor?.clues.length, r.domino?.key, r.domino?.n, r.cuadrado?.key, r.parchis?.key, r.parchis?.n, r.parchis?.turn].join();
 const once = new Set(['start', 'pause', 'skip', 'annul', 'finish', 'kick', 'again', 'swap', 'gesture']);
 function push() {
   const h = held;

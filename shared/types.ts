@@ -33,7 +33,9 @@ export type Phase =
   | 'deal' | 'tile' | 'draw' | 'pass' | 'count'
   | 'podium'
   // El cuadrado: cada pareja acuerda su seña, todos cambian cartas a la vez y, cuando alguien grita, se enseñan las manos.
-  | 'sign' | 'swap' | 'show';
+  | 'sign' | 'swap' | 'show'
+  // Parchís: se ve quién sale, se tira, ruedan los dados, se escoge ficha y anda. A veces no hay jugada, o la tercera seguida manda una a casa.
+  | 'first' | 'throw' | 'tumble' | 'move' | 'walk' | 'stuck' | 'burn' | 'crown';
 
 export interface PlayerView {
   id: string; name: string; photo: number; color: string;
@@ -105,7 +107,7 @@ export interface TieView {
   mine: number | null; winner: string | null;
 }
 export interface Award {
-  icon: 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena' | 'lince' | 'angel' | 'golpe' | 'corazonada' | 'sospecha' | 'remate' | 'muro' | 'capicua' | 'toctoc' | 'pesada' | 'cuadro' | 'grito' | 'tijera' | 'nervios' | 'manos';
+  icon: 'dobles' | 'acierto' | 'robo' | 'adivino' | 'comer' | 'comido' | 'fiesta' | 'unicas' | 'dedo' | 'sola' | 'letra' | 'inventor' | 'colmena' | 'lince' | 'angel' | 'golpe' | 'corazonada' | 'sospecha' | 'remate' | 'muro' | 'capicua' | 'toctoc' | 'pesada' | 'cuadro' | 'grito' | 'tijera' | 'nervios' | 'manos';
   title: string; id: string; detail: string;
 }
 
@@ -272,9 +274,40 @@ export interface CuadradoView {
 /** Cuántos cuadrados se cierran, y los minutos que se tarda más o menos. */
 export const SQUARES: Record<number, number> = { 1: 5, 2: 10, 3: 15 };
 
+// ───────── Parchís ─────────
+
+/** La última ficha que se movió: de qué color y cuál, desde y hasta qué paso, lo que contó y a quién se comió. `auto` si la movió el juego. */
+export interface ParchisMove { n: number; c: number; i: number; from: number; to: number; count: number; eats: { c: number; i: number; from: number } | null; auto: boolean }
+export interface ParchisView {
+  /** Quién lleva cada color, en el orden del turno: amarillo, azul, rojo y verde. En la sala puede haber huecos. */
+  seats: (string | null)[];
+  /** Quienes esperan puesto, por orden. */
+  bench: string[];
+  /** Con cuántos dados y con cuántas fichas. */
+  dice: 1 | 2; tokens: 2 | 4;
+  /** Si se quieren parejas, y si las hay: solo de cuatro. Van juntos los colores de enfrente. */
+  wish: boolean; pairs: boolean;
+  /** Cambia con cada partida; `n`, con cada tirada y cada ficha que se mueve. */
+  key: number; n: number;
+  /** Los pasos que lleva cada ficha de cada color, y en qué jugada llegó ahí. Un color sin nadie no tiene fichas. */
+  at: number[][]; since: number[][];
+  /** A qué color le toca, y lo que sacó cada uno para ver quién salía. */
+  turn: number | null; first: number[] | null;
+  roll: number[] | null;
+  /** Lo que queda por contar: los dados, y el premio de 20 o de 10, que va antes. `wall`: hay que abrir la barrera. */
+  left: number[]; bonus: number | null; wall: boolean;
+  /** Cuántas veces seguidas le ha tocado repetir. */
+  streak: number;
+  last: ParchisMove | null;
+  /** El color que ganó o, en parejas, 0 para amarillo y rojo y 1 para azul y verde. */
+  won: number | null;
+}
+/** Los minutos que se tarda más o menos, según las fichas, los dados y la gente. */
+export const PARCHIS_TIME = (tokens: number, dice: number, people: number) => Math.max(5, Math.round(((tokens === 4 ? (dice === 2 ? 7.2 : 9.2) : dice === 2 ? 2.7 : 4) * Math.max(2, Math.min(people, 4))) / 5) * 5);
+
 /** A qué se juega en la sala. `min`: la gente que hace falta para empezar. */
-export type Game = 'preguntas' | 'basta' | 'impostor' | 'domino' | 'cuadrado';
-export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 }, domino: { name: 'Dominó', min: 2 }, cuadrado: { name: 'Cuadrado', min: 2 } };
+export type Game = 'preguntas' | 'basta' | 'impostor' | 'domino' | 'cuadrado' | 'parchis';
+export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: { name: 'Preguntas', min: 2 }, basta: { name: '¡Basta!', min: 2 }, impostor: { name: 'El impostor', min: 4 }, domino: { name: 'Dominó', min: 2 }, cuadrado: { name: 'Cuadrado', min: 2 }, parchis: { name: 'Parchís', min: 2 } };
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
@@ -282,6 +315,8 @@ export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' 
 /** Quién puede mirar la partida sin estar en ella. Privada: nadie. */
 export const DOORS = ['privada', 'amistades', 'publica'] as const;
 export type Door = (typeof DOORS)[number];
+/** Los juegos que todavía no están preparados para quien mira: sus partidas son siempre privadas. */
+export const UNSEEN: readonly Game[] = ['parchis'];
 /** Una partida que se puede mirar, como sale en el inicio. `id` abre su enlace y sus fotos; el código de la sala no sale nunca. */
 export interface LiveCard {
   id: string; game: Game; host: string; people: { id: string; name: string; photo: number; color: string; frame: string | null }[]; count: number;
@@ -289,7 +324,7 @@ export interface LiveCard {
 }
 /** Quien mira y quiere jugar la siguiente. */
 export interface Wisher { id: string; name: string; photo: number; frame: string | null }
-export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean; squares?: number }
+export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean; squares?: number; dice?: number; tokens?: number; duos?: boolean }
 /** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
   mundo: { name: 'Mundo', about: 'Lógica y cultura general para todos' },
@@ -320,7 +355,7 @@ export interface RoomView {
   /** Se acabó porque los rivales se fueron. */
   forfeit: boolean;
   turn: TurnView | null; move: MoveView | null; mini: MiniView | null; final: FinalView | null; tie: TieView | null;
-  basta: BastaView | null; impostor: ImpostorView | null; domino: DominoView | null; cuadrado: CuadradoView | null;
+  basta: BastaView | null; impostor: ImpostorView | null; domino: DominoView | null; cuadrado: CuadradoView | null; parchis: ParchisView | null;
   awards: Award[] | null;
 }
 
@@ -346,6 +381,8 @@ export type Action =
   | { type: 'sign'; value: number } | { type: 'swap'; take: number; give: number } | { type: 'gesture'; value: number } | { type: 'square'; key: number } | { type: 'cut'; side: number; key: number }
   // Dominó: qué ficha pongo y por qué lado, con la mesa en la jugada `n`; y en la sala, quién se sienta en qué puesto.
   | { type: 'tile'; tile: number; side: Side; n: number } | { type: 'seat'; id: string; at: number } | { type: 'pairs' }
+  // Parchís: qué ficha muevo y cuánto cuento, con el tablero en la jugada `n`; con `both`, sigue con el otro dado. Se tira con `roll`.
+  | { type: 'hop'; i: number; count: number; n: number; both?: boolean }
   | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
   | { type: 'kick'; id: string } | { type: 'again' } | { type: 'door'; door: Door };
 

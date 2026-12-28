@@ -60,7 +60,7 @@ const ALONE = 'Ahora, cada quien por su cuenta';
 
 /** «Ana abandonó la partida»: baja un momento y se va solo. Si con eso se acabaron las parejas, también lo dice. */
 export function SeFue({ r }: { r: RoomView }) {
-  const ids = r.gone.map((p) => p.id), pairs = !!(r.domino ?? r.cuadrado)?.pairs;
+  const ids = r.gone.map((p) => p.id), pairs = !!(r.domino ?? r.cuadrado ?? r.parchis)?.pairs;
   const was = useRef({ ids, pairs });
   const [note, setNote] = useState<{ faces: PlayerView[]; text: string; more: string } | null>(null);
   useEffect(() => {

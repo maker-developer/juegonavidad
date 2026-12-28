@@ -28,8 +28,8 @@ export function Menu({ r }: { r: RoomView }) {
   const close = () => { setOpen(false); setOut(false); };
   const basta = r.game === 'basta';
   const spy = r.game === 'impostor';
-  const tiles = r.game === 'domino', cards = r.game === 'cuadrado';
-  const annul = cards ? ['sign', 'swap', 'show'].includes(r.phase) : tiles ? ['deal', 'tile', 'draw', 'pass'].includes(r.phase) : spy ? ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'verdict'].includes(r.phase) : basta ? ['letter', 'write', 'stop', 'check', 'marks', 'round', 'sudden', 'suddenEnd'].includes(r.phase) : ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
+  const tiles = r.game === 'domino', cards = r.game === 'cuadrado', ludo = r.game === 'parchis';
+  const annul = ludo ? ['first', 'throw', 'tumble', 'move', 'walk', 'stuck', 'burn'].includes(r.phase) : cards ? ['sign', 'swap', 'show'].includes(r.phase) : tiles ? ['deal', 'tile', 'draw', 'pass'].includes(r.phase) : spy ? ['secret', 'clue', 'vote', 'tally', 'unmask', 'guess', 'verdict'].includes(r.phase) : basta ? ['letter', 'write', 'stop', 'check', 'marks', 'round', 'sudden', 'suddenEnd'].includes(r.phase) : ['bet', 'answer', 'steal', 'stealAnswer', 'reveal', 'finalAsk', 'finalResult', 'tieAsk', 'tieResult'].includes(r.phase);
   const held = r.paused !== null;
   const item = (icon: ReactNode, name: string, fn: () => void, off = false, more?: { label?: string; stay?: boolean; className?: string }) => (
     <button className={more?.className} disabled={off} aria-label={more?.label} onClick={() => { tap(); fn(); if (!more?.stay) close(); }}>{icon}<span>{name}</span></button>
@@ -55,9 +55,9 @@ export function Menu({ r }: { r: RoomView }) {
               {host && playing && (
                 <>
                   {item(held ? <Seguir /> : <Pausa />, held ? 'Seguir' : 'Pausa', () => act({ type: 'pause' }), false, { className: held ? 'verde' : '' })}
-                  {item(<Otra />, 'Anular', () => act({ type: 'annul' }), !annul || held, { label: tiles ? 'Anular la mano y repartir otra vez' : cards ? 'Anular la ronda y repartir otra vez' : spy ? 'Anular la ronda y repartir otra palabra' : basta ? 'Anular esta letra y tirar otra' : 'Anular la pregunta y sacar otra' })}
+                  {item(<Otra />, 'Anular', () => act({ type: 'annul' }), !annul || held, { label: ludo ? 'Anular esta tirada y tirar otra vez' : tiles ? 'Anular la mano y repartir otra vez' : cards ? 'Anular la ronda y repartir otra vez' : spy ? 'Anular la ronda y repartir otra palabra' : basta ? 'Anular esta letra y tirar otra' : 'Anular la pregunta y sacar otra' })}
                   {item(<Saltar />, 'Saltar', () => act({ type: 'skip' }), held, { label: 'Saltar esta espera' })}
-                  {basta || spy || tiles || cards ? item(<Trofeo />, 'Terminar', () => ifSure('¿Terminar ya la partida?', 'Terminar', false, () => act({ type: 'finish' })), !!r.basta?.sudden, { label: 'Terminar la partida' })
+                  {basta || spy || tiles || cards || ludo ? item(<Trofeo />, 'Terminar', () => ifSure('¿Terminar ya la partida?', 'Terminar', false, () => act({ type: 'finish' })), !!r.basta?.sudden, { label: 'Terminar la partida' })
                     : item(<Trofeo />, 'Final', () => ifSure('¿Ir ya a la gran final?', 'Vamos', false, () => act({ type: 'finish' })), !!r.final, { label: 'Ir a la gran final' })}
                   {item(<Sacar />, 'Sacar', () => setOut(true), !others.length, { stay: true, label: 'Sacar a alguien' })}
                 </>

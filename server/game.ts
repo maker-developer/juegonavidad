@@ -1,7 +1,7 @@
 import { ANSWER_MS, calm, speedPoints } from '../shared/puntos.ts';
 import { randomInt, randomUUID } from 'node:crypto';
 import {
-  BOARD, BOOST, DOORS, GAMES, GOALS, LETTERS, POINTS, ROUNDS, SAFE, SQUARES,
+  BOARD, BOOST, DOORS, GAMES, GOALS, LETTERS, POINTS, ROUNDS, SAFE, SQUARES, UNSEEN,
   type Action, type Award, type CardView, type Delta, type Difficulty, type Door, type Game, type MiniKind,
   type LandIcon, type GoneView, type MoveView, type Pack, type Phase, type PlayerView, type QuestionView, type Records, type RoomView, type Settings,
 } from '../shared/types.ts';
@@ -9,6 +9,7 @@ import { BANK, QUESTIONS, type Question } from './questions/index.ts';
 import { Basta } from './basta/index.ts';
 import { Cuadrado } from './cuadrado/index.ts';
 import { Domino } from './domino/index.ts';
+import { Parchis } from './parchis/index.ts';
 import { Impostor } from './impostor/index.ts';
 import { isSecret } from './impostor/palabras.ts';
 import type { Edge, Engine, Table } from './mesa.ts';
@@ -94,6 +95,8 @@ export interface Stats {
   outs: number; forced: number; knocks: number; caps: number; stuck: number;
   /** El cuadrado: las cartas que cambió, las veces que juntó cuatro, las que cantó por su pareja, los cortes y los gritos en falso. */
   swaps: number; squares: number; yells: number; cuts: number; blunders: number;
+  /** Parchís: las fichas que comió y las que le comieron, los turnos que acabó con una barrera puesta y las tiradas que repitió. */
+  bites: number; bitten: number; walls: number; doubles: number;
 }
 /** Detalle de la partida para las estadísticas de su cuenta. */
 export interface Log { topics: Record<string, [number, number]>; victims: Record<string, number>; fast: number | null; reflex: number | null }
@@ -160,6 +163,7 @@ const freshStats = (): Stats => ({
   found: 0, hidden: 0, stolen: 0, accused: 0, voteMs: 0,
   outs: 0, forced: 0, knocks: 0, caps: 0, stuck: 0,
   swaps: 0, squares: 0, yells: 0, cuts: 0, blunders: 0,
+  bites: 0, bitten: 0, walls: 0, doubles: 0,
 });
 
 export class Room implements Table {
@@ -180,6 +184,7 @@ export class Room implements Table {
   private impostorGame: Impostor | null = null;
   private dominoGame: Domino | null = null;
   private cuadradoGame: Cuadrado | null = null;
+  private parchisGame: Parchis | null = null;
   touched = Date.now();
   /** Preguntas de esta partida: no se repiten. */
   used = new Set<string>();
@@ -245,11 +250,12 @@ export class Room implements Table {
   get impostor(): Impostor | null { return this.game === 'impostor' ? (this.impostorGame ??= new Impostor(this)) : null; }
   get domino(): Domino | null { return this.game === 'domino' ? (this.dominoGame ??= new Domino(this)) : null; }
   get cuadrado(): Cuadrado | null { return this.game === 'cuadrado' ? (this.cuadradoGame ??= new Cuadrado(this)) : null; }
-  get engine(): Engine | null { return this.basta ?? this.impostor ?? this.domino ?? this.cuadrado; }
+  get parchis(): Parchis | null { return this.game === 'parchis' ? (this.parchisGame ??= new Parchis(this)) : null; }
+  get engine(): Engine | null { return this.basta ?? this.impostor ?? this.domino ?? this.cuadrado ?? this.parchis; }
   /** Los juegos en que importa dónde se sienta cada quien. */
-  private get seating() { return this.domino ?? this.cuadrado; }
+  private get seating() { return this.domino ?? this.cuadrado ?? this.parchis; }
   /** Lo que dura más o menos la partida que se escogió. */
-  get length(): number { return this.game === 'basta' ? LETTERS[this.letters] : this.game === 'impostor' ? ROUNDS[this.rounds] : this.seating ? this.seating.goal : this.minutes; }
+  get length(): number { return this.game === 'basta' ? LETTERS[this.letters] : this.game === 'impostor' ? ROUNDS[this.rounds] : this.domino?.goal ?? this.cuadrado?.goal ?? this.parchis?.tokens ?? this.minutes; }
   /** Con qué nombre se apunta la partida en las cuentas. */
   get label(): string { return this.engine?.label ?? this.pack; }
 
@@ -1637,13 +1643,19 @@ export class Room implements Table {
   draft(p: Player, d: Record<string, unknown>) { if (this.timer || this.pausedLeft !== null) this.engine?.draft(p, d); }
 
   /** Lo que escogió quien creó la sala. Lo que no valga se queda como estaba. */
-  setup({ game, minutes, pack, letters, rounds, goal, prizes, squares }: { [K in keyof Settings]?: unknown }) {
+  setup({ game, minutes, pack, letters, rounds, goal, prizes, squares, dice, tokens, duos }: { [K in keyof Settings]?: unknown }) {
     if (typeof game === 'string' && Object.hasOwn(GAMES, game)) this.game = game as Game;
+    if (UNSEEN.includes(this.game)) this.door = 'privada';
     if (typeof letters === 'number' && Object.hasOwn(LETTERS, letters)) this.letters = letters;
     if (typeof rounds === 'number' && Object.hasOwn(ROUNDS, rounds)) this.rounds = rounds;
     if (this.domino && GOALS.includes(goal as number)) this.domino.goal = goal as number;
     if (this.domino && typeof prizes === 'boolean') this.domino.prizes = prizes;
     if (this.cuadrado && typeof squares === 'number' && Object.hasOwn(SQUARES, squares)) this.cuadrado.squares = squares;
+    if (this.parchis) {
+      if (dice === 1 || dice === 2) this.parchis.dice = dice;
+      if (tokens === 2 || tokens === 4) this.parchis.tokens = tokens;
+      if (typeof duos === 'boolean') this.parchis.wish = duos;
+    }
     if ([15, 30, 45, 60].includes(minutes as number)) this.minutes = minutes as number;
     // Una app sin selector no manda paquete: sigue el que tenía la sala.
     if (typeof pack === 'string' && Object.hasOwn(BANK, pack)) this.pack = pack as Pack;
@@ -1701,7 +1713,7 @@ export class Room implements Table {
         return true;
       case 'door':
         // Abrirla, solo en la sala: a media partida nadie se podría ir sin perder. Cerrarla, siempre.
-        if (!DOORS.includes(a.door) || a.door === this.door || (this.playing && DOORS.indexOf(a.door) > DOORS.indexOf(this.door))) return true;
+        if (!DOORS.includes(a.door) || a.door === this.door || UNSEEN.includes(this.game) || (this.playing && DOORS.indexOf(a.door) > DOORS.indexOf(this.door))) return true;
         this.door = a.door;
         if (this.saved) this.saved = { ...this.saved, door: this.door };
         this.changed();
@@ -1790,7 +1802,7 @@ export class Room implements Table {
         question: show(d.question, this.phase !== 'tieAsk'), mine: (me && d.answers.get(me.id)) ?? null,
       },
       basta: this.basta?.view(me) ?? null,
-      impostor: this.impostor?.view(me) ?? null, domino: this.domino?.view(me) ?? null, cuadrado: this.cuadrado?.view(me) ?? null,
+      impostor: this.impostor?.view(me) ?? null, domino: this.domino?.view(me) ?? null, cuadrado: this.cuadrado?.view(me) ?? null, parchis: this.parchis?.view() ?? null,
       // Si solo queda una persona, los premios serían todos suyos.
       awards: this.phase !== 'podium' ? null : this.players.filter((p) => p.in).length > 1 ? this.awards() : [],
     };

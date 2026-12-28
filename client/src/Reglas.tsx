@@ -6,10 +6,11 @@ import { Figura, MEANING } from './tiles.tsx';
 import { Apuesta, Ayuda, Bote, Cerrar, Dado, I, Ruleta, Trofeo } from './Iconos.tsx';
 import { Ficha } from './Ficha.tsx';
 import { Diana } from './Figuras.tsx';
-import { CuatroCartas, DadoLetra, DobleSeis, Espia, Medalla, Mirilla, Pulsador, Rubro, Tijeras } from './IconosJuego.tsx';
+import { CuatroCartas, CuatroFichas, DadoLetra, DobleSeis, Espia, Medalla, Mirilla, Pulsador, Rubro, Tijeras } from './IconosJuego.tsx';
 import { Gesto } from './Gestos.tsx';
 import { Carta } from './Naipe.tsx';
 import { Lados } from './Lados.tsx';
+import { Cara, Peon } from './Peon.tsx';
 import { game as last } from './net.ts';
 import { tap } from './sound.ts';
 import './reglas.css';
@@ -58,14 +59,23 @@ const CUADRADO: Page[] = [
   [() => <Tijeras big />, '#dc2a41', '¡Corto!', '¿Le viste la seña a otra pareja? Córtala y el punto es tuyo. Quien se equivoca al gritar se lo da a los rivales.'],
   [() => <span className="lados-regla"><Lados n={3} goal={4} /></span>, '#139257', 'El cuadrado', 'Cada punto dibuja un lado. Gana quien cierra antes los suyos.'],
 ];
+const PARCHIS: Page[] = [
+  [() => <Mano><Cara n={5} /><Peon c={0} /></Mano>, '#d9780a', 'Salir', 'Cada cinco saca una ficha de la casa. También vale si los dos dados suman cinco.'],
+  [() => <Mano><Cara n={3} /><Cara n={4} /></Mano>, '#2f6bff', 'Avanzar', 'Cada dado se cuenta aparte: con la misma ficha o con dos distintas. Tocas la ficha y luego adónde va.'],
+  [() => <Mano><span className="pa-encima"><Peon c={1} /><Peon c={2} /></span><b className="pa-moneda">20</b></Mano>, '#dc2a41', 'Comer', 'Si caes sobre un rival, vuelve a su casa y cuentas veinte más. En las casillas marcadas no se come.'],
+  [() => <Mano><Peon c={3} /><Peon c={3} /></Mano>, '#139257', 'La barrera', 'Dos fichas del mismo color juntas cierran el paso a todos. Si te toca repetir, tienes que abrir la tuya.'],
+  [() => <Mano><Cara n={6} /><Cara n={6} /></Mano>, '#7a4df0', 'Repetir', 'Con dobles, o con un seis si se juega con un dado, tiras otra vez. A la tercera seguida, tu última ficha vuelve a casa.'],
+  [() => <Mano><Peon c={0} /><b className="pa-moneda">10</b></Mano>, '#0a86b8', 'La meta', 'Se entra con el número justo, y cada ficha que llega te da diez para otra. Gana quien mete todas las suyas.'],
+  [() => <Mano><Peon c={0} /><Peon c={2} /></Mano>, '#2b2a8c', 'En parejas', 'De cuatro, vas con quien tienes enfrente. Cuando metes todas las tuyas, sigues con las suyas.'],
+];
 const Mano = ({ children }: { children: ReactNode }) => <span className="mano-regla">{children}</span>;
 
 /** La pestaña de cada juego. */
-const TAB: Record<Game, ReactNode> = { preguntas: <Ruleta />, basta: <Pulsador />, impostor: <Espia />, domino: <DobleSeis />, cuadrado: <CuatroCartas /> };
+const TAB: Record<Game, ReactNode> = { preguntas: <Ruleta />, basta: <Pulsador />, impostor: <Espia />, domino: <DobleSeis />, cuadrado: <CuatroCartas />, parchis: <CuatroFichas /> };
 
 /** Las reglas en láminas que se pasan con el dedo. La última enseña las casillas: se toca una y dice qué hace. */
 function Laminas({ game }: { game: Game }) {
-  const PAGES = game === 'basta' ? BASTA : game === 'impostor' ? IMPOSTOR : game === 'domino' ? DOMINO : game === 'cuadrado' ? CUADRADO : PREGUNTAS, tiles = game === 'preguntas';
+  const PAGES = game === 'basta' ? BASTA : game === 'impostor' ? IMPOSTOR : game === 'domino' ? DOMINO : game === 'cuadrado' ? CUADRADO : game === 'parchis' ? PARCHIS : PREGUNTAS, tiles = game === 'preguntas';
   const [at, setAt] = useState(0);
   const [tile, setTile] = useState(2);
   const rail = useRef<HTMLDivElement>(null);

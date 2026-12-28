@@ -24,7 +24,7 @@ export const leavers = (r: RoomView) => r.gone.filter((p) => p.why !== 'sacado' 
 /** Todo el mundo, de mejor a peor, y al final quienes se fueron. En el podio no sale quien solo miraba. */
 export const table = (r: RoomView): PlayerView[] => [...ranked(r).filter((p) => p.place > 0 || r.phase !== 'podium'), ...leavers(r)];
 /** De quién es el momento: el turno, quien tiene la bomba o quien tira la letra. */
-export const onTurn = (r: RoomView) => (r.domino ? (r.domino.turn === null ? null : r.domino.seats[r.domino.turn]) : r.impostor ? r.impostor.speaker ?? (r.phase === 'guess' ? r.impostor.caught![0] : null) : r.basta ? (r.phase === 'toss' || r.phase === 'letter' ? r.basta.thrower : r.phase === 'round' ? r.basta.caller : null) : r.mini ? r.mini.holder : r.turn?.targetId);
+export const onTurn = (r: RoomView) => (r.parchis ? (r.parchis.turn === null ? null : r.parchis.seats[r.parchis.turn]) : r.domino ? (r.domino.turn === null ? null : r.domino.seats[r.domino.turn]) : r.impostor ? r.impostor.speaker ?? (r.phase === 'guess' ? r.impostor.caught![0] : null) : r.basta ? (r.phase === 'toss' || r.phase === 'letter' ? r.basta.thrower : r.phase === 'round' ? r.basta.caller : null) : r.mini ? r.mini.holder : r.turn?.targetId);
 export const fmt = (n: number) => String(n).replace('-', '−');
 
 /** Número que sube o baja contando hasta el nuevo valor. */
