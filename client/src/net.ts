@@ -98,8 +98,16 @@ export const minutes = {
   set: (m: number) => write('minutos', String(m)),
 };
 /** La partida en vivo que se está mirando, o que trae el enlace. Mirar no ocupa sitio: no se guarda, va en la dirección. */
-let eye = (/^[a-z0-9]{8}$/.exec(new URLSearchParams(location.search).get('vivo') ?? '') ?? [''])[0];
+let eye = (() => {
+  const q = new URLSearchParams(location.search);
+  let id = q.get('vivo') ?? '';
+  // Fue a Google a entrar con su cuenta desde una partida en vivo: vuelve a la misma.
+  try { if (q.has('cuenta')) id ||= sessionStorage.getItem('mirando') ?? ''; sessionStorage.removeItem('mirando'); } catch { /* modo privado */ }
+  return (/^[a-z0-9]{8}$/.exec(id) ?? [''])[0];
+})();
 export const mirando = () => eye;
+/** Antes de salir hacia Google. */
+export const holdEye = () => { try { if (eye) sessionStorage.setItem('mirando', eye); } catch { /* modo privado */ } };
 const at = (path: string) => { if (location.pathname + location.search !== path) history.replaceState(history.state, '', path); };
 let over = (_why: string) => {};
 /** Ya no se puede mirar: se acabó, la cerraron o el enlace es viejo. Lo pone `vivo.ts`. */

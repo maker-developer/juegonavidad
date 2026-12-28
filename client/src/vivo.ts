@@ -74,7 +74,14 @@ export function useLives(): LiveCard[] {
 }
 
 /** El navegador que llevan dentro Instagram, TikTok y otras: Google no deja entrar desde ahí. */
-export const inApp = /Instagram|FBAN|FBAV|musical_ly|TikTok|BytedanceWebview|Snapchat|Twitter|Line\/|Pinterest/i.test(navigator.userAgent);
+const agent = navigator.userAgent;
+export const inApp = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|TikTok|BytedanceWebview|Snapchat|Twitter|Line\/|Pinterest/i.test(agent);
+/** Esta misma página en el navegador de verdad del teléfono. En los demás aparatos no hay forma de pedirlo. */
+export function outside(): { name: string; href: string } | null {
+  const here = location.host + location.pathname + location.search;
+  if (/Android/i.test(agent)) return { name: 'Chrome', href: `intent://${here}#Intent;scheme=https;action=android.intent.action.VIEW;end` };
+  return /iPhone|iPad|iPod/i.test(agent) ? { name: 'Safari', href: `x-safari-https://${here}` } : null;
+}
 export const linkTo = (id: string) => `${location.origin}/vivo/${id}`;
 /** Manda un enlace por donde quiera la persona. Sin menú de compartir, lo copia. */
 export async function share(url: string, text: string): Promise<'copiado' | ''> {

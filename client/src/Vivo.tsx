@@ -7,7 +7,7 @@ import { Candado, Ojo, Rodaje } from './Figuras.tsx';
 import { busy } from './Fondo.tsx';
 import { Avion, Cerrar, Fichas, Jugar, Listo } from './Iconos.tsx';
 import { GameArt } from './Laminas.tsx';
-import { act, socket } from './net.ts';
+import { act, mirando, socket } from './net.ts';
 import { pop, tap } from './sound.ts';
 import { Frame, nameOf } from './ui.tsx';
 import { forgive, linkTo, myName, reply, share, useLives, useVivo, watch, wish } from './vivo.ts';
@@ -26,16 +26,16 @@ export const Comparte = ({ r }: { r: RoomView }) => <button className="redondo" 
 
 // ───────── Quien mira ─────────
 
-/** Sobrevive a ir a Google y volver: al entrar con la cuenta queda en la lista sin tocar nada más. */
-const pending = (v?: boolean) => { try { if (v) sessionStorage.setItem('quiero', '1'); else if (v === false) sessionStorage.removeItem('quiero'); return sessionStorage.getItem('quiero') === '1'; } catch { return false; } };
+/** Qué partida quería jugar cuando le pidieron entrar. Sobrevive a ir a Google y volver: al entrar con la cuenta queda en la lista sin tocar nada más. */
+const wanted = (id?: string) => { try { if (id !== undefined) sessionStorage.setItem('quiero', id); return sessionStorage.getItem('quiero') ?? ''; } catch { return ''; } };
 
 /** Encima de las reacciones: que está en vivo, cuánta gente mira y el botón para jugar la siguiente. */
 export function Butaca() {
   const { n, asked } = useVivo(), { session } = useAccount();
   const me = session?.me;
   myName(me?.name ?? '');
-  const go = async (on: boolean) => { if (await wish(on) !== 'cuenta') return; pending(true); openSheet('entrar'); };
-  useEffect(() => { if (me && pending()) { pending(false); openSheet(null); void go(true); } }, [me?.id]);
+  const go = async (on: boolean) => { if (await wish(on) !== 'cuenta') return; wanted(mirando()); openSheet('entrar'); };
+  useEffect(() => { if (!me || !wanted()) return; const same = wanted() === mirando(); wanted(''); if (same) { openSheet(null); void go(true); } }, [me?.id]);
   return (
     <div className="vi-butaca">
       <Aire n={n} />
@@ -60,7 +60,7 @@ const DOORS: Record<Door, [name: string, text: string, icon: () => React.ReactNo
 /** En el boleto de la sala, al lado de «Invitar». */
 export function Puerta({ r, open }: { r: RoomView; open: () => void }) {
   const { n } = useVivo(), [name, , icon] = DOORS[r.door], host = r.me === r.hostId;
-  return <button className={`btn blanco vi-puerta ${r.door === 'publica' ? 'vi-roja' : ''}`} disabled={!host} aria-label={`Quién puede mirar: ${name}`} onClick={open}>{r.door === 'publica' ? <i /> : icon()}<span>{name}</span>{r.door !== 'privada' && n > 0 && <em className="vi-miran"><Ojo />{n}</em>}</button>;
+  return <button className={`btn blanco vi-puerta ${r.door === 'publica' ? 'vi-roja' : ''}`} disabled={!host} aria-label={`Quién puede mirar: ${name}`} onClick={open}>{r.door === 'publica' && <i />}{icon()}<span>{name}</span>{r.door !== 'privada' && n > 0 && <em className="vi-miran"><Ojo />{n}</em>}</button>;
 }
 export function PickDoor({ value, pick }: { value: Door; pick: (d: Door) => void }) {
   const [hit, set] = useState<Door>();
@@ -106,7 +106,7 @@ export function Piden({ r }: { r: RoomView }) {
 
 let count = 0;
 /** Las reacciones del público suben por el borde. A quien le toca hacer algo no se le enseñan. */
-function Aplausos({ off, hand }: { off: boolean; hand: boolean }) {
+function Aplausos({ off, hand, eye }: { off: boolean; hand: boolean; eye: boolean }) {
   const [list, setList] = useState<{ key: number; e: string; x: number; wait: number }[]>([]);
   const quiet = useRef(off);
   quiet.current = off;
@@ -121,7 +121,7 @@ function Aplausos({ off, hand }: { off: boolean; hand: boolean }) {
     socket.on('publico', add);
     return () => { socket.off('publico', add); };
   }, []);
-  return <div className={`vi-aplausos ${hand ? 'vi-mano' : ''}`} aria-hidden>{!off && list.map((s) => <span key={s.key} className="vive" style={{ '--x': s.x.toFixed(2), animationDelay: `${s.wait}ms` } as CSSProperties}><Emo e={s.e} borde /></span>)}</div>;
+  return <div className={`vi-aplausos ${hand ? 'vi-mano' : ''} ${eye ? 'vi-miro' : ''}`} aria-hidden>{!off && list.map((s) => <span key={s.key} className="vive" style={{ '--x': s.x.toFixed(2), animationDelay: `${s.wait}ms` } as CSSProperties}><Emo e={s.e} borde /></span>)}</div>;
 }
 
 /** Lo que vive por encima de una partida que alguien puede mirar. */
@@ -132,7 +132,7 @@ export function EnVivo({ r }: { r: RoomView | null }) {
     if (r?.me && door !== 'privada' && door !== was.current && r.me !== r.hostId) { pop(); toast(door === 'publica' ? 'Esta partida está en vivo' : `La pueden ver las amistades de ${nameOf(r, r.hostId)}`); }
     was.current = door;
   }, [door, r?.code]);
-  return r && (r.mira || (r.me && r.door !== 'privada')) ? <Aplausos off={!!r.me && busy(r)} hand={!!r.me && r.phase !== 'lobby' && r.phase !== 'podium' && !!(r.domino ?? r.cuadrado)} /> : null;
+  return r && (r.mira || (r.me && r.door !== 'privada')) ? <Aplausos eye={!!r.mira} off={!!r.me && busy(r)} hand={!!r.me && r.phase !== 'lobby' && r.phase !== 'podium' && !!(r.domino ?? r.cuadrado)} /> : null;
 }
 
 // ───────── El inicio ─────────

@@ -7,6 +7,7 @@ import { Cotorra } from './Cotorra.tsx';
 import { invite, loadFriends, statusOf, useAccount } from './cuenta.ts';
 import { Backdrop } from './Fondo.tsx';
 import { ReactionBar } from './fx.tsx';
+import { Ojo } from './Figuras.tsx';
 import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele } from './Iconos.tsx';
 import { leave, Menu } from './Menu.tsx';
 import { CambioArt, CuadrosArt, PremioArt, PuntosArt, Dial, GameArt, LetraArt, RondaArt, PackArt } from './Laminas.tsx';
@@ -103,7 +104,7 @@ function Send({ link, text, claro, children }: { link: string; text: string; cla
       setCopied(true); setTimeout(() => setCopied(false), 2000);
     } catch { /* canceló */ }
   };
-  return <button className={`btn ${claro ? 'blanco' : ''}`} onClick={() => void share()}>{copied ? <><Listo /> Copiado</> : <><Avion /> {children}</>}</button>;
+  return <button className={`btn ${claro ? 'blanco' : ''}`} onClick={() => void share()}>{copied ? <><Listo /> Copiado</> : <>{claro ? <Ojo /> : <Avion />} {children}</>}</button>;
 }
 
 /** Tus amistades que aún no están en la sala. Un toque y les llega la invitación. */

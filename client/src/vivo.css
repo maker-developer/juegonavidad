@@ -12,6 +12,8 @@
 
 /* En el podio flota, como la de quien juega. */ .fin .vi-palco { border-radius: 26px; box-shadow: inset 0 2px 0 #ffffff30, 0 5px 0 #a86a0099; } .fin .vi-palco > .emojis { box-shadow: none; padding-bottom: 6px; }
 
+/* Los avisos, por encima de la barra de quien mira. */ .vi-aplausos.vi-miro ~ .toast { bottom: calc(150px + env(safe-area-inset-bottom)); } @media (min-width: 620px) and (max-height: 480px) { .vi-aplausos.vi-miro ~ .toast { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+
 /* ── Las reacciones del público suben por el borde ── */
 .vi-aplausos { position: fixed; z-index: 11; right: 0; right: env(safe-area-inset-right); bottom: 168px; width: 84px; height: 0; pointer-events: none; } /* Por encima de las fichas o las cartas de quien juega. */ .vi-aplausos.vi-mano { bottom: 236px; }
 .vi-aplausos > span { position: absolute; bottom: 0; left: calc(6px + var(--x) * 40px); font-size: 32px; opacity: 0; animation: vi-sube 2.9s cubic-bezier(.25, .6, .5, 1) both; }
@@ -19,7 +21,7 @@
 
 /* ── En el boleto de la sala ── */
 .vi-talon { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin: 13px 16px 24px; } .boleto .vi-talon .btn { width: 100%; margin: 0; }
-.vi-puerta.vi-puerta { gap: 7px; padding: 0 14px 3px 10px; font-size: 1.05rem; } .vi-puerta .ico { width: 30px; height: 30px; } 
+.vi-puerta.vi-puerta { gap: 7px; padding: 0 14px 3px 10px; font-size: 1.05rem; } .vi-puerta .ico { width: 30px; height: 30px; } .vi-roja > .ico { display: none; }
 .piel .vi-puerta:disabled { --luz: #fff; --cara: #e8e5fb; --canto: #a39cd6; --letra: #1b1540; } .vi-puerta .vi-miran { left: auto; right: -7px; bottom: auto; top: -9px; transform: none; box-shadow: 0 0 0 2.5px #fff; animation: brota .5s var(--bote); }
 .piel .vi-puerta.vi-roja, .piel .vi-puerta.vi-roja:disabled { --luz: #e6385a; --cara: #c01a3d; --canto: #7d0f28; --letra: #fff; padding-left: 14px; } .vi-roja > i { width: 11px; height: 11px; border-radius: 50%; background: #fff; animation: vi-late 1.5s infinite ease-in-out; }
 
@@ -35,7 +37,7 @@
 /* ── A quien manda: alguien quiere jugar ── */
 .vi-pide { flex: none; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 480px; min-height: 66px; margin: 0 auto; padding: 8px 10px 8px 12px; border-radius: 24px; color: #1b1540; background: linear-gradient(#fff, #f0edfd); box-shadow: inset 0 2px 0 #fff, 0 5px 0 #0e0a2666; animation: vi-llega .5s var(--muelle); } @keyframes vi-llega { from { transform: translateY(18px) scale(.94); opacity: 0; } }
 .vi-pide .avatar { width: 46px; height: 46px; font-size: 1.25rem; } .vi-pide p { flex: 1; min-width: 0; } .vi-pide p b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.12rem/1.2 var(--display); } .vi-pide small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #5d5887; font: 500 .92rem/1.25 var(--display); }
-.vi-pide .mini { padding: 0 0 2px; } .vi-pide .mini .ico { width: 24px; height: 24px; } .fin > .vi-pide { width: calc(100% - 32px); margin-bottom: 14px; box-shadow: inset 0 2px 0 #fff, 0 5px 0 #a86a0099; }
+.vi-pide .mini { padding: 0 0 2px; } .vi-pide .mini .ico { width: 24px; height: 24px; } .fin > .vi-pide { position: relative; z-index: 2; margin-bottom: 14px; box-shadow: inset 0 2px 0 #fff, 0 5px 0 #a86a0099; }
 
 /* ── En el menú de la partida ── */
 .vi-menu { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 10px 8px 16px; border-radius: 22px; color: #fff; background: linear-gradient(#d92d4f, #a5122f); box-shadow: inset 0 2px 0 #ffffff59, 0 4px 0 #6f0c22; } .vi-menu > span { flex: 1; min-width: 0; } .vi-menu b { display: block; font: 600 1.12rem/1.2 var(--display); } .vi-menu small { font: 500 .94rem/1.2 var(--display); } .vi-menu .mini .ico { width: 24px; height: 24px; } .vi-menu .vi-manda { --luz: #6663ee; --cara: #3b38b6; --canto: #26247f; }
@@ -57,7 +59,32 @@
   .dm-bajo.vi-abajo { width: auto; margin: 0; padding: 14px 0 0; } .dm-bajo.vi-abajo > .vi-palco > .emojis.emojis { grid-template-columns: repeat(6, minmax(0, 1fr)); } .cu-mira-solo > .cu-bajo.vi-abajo { align-self: end; }
   .redonda .vi-palco { padding: 0; background: none; box-shadow: none; } .redonda .vi-butaca { flex-direction: column; align-items: stretch; width: 100%; gap: 10px; } .redonda .vi-butaca .vi-aire { align-self: center; } .redonda .vi-palco > .emojis.emojis { max-width: none; margin: 4px 0 0; padding: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fin .vi-palco { padding-left: 14px; flex-wrap: wrap; } .fin .vi-butaca { width: 100%; max-width: none; } .fin .vi-palco > .emojis.emojis { flex: 1 0 100%; max-width: none; padding: 2px 0 0; }
-  .vi-aplausos { bottom: 96px; } .vi-puertas { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .vi-puertas button { flex-direction: column; justify-content: center; gap: 8px; padding: 8px; text-align: center; } .vi-nota { padding-top: 10px; } }
+  .vi-aplausos { bottom: 96px; } .vi-nota { padding-top: 10px; } .sala > .vi-pide { grid-column: 1; grid-row: 3; align-self: center; } .vi-pide ~ .eleccion { display: none; } .fin > .vi-pide { grid-column: 2; grid-row: 2; align-self: start; max-width: none; margin: 0; } .fin > .vi-pide ~ .palco { grid-column: 2; grid-row: 2; } .fin > .vi-pide ~ footer { grid-column: 2; grid-row: 3; } }
+/* Con ancho, las tres puertas una al lado de la otra. */
+@media (min-width: 620px) { .vi-puertas { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 340px); align-content: center; } .vi-puertas button { flex-direction: column; justify-content: center; gap: min(2.4vh, 18px); padding: 8px; text-align: center; } }
+@media (min-width: 620px) and (min-height: 481px) { .vi-puertas button > .ico { width: 124px; height: 124px; } }
+@media (min-width: 620px) { .vi-cartelera.varias { -webkit-mask: linear-gradient(90deg, #0000, #000 18px calc(100% - 18px), #0000); mask: linear-gradient(90deg, #0000, #000 18px calc(100% - 18px), #0000); } }
+/* En una pantalla baja, quien pide jugar ocupa el lugar de lo elegido hasta que se le contesta: la gente no se aplasta. */
+@media (max-height: 760px) and (max-width: 619px) {
+  .vi-pide ~ .eleccion { display: none; }
+}
+/* Con el boleto acostado, al lado del código solo cabe el dibujo. */
+@media (max-height: 760px) and (max-width: 619px) {
+  .sala.repleta .boleto .vi-talon { --t: 74px; flex: none; width: calc(var(--t) + 50px); margin: 11px 10px 17px 9px; grid-template-columns: var(--t) 44px; gap: 6px; } .sala.repleta .boleto .vi-talon .btn { width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 0 0 3px; border-radius: 16px; font-size: 1.06rem; } .sala.repleta .boleto .vi-talon .btn:first-child .ico { display: none; }
+  .sala.repleta .boleto .vi-puerta > span, .sala.repleta .boleto .vi-roja > i { display: none; } .sala.repleta .boleto .vi-puerta > .ico { display: block; width: 32px; height: 32px; margin: 0; } .sala.repleta .boleto .vi-miran .ico { display: block; } .sala.repleta .boleto .vi-miran { top: -12px; } .sala.repleta .boleto::before { --x: calc(100% - 145px); }
+}
+@media (max-height: 760px) and (max-width: 345px) { .sala.repleta .boleto .vi-talon { --t: 64px; margin-right: 8px; margin-left: 7px; } .sala.repleta .boleto .vi-talon .btn { font-size: .96rem; } .sala.repleta .boleto::before { --x: calc(100% - 131px); } }
+@media (max-height: 740px) and (max-width: 619px) {
+  .sala.con-mesa .boleto .vi-talon { --t: 74px; flex: none; width: calc(var(--t) + 50px); margin: 11px 10px 17px 9px; grid-template-columns: var(--t) 44px; gap: 6px; } .sala.con-mesa .boleto .vi-talon .btn { width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 0 0 3px; border-radius: 16px; font-size: 1.06rem; } .sala.con-mesa .boleto .vi-talon .btn:first-child .ico { display: none; }
+  .sala.con-mesa .boleto .vi-puerta > span, .sala.con-mesa .boleto .vi-roja > i { display: none; } .sala.con-mesa .boleto .vi-puerta > .ico { display: block; width: 32px; height: 32px; margin: 0; } .sala.con-mesa .boleto .vi-miran .ico { display: block; } .sala.con-mesa .boleto .vi-miran { top: -12px; } .sala.con-mesa .boleto::before { --x: calc(100% - 145px); }
+}
+@media (max-height: 740px) and (max-width: 345px) { .sala.con-mesa .boleto .vi-talon { --t: 64px; margin-right: 8px; margin-left: 7px; } .sala.con-mesa .boleto .vi-talon .btn { font-size: .96rem; } .sala.con-mesa .boleto::before { --x: calc(100% - 131px); } }
+/* En el podio de una pantalla baja ocupa el lugar de las reacciones, al lado del micrófono: los escalones no se aplastan. */
+@media (max-height: 700px) and (max-width: 619px) {
+  .fin > .vi-pide { width: calc(100% - 70px); min-height: 60px; margin: 0 0 0 auto; padding: 6px 8px 6px 14px; gap: 7px; }
+  .fin > .vi-pide ~ .palco { height: 0; margin-top: -9px; } .fin > .vi-pide ~ .palco > .emojis { display: none; } .fin > .vi-pide ~ .palco > .micro { left: 0; right: auto; top: auto; bottom: 0; margin: 0; width: 60px; height: 60px; }
+}
+@media (max-height: 700px) and (max-width: 365px) { .fin > .vi-pide > :first-child { display: none; } }
 @media (max-height: 600px) and (max-width: 619px) { .vi-talon { margin: 10px 12px 18px; } .vi-cartelera button { min-height: 64px; } .vi-cartelera .arte { width: 44px; height: 44px; } }
 /* Con ancho: lo elegido a un lado, la gente al otro y la barra debajo de todo. */
 @media (min-width: 900px) and (min-height: 481px), (min-width: 620px) and (max-height: 480px) { .sala.vi-sala { grid-template: auto minmax(0, 1fr) auto / minmax(0, 320px) minmax(0, 1fr); } .sala.vi-sala > .eleccion { grid-column: 1; grid-row: 2; align-self: center; } .sala.vi-sala > .vi-pie { grid-column: 1 / 3; grid-row: 3; } }
