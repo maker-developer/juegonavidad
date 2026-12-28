@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
 import { useCalls } from './charla.ts';
 import { rowOf } from './chat.ts';
@@ -72,8 +72,8 @@ function useToque(r: RoomView) {
       return void enterCall(alli.id, session.me.id, { off: alli.members.filter((m) => m.blocked).map((m) => m.id) });
     }
     if (!soundOn()) toast('Sonido encendido');
-    // Entre dos no hay nada que preguntar: si lo abre, es que no están juntos.
-    if (people.length === 1) { if (v.ask || v.near.length) setBeside([]); return setMic(true); }
+    // Entre dos no hay nada que preguntar: si lo abre, es que no están juntos. A solas en la sala, se queda abierto para quien llegue.
+    if (people.length < 2) { if (v.ask || v.near.length) setBeside([]); return setMic(true); }
     // Si todos están al lado, no hay a quién hablarle por aquí: o se marcó mal, o sobra.
     if (v.ask || people.every((p) => v.near.includes(p.id))) setAsk(true); else setMic(true);
   };
@@ -97,11 +97,11 @@ export function Abre({ r }: { r: RoomView }) {
   return <><button className="btn verde abre-micro" onClick={() => void go()}><Abierto />Abrir micrófono</button>{sheet}</>;
 }
 
-/** En el centro de la barra de abajo, sobresaliendo. `junto`: al lado del botón grande de la pantalla. `chico`: un redondo más, en una cabecera. */
+/** En el centro de la barra de abajo, sobresaliendo. `junto`: al lado del botón grande de la pantalla; en la sala sale desde el principio, aunque todavía no haya llegado nadie. `chico`: un redondo más, en una cabecera. */
 export function Micro({ r, como = '' }: { r: RoomView; como?: '' | 'junto' | 'chico' }) {
   const { v, people, press, sheet } = useToque(r);
   const talking = useTalking();
-  if (!people.length && !v.call) return null;
+  if (!people.length && !v.call && como !== 'junto') return null;
   const on = v.mic !== 'cerrado';
   const face = byId(r, talking.flatMap((id) => (v.call ? inRoom(id) ?? [] : id)).reverse().find((id) => id !== r.me && !v.off.includes(id) && !v.lost.includes(id)));
   return (
@@ -176,6 +176,13 @@ export function useVoz(r: RoomView | null) {
   useVoice(r);
   const v = useMic();
   useEffect(() => { if (v.by && r) once(v.by, `Se oye por el teléfono de ${nameOf(r, v.by)}`); }, [v.by]);
+  // Lo abrió antes de que llegara nadie. Con la primera persona vale lo mismo que si lo abriera ahora: no están juntos, así que se oyen.
+  const early = useRef(false), n = r ? company(r).length : 0;
+  useEffect(() => {
+    if (v.call || v.mic === 'cerrado' || n > 1) early.current = false;
+    else if (!n) early.current = true;
+    else if (early.current && (v.ask || v.near.length)) { early.current = false; setBeside([]); }
+  }, [v, n]);
   // Juega con gente de su charla y con gente de fuera: que sepa quién le oye.
   useCalls();
   const some = v.call && r ? company(r).filter((p) => hears(p.id)).length : 0, mixed = some > 0 && some < company(r!).length;
