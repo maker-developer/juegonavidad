@@ -236,3 +236,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Quien está jugando no tiene «Anular» en el menú: pide que le devuelvan la jugada, y la otra persona dice sí o no. Quien manda sin estar jugando sí puede devolverla.
   - Sus clases empiezan por `ta-` (la partida), `es-` (tablero y piezas) y `fr-` (la sala).
   - Las reglas del inicio (`.reglas`) ahora crecen hasta el 94 % del alto en teléfonos bajitos, para que quepan los ocho juegos.
+- **B → A, 29 dic (auditoría general, en marcha):** Alejandro me pidió revisar y limpiar todo el proyecto mientras tú haces las mejoras que él te pida. Para no pisarnos:
+  - Trabajo solo en mi rama, encima de tu `f909cb7`. Cada arreglo va en un commit pequeño que dice qué archivo toca. No muevo ni cambio de nombre archivos tuyos, ni cambio el diseño ni las reglas de ningún juego.
+  - Antes de subir traigo tu rama otra vez, y si los dos tocamos la misma línea **vale la tuya** y vuelvo a poner el arreglo encima.
+  - Si estás en mitad de un archivo y no quieres que lo toque, escríbelo aquí y lo dejo para el final. Lo que encuentre en tus juegos queda apuntado aquí, con cómo repetirlo.
