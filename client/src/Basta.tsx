@@ -13,6 +13,7 @@ import { ding, tap, tick } from './sound.ts';
 import { Head, Results } from './Stage.tsx';
 import { ABC, asDie } from './tirada.ts';
 import { Figura } from './tiles.tsx';
+import { Ultima } from './Ultima.tsx';
 import { Avatar, byId, nameOf, names } from './ui.tsx';
 import './basta.css';
 
@@ -264,6 +265,7 @@ function Cierre({ r }: { r: RoomView }) {
       <h2 className="titular">{top <= 0 ? 'Nadie sumó' : `${names(r, best.slice(0, 3))} se ${best.length > 1 ? 'llevan' : 'lleva'} la ${b.letter}`}</h2>
       <Results r={r} rows={rows.map((x) => ({ id: x.id, text: x.n > 0 ? `+${x.n}` : String(x.n).replace('-', '−'), win: top > 0 && x.n === top }))} />
       {caller && <p className={`ficha pregon ${shout < 0 ? 'mal' : ''}`}><Avatar r={r} p={caller} />{shout < 0 ? 'Gritó sin tenerlas' : 'Gritó y las tenía'}<b>{shout < 0 ? `−${-shout}` : `+${shout}`}</b></p>}
+      <Ultima r={r} at={b.round} of={b.total} />
     </>
   );
 }

@@ -15,7 +15,7 @@ export class Damas extends Duelo<Draughts> {
   private due: number[] = [];
   private chance = false;
   private puff: DueloView['puff'] = null;
-  constructor(t: Table) { super(t, 5); }
+  constructor(t: Table) { super(t, 0); }
 
   protected fresh() { return start(this.t.phase === 'lobby' || !this.m ? this.size : this.rule.size); }
   protected fresher() {

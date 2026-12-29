@@ -10,7 +10,7 @@ import { ReactionBar } from './fx.tsx';
 import { Ojo } from './Figuras.tsx';
 import { Avion, Cerrar, Corona, Jugar, Listo, Mas, Tele } from './Iconos.tsx';
 import { leave, Menu } from './Menu.tsx';
-import { CambioArt, CuadrosArt, DadosArt, DuosArt, FichasArt, PremioArt, PuntosArt, Dial, GameArt, LetraArt, RelojArt, RondaArt, PackArt, SoploArt, TableroArt } from './Laminas.tsx';
+import { CambioArt, CuadrosArt, DadosArt, DuosArt, FichasArt, PremioArt, PuntosArt, Dial, GameArt, RelojArt, PackArt, SoploArt, TableroArt, TandaArt } from './Laminas.tsx';
 import { Logo } from './Logo.tsx';
 import { Colgar, Micro, Oido } from './Microfono.tsx';
 import { act, blows, board, clocks, dice, goal, squares, tokens } from './net.ts';
@@ -193,7 +193,7 @@ export function Lobby({ r }: { r: RoomView }) {
         : duel ? <><button className="de-reloj-a" disabled={!host} aria-label={clock ? `Reloj de ${clock} minutos` : 'Sin reloj'} onClick={open('reloj')}><RelojArt m={clock} /><b>{clock ? `${clock} min` : 'Sin reloj'}</b></button>
           {game === 'damas' && <><button className="de-extras" disabled={!host} aria-label={size === 8 ? 'Tablero de 8 por 8: jugar en el de 10 por 10' : 'Tablero de 10 por 10: jugar en el de 8 por 8'} onClick={() => { board.set(18 - size); flip({ size: 18 - size }); }}><TableroArt n={size} /><b>{size}×{size}</b></button>
             <button className="de-extras" disabled={!host} aria-pressed={blow} aria-label={blow ? 'Se puede soplar: obligar a comer' : 'Comer es obligado: jugar soplando'} onClick={() => { blows.set(!blow); flip({ blow: !blow }); }}><SoploArt on={blow} /><b>{blow ? 'Se sopla' : 'Sin soplar'}</b></button></>}</>
-        : game === 'basta' ? <button className="de-letras" disabled={!host} aria-label={`Se juegan ${letters} letras`} onClick={open('letras')}><LetraArt /><b>{letters} letras</b></button> : game === 'impostor' ? <button className="de-rondas" disabled={!host} aria-label={`Se juegan ${rounds} rondas`} onClick={open('rondas')}><RondaArt /><b>{rounds} rondas</b></button> : (
+        : game === 'basta' ? <button className="de-letras" disabled={!host} aria-label={letters ? `Se juegan ${letters} letras` : 'Letras sin límite'} onClick={open('letras')}><TandaArt n={letters} k="letra" /><b>{letters ? `${letters} letras` : 'Sin límite'}</b></button> : game === 'impostor' ? <button className="de-rondas" disabled={!host} aria-label={rounds ? `Se juegan ${rounds} rondas` : 'Rondas sin límite'} onClick={open('rondas')}><TandaArt n={rounds} k="ronda" /><b>{rounds ? `${rounds} rondas` : 'Sin límite'}</b></button> : (
           <><button className="de-tema" disabled={!host} aria-label={`Tema: ${PACKS[theme].name}`} onClick={open('tema')}><PackArt k={theme} chico /><b>{PACKS[theme].name}</b></button>
             <button className="de-rato" disabled={!host} aria-label={`Duración: ${minutes} minutos`} onClick={open('rato')}><Dial m={minutes} /><b>{minutes} min</b></button></>
         )}
@@ -205,7 +205,7 @@ export function Lobby({ r }: { r: RoomView }) {
       {steps.step === 'letras' && <Step key="letras" title="¿Cuántas letras?" way={steps.way} back={steps.back}><PickLetters value={letters} pick={(n) => change({ letters: n })} /></Step>}
       {steps.step === 'rondas' && <Step key="rondas" title="¿Cuántas rondas?" way={steps.way} back={steps.back}><PickRounds value={rounds} pick={(n) => change({ rounds: n })} /></Step>}
       {steps.step === 'cuadrados' && <Step key="cuadrados" title="¿Cuántos cuadrados?" way={steps.way} back={steps.back}><PickSquares value={count4} pick={(n) => change({ squares: n })} /></Step>}
-      {steps.step === 'fichas' && <Step key="fichas" title="¿Cuántas fichas?" way={steps.way} back={steps.back}><PickTokens value={pieces} dice={dados} people={n} pick={(x) => change({ tokens: x })} /></Step>}
+      {steps.step === 'fichas' && <Step key="fichas" title="¿Cuántas fichas?" way={steps.way} back={steps.back}><PickTokens value={pieces} pick={(x) => change({ tokens: x })} /></Step>}
       {steps.step === 'reloj' && <Step key="reloj" title="¿Con qué reloj?" way={steps.way} back={steps.back}><PickClock game={game} value={clock} pick={(n) => change({ clock: n })} /></Step>}
       {steps.step === 'puntos' && <Step key="puntos" title="¿A cuántos puntos?" way={steps.way} back={steps.back}><PickGoal value={points} pick={(n) => change({ goal: n })} /></Step>}
       {steps.step === 'tema' && <Step key="tema" title="¿De qué jugamos?" way={steps.way} back={steps.back}><PickPack value={theme} pick={(pack) => change({ pack })} /></Step>}

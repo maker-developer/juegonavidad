@@ -1,0 +1,4 @@
+/* «¡La última!»: lo ve quien manda al cerrar cada ronda sin límite. El aviso sale después en el mismo sitio. */
+.piel .btn.ul-boton { width: auto; max-width: 100%; min-height: 46px; margin: .35em auto 0; padding: 0 18px 3px 10px; border-radius: 17px; font-size: 1.12rem; white-space: nowrap; }
+.piel .tight .ul-boton { min-height: 44px; margin-top: 0; font-size: 1rem; }
+.ul-boton .cell, .ul-viene .cell { width: 1.6em; height: 1.6em; border-radius: .5em; } .ul-viene { margin-top: .35em; }

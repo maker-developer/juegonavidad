@@ -11,6 +11,7 @@ import { bop, ding, tap } from './sound.ts';
 import { alrededor, Tertulia, type Asiento } from './Tertulia.tsx';
 import { calm } from './transicion.ts';
 import { Avatar, byId, nameOf, names } from './ui.tsx';
+import { Ultima } from './Ultima.tsx';
 import './impostor.css';
 
 /*
@@ -210,6 +211,7 @@ function Centro({ r, v, box, bajo, pick }: { r: RoomView; v: ImpostorView; box: 
           <Palabra v={v} box={box} />
           {titulo(!caught.length ? (free.length > 1 ? '¡Se escaparon!' : '¡Se escapó!') : ok ? (many ? '¡La adivinaron!' : '¡La adivinó!') : many ? '¡Cayeron!' : '¡Cayó!', 0.17)}
           {caught.length > 0 && free.length > 0 && <p className="susurro">{`${names(r, free)} se escapó`}</p>}
+          <Ultima r={r} at={v.round} of={v.total} />
         </>
       );
     }

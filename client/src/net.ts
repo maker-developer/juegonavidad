@@ -73,20 +73,21 @@ export const game = {
   get: (): Game => { const g = read('juego') as Game; return g && g in GAMES ? g : 'preguntas'; },
   set: (g: Game) => write('juego', g),
 };
+/** Cuántas letras, cuántas rondas y el reloj solo se tocan en la sala. Sin tocarlos, el cero: sin límite y sin reloj. */
 export const letters = {
-  get: (): number => { const n = Number(read('letras')); return n in LETTERS ? n : 5; },
-  set: (n: number) => write('letras', String(n)),
+  get: (): number => { const n = Number(read('basta-letras')); return LETTERS.includes(n) ? n : 0; },
+  set: (n: number) => write('basta-letras', String(n)),
 };
 export const rounds = {
-  get: (): number => { const n = Number(read('rondas')); return n in ROUNDS ? n : 5; },
-  set: (n: number) => write('rondas', String(n)),
+  get: (): number => { const n = Number(read('impostor-rondas')); return ROUNDS.includes(n) ? n : 0; },
+  set: (n: number) => write('impostor-rondas', String(n)),
 };
 export const goal = {
   get: (): number => { const n = Number(read('puntos')); return GOALS.includes(n) ? n : 100; },
   set: (n: number) => write('puntos', String(n)),
 };
 export const squares = {
-  get: (): number => { const n = Number(read('cuadrados')); return n in SQUARES ? n : 1; },
+  get: (): number => { const n = Number(read('cuadrados')); return SQUARES.includes(n) ? n : 1; },
   set: (n: number) => write('cuadrados', String(n)),
 };
 /** El parchís: con cuántas fichas y con cuántos dados. */
@@ -100,8 +101,8 @@ export const dice = {
 };
 /** Damas y ajedrez: los minutos de cada quien, que cada juego recuerda los suyos, y en las damas el tablero y si se sopla. */
 export const clocks = {
-  get: (g: Game): number => { const n = read(`reloj-${g}`); return n && n in CLOCKS ? Number(n) : g === 'damas' ? 5 : 10; },
-  set: (g: Game, n: number) => write(`reloj-${g}`, String(n)),
+  get: (g: Game): number => { const n = read(`crono-${g}`); return n && n in CLOCKS ? Number(n) : 0; },
+  set: (g: Game, n: number) => write(`crono-${g}`, String(n)),
 };
 export const board = {
   get: (): 8 | 10 => (read('tablero') === '10' ? 10 : 8),
@@ -177,7 +178,7 @@ let joined = false;
 let moment = '';
 let held: { a: Action; at: string; left: number } | null = null;
 const momentOf = (r: RoomView) => [r.code, r.phase, r.turn?.n, r.move?.count, r.mini?.round, r.mini?.step, r.mini?.holder, r.tie?.round, r.basta?.key, r.basta?.at, r.basta?.sudden?.round, r.impostor?.key, r.impostor?.clues.length, r.domino?.key, r.domino?.n, r.cuadrado?.key, r.parchis?.key, r.parchis?.n, r.parchis?.turn, r.duelo?.key, r.duelo?.n].join();
-const once = new Set(['start', 'pause', 'skip', 'annul', 'finish', 'kick', 'again', 'swap', 'gesture']);
+const once = new Set(['start', 'pause', 'skip', 'annul', 'last', 'finish', 'kick', 'again', 'swap', 'gesture']);
 function push() {
   const h = held;
   if (!h || !h.left--) return;
