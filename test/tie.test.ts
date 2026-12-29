@@ -49,7 +49,7 @@ test('sin empate arriba va directo al podio; los demás empates se ordenan por l
   assert.equal(room.phase, 'podium');
   assert.deepEqual(places(room), [1, 4, 2, 3, 4], 'iguales en todo comparten puesto');
   assert.deepEqual(room.view(null).players.map((p: any) => p.edge),
-    [null, null, 'más respuestas acertadas', 'más preguntas robadas', null]);
+    [null, null, 'más aciertos', 'más robos', null]);
   room.destroy();
 });
 
@@ -101,7 +101,7 @@ test('si nadie acierta tres veces decide lo jugado, y si todo es igual, la suert
     assert.equal(room.phase, 'podium');
     const first = room.view(null).players.filter((p: any) => p.place === 1);
     assert.equal(first.length, 1);
-    if (k === 0) assert.deepEqual([first[0].name, first[0].edge], ['J1', 'más apuestas ganadas']);
+    if (k === 0) assert.deepEqual([first[0].name, first[0].edge], ['J1', 'mejores apuestas']);
     else { assert.equal(first[0].edge, 'la suerte'); wins.add(first[0].name); }
     room.destroy();
   }

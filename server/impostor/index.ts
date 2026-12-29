@@ -32,10 +32,10 @@ export class Impostor implements Engine {
   readonly label = 'impostor';
   /** Nadie gana por sorteo si puede evitarse: con los mismos puntos decide lo hecho y, al final, quién votó bien más deprisa. */
   readonly edges: Edge[] = [
-    ['más impostores descubiertos', (p) => p.stats.found],
-    ['más veces sin que lo descubrieran', (p) => p.stats.hidden],
-    ['menos votos en contra', (p) => -p.stats.accused],
-    ['mejor ojo y más rápido', (p) => (p.stats.found ? -p.stats.voteMs / p.stats.found : -Infinity)],
+    ['descubrió más', (p) => p.stats.found],
+    ['se escondió mejor', (p) => p.stats.hidden],
+    ['menos votos', (p) => -p.stats.accused],
+    ['votó más rápido', (p) => (p.stats.found ? -p.stats.voteMs / p.stats.found : -Infinity)],
   ];
   readonly champion = null;
   readonly queue = true;

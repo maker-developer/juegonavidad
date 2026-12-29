@@ -67,9 +67,9 @@ const Tanto = ({ r, p }: { r: RoomView; p: PlayerView }) => { const { n, unit } 
 
 /** Los escalones, uno por persona o por pareja. Se descubren del tercero al primero. */
 function Steps({ r }: { r: RoomView }) {
-  const all = rungs(r), d = r.duelo, duo = paired(r) || !!d, even = !!d && d.won === null, wins = !!d && d.tally.some(Boolean);
+  const all = rungs(r), d = r.duelo, duo = paired(r) || !!d, even = !!d && d.won === null, wins = !!d && d.tally.some(Boolean), noted = all.some((x) => x.people.length < 2 && x.people[0].edge);
   return (
-    <div className={`escalones ${duo ? 'duo' : ''} ${duo && all.length > 2 ? 'trio' : ''} ${even ? 'tablas' : ''}`}>
+    <div className={`escalones ${duo ? 'duo' : ''} ${noted ? 'con-razon' : ''} ${duo && all.length > 2 ? 'trio' : ''} ${even ? 'tablas' : ''}`}>
       {(duo && all.length < 3 ? [0, 1] : [1, 0, 2]).map((at) => {
         const x = all[at];
         if (!x) return <i key={at} />;

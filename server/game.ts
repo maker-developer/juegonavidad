@@ -144,12 +144,13 @@ interface Tie {
   answers: Map<string, number>; winner: string | null;
 }
 
+/** La razón de un desempate sale bajo los puntos, en el escalón del podio: en un teléfono pequeño caben dos renglones de once letras. */
 const EDGES: Edge[] = [
-  ['más respuestas acertadas', (p) => p.stats.right],
-  ['más preguntas robadas', (p) => p.stats.steals],
-  ['más apuestas ganadas', (p) => p.stats.betsWon],
-  ['se comió a más gente', (p) => p.stats.eats],
-  ['le comieron menos fichas', (p) => -p.stats.eaten],
+  ['más aciertos', (p) => p.stats.right],
+  ['más robos', (p) => p.stats.steals],
+  ['mejores apuestas', (p) => p.stats.betsWon],
+  ['comió más fichas', (p) => p.stats.eats],
+  ['le comieron menos', (p) => -p.stats.eaten],
 ];
 const byEdges = (a: Player, b: Player, edges: Edge[]) => {
   for (const [, value] of edges) if (value(a) !== value(b)) return value(b) - value(a);

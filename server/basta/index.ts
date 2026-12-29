@@ -32,9 +32,9 @@ interface Saved { n: number; total: number; used: string[]; bag: string[]; deck:
 export class Basta implements Engine {
   readonly label = 'basta';
   readonly edges: Edge[] = [
-    ['más palabras únicas', (p) => p.stats.unique],
+    ['palabras únicas', (p) => p.stats.unique],
     ['más veces ¡Basta!', (p) => p.stats.calls],
-    ['más palabras válidas', (p) => p.stats.valid],
+    ['palabras válidas', (p) => p.stats.valid],
   ];
   private t: Table;
   /** Cuántas letras se juegan. Lo pone la mesa al empezar. El cero es sin límite. */

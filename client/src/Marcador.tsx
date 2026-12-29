@@ -86,6 +86,8 @@ export function Ranking({ r, tv, show }: { r: RoomView; tv?: boolean; show?: () 
   // Con todos iguales no va nadie por delante: sin corona.
   const lead = list.some((p) => p.place > 1);
   const face = useFaces(!tv && !!r.me && busy(r));
+  // En la TV, el nombre entero; en el teléfono, el primero si con él basta: acostado caben dos letras más que en la tira.
+  const called = (p: PlayerView) => (tv && !show ? p.name : brief(r, p, tv ? 11 : 9));
   const rows = () => [...(box.current?.children ?? [])] as HTMLElement[];
   useLayoutEffect(() => {
     const next = new Map<string, { x: number; y: number }>();
@@ -128,7 +130,7 @@ export function Ranking({ r, tv, show }: { r: RoomView; tv?: boolean; show?: () 
           return (
             <li key={p.id} data-id={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.id === turn ? 'turno' : ''} ${p.connected ? '' : 'lejos'}`} aria-label={`${p.place}.º ${p.name}, ${p.score}`}>
               <span className="retrato"><Avatar r={r} p={p} />{p.place === 1 && lead && (!tv || i === 0) && <Corona />}<em>{p.place}</em>{p.done && <i className="ok"><Listo /></i>}{face(p.id)}</span>
-              <span className="quien" style={{ '--l': (tv ? p.name : brief(r, p)).length } as CSSProperties}>{tv ? p.name : brief(r, p)}</span>
+              <span className="quien" style={{ '--l': called(p).length } as CSSProperties}>{called(p)}</span>
               <Marcas p={p} />
               <strong className={p.score < 0 ? 'neg' : ''}><Num value={p.score} /></strong>
               {gain !== 0 && <span key={`${r.phase}${r.turn?.n}${r.basta?.at}${gain}`} className={`suma ${gain < 0 ? 'neg' : ''}`}>{gain > 0 ? '+' : ''}{fmt(gain)}</span>}
@@ -148,8 +150,8 @@ export function Clasif({ r, up }: { r: RoomView; up?: string[] }) {
     <ol className="clasif" style={{ '--f': list.length, '--m': Math.ceil(list.length / 2) } as CSSProperties}>
       {list.map((p) => {
         const name = up ? brief(r, p, list.length > 6 ? 7 : 9) : p.name;
-        if (left.has(p.id)) return <li key={p.id} className="dejo"><em><Puerta /></em><Avatar r={r} p={p} /><b>{name}</b><strong>Se fue</strong></li>;
-        return <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected || over ? '' : 'lejos'}`}><em>{p.place || '–'}</em><Avatar r={r} p={p} /><b>{name}</b>{!over && <Marcas p={p} />}<Oido r={r} p={p} fila /><strong className={p.score < 0 ? 'neg' : ''}>{fmt(outcome(r, p).n)}</strong></li>;
+        if (left.has(p.id)) return <li key={p.id} className="dejo"><em><Puerta /></em><Avatar r={r} p={p} /><b style={{ '--l': name.length } as CSSProperties}>{name}</b><strong>Se fue</strong></li>;
+        return <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected || over ? '' : 'lejos'}`}><em>{p.place || '–'}</em><Avatar r={r} p={p} /><b style={{ '--l': name.length } as CSSProperties}>{name}</b>{!over && <Marcas p={p} />}<Oido r={r} p={p} fila /><strong className={p.score < 0 ? 'neg' : ''}>{fmt(outcome(r, p).n)}</strong></li>;
       })}
     </ol>
   );

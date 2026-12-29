@@ -345,7 +345,7 @@ test('empate: muerte súbita, y gana la primera palabra que el juego conoce', ()
   fire(other);
   assert.equal(letters.size, 3);
   const [first] = other.standings();
-  assert.deepEqual([other.phase, first.p.id, first.edge], ['podium', other.players[1].id, 'más palabras únicas']);
+  assert.deepEqual([other.phase, first.p.id, first.edge], ['podium', other.players[1].id, 'palabras únicas']);
   other.destroy();
 });
 
