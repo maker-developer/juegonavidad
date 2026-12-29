@@ -8,8 +8,6 @@ import { cell, COLORS, GATE, GOAL, HOME, square } from '../../shared/parchis.ts'
  * izquierda arriba y a la izquierda abajo. `seat` es el color de quien mira; quien solo mira ve el amarillo en ese sitio.
  */
 export const FRAME = 0.72, FULL = 20 + 2 * FRAME;
-/** Lo que mide una ficha de lado a lado. */
-export const DISC = 1.06;
 export type Point = [x: number, y: number];
 
 /** En qué esquina cae un color: 0 abajo a la derecha, 1 arriba a la derecha, 2 arriba a la izquierda, 3 abajo a la izquierda. */

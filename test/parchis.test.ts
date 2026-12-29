@@ -1,7 +1,7 @@
 process.env.TIME_SCALE = '0.002';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARRIVE, cell, crowd, drop, EAT, exit, FIVE, GATE, GOAL, HOME, mates, options, play, SAFE, spent, square, walk, walls, type Board, type Hand } from '../shared/parchis.ts';
+import { ARRIVE, cell, crowd, drop, EAT, exit, GATE, GOAL, HOME, mates, options, play, SAFE, spent, square, walk, walls, type Board, type Hand } from '../shared/parchis.ts';
 import type { Action } from '../shared/types.ts';
 
 const { Room } = await import('../server/game.ts');

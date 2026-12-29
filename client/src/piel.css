@@ -1,6 +1,6 @@
 /* Piel de Sabichoso: luz, relieve, muelles y cambios de pantalla. La comparten todas las pantallas. */
 :root {
-  --noche: #17113a; --tinta: #1b1540; --sombra: #0e0a26;
+  --noche: #17113a; --tinta: #1b1540;
   --muelle: cubic-bezier(.25, 1.35, .45, 1); --bote: cubic-bezier(.2, 1.8, .4, 1); --suave: cubic-bezier(.3, .05, .1, 1);
   --losa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='%23fff' fill-rule='evenodd'%3E%3Cpath d='M60 12c5 24 18 38 42 48-24 10-37 24-42 48-5-24-18-38-42-48 24-10 37-24 42-48zm0 27c-4 10-10 16-21 21 11 5 17 11 21 21 4-10 10-16 21-21-11-5-17-11-21-21z'/%3E%3Cpath d='M0 0h32A32 32 0 0 1 0 32zm0 15A15 15 0 0 0 15 0H8a8 8 0 0 1-8 8zM120 0v32A32 32 0 0 1 88 0zm-15 0a15 15 0 0 0 15 15V8a8 8 0 0 1-8-8zM120 120H88a32 32 0 0 1 32-32zm0-15a15 15 0 0 0-15 15h7a8 8 0 0 1 8-8zM0 120V88a32 32 0 0 1 32 32zm15 0A15 15 0 0 0 0 105v7a8 8 0 0 1 8 8z'/%3E%3C/svg%3E");
 }
@@ -42,7 +42,7 @@
 .nav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 0 0 14px; color: #bfbaf0; font: 600 .82rem/1.1 var(--display); transition: color .2s; } .nav button::before { content: ''; position: absolute; top: -8px; right: 0; bottom: 0; left: 0; }
 .nav i { position: relative; display: block; width: 50px; height: 50px; margin-top: -20px; transform: translateY(8px) scale(.68); transform-origin: 50% 100%; transition: transform .5s var(--muelle); } .nav .ico { width: 100%; height: 100%; }
 .nav [aria-current] { color: #fff; } .nav [aria-current] i { transform: none; } .nav button:active i { transform: translateY(9px) scale(.6); transition-duration: .1s; } .nav [aria-current]:active i { transform: scale(.94); }
-.nav .avatar { width: 46px; height: 46px; margin: 2px; font-size: 1.25rem; border: 3.500px solid transparent; background: var(--loza); } .nav .face { display: block; } .nav .face > i, .nav .face .framepic { display: none; }
+.nav .avatar { width: 46px; height: 46px; margin: 2px; font-size: 1.25rem; border: 3.500px solid transparent; background: var(--loza); } .nav .face { display: block; } .nav .face > i { display: none; }
 .nav em { position: absolute; top: -5px; right: -9px; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; background: linear-gradient(#ff6b78, #ee2f4a); color: #fff; font: 700 .98rem var(--display); display: grid; place-items: center; box-shadow: 0 0 0 3.500px #211a4d; animation: brota .5s var(--bote); }
 @keyframes brota { from { transform: scale(0); } }
 /* Los iconos se mueven solos al llegar (Horno.tsx); la foto propia, aquí. */

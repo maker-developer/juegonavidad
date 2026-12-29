@@ -283,12 +283,6 @@ def peon_menos(): pawn('#8d86bd', (-.22, 0, .08), 1.08, -.02); badge(enamel(CORA
 
 
 @icon
-def engranaje():
-    cog = [(k * math.cos(a), k * math.sin(a)) for i in range(32) for a, k in [(((i >> 2) * 45 + (-16.5, -9.5, 9.5, 16.5)[i % 4]) * math.pi / 180, 1.3 if i % 4 in (1, 2) else .98)]]
-    stand([plate([rounded(cog, .07, 5), circle(.5)[::-1]], mat('#aaa4d6', .3), .52, .12), ring(.5, .07, gold(), (0, 0, .24)), lathe([(0, -.1), (.52, -.1)], [ink()])], -20, -12, 8); studio(12, 0, 16, 100)
-
-
-@icon
 def pausa(): stand([box((.72, 2.1, .6), pearl(), (s * .58, 0, 0), r=.26, seg=12) for s in (1, -1)], -18, -10); studio(12, 0, 16, 100)
 
 

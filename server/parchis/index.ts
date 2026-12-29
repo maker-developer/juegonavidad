@@ -1,5 +1,5 @@
 import type { Action, Award, ParchisMove, ParchisView } from '../../shared/types.ts';
-import { drop, GATE, GOAL, HOME, inGoal, mates, options, play, spent, stride, walls, type Board, type Hand, type Option, type Token } from '../../shared/parchis.ts';
+import { drop, GATE, GOAL, HOME, inGoal, options, play, spent, stride, walls, type Board, type Hand, type Option, type Token } from '../../shared/parchis.ts';
 import type { Player } from '../game.ts';
 import type { Edge, Engine, Table } from '../mesa.ts';
 import { only, think } from './jugada.ts';

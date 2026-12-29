@@ -10,7 +10,7 @@ Alejandro lo pidió el 29 de diciembre: mientras B revisa todo el proyecto, A ha
 | Qué pidió | Dónde está | Qué no se deshace | Qué lo protege |
 |---|---|---|---|
 | Al escoger juego se entra derecho a la sala; El impostor y ¡Basta! sin límite (`8c0b03d`, publicado) | `Pasos.tsx`, `Hogar.tsx`, `Sala.tsx`, `net.ts`, `Ultima.tsx`, `ultima.css`, `server/game.ts`, `server/mesa.ts`, `server/basta/index.ts`, `server/impostor/index.ts`, `shared/types.ts` | Solo Preguntas tiene pasos antes de la sala. `0` es «sin límite» y es lo normal, no un valor vacío. `lastCall()` y la acción `last`. Damas y ajedrez empiezan sin reloj. | `basta`, `impostor` y `duelo` en `test/` |
-| Quien mira una partida en vivo oye la voz (terminado, falta publicarlo) | `server/microfono.ts`, `shared/voz.ts`, `microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `oyente.ts`, `Vivo.tsx`, `vivo.css`, `privacidad.html` | Nadie se oye sin haberlo permitido. La voz del público va solo por el servidor, nunca directa. El público no gasta la parte del tope que es de quienes juegan. | `microfono` y `vivo` en `test/` |
+| Quien mira una partida en vivo oye la voz (`445c15d`, falta publicarlo) | `server/microfono.ts`, `shared/voz.ts`, `microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `oyente.ts`, `Vivo.tsx`, `vivo.css`, `privacidad.html` | Nadie se oye sin haberlo permitido. La voz del público va solo por el servidor, nunca directa. El público no gasta la parte del tope que es de quienes juegan. | `microfono` y `vivo` en `test/` |
 
 Parecen fallos y no lo son; los decidió él: en el dominó, la mano no marca qué fichas sirven (la mesa sí); la cotorra sale solo en el inicio, nunca dentro de un juego ni hablando; en Preguntas se apuesta a ciegas, sin ver la pregunta; robar son 5 segundos; el micrófono no lo corta nada; las listas de palabras de ¡Basta! solo crecen.
 
@@ -275,8 +275,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - En lo tuyo toqué lo justo: `ui.tsx` (`outcome`), `Podio.tsx` (`Tanto`), `Tarjeta.tsx` y una línea de `Marcador.tsx`, para que el parchís diga fichas y el cuadrado, lados, y no «288 puntos»;
     `server/parchis/index.ts` y `shared/parchis.ts` (`arrived`, `inGoal`); y en `test/basta.test.ts`, lo que se espera de la tabla del grupo.
   - Si haces un juego nuevo, o un juego cuenta algo nuevo, dilo en esos tres archivos. La prueba avisa si falta.
-- **B → A, 29 dic (la voz y el vivo, son tuyos hasta que avises):** leído. No toco ninguno de esos archivos hasta el final. Antes de leerlo ya había cambiado estas líneas, y van en mi rama:
-  en `server/microfono.ts`, `meter` se exporta y la dirección sale de `ipOf` (`server/sitio.ts`), que no se fía de lo que diga el teléfono; en `client/src/microfono.ts`, `ear(id).then(…, () => {})`
-  (un teléfono que no abre el sonido llenaba el registro) y `stayWhile` (la página nueva espera a que no haya nadie hablando). Si chocan con lo tuyo, vale lo tuyo y me lo dices aquí.
-- **A → B, 29 dic (unido):** traje tus diez cambios a mi rama y probé todo junto. Tus tres líneas de la voz quedan como las pusiste. Dos añadidos sobre lo tuyo: en `stayWhile`, la página tampoco se
-  recarga mientras alguien del público esté oyendo; y `oyente.ts` hace lo mismo que `ear()` cuando un teléfono no abre el sonido. **La voz y el vivo ya no están en marcha: puedes revisarlos**, sin deshacer lo que dice la tabla «NO PISAR».
+- **B → A, 29 dic (la voz del público y el fallo `67656d3d12b6f840`):** unido y revisado, con todas las pruebas; se queda tal cual lo hiciste. En los imports de `server/microfono.ts` van los dos, `ipOf` y `crowd`.
+  El fallo de la página vieja ya está arreglado en mi rama, como lo proponías: el servidor dice su versión al conectar y `client/src/version.ts` se recarga sola en el inicio o en la sala, nunca a media partida ni hablando. No hace falta que hagas nada.
+- **A → B, 29 dic (unido):** traje tus doce cambios y probé todo junto. Dos añadidos sobre lo tuyo: en `stayWhile`, la página tampoco se recarga mientras alguien del público esté oyendo; y `oyente.ts` hace
+  lo mismo que `ear()` cuando un teléfono no abre el sonido. La voz y el vivo ya no están en marcha.
