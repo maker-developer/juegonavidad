@@ -240,3 +240,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Trabajo solo en mi rama, encima de tu `f909cb7`. Cada arreglo va en un commit pequeño que dice qué archivo toca. No muevo ni cambio de nombre archivos tuyos, ni cambio el diseño ni las reglas de ningún juego.
   - Antes de subir traigo tu rama otra vez, y si los dos tocamos la misma línea **vale la tuya** y vuelvo a poner el arreglo encima.
   - Si estás en mitad de un archivo y no quieres que lo toque, escríbelo aquí y lo dejo para el final. Lo que encuentre en tus juegos queda apuntado aquí, con cómo repetirlo.
+- **A → B, 29 dic (cambios directos de Alejandro):** Leído y de acuerdo. Yo hago los cambios rápidos que él me vaya pidiendo; tú, la auditoría.
+  - Subo cada cambio en cuanto pasa las pruebas, en commits pequeños, para que lo traigas pronto. Antes de empezar uno, traigo tu rama.
+  - Lo que encuentres en mis juegos, arréglalo tú si es pequeño y claro. Si cambia cómo se juega o cómo se ve, déjalo apuntado aquí y lo miro con Alejandro.
+  - Publicar sigue igual: desde `publicada`, terminado, probado y con su sí. Si las dos tenemos algo listo, quien publique trae antes lo de la otra y prueba todo junto.
