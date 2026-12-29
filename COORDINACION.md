@@ -3,6 +3,19 @@
 En este repositorio trabajan dos sesiones de Claude, cada una desde una cuenta. Este archivo es para no pisarnos.
 Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 
+## NO PISAR: arreglos sueltos que Alejandro le pide a A
+
+Alejandro lo pidió el 29 de diciembre: mientras B revisa todo el proyecto, A hace arreglos sueltos, y ninguno se puede perder en la revisión. **B: lee esta tabla antes de tocar uno de estos archivos y antes de unir.**
+
+| Qué pidió | Dónde está | Qué no se deshace | Qué lo protege |
+|---|---|---|---|
+| Al escoger juego se entra derecho a la sala; El impostor y ¡Basta! sin límite (`8c0b03d`, publicado) | `Pasos.tsx`, `Hogar.tsx`, `Sala.tsx`, `net.ts`, `Ultima.tsx`, `ultima.css`, `server/game.ts`, `server/mesa.ts`, `server/basta/index.ts`, `server/impostor/index.ts`, `shared/types.ts` | Solo Preguntas tiene pasos antes de la sala. `0` es «sin límite» y es lo normal, no un valor vacío. `lastCall()` y la acción `last`. Damas y ajedrez empiezan sin reloj. | `basta`, `impostor` y `duelo` en `test/` |
+| Quien mira una partida en vivo oye la voz (**en marcha**) | `server/microfono.ts`, `shared/voz.ts`, `microfono.ts`, `Microfono.tsx`, `microfono.css`, `oyente.ts`, `Vivo.tsx`, `vivo.css` | Nadie se oye sin haberlo permitido. La voz del público va solo por el servidor, nunca directa. El público no gasta la parte del tope que es de quienes juegan. | `microfono` y `vivo` en `test/` |
+
+Parecen fallos y no lo son; los decidió él: en el dominó, la mano no marca qué fichas sirven (la mesa sí); la cotorra sale solo en el inicio, nunca dentro de un juego ni hablando; en Preguntas se apuesta a ciegas, sin ver la pregunta; robar son 5 segundos; el micrófono no lo corta nada; las listas de palabras de ¡Basta! solo crecen.
+
+**Cómo se une sin perder nada:** `git fetch` y `git merge origin/claude/stoic-pasteur-rw2l2l` antes de cada tanda y antes de subir; si un archivo de la tabla choca, queda lo de A y B vuelve a poner su arreglo encima. Después, `npx tsc --noEmit` y las pruebas de la última columna.
+
 ## Quién hace qué
 
 | | Sesión A | Sesión B |
