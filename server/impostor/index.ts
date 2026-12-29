@@ -11,6 +11,8 @@ const LAPS = 2;
 /** A quien se le va la señal cuando le toca se le espera un poco, por si vuelve. */
 const AWAY = 6000;
 const PAIR_FROM = 8;
+/** Sin límite, a la segunda ronda seguida en que nadie hace nada se acaba sola: la mesa se quedó vacía. */
+const IDLE = 2;
 
 interface Clue { id: string; lap: number; said: boolean }
 interface Round {
@@ -40,8 +42,10 @@ export class Impostor implements Engine {
   /** Se empieza entre cuatro. Si alguien se va se puede seguir entre tres; con dos ya no hay a quién acusar. */
   readonly least = 3;
   private t: Table;
-  total = 5;
+  /** Cuántas rondas se juegan. El cero es sin límite. */
+  total = 0;
   private n = 0;
+  private idle = 0;
   private key = 0;
   /** Categorías por salir: hasta que no salen todas no se repite ninguna. */
   private deck: string[] = [];
@@ -62,6 +66,7 @@ export class Impostor implements Engine {
 
   start() {
     this.n = 0;
+    this.idle = 0;
     this.times = {};
     this.best = null;
     this.r = null;
@@ -71,7 +76,7 @@ export class Impostor implements Engine {
   private next(): void {
     this.t.deltas = [];
     if (this.t.empty('secret', () => this.next())) return;
-    if (this.n >= this.total) return this.t.toPodium();
+    if (this.total ? this.n >= this.total : this.idle >= IDLE) return this.t.toPodium();
     this.marks = new Map(this.t.players.map((p) => [p.id, { score: p.score, stats: { ...p.stats } }]));
     this.safe = { n: this.n, total: this.total, key: this.key, deck: [...this.deck], times: { ...this.times }, best: this.best };
     this.n++;
@@ -195,6 +200,8 @@ export class Impostor implements Engine {
   private sum() {
     this.pay();
     this.falls = 0;
+    const r = this.r!;
+    this.idle = r.seen.size || r.votes.size || r.clues.some((c) => c.said) ? 0 : this.idle + 1;
     this.t.go('close', T.close, () => this.next());
   }
   private pay() {
@@ -326,6 +333,11 @@ export class Impostor implements Engine {
     if (!this.r || this.t.phase === 'close') return;
     this.undo();
     this.deal();
+  }
+  lastCall() {
+    if (this.total || this.t.phase !== 'close') return;
+    this.total = this.n + 1;
+    this.t.changed();
   }
   finish() {
     const r = this.r;

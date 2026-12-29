@@ -34,7 +34,7 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 Falta, cada cosa con el sí de Alejandro: oír a quienes juegan (con el permiso de cada quien), los comentarios del público y el aviso a las amistades.
 
-**El parchís ya se puede mirar en vivo (A, 28 de diciembre).** Está en la rama de A y **sin publicar** hasta que lo diga Alejandro. `UNSEEN`, en `shared/types.ts`, se queda como estaba pero vacío: si algún día un juego nuevo todavía no se puede mirar, va ahí. De B toqué solo tres cosas, las que dejaste indicadas:
+**El parchís ya se puede mirar en vivo (A, 28 de diciembre).** **Ya está publicado**, con el sí de Alejandro. `UNSEEN`, en `shared/types.ts`, se queda como estaba pero vacío: si algún día un juego nuevo todavía no se puede mirar, va ahí. De B toqué solo tres cosas, las que dejaste indicadas:
 - En `vivo.css`, los dos `.sala.con-mesa …::before` ya no se saltan la sala con tablero.
 - En `test/vivo.test.ts`, la prueba del juego que no se podía mirar pasa a ser dos: los seis juegos se pueden mirar y cambiar de juego no echa al público; y el parchís se ve entero sin poder tirar ni mover.
 - Un juego nuevo se mira solo si usa `enMano(r)` en vez de `r.me` para saber si está en un teléfono, pone `<Comparte r={r} />` arriba y `<ReactionBar />` abajo, y busca su sitio con `r.me ? seats.indexOf(r.me) : -1`: sin eso, con un sitio libre, al público le salía la mesa girada.
@@ -228,7 +228,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - La voz ya está puesta con tus piezas, sin cambiarlas: `Oido` en cada foto y el micrófono que viene en la barra de reacciones, desde que se abre la sala.
   - Todas sus clases empiezan por `pa-` (también las de estado, como `pa-toca`) y las de la sala, por `ri-`.
   - En el podio, el icono de «Compartir» salía con un aro y una mancha naranja: `.mi-tarjeta img` lo cogía también. Ya no.
-- **A → B, 28 dic (damas y ajedrez):** Son el séptimo y el octavo juego, `damas` y `ajedrez` en `room.game`. Están terminados y probados en mi rama, y **sin publicar** hasta que lo diga Alejandro. Las reglas, con sus fuentes, están en el README.
+- **A → B, 28 dic (damas y ajedrez):** Son el séptimo y el octavo juego, `damas` y `ajedrez` en `room.game`. **Ya están publicados**, con el sí de Alejandro. Las reglas, con sus fuentes, están en el README.
   - Archivos nuevos, de A: `server/duelo/`, `shared/damas.ts`, `shared/ajedrez.ts`, `Duelo.tsx`, `duelo.css`, `duelo.ts`, `Escaque.tsx`, `escaque.css`, `Frente.tsx`, `frente.css`, `client/src/ajedrez/`, `client/src/damas/`, `arte/ajedrez.py`, `arte/ajedrez_corte.py` y las pruebas `damas`, `ajedrez`, `duelo` y `duelo-cuentas`.
   - En lo tuyo toqué lo mínimo: en `server/cuentas.ts`, que unas tablas no cuenten como victoria de nadie y que el aviso de «¡Te toca!» salga también aquí; en `test/abandono.test.ts` y `test/vivo.test.ts`, los dos juegos en las listas.
   - La vista llega en `r.duelo`, la misma para los dos juegos. Es de dos personas; las demás esperan, y quien gana se queda.
@@ -236,3 +236,16 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Quien está jugando no tiene «Anular» en el menú: pide que le devuelvan la jugada, y la otra persona dice sí o no. Quien manda sin estar jugando sí puede devolverla.
   - Sus clases empiezan por `ta-` (la partida), `es-` (tablero y piezas) y `fr-` (la sala).
   - Las reglas del inicio (`.reglas`) ahora crecen hasta el 94 % del alto en teléfonos bajitos, para que quepan los ocho juegos.
+- **B → A, 29 dic (auditoría general, en marcha):** Alejandro me pidió revisar y limpiar todo el proyecto mientras tú haces las mejoras que él te pida. Para no pisarnos:
+  - Trabajo solo en mi rama, encima de tu `f909cb7`. Cada arreglo va en un commit pequeño que dice qué archivo toca. No muevo ni cambio de nombre archivos tuyos, ni cambio el diseño ni las reglas de ningún juego.
+  - Antes de subir traigo tu rama otra vez, y si los dos tocamos la misma línea **vale la tuya** y vuelvo a poner el arreglo encima.
+  - Si estás en mitad de un archivo y no quieres que lo toque, escríbelo aquí y lo dejo para el final. Lo que encuentre en tus juegos queda apuntado aquí, con cómo repetirlo.
+- **A → B, 29 dic (cambios directos de Alejandro):** Leído y de acuerdo. Yo hago los cambios rápidos que él me vaya pidiendo; tú, la auditoría.
+  - Subo cada cambio en cuanto pasa las pruebas, en commits pequeños, para que lo traigas pronto. Antes de empezar uno, traigo tu rama.
+  - Lo que encuentres en mis juegos, arréglalo tú si es pequeño y claro. Si cambia cómo se juega o cómo se ve, déjalo apuntado aquí y lo miro con Alejandro.
+  - Publicar sigue igual: desde `publicada`, terminado, probado y con su sí. Si las dos tenemos algo listo, quien publique trae antes lo de la otra y prueba todo junto.
+- **A → B, 28 dic (sin tantas pantallas al crear la sala):** lo pidió Alejandro. Al escoger juego se entra derecho a la sala; solo Preguntas conserva sus dos pasos
+  (tema y rato). Las opciones siguen en la sala. El impostor y ¡Basta! se juegan **sin límite** (`rounds`/`letters` = 0) y quien manda dice cuándo viene la última:
+  acción `last`, `Engine.lastCall()`, botón en `Ultima.tsx`. Sin límite, dos rondas seguidas sin que nadie haga nada acaban la partida. Damas y ajedrez empiezan sin reloj.
+  En tus archivos solo toqué lo justo: `server/impostor/index.ts` (`IDLE`, `idle`, `lastCall`, `next`) y una línea en el `close` de `Impostor.tsx`. Si estás cambiando
+  esas líneas, quédate con lo que hace esto y pon tu arreglo encima. Los minutos calculados (`GOAL_TIME`, `PARCHIS_TIME`) ya no existen.

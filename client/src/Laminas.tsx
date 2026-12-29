@@ -5,7 +5,7 @@ import { Figura } from './tiles.tsx';
 import { Ficha } from './Ficha.tsx';
 import { Pieza } from './Horno.tsx';
 import { I, Ruleta } from './Iconos.tsx';
-import { CaballoRey, Crono, CuatroCartas, CuatroFichas, DadoLetra, DobleEsfera, DosDamas, Espia, DobleSeis, Pulsador, Medalla, Soplo } from './IconosJuego.tsx';
+import { CaballoRey, Crono, CuatroCartas, CuatroFichas, DadoLetra, DobleEsfera, DosDamas, Espia, DobleSeis, Pulsador, Medalla, SinFin, Soplo } from './IconosJuego.tsx';
 import { PALOS } from './Naipe.tsx';
 import { Cara, Peon } from './Peon.tsx';
 
@@ -86,9 +86,9 @@ export const CambioArt = () => <i className="arte chico de-cambio" aria-hidden><
 export const GOAL_SHADES: [string, string][] = [['#2fc3a0', '#0b7a66'], ['#4a9dff', '#2563eb'], ['#9a6bff', '#6433dc']];
 export const PuntosArt = () => <i className="arte chico de-puntos" aria-hidden><Pieza k="diana" plan={<Diana />} /></i>;
 export const PremioArt = ({ on }: { on: boolean }) => <i className={`arte chico de-premios ${on ? '' : 'sin'}`} aria-hidden><Medalla /></i>;
-export const RondaArt = () => <i className="arte chico de-abc" aria-hidden><Crono /></i>;
-export const LetraArt = () => <i className="arte chico de-abc" aria-hidden><DadoLetra /></i>;
-export const SHADES: Record<number, [string, string]> = { 3: ['#2ec27b', '#0f7d49'], 5: ['#4a9dff', '#2563eb'], 8: ['#9a6bff', '#6433dc'], 12: ['#ff7482', '#e2304c'] };
+/** Lo que se va a jugar: un número, o sin límite. */
+export const TandaArt = ({ n, k }: { n: number; k: 'letra' | 'ronda' }) => <i className={`arte chico ${n ? 'de-abc' : 'de-sinfin'}`} aria-hidden>{!n ? <SinFin /> : k === 'letra' ? <DadoLetra /> : <Crono />}</i>;
+export const SHADES: Record<number, [string, string]> = { 3: ['#2ec27b', '#0f7d49'], 5: ['#4a9dff', '#2563eb'], 8: ['#9a6bff', '#6433dc'], 0: ['#ffb545', '#ee7414'] };
 
 export const HUES: Record<number, [string, string]> = { 15: ['#4a9dff', '#2563eb'], 30: ['#2ec27b', '#0f7d49'], 45: ['#9a6bff', '#6433dc'], 60: ['#ff7482', '#e2304c'] };
 const Reloj = ({ m, color }: { m: number; color: string }) => (

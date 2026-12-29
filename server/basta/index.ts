@@ -12,6 +12,8 @@ const POINTS = { only: 200, unique: 100, shared: 50 };
 /** Gritar tiene premio si todo vale, y se paga por cada palabra que no. */
 const SHOUT = 50;
 const SUDDEN_ROUNDS = 3;
+/** Sin límite, a la segunda letra seguida en que nadie escribe nada se acaba sola: la mesa se quedó vacía. */
+const IDLE = 2;
 
 interface Word { text: string; key: string; known: boolean; wrong: boolean; ids: string[]; against: Set<string>; ok: boolean | null; points: number }
 interface Round {
@@ -35,9 +37,10 @@ export class Basta implements Engine {
     ['más palabras válidas', (p) => p.stats.valid],
   ];
   private t: Table;
-  /** Cuántas letras se juegan. Lo pone la mesa al empezar. */
-  total = 5;
+  /** Cuántas letras se juegan. Lo pone la mesa al empezar. El cero es sin límite. */
+  total = 0;
   private n = 0;
+  private idle = 0;
   private key = 0;
   private used: string[] = [];
   /** Letras y sorpresas por salir: siguen de una partida a la otra, para que tarden en repetirse. */
@@ -61,6 +64,7 @@ export class Basta implements Engine {
 
   start() {
     this.n = 0;
+    this.idle = 0;
     this.used = [];
     this.fallen = [];
     this.sudden = null;
@@ -73,7 +77,7 @@ export class Basta implements Engine {
     this.t.deltas = [];
     if (this.t.empty('toss', () => this.next())) return;
     this.keep();
-    if (this.n >= this.total) return this.settle();
+    if (this.total ? this.n >= this.total : this.idle >= IDLE) return this.settle();
     if (!this.turns.some((id) => this.t.get(id)?.connected)) this.turns = this.t.shuffle(this.t.live().map((p) => p.id));
     const at = this.turns.findIndex((id) => this.t.get(id)?.connected);
     const [thrower] = this.turns.splice(at, 1);
@@ -99,6 +103,8 @@ export class Basta implements Engine {
   }
 
   private draw(avoid = ''): string {
+    // Sin límite se le puede dar la vuelta al abecedario: entonces valen otra vez todas.
+    if (ALPHABET.every((l) => this.used.includes(l))) this.used = [];
     const free = () => this.bag.filter((l) => l !== avoid && !this.used.includes(l));
     if (!free().length) this.bag = [...this.bag, ...this.t.shuffle(ALPHABET.filter((l) => !this.bag.includes(l)))];
     const letter = free()[0] ?? this.t.pickOne(ALPHABET);
@@ -231,7 +237,7 @@ export class Basta implements Engine {
     this.t.go('marks', 2700 + Math.min(3400, words.length * 420), () => this.cell());
   }
   /** La última letra vale el doble: nadie está fuera hasta el final. */
-  private factor() { return this.n >= this.total ? 2 : 1; }
+  private factor() { return this.total && this.n >= this.total ? 2 : 1; }
   private gain(r: Round, id: string) {
     let g = r.gains.get(id);
     if (!g) r.gains.set(id, (g = { words: 0, shout: 0 }));
@@ -254,6 +260,7 @@ export class Basta implements Engine {
       if (got > p.stats.peak) Object.assign(p.stats, { peak: got, peakAt: r.letter });
     }
     this.falls = 0;
+    this.idle = r.words.some((cell) => cell.length) ? 0 : this.idle + 1;
     this.t.go('round', T.round, () => this.next());
   }
 
@@ -357,6 +364,11 @@ export class Basta implements Engine {
     this.used = this.used.filter((l) => l !== letter);
     this.bag.push(letter);
     this.deal(this.t.get(thrower)?.connected ? thrower : this.t.pickOne(this.t.live()).id, letter);
+  }
+  lastCall() {
+    if (this.total || this.t.phase !== 'round') return;
+    this.total = this.n + 1;
+    this.t.changed();
   }
   finish() {
     if (this.sudden) return;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { CLOCKS, GAMES, GOALS, GOAL_TIME, LETTERS, PACKS, PARCHIS_TIME, ROUNDS, SQUARES, type Game, type Pack } from '../../shared/types.ts';
+import { CLOCKS, GAMES, GOALS, LETTERS, PACKS, ROUNDS, SQUARES, type Game, type Pack } from '../../shared/types.ts';
 import { useBar } from './Fondo.tsx';
 import { Listo, Volver } from './Iconos.tsx';
 import { Abanico, CLOCK_SHADES, GOAL_SHADES, Dial, Esferas, GameArt, HUES, Losetas, Marcos, PackArt, Rondas, SHADES, SQUARE_SHADES, Montoncito, TOKEN_SHADES } from './Laminas.tsx';
@@ -66,12 +66,12 @@ function useStamp<T>(done: (v: T) => void): [T | undefined, (v: T) => void] {
   }];
 }
 
-export function PickGame({ value, pick }: { value: Game; pick: (g: Game) => void }) {
+export function PickGame({ value, pick, busy }: { value: Game; pick: (g: Game) => void; busy?: boolean }) {
   const [hit, choose] = useStamp<Game>((k) => { game.set(k); pick(k); });
   const on = hit ?? value;
   return (
-    <div className={`juegos ${hit ? 'ya' : ''}`} role="group" aria-label="Juegos">
-      {(Object.keys(GAMES) as Game[]).map((k) => <button key={k} aria-pressed={on === k} onClick={() => choose(k)}><GameArt k={k} /><b>{GAMES[k].name}</b><i className="sello"><Listo /></i></button>)}
+    <div className={`juegos ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Juegos">
+      {(Object.keys(GAMES) as Game[]).map((k) => <button key={k} disabled={busy} aria-pressed={on === k} onClick={() => choose(k)}><GameArt k={k} /><b>{GAMES[k].name}</b><i className="sello"><Listo /></i></button>)}
     </div>
   );
 }
@@ -93,63 +93,66 @@ export function PickTime({ value, pick, busy }: { value: number; pick: (m: numbe
     </div>
   );
 }
-/** Las letras que se juegan, y lo que se tarda. */
-export function PickLetters({ value, pick, busy }: { value: number; pick: (n: number) => void; busy?: boolean }) {
+// Lo de cada juego se toca desde la sala: al crearla nadie tiene que escoger nada más.
+
+const Libre = ({ sin }: { sin: string }) => <b className="suelto">Libre<small>sin {sin}</small></b>;
+/** Las letras que se juegan. */
+export function PickLetters({ value, pick }: { value: number; pick: (n: number) => void }) {
   const [hit, choose] = useStamp<number>((n) => { letters.set(n); pick(n); });
   const on = hit ?? value;
   return (
-    <div className={`ratos cuantas ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Letras">
-      {Object.keys(LETTERS).map(Number).map((n) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} letras, unos ${LETTERS[n]} minutos`} style={{ '--luz': SHADES[n][0], '--cara': SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}><Losetas n={n} /><b>{n}<small>{LETTERS[n]} min</small></b><i className="sello"><Listo /></i></button>)}
+    <div className={`ratos cuantas ${hit !== undefined ? 'ya' : ''}`} role="group" aria-label="Letras">
+      {LETTERS.map((n) => <button key={n} aria-pressed={on === n} aria-label={n ? `${n} letras` : 'Sin límite'} style={{ '--luz': SHADES[n][0], '--cara': SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}>{n ? <><Losetas n={n} /><b>{n}<small>letras</small></b></> : <><Esferas m={0} k="basta" /><Libre sin="límite" /></>}<i className="sello"><Listo /></i></button>)}
     </div>
   );
 }
-/** A cuántos puntos se juega el dominó, y lo que se tarda. */
-export function PickGoal({ value, pick, busy }: { value: number; pick: (n: number) => void; busy?: boolean }) {
+/** Las rondas que se juegan. */
+export function PickRounds({ value, pick }: { value: number; pick: (n: number) => void }) {
+  const [hit, choose] = useStamp<number>((n) => { rounds.set(n); pick(n); });
+  const on = hit ?? value;
+  return (
+    <div className={`ratos cuantas ${hit !== undefined ? 'ya' : ''}`} role="group" aria-label="Rondas">
+      {ROUNDS.map((n) => <button key={n} aria-pressed={on === n} aria-label={n ? `${n} rondas` : 'Sin límite'} style={{ '--luz': SHADES[n][0], '--cara': SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}>{n ? <><Rondas n={n} /><b>{n}<small>rondas</small></b></> : <><Esferas m={0} k="impostor" /><Libre sin="límite" /></>}<i className="sello"><Listo /></i></button>)}
+    </div>
+  );
+}
+/** A cuántos puntos se juega el dominó. */
+export function PickGoal({ value, pick }: { value: number; pick: (n: number) => void }) {
   const [hit, choose] = useStamp<number>((n) => { goal.set(n); pick(n); });
   const on = hit ?? value;
   return (
-    <div className={`ratos cuantas tres ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Puntos">
-      {GOALS.map((n, i) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`A ${n} puntos, unos ${GOAL_TIME[n]} minutos`} style={{ '--luz': GOAL_SHADES[i][0], '--cara': GOAL_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Abanico n={i + 1} /><b>{n}<small>{GOAL_TIME[n]} min</small></b><i className="sello"><Listo /></i></button>)}
+    <div className={`ratos cuantas tres ${hit ? 'ya' : ''}`} role="group" aria-label="Puntos">
+      {GOALS.map((n, i) => <button key={n} aria-pressed={on === n} aria-label={`A ${n} puntos`} style={{ '--luz': GOAL_SHADES[i][0], '--cara': GOAL_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Abanico n={i + 1} /><b>{n}<small>puntos</small></b><i className="sello"><Listo /></i></button>)}
     </div>
   );
 }
-/** Cuántos cuadrados hay que cerrar para ganar, y lo que se tarda. */
-export function PickSquares({ value, pick, busy }: { value: number; pick: (n: number) => void; busy?: boolean }) {
+/** Cuántos cuadrados hay que cerrar para ganar. */
+export function PickSquares({ value, pick }: { value: number; pick: (n: number) => void }) {
   const [hit, choose] = useStamp<number>((n) => { squares.set(n); pick(n); });
   const on = hit ?? value;
   return (
-    <div className={`ratos cuantas tres ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Cuadrados">
-      {Object.keys(SQUARES).map(Number).map((n, i) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} cuadrado${n > 1 ? 's' : ''}, unos ${SQUARES[n]} minutos`} style={{ '--luz': SQUARE_SHADES[i][0], '--cara': SQUARE_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Marcos n={n} /><b>{n}<small>{SQUARES[n]} min</small></b><i className="sello"><Listo /></i></button>)}
+    <div className={`ratos cuantas tres ${hit ? 'ya' : ''}`} role="group" aria-label="Cuadrados">
+      {SQUARES.map((n, i) => <button key={n} aria-pressed={on === n} aria-label={`${n} cuadrado${n > 1 ? 's' : ''}`} style={{ '--luz': SQUARE_SHADES[i][0], '--cara': SQUARE_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Marcos n={n} /><b>{n}<small>cuadrado{n > 1 && 's'}</small></b><i className="sello"><Listo /></i></button>)}
     </div>
   );
 }
-/** Con cuántas fichas se juega al parchís, y lo que se tarda siendo tantos. */
-export function PickTokens({ value, dice, people = 4, pick, busy }: { value: number; dice: number; people?: number; pick: (n: number) => void; busy?: boolean }) {
+/** Con cuántas fichas se juega al parchís. */
+export function PickTokens({ value, pick }: { value: number; pick: (n: number) => void }) {
   const [hit, choose] = useStamp<number>((n) => { tokens.set(n); pick(n); });
   const on = hit ?? value;
   return (
-    <div className={`ratos cuantas dos ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Fichas">
-      {[2, 4].map((n, i) => { const min = PARCHIS_TIME(n, dice, people); return <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} fichas cada quien, unos ${min} minutos`} style={{ '--luz': TOKEN_SHADES[i][0], '--cara': TOKEN_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Montoncito n={n} /><b>{n}<small>{min} min</small></b><i className="sello"><Listo /></i></button>; })}
+    <div className={`ratos cuantas dos ${hit ? 'ya' : ''}`} role="group" aria-label="Fichas">
+      {[2, 4].map((n, i) => <button key={n} aria-pressed={on === n} aria-label={`${n} fichas cada quien`} style={{ '--luz': TOKEN_SHADES[i][0], '--cara': TOKEN_SHADES[i][1] } as CSSProperties} onClick={() => choose(n)}><Montoncito n={n} /><b>{n}<small>fichas</small></b><i className="sello"><Listo /></i></button>)}
     </div>
   );
 }
 /** Los minutos que tiene cada quien en las damas o el ajedrez, y los segundos que gana en cada jugada. */
-export function PickClock({ game: k, value, pick, busy }: { game: Game; value: number; pick: (n: number) => void; busy?: boolean }) {
+export function PickClock({ game: k, value, pick }: { game: Game; value: number; pick: (n: number) => void }) {
   const [hit, choose] = useStamp<number>((n) => { clocks.set(k, n); pick(n); });
   const on = hit ?? value;
   return (
-    <div className={`ratos cuantas ${hit !== undefined || busy ? 'ya' : ''}`} role="group" aria-label="Reloj">
-      {[3, 5, 10, 0].map((n) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={n ? `${n} minutos cada quien, y ${CLOCKS[n]} segundos más por jugada` : 'Sin reloj'} style={{ '--luz': CLOCK_SHADES[n][0], '--cara': CLOCK_SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}><Esferas m={n} k={k} />{n ? <b>{n}<small>min, +{CLOCKS[n]} s</small></b> : <b>Libre<small>sin reloj</small></b>}<i className="sello"><Listo /></i></button>)}
-    </div>
-  );
-}
-/** Las rondas que se juegan, y lo que se tarda. */
-export function PickRounds({ value, pick, busy }: { value: number; pick: (n: number) => void; busy?: boolean }) {
-  const [hit, choose] = useStamp<number>((n) => { rounds.set(n); pick(n); });
-  const on = hit ?? value;
-  return (
-    <div className={`ratos cuantas ${hit || busy ? 'ya' : ''}`} role="group" aria-label="Rondas">
-      {Object.keys(ROUNDS).map(Number).map((n) => <button key={n} disabled={busy} aria-pressed={on === n} aria-label={`${n} rondas, unos ${ROUNDS[n]} minutos`} style={{ '--luz': SHADES[n][0], '--cara': SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}><Rondas n={n} /><b>{n}<small>{ROUNDS[n]} min</small></b><i className="sello"><Listo /></i></button>)}
+    <div className={`ratos cuantas ${hit !== undefined ? 'ya' : ''}`} role="group" aria-label="Reloj">
+      {[3, 5, 10, 0].map((n) => <button key={n} aria-pressed={on === n} aria-label={n ? `${n} minutos cada quien, y ${CLOCKS[n]} segundos más por jugada` : 'Sin reloj'} style={{ '--luz': CLOCK_SHADES[n][0], '--cara': CLOCK_SHADES[n][1] } as CSSProperties} onClick={() => choose(n)}><Esferas m={n} k={k} />{n ? <b>{n}<small>min, +{CLOCKS[n]} s</small></b> : <Libre sin="reloj" />}<i className="sello"><Listo /></i></button>)}
     </div>
   );
 }

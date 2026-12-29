@@ -69,6 +69,8 @@ export interface Engine {
   annul(by?: Player): void;
   /** Lo que hace «Saltar», si no basta con dar el tiempo por acabado. */
   skip?(): void;
+  /** En los juegos sin límite, la que viene es la última. */
+  lastCall?(): void;
   finish(): void;
   /** Se acabó y se vuelve a la sala. */
   reset(): void;

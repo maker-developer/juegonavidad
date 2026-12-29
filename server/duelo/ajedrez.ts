@@ -6,7 +6,7 @@ import { Duelo, type Step } from './index.ts';
 /** Ajedrez, con las reglas de la FIDE: enroque, comer al paso, coronar en lo que se quiera, y todas las tablas. */
 export class Ajedrez extends Duelo<Chess> {
   readonly label = 'ajedrez';
-  constructor(t: Table) { super(t, 10); }
+  constructor(t: Table) { super(t, 0); }
 
   protected fresh() { return START; }
   protected name(p: Chess) { return sameKey(p); }
