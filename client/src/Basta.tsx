@@ -234,7 +234,7 @@ function Repaso({ r }: { r: RoomView }) {
     const can = asked && w.ok === null && !w.ids.includes(r.me!), no = !!r.me && w.against.includes(r.me);
     const state = w.ok === false ? 'fuera' : w.ok ? 'vale' : no ? 'dudo' : 'porver';
     return (
-      <button key={`${w.text}${w.ids[0]}`} className={`palabra ${state}`} disabled={!can} aria-pressed={can ? no : undefined} style={{ '--l': w.text.length, '--o': w.ids.length - 1 } as CSSProperties} onClick={() => { tap(); act({ type: 'object', value: i, on: !no }); }}>
+      <button key={`${w.text}${w.ids[0]}`} className={`palabra ${state} ${/[^ -]{13}/.test(w.text) ? 'partible' : ''}`} disabled={!can} aria-pressed={can ? no : undefined} style={{ '--l': w.text.length, '--o': w.ids.length - 1 } as CSSProperties} onClick={() => { tap(); act({ type: 'object', value: i, on: !no }); }}>
         <span className="duenos">{w.ids.map((id) => <Avatar key={id} r={r} p={byId(r, id)} />)}</span>
         <b>{w.text}</b>
         {!open ? <em>{w.ok ? `+${w.points}` : '0'}</em> : <i key={state}>{w.ok ? <Listo /> : w.ok === false || no ? <Cerrar /> : w.against.length || '?'}</i>}
