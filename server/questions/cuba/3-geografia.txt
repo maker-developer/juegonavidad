@@ -1,0 +1,31 @@
+# Geografía de Cuba
+1|¿A qué animal se parece la isla de Cuba en el mapa?|A un caimán|A una jutía|A un delfín|A una iguana
+1|¿En qué provincia está Varadero?|Matanzas|Villa Clara|Holguín|Cienfuegos
+1|¿Cuál es el pico más alto de Cuba?|Pico Turquino|Pico Cuba|Gran Piedra|Pico San Juan
+1|¿Cuál es el río más largo de Cuba?|El Cauto|El Almendares|El Toa|El Zaza
+1|¿Cuál es la ciudad de los tinajones?|Camagüey|Holguín|Bayamo|Trinidad
+1|¿En qué provincia está el valle de Viñales?|Pinar del Río|Artemisa|Sancti Spíritus|Granma
+1|¿Cuál fue la primera villa que fundaron los españoles en Cuba?|Baracoa|Santiago de Cuba|La Habana|Trinidad
+1|¿Cómo se llamaba antes la Isla de la Juventud?|Isla de Pinos|Isla Bonita|Isla de Santa María|Cayo Largo
+1|¿Qué separa a Cuba de la Florida?|El estrecho de la Florida|El canal de Panamá|El golfo de Honduras|El paso de los Vientos
+1|¿Cuál es el humedal más grande de Cuba?|La Ciénaga de Zapata|La laguna de Ariguanabo|El delta del Cauto|La laguna del Tesoro
+1|¿Qué mar baña la costa sur de Cuba?|El mar Caribe|El mar Mediterráneo|El océano Pacífico|El golfo de México
+1|¿Cuál es la provincia más occidental de Cuba?|Pinar del Río|Artemisa|Guantánamo|Matanzas
+1|¿Qué río atraviesa La Habana?|El Almendares|El Cauto|El Toa|El Zaza
+2|¿A qué ciudad le dicen la Perla del Sur?|Cienfuegos|Santiago de Cuba|Trinidad|Batabanó
+2|¿A qué ciudad le dicen la Atenas de Cuba?|Matanzas|Santa Clara|Camagüey|Holguín
+2|¿Cuál es la ciudad de los parques?|Holguín|Las Tunas|Bayamo|Ciego de Ávila
+2|¿En qué provincia está Trinidad?|Sancti Spíritus|Cienfuegos|Villa Clara|Ciego de Ávila
+2|¿Cuántas provincias tiene Cuba, sin contar la Isla de la Juventud?|15|14|16|12
+2|¿Qué dos provincias nacieron en 2011?|Artemisa y Mayabeque|Granma y Holguín|Las Tunas y Granma|Cienfuegos y Artemisa
+2|¿Cuál es la provincia más grande de Cuba?|Camagüey|Matanzas|Pinar del Río|Granma
+2|¿En qué provincia está la Punta de Maisí?|Guantánamo|Santiago de Cuba|Holguín|Pinar del Río
+2|¿Cuál es la capital de la provincia Granma?|Bayamo|Manzanillo|Niquero|Palma Soriano
+2|¿Cuál es el río más caudaloso de Cuba?|El Toa|El Cauto|El Almendares|El Agabama
+2|¿Cuál es el puente más alto de Cuba?|El de Bacunayagua|El de Hierro|El de La Lisa|El de Calabazar
+2|¿Cómo se llama el viaducto que cruza las montañas hasta Baracoa?|La Farola|La Rampa|La Cabaña|El Mirador
+3|¿Cuál es la segunda montaña más alta de Cuba?|Pico Cuba|Pico Suecia|Gran Piedra|Pico San Juan
+3|¿Cuál es la laguna natural más grande de Cuba?|La laguna de la Leche|La laguna del Tesoro|La laguna de Ariguanabo|La laguna Guanaroca
+3|¿En qué provincia está la Gran Caverna de Santo Tomás?|Pinar del Río|Matanzas|Holguín|Sancti Spíritus
+3|¿A qué ciudad le dicen la Perla del Guacanayabo?|Manzanillo|Niquero|Santa Cruz del Sur|Pilón
+3|¿Qué ciudad cubana fundaron colonos franceses en 1819?|Cienfuegos|Guantánamo|Nuevitas|Cárdenas

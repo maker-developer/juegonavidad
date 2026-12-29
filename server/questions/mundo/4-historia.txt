@@ -1,0 +1,33 @@
+# Historia
+1|¿En qué año llegó Cristóbal Colón a América?|1492|1810|1592|1412
+1|¿Quién fue la primera persona en pisar la Luna?|Neil Armstrong|Buzz Aldrin|Yuri Gagarin|John Glenn
+1|¿Qué muro cayó en 1989?|El de Berlín|El de Adriano|La Gran Muralla|El de los Lamentos
+1|¿Qué barco se hundió en 1912 al chocar con un iceberg?|El Titanic|El Lusitania|El Olympic|El Britannic
+1|¿Qué pueblo construyó el Coliseo?|Los romanos|Los griegos|Los egipcios|Los vikingos
+1|¿En qué país fue la toma de la Bastilla?|Francia|Inglaterra|Rusia|Italia
+1|¿Quién luchó contra el apartheid y fue presidente de Sudáfrica?|Nelson Mandela|Desmond Tutu|Kofi Annan|Martin Luther King
+1|¿Cómo se llamaban los reyes del antiguo Egipto?|Faraones|Césares|Zares|Sultanes
+1|¿En qué año terminó la Segunda Guerra Mundial?|1945|1939|1918|1950
+1|¿Qué civilización construyó Machu Picchu?|Los incas|Los mayas|Los aztecas|Los olmecas
+1|¿Quién lideró sin violencia la independencia de la India?|Mahatma Gandhi|Rabindranath Tagore|Indira Gandhi|El dalái lama
+1|¿De qué país eran los samuráis?|Japón|China|Corea|Mongolia
+1|¿En honor a quién se llama así Bolivia?|Simón Bolívar|José de San Martín|Francisco de Miranda|Túpac Amaru
+2|¿Quién fue la primera persona en viajar al espacio?|Yuri Gagarin|Neil Armstrong|Valentina Tereshkova|Alan Shepard
+2|¿En qué año empezó la Primera Guerra Mundial?|1914|1905|1918|1939
+2|¿Qué volcán sepultó Pompeya?|El Vesubio|El Etna|El Estrómboli|El Teide
+2|¿Quién fue la última reina del antiguo Egipto?|Cleopatra|Nefertiti|Hatshepsut|Nefertari
+2|¿Cuál era la capital del Imperio azteca?|Tenochtitlan|Cuzco|Chichén Itzá|Tikal
+2|¿Quién creó la imprenta de tipos móviles en la Europa del siglo XV?|Johannes Gutenberg|Leonardo da Vinci|Nicolás Copérnico|Martín Lutero
+2|¿Qué le regaló Francia a Estados Unidos en el siglo XIX?|La Estatua de la Libertad|El puente de Brooklyn|La Casa Blanca|El Capitolio
+2|¿Quién era presidente de Estados Unidos durante la Guerra de Secesión?|Abraham Lincoln|George Washington|Thomas Jefferson|Theodore Roosevelt
+2|¿Quién perdió la batalla de Waterloo?|Napoleón Bonaparte|El duque de Wellington|Luis XIV|Julio César
+2|¿Qué unía la Ruta de la Seda?|Asia y Europa|África y América|Rusia y Alaska|España y América
+2|¿Quién empezó la primera vuelta al mundo, que terminó Elcano?|Fernando de Magallanes|Vasco da Gama|Américo Vespucio|Marco Polo
+2|¿Qué faro fue una de las siete maravillas del mundo antiguo?|El de Alejandría|El de Atenas|El de Roma|El de Cartago
+3|¿Cuánto duró en realidad la guerra de los Cien Años?|116 años|100 años|99 años|87 años
+3|¿En qué año tomaron los otomanos Constantinopla?|1453|1492|1204|1571
+3|¿A quién le decían "la Reina Virgen"?|Isabel I de Inglaterra|María Antonieta|Catalina la Grande|Isabel la Católica
+3|¿Cuál fue el primer país en dar el voto a las mujeres en elecciones nacionales?|Nueva Zelanda|Finlandia|Estados Unidos|Francia
+3|¿Qué pueblo creó la escritura cuneiforme?|Los sumerios|Los egipcios|Los fenicios|Los mayas
+3|¿Quién fue el primer emperador de Roma?|Augusto|Julio César|Nerón|Trajano
+3|¿En qué ciudad asesinaron al archiduque Francisco Fernando en 1914?|Sarajevo|Viena|Belgrado|Praga

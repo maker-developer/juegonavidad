@@ -1,0 +1,23 @@
+# Animación
+1|¿Qué animal cocina de maravilla en "Ratatouille"?|Una rata|Un gato|Un cerdo|Un pingüino
+1|¿Cómo se llama la princesa de la que se enamora Shrek?|Fiona|Aurora|Jasmín|Ariel
+1|¿Con qué hace volar su casa el abuelo de "Up"?|Con globos|Con cohetes|Con pájaros|Con un tornado
+1|¿Qué amigo de Simba es un jabalí?|Pumba|Timón|Zazú|Rafiki
+1|¿Cómo se llaman los ayudantes amarillos de Gru?|Minions|Pitufos|Gremlins|Trolls
+1|¿Qué frota Aladdín para que salga el Genio?|Una lámpara|Un anillo|Una espada|Un espejo
+1|¿En qué país transcurre "Coco"?|México|Colombia|Perú|España
+2|¿Cómo se llama la niña de "Monsters, Inc." ("Monstruos, S. A.")?|Boo|Riley|Bonnie|Agnes
+2|¿En qué país transcurre "Encanto"?|Colombia|México|Venezuela|Costa Rica
+2|¿Cuál fue el primer largometraje animado de Disney?|Blancanieves|Pinocho|Bambi|Cenicienta
+2|¿Cuál fue el primer largometraje hecho entero por computadora?|Toy Story|Shrek|Bichos|Buscando a Nemo
+2|¿Cómo se llama el joven vikingo de "Cómo entrenar a tu dragón"?|Hipo|Ragnar|Erik|Vicky
+2|¿Qué heroína de Disney se viste de hombre para ir a la guerra?|Mulán|Mérida|Pocahontas|Jasmín
+2|¿Qué actor puso la voz original del Genio en "Aladdín", de 1992?|Robin Williams|Eddie Murphy|Jim Carrey|Tom Hanks
+2|¿Qué estudio hizo "Shrek", "Madagascar" y "Kung Fu Panda"?|DreamWorks|Pixar|Illumination|Disney
+3|¿Qué película ganó el primer Óscar a la mejor animación?|Shrek|Monsters, Inc.|Toy Story|El viaje de Chihiro
+3|¿Quién dirigió "El gigante de hierro" y "Los Increíbles"?|Brad Bird|John Lasseter|Pete Docter|Andrew Stanton
+3|¿Quién compuso las canciones originales de "Toy Story"?|Randy Newman|Alan Menken|Elton John|Phil Collins
+3|¿Cuál fue la primera película animada nominada al Óscar a la mejor película?|La bella y la bestia|El rey león|Up|Bambi
+3|¿Quién dirigió "El extraño mundo de Jack" ("Pesadilla antes de Navidad")?|Henry Selick|Tim Burton|Nick Park|Wes Anderson
+3|¿Cómo se llama la nave donde vive la humanidad en "WALL·E"?|Axiom|Nostromo|Enterprise|Discovery
+3|¿De qué país es "Flow", la película del gato que ganó el Óscar en 2025?|Letonia|Estonia|Finlandia|Polonia

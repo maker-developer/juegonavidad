@@ -1,0 +1,26 @@
+# Juegos Olímpicos
+1|¿Qué medalla recibe el segundo lugar?|Plata|Oro|Bronce|Cobre
+1|¿En qué ciudad fueron los Juegos de 2024?|París|Londres|Tokio|Roma
+1|¿Qué viaja de mano en mano hasta la inauguración?|La antorcha|La bandera|La medalla|La corona
+1|¿Qué deporte usa cinta, aro, pelota y mazas?|La gimnasia rítmica|El atletismo|El judo|La natación artística
+1|¿Cómo se llama el estilo de nadar boca arriba?|Espalda|Mariposa|Pecho|Crol
+1|¿Cuántos atletas forman un equipo de relevos 4x100?|4|3|5|8
+1|¿En qué ciudad española fueron los Juegos de 1992?|Barcelona|Madrid|Sevilla|Valencia
+2|¿En qué ciudad serán los Juegos de verano de 2028?|Los Ángeles|Brisbane|Madrid|Toronto
+2|¿Qué ciudad celebró sus Juegos un año tarde por la pandemia?|Tokio|Río de Janeiro|Londres|Pekín
+2|¿Cuántos metros mide de largo una piscina olímpica?|50|25|100|75
+2|¿Cuántas pruebas tiene un decatlón?|10|12|7|5
+2|¿Quién ganó cuatro oros en Berlín ante Hitler, en 1936?|Jesse Owens|Carl Lewis|Tommie Smith|Jackie Robinson
+2|¿Qué ciudad latinoamericana fue la primera en ser sede, en 1968?|Ciudad de México|Río de Janeiro|Buenos Aires|Bogotá
+2|¿Qué baile debutó como deporte en París 2024?|El breaking|La salsa|El tango|El vals
+2|¿Qué deporte se estrenó en los Juegos de Tokio?|La escalada|El bádminton|El triatlón|El taekwondo
+2|¿Qué país desfila primero en la inauguración?|Grecia|Italia|Francia|El anfitrión
+2|¿Cuántas pruebas tiene el heptatlón?|7|5|8|10
+3|¿Quién recuperó los Juegos Olímpicos en la era moderna?|Pierre de Coubertin|Jules Rimet|Juan Antonio Samaranch|Avery Brundage
+3|¿Quién ganó descalzo el maratón de Roma 1960?|Abebe Bikila|Emil Zátopek|Haile Gebrselassie|Paavo Nurmi
+3|¿Quién saltó 8,90 metros en México 1968?|Bob Beamon|Carl Lewis|Mike Powell|Jesse Owens
+3|¿Quién inventó la forma actual de saltar altura, de espaldas?|Dick Fosbury|Bob Beamon|Serguéi Bubka|Al Oerter
+3|¿Qué velocista perdió su oro de Seúl 1988 por dopaje?|Ben Johnson|Carl Lewis|Linford Christie|Maurice Greene
+3|¿Cuál fue la primera ciudad en ser sede tres veces?|Londres|París|Atenas|Los Ángeles
+3|¿Dónde fueron los primeros Juegos de Invierno, en 1924?|Chamonix|Saint Moritz|Innsbruck|Oslo
+3|¿Cuántos oros olímpicos ganó Michael Phelps?|23|18|9|28

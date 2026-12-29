@@ -1,0 +1,24 @@
+# Series en español
+1|¿Cuál es la comida favorita del Chavo del 8?|La torta de jamón|Los tacos|La pizza|El helado
+1|¿Quién creó e interpretó al Chavo del 8?|Chespirito|Cantinflas|Eugenio Derbez|Capulina
+1|¿Qué dice el Chapulín Colorado?|¡No contaban con mi astucia!|¡Al infinito y más allá!|¡Yabba dabba doo!|¡Elemental, querido Watson!
+1|¿La cara de qué pintor llevan los ladrones de "La casa de papel"?|Salvador Dalí|Pablo Picasso|Vincent van Gogh|Diego Rivera
+1|¿Qué nombres usan los ladrones de "La casa de papel"?|De ciudades|De colores|De planetas|De animales
+1|¿De qué país es la original "Yo soy Betty, la fea"?|Colombia|México|Venezuela|Argentina
+1|¿Qué canción italiana volvió a sonar gracias a "La casa de papel"?|Bella ciao|Volare|O sole mio|Azzurro
+1|¿Qué grupo de música salió de la telenovela "Rebelde"?|RBD|Timbiriche|Kudai|OV7
+2|¿Cómo se llama la empresa donde trabaja Betty, la fea?|Ecomoda|Telamoda|Modarte|Bellamoda
+2|¿En qué telenovela gritan "¡Maldita lisiada!"?|María la del barrio|Rubí|Marimar|Teresa
+2|¿Qué actriz protagoniza "La reina del sur"?|Kate del Castillo|Salma Hayek|Danna García|Aracely Arámbula
+2|¿Qué cantante protagonizó "Marimar" y "María Mercedes"?|Thalía|Lucero|Paulina Rubio|Belinda
+2|¿Qué serie de Disney protagonizó la argentina Tini Stoessel?|Violetta|Soy Luna|Patito feo|Bia
+2|¿Qué novela de García Márquez es serie de Netflix desde 2024?|Cien años de soledad|El otoño del patriarca|Crónica de una muerte anunciada|El coronel no tiene quien le escriba
+2|¿Qué actor protagoniza la serie argentina "El Eternauta"?|Ricardo Darín|Guillermo Francella|Diego Peretti|Peter Lanzani
+2|¿De quién se enamora Betty, la fea?|De Armando, su jefe|De Nicolás, su amigo|De Hugo, el diseñador|De Freddy, el mensajero
+3|¿Cómo se llama el colegio de "Élite"?|Las Encinas|Los Robles|El Pinar|San Martín
+3|¿De qué país era la telenovela original en la que se basó "Rebelde"?|Argentina|Chile|Colombia|Brasil
+3|¿Cómo se apellida la familia de "Cuéntame cómo pasó"?|Alcántara|Serrano|Cuesta|Hidalgo
+3|¿Cómo se apellidan los tres hermanos de "Pasión de gavilanes"?|Reyes|Elizondo|Mendoza|Uribe
+3|¿Qué actor hace de El Profesor en "La casa de papel"?|Álvaro Morte|Pedro Alonso|Jaime Lorente|Mario Casas
+3|¿Cómo se llaman las gemelas de "La usurpadora"?|Paola y Paulina|Rosa y Raquel|Ruth y Raquel|Rubí y Cristina
+3|¿Quién escribió la telenovela "Yo soy Betty, la fea"?|Fernando Gaitán|Julio Jiménez|Gustavo Bolívar|Delia Fiallo

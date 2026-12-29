@@ -1,0 +1,24 @@
+# Fantasía y aventura
+1|¿Qué criaturas tiene Daenerys en "Juego de tronos"?|Dragones|Leones|Unicornios|Osos
+1|¿Qué número es el nombre de la niña con poderes de "Stranger Things"?|11|7|13|9
+1|¿De qué huyen en "The Walking Dead"?|De zombis|De vampiros|De robots|De extraterrestres
+1|¿Qué familia tiene una mano que camina sola?|Los Addams|Los Munster|Los Picapiedra|Los Supersónicos
+1|¿Qué actor protagoniza "The Mandalorian" y "The Last of Us"?|Pedro Pascal|Diego Luna|Oscar Isaac|Antonio Banderas
+1|¿De qué está hecho el trono de "Juego de tronos"?|De espadas|De oro|De huesos|De hielo
+1|¿Cuál es el poder de Flash?|La velocidad|Volar|Ser invisible|Leer la mente
+2|¿Cómo se llama en realidad "Baby Yoda"?|Grogu|Gizmo|Groot|Wicket
+2|¿Qué actriz protagoniza "Merlina" ("Miércoles")?|Jenna Ortega|Millie Bobby Brown|Sadie Sink|Zendaya
+2|¿Qué familia tiene el lema "Se acerca el invierno"?|Los Stark|Los Lannister|Los Targaryen|Los Baratheon
+2|¿Quién escribió los libros de "Juego de tronos"?|George R. R. Martin|J. R. R. Tolkien|C. S. Lewis|Andrzej Sapkowski
+2|¿En qué pueblo transcurre "Stranger Things"?|Hawkins|Derry|Riverdale|Sunnydale
+2|¿Cómo se llama la nave de "Star Trek" ("Viaje a las estrellas")?|Enterprise|Halcón Milenario|Galactica|Serenity
+2|¿Qué héroe de la tele lo arreglaba todo con un clip y una navaja?|MacGyver|Michael Knight|Magnum|El Zorro
+2|¿Qué causa la epidemia de "The Last of Us"?|Un hongo|Un virus|Una bacteria|Un veneno
+2|¿Qué agentes investigan lo paranormal en "The X-Files" ("Expediente X")?|Mulder y Scully|Starsky y Hutch|Cagney y Lacey|Castle y Beckett
+3|¿Quién mata al Rey de la Noche en "Juego de tronos"?|Arya Stark|Jon Snow|Daenerys Targaryen|Jaime Lannister
+3|¿Qué actor fue el primer Geralt de "The Witcher", la serie de Netflix?|Henry Cavill|Liam Hemsworth|Jason Momoa|Travis Fimmel
+3|¿En qué viaja por el tiempo "Doctor Who"?|En una cabina de policía|En un reloj de arena|En un tren de vapor|En un espejo
+3|¿Cómo se llama el auto que habla con Michael Knight?|KITT|Herbie|General Lee|Bumblebee
+3|¿Qué actriz fue Xena, la princesa guerrera?|Lucy Lawless|Lynda Carter|Lindsay Wagner|Kate Mulgrew
+3|¿Quién compuso la música de "Juego de tronos"?|Ramin Djawadi|Hans Zimmer|Howard Shore|Danny Elfman
+3|¿Qué héroe protagoniza las primeras temporadas de "Vikingos"?|Ragnar Lothbrok|Erik el Rojo|Leif Erikson|Harald Hardrada

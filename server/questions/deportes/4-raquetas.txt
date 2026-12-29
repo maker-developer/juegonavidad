@@ -1,0 +1,27 @@
+# Raquetas y motores
+1|¿De qué país es Rafael Nadal?|España|Argentina|Italia|México
+1|¿Qué hermanas estadounidenses dominaron el tenis?|Las Williams|Las Kardashian|Las Olsen|Las Hadid
+1|¿Qué bandera señala el final de una carrera de autos?|A cuadros|Roja|Verde|Amarilla
+1|¿Qué escudería de Fórmula 1 es italiana y roja?|Ferrari|McLaren|Williams|Mercedes
+1|¿Qué otro nombre tiene el tenis de mesa?|Ping-pong|Bádminton|Squash|Pádel
+1|¿De qué país es el piloto "Checo" Pérez?|México|España|Colombia|Argentina
+1|¿Cuánto vale el primer punto en un juego de tenis?|15|1|10|5
+2|¿De qué país es Roger Federer?|Suiza|Austria|Alemania|Suecia
+2|¿De qué país es Novak Djokovic?|Serbia|Croacia|Rusia|Bulgaria
+2|¿En qué ciudad se juega Roland Garros?|París|Londres|Madrid|Roma
+2|¿Cuántos torneos de Grand Slam de tenis hay al año?|4|3|5|6
+2|¿Sobre qué superficie se juega Wimbledon?|Césped|Arcilla|Cemento|Madera
+2|¿De qué país era Ayrton Senna?|Brasil|Portugal|Argentina|Italia
+2|¿Quién igualó los siete títulos de Fórmula 1 de Schumacher?|Lewis Hamilton|Sebastian Vettel|Alain Prost|Fernando Alonso
+2|¿A qué motociclista llaman "il Dottore"?|Valentino Rossi|Marc Márquez|Jorge Lorenzo|Giacomo Agostini
+2|¿Qué ciclista perdió sus siete Tours por dopaje?|Lance Armstrong|Alberto Contador|Jan Ullrich|Marco Pantani
+2|¿Qué principado tiene un Gran Premio por sus calles?|Mónaco|Andorra|Liechtenstein|Gales
+2|¿Qué español ganó Roland Garros y Wimbledon en 2024?|Carlos Alcaraz|Rafael Nadal|David Ferrer|Roberto Bautista
+2|¿En qué ciudad francesa se corren las 24 horas más famosas del motor?|Le Mans|Lyon|Niza|Marsella
+3|¿Qué argentino ganó cinco títulos de Fórmula 1 en los años 50?|Juan Manuel Fangio|Carlos Reutemann|José Froilán González|Óscar Gálvez
+3|¿En qué circuito murió Ayrton Senna?|Imola|Monza|Interlagos|Silverstone
+3|¿Quién ganó los cuatro Grand Slam y el oro olímpico en 1988?|Steffi Graf|Martina Navratilova|Chris Evert|Monica Seles
+3|¿Qué sudamericano fue número 1 del tenis en 1998?|Marcelo Ríos|Guillermo Vilas|Gustavo Kuerten|David Nalbandian
+3|¿De qué color es la camiseta del líder del Giro de Italia?|Rosa|Amarilla|Roja|Verde
+3|¿Qué español ganó cinco Tours de Francia seguidos?|Miguel Induráin|Pedro Delgado|Federico Bahamontes|Alberto Contador
+3|¿En qué país se inventó el pádel?|México|España|Argentina|Inglaterra

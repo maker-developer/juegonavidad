@@ -1,0 +1,27 @@
+# Deporte cubano
+1|¿Cuál es el deporte nacional de Cuba?|La pelota|El fútbol|El boxeo|El voleibol
+1|¿De qué color juega tradicionalmente el equipo Industriales?|Azul|Rojo|Verde|Naranja
+1|¿En qué estadio juega Industriales?|El Latinoamericano|El Capitán San Luis|El Guillermón Moncada|El Victoria de Girón
+1|¿En qué deporte brillaron las Morenas del Caribe?|Voleibol|Baloncesto|Atletismo|Judo
+1|¿Qué cubano fue campeón mundial de ajedrez?|José Raúl Capablanca|Leinier Domínguez|Lázaro Bruzón|Silvino García
+1|¿Qué luchador cubano ganó su quinto oro olímpico seguido en París 2024?|Mijaín López|Luis Orta|Ismael Borrero|Alejandro Valdés
+1|¿Qué deporte hizo famoso a Teófilo Stevenson?|El boxeo|La pelota|La lucha|El judo
+1|¿Cómo les dicen a los peloteros de Pinar del Río?|Vegueros|Avispas|Leones|Tigres
+2|¿Quién tiene el récord mundial de salto de altura, con 2,45 metros?|Javier Sotomayor|Alberto Juantorena|Iván Pedroso|Dayron Robles
+2|¿En qué Juegos Olímpicos ganó Juantorena los 400 y los 800 metros?|Montreal 1976|Moscú 1980|Múnich 1972|México 1968
+2|¿Qué equipo de pelota es el de las Avispas?|Santiago de Cuba|Holguín|Guantánamo|Granma
+2|¿A qué pelotero cubano le dicen "El Duque"?|Orlando Hernández|Liván Hernández|José Contreras|Aroldis Chapman
+2|¿Qué lanzador cubano tiró la bola más rápida medida en las Grandes Ligas?|Aroldis Chapman|José Contreras|Liván Hernández|Raisel Iglesias
+2|¿A qué tercera base de Pinar del Río le decían "El Niño"?|Omar Linares|Luis Giraldo Casanova|Alfonso Urquiola|Orestes Kindelán
+2|¿Cuántos oros olímpicos seguidos ganó el voleibol femenino de Cuba?|3|2|4|5
+2|¿En qué ciudad está el Palmar de Junco, el terreno de pelota más antiguo de Cuba?|Matanzas|La Habana|Cárdenas|Cienfuegos
+2|¿Qué cubana ganó plata en los 800 metros de Atlanta 1996 tras un grave accidente?|Ana Fidelia Quirot|Zulia Calatayud|Driulis González|Yargelis Savigne
+2|¿Qué cubano ganó los 110 metros con vallas en Pekín 2008?|Dayron Robles|Anier García|Orlando Ortega|Emilio Valle
+2|¿En qué Juegos fue la pelota deporte oficial por primera vez, con oro para Cuba?|Barcelona 1992|Atlanta 1996|Los Ángeles 1984|Seúl 1988
+3|¿Quién es el máximo jonronero de las Series Nacionales, con 487?|Orestes Kindelán|Omar Linares|Lázaro Junco|Antonio Muñoz
+3|¿Quién ganó oro para Cuba en 110 metros con vallas en Sídney 2000?|Anier García|Dayron Robles|Iván Pedroso|Yoelbi Quesada
+3|¿Qué judoca cubana ganó oro en Londres 2012 en más de 78 kilos?|Idalys Ortiz|Driulis González|Legna Verdecia|Yanet Bermoy
+3|¿Quién fue el primer cubano campeón mundial de boxeo profesional, en 1931?|Kid Chocolate|Kid Gavilán|Mantequilla Nápoles|Sugar Ramos
+3|¿En qué deporte ganó Ramón Fonst el primer oro olímpico de Cuba, en 1900?|Esgrima|Tiro|Natación|Boxeo
+3|¿Qué cubana fue la primera latinoamericana en ganar un oro olímpico, en Moscú 1980?|María Caridad Colón|Ana Fidelia Quirot|Mireya Luis|Aurelia Pentón
+3|¿A qué pelotero llamaban "El Cometa Cubano"?|Minnie Miñoso|Tony Oliva|Martín Dihigo|Luis Tiant

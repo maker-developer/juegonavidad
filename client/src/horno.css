@@ -1,0 +1,3 @@
+/* Las piezas en 3D son fotos: ocupan el mismo hueco que el dibujo plano y ya traen su luz. */
+.pieza { object-fit: contain; -webkit-user-drag: none; }
+.viva { position: relative; } .viva > .ico { width: 100%; height: 100%; margin: 0; } .viva > b { position: absolute; opacity: 0; background-repeat: no-repeat; pointer-events: none; }

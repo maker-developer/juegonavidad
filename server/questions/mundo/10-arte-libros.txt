@@ -1,0 +1,31 @@
+# Arte y libros
+1|¿Quién pintó la "Mona Lisa"?|Leonardo da Vinci|Miguel Ángel|Rafael|Botticelli
+1|¿Quién escribió "Don Quijote de la Mancha"?|Miguel de Cervantes|Lope de Vega|Francisco de Quevedo|Calderón de la Barca
+1|¿Quién escribió "Romeo y Julieta"?|William Shakespeare|Charles Dickens|Oscar Wilde|Jane Austen
+1|¿Qué pintor se cortó una oreja?|Vincent van Gogh|Pablo Picasso|Claude Monet|Paul Gauguin
+1|¿Quién escribió los libros de Harry Potter?|J. K. Rowling|J. R. R. Tolkien|Suzanne Collins|C. S. Lewis
+1|¿En qué museo está la "Mona Lisa"?|En el Louvre|En el Prado|En el Museo Británico|En la Galería Uffizi
+1|¿Qué pierde Cenicienta al salir corriendo del baile?|Un zapato|Un anillo|Un guante|Una corona
+1|¿Qué detective vive en Baker Street?|Sherlock Holmes|Hércules Poirot|Philip Marlowe|El padre Brown
+1|¿Qué pintora mexicana es famosa por sus autorretratos?|Frida Kahlo|Remedios Varo|Leonora Carrington|María Izquierdo
+1|¿Qué color sale al mezclar pintura azul y amarilla?|Verde|Morado|Naranja|Marrón
+2|¿Quién escribió "El principito"?|Antoine de Saint-Exupéry|Julio Verne|Victor Hugo|Roald Dahl
+2|¿Quién pintó el "Guernica"?|Pablo Picasso|Salvador Dalí|Joan Miró|Francisco de Goya
+2|¿Quién escribió "Cien años de soledad"?|Gabriel García Márquez|Mario Vargas Llosa|Julio Cortázar|Isabel Allende
+2|¿Quién pintó el techo de la Capilla Sixtina?|Miguel Ángel|Rafael|Leonardo da Vinci|Caravaggio
+2|¿Quién pintó "La noche estrellada"?|Vincent van Gogh|Claude Monet|Edvard Munch|Paul Cézanne
+2|¿Quién pintó "El grito"?|Edvard Munch|Vincent van Gogh|Gustav Klimt|Egon Schiele
+2|¿Quién pintó los relojes blandos de "La persistencia de la memoria"?|Salvador Dalí|Pablo Picasso|René Magritte|Joan Miró
+2|¿Quién escribió "La vuelta al mundo en ochenta días"?|Julio Verne|H. G. Wells|Victor Hugo|Alejandro Dumas
+2|¿Quién escribió "Drácula"?|Bram Stoker|Mary Shelley|Edgar Allan Poe|Stephen King
+2|¿Qué arquitecto diseñó la Sagrada Familia de Barcelona?|Antoni Gaudí|Le Corbusier|Santiago Calatrava|Frank Gehry
+2|¿En qué ciudad está el "David" original de Miguel Ángel?|Florencia|Roma|Venecia|Milán
+2|¿Quién escribió "Frankenstein"?|Mary Shelley|Bram Stoker|Edgar Allan Poe|Emily Brontë
+2|¿Cómo se llama el caballo de don Quijote?|Rocinante|Babieca|Bucéfalo|Pegaso
+2|¿Quién pintó "Las meninas"?|Diego Velázquez|Francisco de Goya|El Greco|Murillo
+2|¿Quién escribió la novela "1984"?|George Orwell|Aldous Huxley|Ray Bradbury|H. G. Wells
+3|¿Quién escribió "Crimen y castigo"?|Fiódor Dostoievski|León Tolstói|Antón Chéjov|Nikolái Gógol
+3|¿Quién pintó "La joven de la perla"?|Johannes Vermeer|Rembrandt|Frans Hals|Jan van Eyck
+3|¿Quién esculpió "El pensador"?|Auguste Rodin|Donatello|Bernini|Constantin Brancusi
+3|¿Quién escribió sobre un hombre que despierta convertido en insecto?|Franz Kafka|Albert Camus|Thomas Mann|Hermann Hesse
+3|¿Quién escribió "La divina comedia"?|Dante Alighieri|Petrarca|Boccaccio|Virgilio

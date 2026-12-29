@@ -1,0 +1,26 @@
+# Comida cubana
+1|¿Qué llevan los "moros y cristianos"?|Arroz y frijoles negros|Arroz y garbanzos|Arroz y lentejas|Arroz y maíz
+1|¿De qué carne se hace la ropa vieja cubana?|De res|De cerdo|De pollo|De chivo
+1|¿Qué hierba lleva el mojito?|Hierbabuena|Orégano|Albahaca|Cilantro
+1|¿Qué lleva sobre todo el mojo de la yuca?|Ajo y naranja agria|Tomate y queso|Mayonesa|Leche de coco
+1|¿Qué son los tostones?|Plátano verde frito y aplastado|Pan tostado con ajo|Yuca frita|Maíz tostado
+1|¿Cuál es la heladería más famosa de La Habana?|Coppelia|El Floridita|La Bodeguita|Tropicana
+1|¿De qué se saca el guarapo?|De la caña de azúcar|Del coco|De la piña|Del maíz
+1|¿Qué lleva un "Cuba libre"?|Ron, cola y limón|Ron, piña y coco|Ron, menta y soda|Ron y café
+1|¿Cómo le dicen a la papaya en La Habana?|Fruta bomba|Mamey|Guanábana|Melón de palo
+1|¿De qué fruta son los casquitos que se comen con queso?|De guayaba|De mango|De piña|De limón
+1|¿Qué animal sale en la etiqueta del ron Bacardí?|Un murciélago|Un caimán|Un gallo|Un toro
+2|¿Qué lleva un sándwich cubano además de jamón, cerdo y queso suizo?|Pepinillo y mostaza|Aguacate|Huevo frito|Piña y kétchup
+2|¿Qué se le echa al arroz con pollo cubano para que quede amarillo?|Bijol|Canela|Laurel|Clavo de olor
+2|¿Qué es la "vaca frita" cubana?|Carne de res desmenuzada y frita|Un bistec empanizado|Hígado frito|Una hamburguesa
+2|¿Qué es el ajiaco cubano?|Un caldo con viandas y carnes|Una salsa de ají|Un postre|Un arroz con mariscos
+2|En Oriente, ¿con qué frijoles se hace el congrí tradicional?|Colorados|Negros|Blancos|Garbanzos
+2|¿Qué lleva la canchánchara?|Aguardiente, miel y limón|Ron, coco y piña|Ron, menta y soda|Cerveza y tomate
+2|¿De qué es el famoso cucurucho de Baracoa?|De coco|De maní|De guayaba|De helado
+2|¿De qué se hace el casabe?|De yuca|De maíz|De plátano|De boniato
+2|¿Qué es el pru oriental?|Un refresco fermentado de raíces|Un dulce de leche|Un guiso de chivo|Un pan de maíz
+2|¿En qué ciudad nació el ron Bacardí, en 1862?|Santiago de Cuba|La Habana|Matanzas|Cienfuegos
+2|¿Qué bar habanero se presenta como "la cuna del daiquirí"?|El Floridita|La Bodeguita del Medio|Sloppy Joe's|Dos Hermanos
+3|¿De dónde viene el nombre del trago daiquirí?|De una playa y unas minas cerca de Santiago|De un pirata francés|De un barrio de La Habana|De una fruta taína
+3|¿De qué provincia es la famosa caldosa de Kike y Marina?|Las Tunas|Holguín|Camagüey|Granma
+3|¿Qué es el matajíbaro?|Plátano machacado con chicharrones|Un ron casero|Un dulce de maní|Una sopa de pescado

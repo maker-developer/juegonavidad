@@ -1,0 +1,34 @@
+# Comida del mundo
+1|¿De qué país es el sushi?|Japón|China|Corea del Sur|Vietnam
+1|¿De qué país es la pizza napolitana?|Italia|Grecia|Estados Unidos|Francia
+1|¿De qué se hace el chocolate?|Del cacao|Del café|De la vainilla|Del coco
+1|¿De qué país son los tacos al pastor?|México|Perú|Colombia|España
+1|¿Cuál es el ingrediente principal del guacamole?|Aguacate (palta)|Tomate|Pepino|Limón
+1|¿De qué fruta se hace normalmente el vino?|De la uva|De la manzana|De la ciruela|De la cereza
+1|¿De qué país es la paella?|España|Portugal|Italia|Marruecos
+1|¿De qué cereal se hace normalmente el pan blanco?|Trigo|Maíz|Arroz|Avena
+1|¿Qué dos ingredientes nunca faltan en una tortilla española?|Huevo y papa (patata)|Harina y queso|Arroz y pollo|Pan y leche
+1|¿Qué hace que la masa del pan suba?|La levadura|La sal|El aceite|El agua fría
+1|¿Qué lleva un capuchino además de café?|Leche|Coco|Miel|Limón
+1|¿De qué fruto sale el aceite de oliva?|De la aceituna|Del girasol|De la almendra|De la soja
+2|¿Cuál es la especia más cara del mundo?|El azafrán|La canela|La pimienta|El orégano
+2|¿De qué se hace el hummus?|De garbanzos|De lentejas|De berenjena|De frijoles
+2|¿Qué hierba lleva el pesto genovés?|Albahaca|Perejil|Cilantro|Menta
+2|¿De qué país es el kimchi?|Corea|Japón|Tailandia|Vietnam
+2|¿De qué país es el goulash?|Hungría|Polonia|Alemania|Rusia
+2|¿De qué planta se saca el tequila?|Del agave|De la caña|Del maíz|Del nopal
+2|¿Qué país tiene la feijoada como plato típico?|Brasil|Argentina|Chile|Venezuela
+2|¿Cuál es la bebida más consumida del mundo después del agua?|El té|El café|La cerveza|El vino
+2|¿De qué país es el queso feta?|Grecia|Italia|Francia|España
+2|¿De qué se hace el tofu?|De soya (soja)|De arroz|De leche de vaca|De trigo
+2|¿Qué pasta verde y picante acompaña al sushi?|El wasabi|El jengibre|El nori|El miso
+2|¿De dónde es originaria la papa (patata)?|De los Andes|De Irlanda|De Rusia|De China
+2|¿Qué país produce más café?|Brasil|Colombia|Vietnam|Etiopía
+2|¿Cómo se le dice a la pasta cocida que queda firme al morderla?|Al dente|Al pesto|Al forno|Al fresco
+3|¿Con leche de qué animal se hace la mozzarella tradicional de Campania?|De búfala|De cabra|De oveja|De yegua
+3|¿De qué país son los pierogi, una pasta rellena?|Polonia|Portugal|Grecia|Noruega
+3|¿De qué país es originario el café arábica?|Etiopía|Brasil|Colombia|Indonesia
+3|¿Qué ingrediente le da el color amarillo al curri en polvo?|La cúrcuma|La mostaza|El comino|El jengibre
+3|¿Qué es el "fugu", que en Japón solo preparan cocineros con licencia?|Un pez globo|Un pulpo|Un hongo|Una medusa
+3|¿De qué país es originaria la nuez de macadamia?|Australia|Brasil|India|Sudáfrica
+3|¿Qué escala mide lo picante que es un chile?|Scoville|Richter|Kelvin|Beaufort

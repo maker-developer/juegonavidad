@@ -1,0 +1,4 @@
+/* Una carta: papel con su canto y su sombra. Mide lo que mida `--c`, el ancho. */
+.cu-naipe { position: relative; display: block; width: var(--c); height: calc(var(--c) * 1.4); border-radius: calc(var(--c) * .11); background: linear-gradient(155deg, #fff 30%, #f1ebfb); box-shadow: inset 0 0 0 1px #ffffffd9, 0 calc(var(--c) * .022) 0 #c9bfe2, 0 calc(var(--c) * .06) calc(var(--c) * .12) #0d042659; }
+.cu-naipe > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.cu-naipe.cu-dorso { background: linear-gradient(155deg, #6a52ea, #3d2ab2); box-shadow: inset 0 0 0 1px #ffffff2e, 0 calc(var(--c) * .022) 0 #2a1b80, 0 calc(var(--c) * .06) calc(var(--c) * .12) #0d042659; }

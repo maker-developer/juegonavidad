@@ -1,0 +1,27 @@
+# Baloncesto y béisbol
+1|¿Cuántos jugadores por equipo hay en la cancha de baloncesto?|5|6|7|11
+1|¿Cuántos puntos vale una canasta de muy lejos?|3|2|4|1
+1|¿Con qué equipo ganó Michael Jordan sus seis títulos?|Chicago Bulls|Los Angeles Lakers|Boston Celtics|Miami Heat
+1|¿En qué equipo jugó siempre Kobe Bryant?|Los Angeles Lakers|Chicago Bulls|Miami Heat|New York Knicks
+1|¿Cómo se llama la gran final del fútbol americano?|Super Bowl|Serie Mundial|Copa Stanley|Final Four
+1|¿Cuántos strikes hacen un ponche en el béisbol?|3|4|2|5
+1|¿A quién llaman "King James"?|LeBron James|James Harden|Stephen Curry|Magic Johnson
+2|¿Cuántas entradas tiene un juego normal de béisbol?|9|7|10|12
+2|¿Quién ha metido más triples en la historia de la NBA?|Stephen Curry|Ray Allen|Kobe Bryant|LeBron James
+2|¿Qué equipo ha ganado más Series Mundiales de béisbol?|New York Yankees|Boston Red Sox|Chicago Cubs|St. Louis Cardinals
+2|¿Qué japonés batea y lanza en las Grandes Ligas?|Shohei Ohtani|Ichiro Suzuki|Hideki Matsui|Hideo Nomo
+2|¿De qué ciudad son los Celtics?|Boston|Chicago|Detroit|Filadelfia
+2|¿Quién es el máximo anotador de la historia de la NBA?|LeBron James|Kareem Abdul-Jabbar|Michael Jordan|Karl Malone
+2|¿Qué chino de 2,29 metros jugó en los Houston Rockets?|Yao Ming|Yi Jianlian|Wang Zhizhi|Sun Yue
+2|¿De qué país es Manu Ginóbili?|Argentina|Italia|España|Uruguay
+2|¿Qué hermanos españoles ganaron títulos en la NBA?|Los Gasol|Los Hernangómez|Los Reyes|Los Márquez
+2|¿En qué Juegos Olímpicos jugó el primer "Dream Team"?|Barcelona 1992|Atlanta 1996|Seúl 1988|Los Ángeles 1984
+2|¿A qué altura está el aro de baloncesto?|3,05 metros|2,75 metros|3,50 metros|2,90 metros
+3|¿Cuántos puntos metió Wilt Chamberlain en un solo partido?|100|81|73|92
+3|¿Quién rompió la barrera racial de las Grandes Ligas en 1947?|Jackie Robinson|Willie Mays|Hank Aaron|Satchel Paige
+3|¿Qué beisbolista murió en 1972 llevando ayuda a Nicaragua?|Roberto Clemente|Orlando Cepeda|Lou Gehrig|Juan Marichal
+3|¿Quién ganó 11 anillos de la NBA como jugador?|Bill Russell|Michael Jordan|Kareem Abdul-Jabbar|Robert Horry
+3|¿A quién llamaban "el Bambino"?|Babe Ruth|Lou Gehrig|Joe DiMaggio|Mickey Mantle
+3|¿Cuántos Super Bowl ganó Tom Brady?|7|5|6|4
+3|¿De qué país es Luka Dončić?|Eslovenia|Serbia|Croacia|Eslovaquia
+3|¿Qué es un "juego perfecto" en el béisbol?|Que ningún rival llegue a base|Ganar por diez carreras|Batear un jonrón por entrada|Jugar sin que llueva

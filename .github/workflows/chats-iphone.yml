@@ -1,0 +1,61 @@
+name: Chats en iPhone
+# Un dedo de verdad en los chats, en un iPhone simulado con su Safari: desplazar, escribir, enviar, irse y volver. Solo corre si cambia la prueba.
+on:
+  push:
+    paths: ['test/iphone-chats/**', '.github/workflows/chats-iphone.yml']
+permissions:
+  contents: write # para dejar lo apuntado en un borrador de release
+concurrency:
+  group: chats-iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tocar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ios: '26', mac: macos-latest }
+          - { ios: '27', mac: xcode-27 }
+    name: tocar (iOS ${{ matrix.ios }})
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        run: |
+          mkdir -p /tmp/mirar
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          l = sorted((k, x['udid']) for k, v in d.items() if 'iOS-${{ matrix.ios }}' in k for x in v if x['name'].endswith('Pro Max'))
+          print(l[-1][1])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          # Con menos movimiento, la prueba no se queda esperando a que la mesa del inicio pare. Y el teclado entra sin su explicación.
+          (xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
+           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+           xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true) &
+          curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xg.zip && unzip -qo /tmp/xg.zip -d /tmp/xg
+          (cd test/iphone-chats && /tmp/xg/xcodegen/bin/xcodegen generate)
+          for i in 1 2 3; do npm ci --no-audit --no-fund --loglevel=error && break; [ "$i" -lt 3 ] || exit 1; sleep 10; done
+          npm run build
+          wait
+      - name: Compilar la prueba
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project test/iphone-chats/Chats.xcodeproj -scheme Chats -destination "id=$UDID" -derivedDataPath dd 2>&1 | tee /tmp/mirar/compilar.txt | grep -E "error:|\*\* " | sort -u
+      - name: Tocar
+        timeout-minutes: 14
+        run: |
+          npx tsx test/iphone-chats/servidor.mts > /tmp/mirar/servidor.txt 2>&1 &
+          for _ in $(seq 90); do [ -f /tmp/mirar/listo ] && break; sleep 1; done
+          [ -f /tmp/mirar/listo ] || { cat /tmp/mirar/servidor.txt; echo "El juego no arrancó"; exit 1; }
+          set -o pipefail
+          xcodebuild test-without-building -project test/iphone-chats/Chats.xcodeproj -scheme Chats -destination "id=$UDID" -derivedDataPath dd -resultBundlePath tocar.xcresult 2>&1 | tee /tmp/mirar/consola.txt | grep -E "error:|Test Case|\*\* "
+      - name: Dejar lo apuntado en un borrador de release
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          echo "${{ github.sha }}" > /tmp/mirar/commit.txt
+          xcrun xcresulttool export attachments --path tocar.xcresult --output-path /tmp/mirar/pasos || true
+          (cd /tmp/mirar && zip -qr "$GITHUB_WORKSPACE/chats-ios${{ matrix.ios }}.zip" .)
+          gh release upload pruebas-ios "chats-ios${{ matrix.ios }}.zip" --clobber

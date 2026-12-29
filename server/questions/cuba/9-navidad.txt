@@ -1,0 +1,18 @@
+# Fiestas y creencias
+1|¿Cuál es la carne reina de la Nochebuena cubana?|El puerco asado|El bacalao|El pavo|El cordero
+1|¿Qué tiran muchos cubanos a la calle a medianoche del 31 de diciembre?|Un cubo de agua|Un plato|Un zapato|Un puñado de sal
+1|¿Con qué le dan la vuelta a la manzana el 31 quienes quieren viajar?|Con una maleta|Con una escoba|Con un paraguas|Con una vela
+1|¿Qué se quema el 31 de diciembre para despedir lo malo del año?|Un muñeco|Un sombrero|Una guitarra|Un colchón
+1|¿Cuántas uvas se comen a medianoche el 31 de diciembre?|12|7|10|24
+1|¿Quién es la patrona de Cuba?|La Virgen de la Caridad del Cobre|La Virgen de Regla|La Virgen de Guadalupe|Santa Bárbara
+1|¿En qué provincia está el santuario del Cobre?|Santiago de Cuba|La Habana|Granma|Holguín
+1|¿Qué día se celebra a San Lázaro en El Rincón?|17 de diciembre|4 de diciembre|8 de septiembre|24 de diciembre
+2|¿Qué bebida de huevo, leche condensada y ron se toma en Cuba en Navidad?|Crema de vie|Canchánchara|Guarapo|Aliñao
+2|¿En qué pueblo son famosas las parrandas del 24 de diciembre?|Remedios|Trinidad|Viñales|Baracoa
+2|¿Qué día es el de la Caridad del Cobre?|8 de septiembre|17 de diciembre|4 de diciembre|7 de septiembre
+2|¿Con qué orisha se identifica a Santa Bárbara?|Changó|Ochún|Yemayá|Elegguá
+2|¿Con qué orisha se identifica a la Virgen de la Caridad?|Ochún|Yemayá|Oyá|Obatalá
+2|¿Con qué orisha se identifica a la Virgen de Regla?|Yemayá|Ochún|Oyá|Changó
+2|¿Con qué orisha se identifica a San Lázaro?|Babalú Ayé|Changó|Oggún|Orula
+2|¿La visita de qué papa hizo que el 25 de diciembre volviera a ser feriado en Cuba?|Juan Pablo II|Benedicto XVI|Francisco|Pablo VI
+3|¿Qué dos barrios compiten en las parrandas de Remedios?|San Salvador y El Carmen|La Loma y El Llano|El Cristo y La Ceiba|San José y Santa Ana

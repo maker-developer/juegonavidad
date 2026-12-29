@@ -1,0 +1,372 @@
+# Animales|huella|grande pequeño rápido salvaje patas bonito peligroso selva comer ruido
+perro
+gato
+caballo
+vaca
+gallina
+elefante
+jirafa
+león
+tigre
+mono
+oso
+serpiente
+cocodrilo
+tortuga
+conejo
+ratón
+murciélago
+búho/lechuza
+abeja
+mariposa
+araña
+hormiga
+pingüino
+camello
+# Comida|pizza|rico caliente plato hambre mesa salado cocina familia cena sabor
+pizza
+hamburguesa
+sopa
+ensalada
+arroz
+huevo
+queso
+pan
+chocolate
+helado
+galleta
+pastel/torta/tarta
+espagueti/espaguetis/pasta
+miel
+sal
+sushi
+taco
+salchicha/perro caliente/hot dog
+mantequilla
+yogur
+# Frutas y verduras|manzana|dulce verde fresco jugo color semilla cáscara árbol sano postre
+manzana
+plátano/banana/banano/guineo
+naranja
+limón
+piña/ananá
+sandía/melón de agua
+uva
+mango
+coco
+aguacate/palta
+tomate/jitomate
+cebolla
+ajo
+zanahoria
+lechuga
+maíz/elote/choclo
+calabaza/zapallo
+pepino
+# Lugares|lugar|gente visita grande ruido entrada silencio ciudad esperar abierto fila
+hospital
+escuela/colegio
+playa
+iglesia
+museo
+cine
+aeropuerto
+biblioteca
+supermercado
+farmacia
+banco
+cárcel/prisión
+zoológico/zoo
+circo
+gimnasio
+hotel
+restaurante
+cementerio
+castillo
+desierto
+bosque
+volcán
+isla
+puente
+# Países|mundo|bandera lejos calor frío famoso comida idioma viaje historia fútbol
+México
+España
+Italia
+Francia
+Japón
+China
+Brasil
+Argentina
+Estados Unidos
+Rusia
+Egipto
+India
+Grecia
+Alemania
+Australia
+Cuba
+Canadá
+Inglaterra/Reino Unido/Gran Bretaña
+# Transporte|taxi|rápido viaje motor ruedas lejos asiento gente ruido caro calle
+avión
+barco
+tren
+bicicleta/bici
+motocicleta/moto
+taxi
+autobús/bus/guagua/colectivo
+helicóptero
+camión
+ambulancia
+submarino
+cohete
+metro/subterráneo
+globo aerostático/globo
+tractor
+patineta/monopatín/skate
+velero
+trineo
+# Deportes|deportes|equipo correr fuerza sudor medalla público reglas agua pelota piernas
+fútbol
+baloncesto/básquetbol/básquet/basket
+béisbol/pelota
+tenis
+boxeo
+natación
+voleibol/vóley
+ciclismo
+golf
+gimnasia
+surf
+esquí
+judo
+karate
+maratón
+rugby
+atletismo
+patinaje
+# Música|musica|sonido ritmo cuerdas banda manos fuerte bailar escenario fiesta voz
+guitarra
+piano
+batería
+violín
+trompeta
+flauta
+tambor
+micrófono
+concierto
+orquesta
+saxofón/saxo
+arpa
+acordeón
+salsa
+rock
+ópera
+tango
+karaoke
+# Cine y televisión|cine|pantalla famoso historia ver sentarse luces actor emoción risa domingo
+palomitas/cotufas/pochoclo/rositas de maíz
+actor/actriz
+telenovela/novela
+noticiero/noticias/telediario/informativo
+director/directora
+dibujos animados/caricaturas/muñequitos
+documental
+película de terror/terror
+comedia
+superhéroe
+vaquero/cowboy
+control remoto/mando/mando a distancia
+alfombra roja
+estreno
+villano
+subtítulos
+# El cuerpo|cerebro|parte usar dolor dos piel importante mover cuidar interior sangre
+corazón
+cerebro
+ojo
+nariz
+boca
+oreja/oído
+mano
+pie
+rodilla
+codo
+estómago
+espalda
+lengua
+diente/muela
+pelo/cabello
+dedo
+hueso
+ombligo
+hombro
+uña
+# La casa|casa|diario comprar habitación cómodo limpio usar familia blanco puerta noche
+cama
+espejo
+nevera/refrigerador/frigorífico/heladera/refrigeradora
+lavadora/lavarropas
+sofá/sillón
+ventana
+escalera
+ducha
+inodoro/retrete/taza/váter/poceta
+lámpara
+almohada
+alfombra
+escoba
+cuchara
+tenedor
+licuadora/batidora
+reloj
+puerta
+silla
+balcón
+ventilador
+basura
+# La escuela|birrete|estudiar niños papel mochila clase aprender difícil escribir mañana mesa
+lápiz
+cuaderno/libreta
+mochila
+profesor/profesora/maestro/maestra
+examen/prueba
+recreo
+pizarra/pizarrón
+libro
+tijeras/tijera
+regla
+diccionario
+goma de borrar/borrador/goma
+uniforme
+matemáticas/matemática
+tarea/deberes
+calculadora
+graduación
+mapa
+# Tecnología|movil|pantalla botón moderno cable batería rápido trabajo caro usar mensaje
+teléfono/móvil/celular
+computadora/ordenador/computador
+televisor/televisión/tele
+robot
+internet
+cámara
+videojuego/videojuegos
+contraseña/clave
+satélite
+drone/dron
+impresora
+audífonos/auriculares/cascos
+inteligencia artificial/ia
+radio
+wifi
+correo electrónico/correo/email
+calendario
+cargador
+# El mar|pez|agua azul sal profundo olas arena nadar barco verano frío
+tiburón
+ballena
+delfín
+pulpo
+cangrejo
+sirena
+ancla
+pirata
+concha/caracola/caracol
+arena
+ola
+faro
+coral
+estrella de mar
+medusa/aguamala
+marinero
+salvavidas
+buzo
+tsunami/maremoto
+pescador
+# Fiestas y celebraciones|cumple|alegría familia noche regalos música amigos comida reír año invitados
+cumpleaños
+boda
+Navidad
+Halloween
+carnaval
+piñata
+globo
+regalo
+fuegos artificiales
+disfraz
+brindis
+bautizo
+Año Nuevo/fin de año/Nochevieja
+luna de miel
+serenata
+velas/vela
+payaso
+desfile
+# Cuentos y fantasía|corona|magia niños antiguo poder miedo bosque libro sueño malo volar
+dragón
+bruja
+princesa
+fantasma
+vampiro
+unicornio
+hada
+gigante
+duende
+genio
+varita mágica/varita
+hombre lobo
+lobo
+zombi/zombie
+mago
+rey
+caballero
+tesoro
+espada
+ogro
+momia
+Santa Claus/Papá Noel/San Nicolás
+# El cielo y el clima|luna|arriba grande noche día frío brillar lejos azul mirar verano
+sol
+luna
+estrella
+nube
+lluvia
+nieve
+arcoíris
+relámpago/rayo
+huracán/ciclón
+viento
+tornado
+niebla/neblina
+eclipse
+planeta
+paracaídas
+astronauta
+granizo
+amanecer
+# Cosas|paraguas|usar comprar pequeño bolsillo mano perder casa útil guardar metal
+paraguas/sombrilla
+llave
+dinero
+maleta/valija
+gafas/lentes/anteojos/espejuelos
+sombrero
+zapato
+anillo
+billetera/cartera
+martillo
+candado
+vela
+perfume
+brújula
+tarjeta de crédito
+encendedor/mechero/fosforera
+aguja
+corbata
+abanico
+cepillo de dientes
+imán
+binoculares/prismáticos
+hamaca
+periódico/diario

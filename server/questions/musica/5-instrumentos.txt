@@ -1,0 +1,27 @@
+# Instrumentos y ritmos
+1|¿Qué instrumento tiene teclas blancas y negras?|El piano|El arpa|La flauta|El violín
+1|¿Qué instrumento típico de Escocia lleva una bolsa de aire?|La gaita|El acordeón|La armónica|El arpa
+1|¿Cuántas notas musicales hay, de do a si?|7|5|8|10
+1|¿Qué nota va después de "fa"?|Sol|Mi|La|Re
+1|¿De qué país es la samba?|Brasil|Portugal|Argentina|Angola
+1|¿Con qué se toca normalmente el violín?|Con un arco|Con una púa|Con baquetas|Con un pedal
+1|¿A qué familia pertenecen los tambores?|Percusión|Cuerda|Viento|Teclado
+1|¿Qué instrumento inventó el belga Adolphe Sax?|El saxofón|El clarinete|El acordeón|La trompeta
+2|¿En qué ciudad nació el jazz?|Nueva Orleans|Nueva York|Chicago|Memphis
+2|¿De qué país es la bachata?|República Dominicana|Puerto Rico|Colombia|Venezuela
+2|¿De qué país es el sitar?|India|Egipto|China|Turquía
+2|¿Qué guitarrita de cuatro cuerdas es típica de Hawái?|El ukelele|El banjo|La mandolina|El charango
+2|¿Cuántas líneas tiene un pentagrama?|5|4|6|7
+2|¿Cuántas cuerdas tiene un violín?|4|5|6|3
+2|¿Qué significa "piano" en una partitura?|Suave|Rápido|Fuerte|Lento
+2|¿De qué país es la balalaica?|Rusia|Grecia|Hungría|Polonia
+2|¿Qué instrumento tocaba Louis Armstrong?|La trompeta|El saxofón|El piano|El clarinete
+2|¿Qué instrumento tocaba Paco de Lucía?|La guitarra|El cajón|El violín|El piano
+3|¿A qué familia pertenece el saxofón?|Viento madera|Viento metal|Percusión|Cuerda
+3|¿Cuántos pedales tiene un arpa de concierto?|7|3|5|10
+3|¿Qué instrumento da la nota para que afine la orquesta?|El oboe|La flauta|El arpa|La trompa
+3|¿Qué instrumento electrónico suena sin que nadie lo toque con las manos?|El theremín|El sintetizador|El mellotrón|El vocoder
+3|¿Qué instrumento andino se hacía con un caparazón de armadillo?|El charango|La quena|La zampoña|El bombo
+3|¿Qué pueblo toca el didgeridoo, un tubo largo de madera?|Los aborígenes australianos|Los maoríes|Los zulúes|Los inuit
+3|¿En qué ciudad italiana hacía sus violines Stradivari?|Cremona|Florencia|Bolonia|Verona
+3|¿Qué instrumento toca Yo-Yo Ma?|El violonchelo|El violín|El piano|El contrabajo

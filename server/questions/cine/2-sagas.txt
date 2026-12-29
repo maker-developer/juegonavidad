@@ -1,0 +1,24 @@
+# Superhéroes y sagas
+1|¿De qué planeta viene Superman?|Krypton|Marte|Asgard|Tatooine
+1|¿Cuál es el arma de Thor?|Un martillo|Una lanza|Un escudo|Un látigo
+1|¿A qué villano de "Harry Potter" nadie se atreve a nombrar?|A Voldemort|A Draco Malfoy|A Sauron|A Drácula
+1|¿Cómo se llama el mayordomo de Batman?|Alfred|Jarvis|Watson|Gordon
+1|¿Quién es el padre de Luke Skywalker?|Darth Vader|Yoda|Han Solo|Obi-Wan Kenobi
+1|¿Qué es Groot en "Guardianes de la galaxia"?|Un árbol|Un mapache|Un robot|Una piedra
+1|¿Qué superhéroe se vuelve enorme y verde cuando se enoja?|Hulk|Thor|Flash|Aquaman
+2|¿Qué villano quiere reunir las seis gemas del infinito?|Thanos|Ultrón|Loki|Magneto
+2|¿Qué actriz hace de Hermione en "Harry Potter"?|Emma Watson|Emma Stone|Emma Roberts|Emma Thompson
+2|¿Quién es la Mujer Maravilla (Wonder Woman) en la película de 2017?|Gal Gadot|Scarlett Johansson|Brie Larson|Zoe Saldaña
+2|¿Qué actor hizo del Joker en la película de Batman de 2008?|Heath Ledger|Joaquin Phoenix|Jack Nicholson|Jared Leto
+2|¿Qué actor hace de Wolverine (Lobezno) en el cine?|Hugh Jackman|Ryan Reynolds|Chris Evans|Russell Crowe
+2|¿Cómo se llama la nave de Han Solo?|Halcón Milenario|Estrella de la Muerte|Enterprise|Nautilus
+2|¿Cómo se llama la arquera de "Los juegos del hambre"?|Katniss|Bella|Tris|Arwen
+2|¿En qué país se rodó la trilogía de "El señor de los anillos"?|Nueva Zelanda|Irlanda|Islandia|Escocia
+2|¿Quién fue el primer James Bond del cine?|Sean Connery|Roger Moore|Pierce Brosnan|Timothy Dalton
+3|¿De qué metal es el escudo del Capitán América en las películas?|Vibranio|Adamantio|Titanio|Acero
+3|¿Quién dirigió las tres películas de Spider-Man con Tobey Maguire?|Sam Raimi|Marc Webb|Jon Watts|Bryan Singer
+3|¿Qué actor ponía la voz original de Darth Vader?|James Earl Jones|David Prowse|Alec Guinness|Morgan Freeman
+3|¿Qué actor hace de Sirius Black en "Harry Potter"?|Gary Oldman|Alan Rickman|Ralph Fiennes|David Thewlis
+3|¿En qué año se estrenó la primera película de "Star Wars"?|1977|1972|1980|1984
+2|¿Cuántas películas tiene la saga principal de Harry Potter?|8|7|6|9
+3|¿Quién dirigió la saga "Mad Max"?|George Miller|Peter Weir|Ridley Scott|Paul Verhoeven

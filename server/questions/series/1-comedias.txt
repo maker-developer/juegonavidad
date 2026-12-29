@@ -1,0 +1,23 @@
+# Comedias
+1|¿A qué se dedican Sheldon y Leonard en "The Big Bang Theory"?|Son físicos|Son médicos|Son abogados|Son cocineros
+1|¿Qué muñeco acompaña a Mr. Bean?|Un osito|Un conejo|Un robot|Un mono
+1|¿Qué animal quería comerse ALF?|El gato|El perro|El conejo|El canario
+1|¿Quién protagonizó "El príncipe del rap" ("El príncipe de Bel-Air")?|Will Smith|Eddie Murphy|Jamie Foxx|Chris Rock
+1|¿Qué colombiana hace de Gloria en "Modern Family"?|Sofía Vergara|Shakira|Karol G|Catalina Sandino
+1|¿Qué actriz hacía de Rachel en "Friends"?|Jennifer Aniston|Courteney Cox|Lisa Kudrow|Cameron Diaz
+1|¿Qué personaje de "The Big Bang Theory" tuvo una serie sobre su niñez?|Sheldon|Leonard|Howard|Raj
+2|¿Cómo se llama la cafetería de "Friends"?|Central Perk|Café Nervosa|Monk's|Luke's
+2|¿Qué vende la empresa de "The Office"?|Papel|Seguros|Muebles|Computadoras
+2|¿Qué deporte entrena Ted Lasso en Inglaterra?|Fútbol|Rugby|Críquet|Boxeo
+2|¿Quién es el hermano de Monica en "Friends"?|Ross|Chandler|Joey|Gunther
+2|¿De qué planeta venía ALF?|Melmac|Krypton|Vulcano|Ork
+2|¿Cuántas veces dice Sheldon "Penny" cuando toca a su puerta?|3|2|5|7
+2|¿Cuántas temporadas tuvo "Friends"?|10|8|12|7
+2|¿Qué actor de "Breaking Bad" hacía del padre en "Malcolm"?|Bryan Cranston|Aaron Paul|Bob Odenkirk|Dean Norris
+3|¿En qué ciudad de Pensilvania está la oficina de "The Office"?|Scranton|Filadelfia|Pittsburgh|Harrisburg
+3|¿En qué ciudad está el bar de "Cheers"?|Boston|Chicago|Nueva York|Seattle
+3|¿Qué comedia es famosa como "la serie sobre nada"?|Seinfeld|Frasier|Friends|Cheers
+3|¿Cómo se llama el bar de "How I Met Your Mother"?|MacLaren's|Paddy's|Moe's|The Drunken Clam
+2|¿Quién sustituyó a Charlie Sheen en "Dos hombres y medio"?|Ashton Kutcher|Neil Patrick Harris|Topher Grace|Jason Bateman
+3|¿Quién creó y protagoniza "Fleabag"?|Phoebe Waller-Bridge|Olivia Colman|Michaela Coel|Tina Fey
+3|¿Cómo se llama el capitán de la comisaría en "Brooklyn Nine-Nine"?|Raymond Holt|Terry Jeffords|Jake Peralta|Charles Boyle

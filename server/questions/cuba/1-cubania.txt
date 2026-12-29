@@ -1,0 +1,27 @@
+# Cubanía
+1|En Cuba, ¿qué es una guagua?|Un autobús|Una fruta|Un bebé|Una guayabera
+1|Si un cubano dice "tengo tremenda pincha", ¿qué tiene?|Mucho trabajo|Mucha hambre|Mucho sueño|Mucho calor
+1|¿Qué es la "jama"?|La comida|La cama|La ropa|La escoba
+1|¿Qué es el "gao"?|La casa|El perro|El dinero|El vecino
+1|¿Qué es un almendrón?|Un carro americano viejo|Un dulce de almendra|Un árbol grande|Un tipo de tabaco
+1|¿Qué hace alguien que está "cogiendo botella"?|Pedir que lo adelanten en un carro|Tomar ron|Recoger envases|Buscar agua
+1|En Cuba, ¿qué es un "yuma"?|Un extranjero|Un tabaco|Un sombrero|Un policía
+1|Si algo es "un arroz con mango", ¿qué es?|Un enredo|Un postre|Una ganga|Un secreto
+1|¿Para qué se usa una jaba?|Para cargar los mandados|Para cocinar|Para pescar|Para barrer
+1|En una casa cubana, ¿qué es la "balita"?|El cilindro de gas|El bombillo|La llave del agua|La olla
+1|¿Qué se pregunta al llegar a una cola en Cuba?|¿El último?|¿El primero?|¿Quién manda aquí?|¿Qué hora es?
+1|¿Qué es un "absorbente" en Cuba?|La pajita para tomar|Una esponja|Un papel|Un pañal
+1|¿Qué son los espejuelos?|Las gafas|Los espejos chiquitos|Las ventanas|Los faros del carro
+1|¿Qué es un "botero" en La Habana?|Un taxista particular|Un pescador|Un zapatero|Un vendedor de botas
+1|Si te dicen "le pusiste la tapa al pomo", ¿qué hiciste?|El colmo, lo último que faltaba|Cerraste una botella|Ganaste un premio|Cocinaste rico
+1|¿Dónde se sienta media Habana a coger fresco frente al mar?|En el Malecón|En el Capitolio|En el Coppelia|En el Parque Central
+1|¿A qué hora se dispara el cañonazo en La Habana?|A las 9 de la noche|A las 12 del día|A las 6 de la tarde|A medianoche
+1|¿Qué era el "camello" en La Habana de los años 90?|Una guagua enorme tirada por una rastra|Un helado doble|Un baile|Un juego de mesa
+2|¿Qué son los "fulas" en la calle cubana?|Los dólares|Los frijoles|Los zapatos|Los mosquitos
+2|¿De dónde salió el nombre de "paladar" para los restaurantes particulares?|De una telenovela brasileña|De una canción|De un libro de cocina|De un anuncio de radio
+2|¿Cuántas fichas tiene el dominó de doble nueve?|55|28|45|60
+2|¿Qué personaje callejero de La Habana tiene una estatua frente al convento de San Francisco?|El Caballero de París|El Hombre Lobo|El Rey del Mambo|El Médico Chino
+2|¿Qué veleta con figura de mujer es símbolo de La Habana?|La Giraldilla|La Milagrosa|La Macorina|La Bayamesa
+2|¿A qué árbol del Templete le dan vueltas los habaneros cada 16 de noviembre?|A una ceiba|A una palma|A un framboyán|A un laurel
+3|¿En qué año se inauguró el Capitolio de La Habana?|1929|1912|1940|1898
+3|¿En honor de qué mujer dicen que se hizo La Giraldilla?|Isabel de Bobadilla|Leonor de Cervantes|La Condesa de Merlín|Isabel la Católica

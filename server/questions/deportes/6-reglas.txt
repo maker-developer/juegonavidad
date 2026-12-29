@@ -1,0 +1,26 @@
+# Reglas del juego
+1|¿En qué deporte se logra un "hoyo en uno"?|El golf|El billar|Los bolos|El críquet
+1|¿Qué pieza hay que defender a toda costa en el ajedrez?|El rey|La reina|La torre|El caballo
+1|¿En qué deporte se usa un taco y bolas de colores?|El billar|El golf|El polo|El hockey
+1|¿Cuántos pinos hay que tumbar en los bolos (boliche)?|10|9|12|8
+1|¿En qué deporte juegan a caballo con mazos largos?|El polo|El críquet|El hockey|El golf
+1|¿Qué deporte se juega en una piscina con porterías?|El waterpolo|La natación artística|El buceo|El remo
+1|¿Qué deporte une nadar, pedalear y correr?|El triatlón|El pentatlón|El decatlón|El maratón
+2|¿Cuántos jugadores tiene un equipo de voleibol de playa?|2|3|4|6
+2|¿Con cuántos puntos se gana un set normal de voleibol?|25|21|15|30
+2|¿Cuántos toques puede dar un equipo de voleibol antes de pasar el balón?|3|2|4|5
+2|¿Cuántos jugadores tiene un equipo en el Mundial de rugby?|15|11|13|7
+2|¿Cuántos jugadores tiene un equipo de balonmano en la cancha?|7|6|5|9
+2|¿Cuántas casillas tiene un tablero de ajedrez?|64|81|100|48
+2|¿Cuántos peones tiene cada jugador al empezar en ajedrez?|8|6|10|12
+2|¿Cuántos kilómetros mide un medio maratón?|21|15|25|30
+2|¿Cómo se llama en golf hacer un golpe menos que el par?|Birdie|Bogey|Eagle|Albatros
+2|¿Cuántos segundos tiene un equipo de la NBA para tirar?|24|30|35|14
+3|¿Cuál es la puntuación perfecta en los bolos?|300|100|200|1000
+3|¿Cuántos palos puede llevar un golfista en la bolsa?|14|10|18|12
+3|¿Cuántos puntos vale la bola negra en el snooker?|7|6|10|5
+3|¿Cuántos jugadores tiene un equipo de críquet?|11|9|13|15
+3|¿Cuántos puntos vale un ensayo (try) en el rugby?|5|3|7|6
+3|¿Cuánto vale el centro exacto de la diana en los dardos?|50|100|25|60
+3|¿Cuántas vallas hay en la carrera de 110 metros?|10|8|12|11
+3|¿Cuántos minutos dura cada tiempo en el balonmano?|30|25|20|45

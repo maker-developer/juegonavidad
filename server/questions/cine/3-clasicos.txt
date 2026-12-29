@@ -1,0 +1,24 @@
+# Clásicos del cine
+1|¿Quién creó a Charlot, el vagabundo de bombín y bastón?|Charles Chaplin|Buster Keaton|Harold Lloyd|Groucho Marx
+1|¿Qué gorila gigante trepa al Empire State?|King Kong|Godzilla|Chewbacca|Chita
+1|¿Qué actriz posó con un vestido blanco que levantaba el aire del metro?|Marilyn Monroe|Grace Kelly|Brigitte Bardot|Sophia Loren
+1|¿Qué boxeador interpreta Sylvester Stallone?|Rocky Balboa|Apollo Creed|Iván Drago|Jake LaMotta
+1|¿Qué usa Indiana Jones además del sombrero?|Un látigo|Una espada|Un arco|Un bastón
+1|¿En qué auto viajan por el tiempo en "Volver al futuro" ("Regreso al futuro")?|Un DeLorean|Un Ferrari|Un Mustang|Un Cadillac
+1|¿Qué cómico mexicano hablaba sin parar y sin decir nada?|Cantinflas|Tin Tan|Chespirito|Capulina
+2|¿De qué color son los zapatos de Dorothy en la película "El mago de Oz"?|Rojos|Plateados|Verdes|Negros
+2|¿De qué película es Escarlata (Scarlett) O'Hara?|Lo que el viento se llevó|Casablanca|Ben-Hur|Rebeca
+2|¿Quién protagoniza "Casablanca" con Ingrid Bergman?|Humphrey Bogart|Cary Grant|Clark Gable|Gary Cooper
+2|¿Quién protagoniza "Desayuno en Tiffany's" ("Desayuno con diamantes")?|Audrey Hepburn|Katharine Hepburn|Elizabeth Taylor|Grace Kelly
+2|¿Qué actor es "el bueno" en "El bueno, el malo y el feo"?|Clint Eastwood|John Wayne|Charles Bronson|Lee Van Cleef
+2|¿Quiénes eran "el Gordo y el Flaco"?|Laurel y Hardy|Abbott y Costello|Chaplin y Keaton|Los hermanos Marx
+2|¿Qué cantante protagoniza "Grease" ("Vaselina") con John Travolta?|Olivia Newton-John|Madonna|Cher|Donna Summer
+2|¿Qué maestro de las artes marciales protagonizó "Operación Dragón"?|Bruce Lee|Jackie Chan|Jet Li|Chuck Norris
+2|¿Qué actriz pasó de Hollywood a princesa de Mónaco?|Grace Kelly|Ingrid Bergman|Rita Hayworth|Ava Gardner
+3|¿Qué película de 1927 abrió la era del cine sonoro?|El cantor de jazz|Luces de la ciudad|Nosferatu|El acorazado Potemkin
+3|¿Quién baila con un paraguas en "Cantando bajo la lluvia"?|Gene Kelly|Fred Astaire|Frank Sinatra|Bing Crosby
+3|¿Qué actor hizo de Ben-Hur y también de Moisés?|Charlton Heston|Kirk Douglas|Yul Brynner|Burt Lancaster
+3|¿Quién filmó en 1902 un cohete clavado en el ojo de la Luna?|Georges Méliès|Fritz Lang|Thomas Edison|Serguéi Eisenstein
+3|¿Qué película muda de 1927 muestra una ciudad del futuro y una mujer robot?|Metrópolis|Fausto|El gabinete del doctor Caligari|Amanecer
+3|¿Quién compuso la música de "El bueno, el malo y el feo"?|Ennio Morricone|Nino Rota|John Williams|Henry Mancini
+3|¿Quién dirigió y protagonizó "Ciudadano Kane"?|Orson Welles|John Huston|Laurence Olivier|Billy Wilder

@@ -1,0 +1,26 @@
+# Tele, cine y libros
+1|¿Cómo se llama el caballo de Elpidio Valdés?|Palmiche|Relámpago|Rocinante|Mambí
+1|¿Quién escribió "La Edad de Oro"?|José Martí|Nicolás Guillén|Alejo Carpentier|Onelio Jorge Cardoso
+1|¿Cómo se llama la niña de "Los zapaticos de rosa"?|Pilar|Nené|Bebé|Piedad
+1|¿Quién es el Poeta Nacional de Cuba?|Nicolás Guillén|José Lezama Lima|Eliseo Diego|Roberto Fernández Retamar
+1|¿Qué personaje de "Vivir del cuento" vive pendiente de la libreta?|Pánfilo|Chequera|Facundo|Ruperto
+1|¿Qué muñequito mandaba a dormir a los niños cubanos?|La Calabacita|El Guajirito|La Hormiguita|El Conejito
+1|¿Qué programa de la televisión cubana es de música campesina?|Palmas y Cañas|Vivir del cuento|De la gran escena|Escriba y Lea
+1|¿Qué bailarina fundó la compañía que hoy es el Ballet Nacional de Cuba?|Alicia Alonso|Viengsay Valdés|Rosario Cárdenas|Loipa Araújo
+1|¿Qué invade La Habana en la película "Juan de los Muertos"?|Zombis|Vampiros|Extraterrestres|Tiburones
+2|¿Quién creó a Elpidio Valdés y dirigió "Vampiros en La Habana"?|Juan Padrón|Tomás Gutiérrez Alea|Fernando Pérez|Juan Carlos Tabío
+2|¿Qué película cubana fue nominada al Óscar y tiene una escena famosa en Coppelia?|Fresa y chocolate|Guantanamera|Lista de espera|Se permuta
+2|¿Cómo se llama la maestra de la película "Conducta"?|Carmela|Raquel|Sonia|Marta
+2|¿Quién escribió la novela "Cecilia Valdés"?|Cirilo Villaverde|Ramón Meza|Alejo Carpentier|Gertrudis Gómez de Avellaneda
+2|¿Qué escritor vivió en Finca Vigía, a las afueras de La Habana?|Ernest Hemingway|Gabriel García Márquez|Graham Greene|Federico García Lorca
+2|¿Qué actriz cubana hizo de Marilyn Monroe en "Blonde"?|Ana de Armas|Eva Mendes|Mirta Ibarra|Camila Cabello
+2|¿En qué ciudad nació el actor Andy García?|La Habana|Miami|Santiago de Cuba|Nueva York
+2|¿Con qué ballet se hizo legendaria Alicia Alonso?|Giselle|El cascanueces|Don Quijote|El lago de los cisnes
+2|¿Cuál fue la primera película cubana de animación en 3D?|Meñique|Elpidio Valdés|Vampiros en La Habana|Filminuto
+3|¿Quién fue la primera persona de Cuba en ganar el Premio Cervantes?|Alejo Carpentier|Dulce María Loynaz|Guillermo Cabrera Infante|José Lezama Lima
+3|¿Quién pintó "La jungla"?|Wifredo Lam|René Portocarrero|Amelia Peláez|Víctor Manuel
+3|¿Quién escribió la novela "Paradiso"?|José Lezama Lima|Virgilio Piñera|Severo Sarduy|Reinaldo Arenas
+3|¿Cómo se llama el detective de las novelas de Leonardo Padura?|Mario Conde|Pepe Carvalho|Héctor Belascoarán|Salvo Montalbano
+3|¿Quién dirigió "Memorias del subdesarrollo"?|Tomás Gutiérrez Alea|Humberto Solás|Fernando Pérez|Juan Padrón
+3|¿Quién escribió la radionovela "El derecho de nacer"?|Félix B. Caignet|Alejo Carpentier|Onelio Jorge Cardoso|Enrique Núñez Rodríguez
+3|¿Qué programa cómico hicieron famoso Consuelito Vidal y Cepero Brito?|Detrás de la fachada|San Nicolás del Peladero|Sabadazo|Alegrías de sobremesa

@@ -1,0 +1,24 @@
+# Actores y actrices
+1|¿Qué actor hace de Jack en "Titanic"?|Leonardo DiCaprio|Brad Pitt|Matt Damon|Ethan Hawke
+1|¿Qué actor protagoniza "Terminator"?|Arnold Schwarzenegger|Sylvester Stallone|Bruce Willis|Jean-Claude Van Damme
+1|¿Qué actor protagoniza "La máscara" y "El show de Truman"?|Jim Carrey|Robin Williams|Adam Sandler|Ben Stiller
+1|¿Qué actriz protagoniza "Mujer bonita" ("Pretty Woman")?|Julia Roberts|Sandra Bullock|Meg Ryan|Demi Moore
+1|¿A qué actor y luchador le dicen "La Roca"?|Dwayne Johnson|Vin Diesel|John Cena|Jason Statham
+1|¿Qué actor protagoniza "Top Gun" y "Misión: imposible"?|Tom Cruise|Keanu Reeves|Mel Gibson|Nicolas Cage
+1|¿Qué actriz protagoniza "Barbie", de 2023?|Margot Robbie|Emma Stone|Anne Hathaway|Blake Lively
+2|¿Qué actor ganó el Óscar por "Gladiador"?|Russell Crowe|Mel Gibson|Joaquin Phoenix|Gerard Butler
+2|¿Qué actriz hace de Frida Kahlo en la película "Frida"?|Salma Hayek|Penélope Cruz|Eva Longoria|Kate del Castillo
+2|¿Qué actor ganó el Óscar en 1992 por hacer de Hannibal Lecter?|Anthony Hopkins|Jack Nicholson|Gary Oldman|Al Pacino
+2|¿Qué actor protagoniza "Taxi Driver"?|Robert De Niro|Al Pacino|Dustin Hoffman|Jack Nicholson
+2|¿Qué actor hace de Oppenheimer en la película de 2023?|Cillian Murphy|Robert Downey Jr.|Matt Damon|Christian Bale
+2|¿Qué actor hace de Freddie Mercury en "Bohemian Rhapsody"?|Rami Malek|Taron Egerton|Austin Butler|Ben Whishaw
+2|¿Qué actor es Tony Montana en "Scarface" ("Caracortada")?|Al Pacino|Robert De Niro|Andy García|Ray Liotta
+2|¿Cómo llama Tom Hanks a su pelota en "Náufrago"?|Wilson|Viernes|Robinson|Spalding
+2|¿Qué actor protagoniza "Matrix" y "John Wick"?|Keanu Reeves|Tom Cruise|Jason Statham|Nicolas Cage
+3|¿Qué actriz ganó cuatro veces el Óscar a la mejor actriz?|Katharine Hepburn|Meryl Streep|Ingrid Bergman|Bette Davis
+3|¿Quién tiene el récord de nominaciones al Óscar de actuación?|Meryl Streep|Jack Nicholson|Katharine Hepburn|Denzel Washington
+3|¿Quién fue el primer hombre negro en ganar el Óscar al mejor actor?|Sidney Poitier|Denzel Washington|Morgan Freeman|Louis Gossett Jr.
+3|¿Quién ganó tres veces el Óscar al mejor actor?|Daniel Day-Lewis|Marlon Brando|Tom Hanks|Dustin Hoffman
+3|¿Qué puertorriqueño ganó el Óscar por "Traffic"?|Benicio del Toro|Raúl Juliá|Luis Guzmán|José Ferrer
+3|¿Qué argentino protagoniza "Nueve reinas" y "El secreto de sus ojos"?|Ricardo Darín|Guillermo Francella|Gastón Pauls|Federico Luppi
+3|¿Qué mexicana fue nominada al Óscar por "Roma", su primera película?|Yalitza Aparicio|Eiza González|Adriana Barraza|Karla Souza

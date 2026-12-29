@@ -1,0 +1,61 @@
+/* La mesa redonda: la madera de loza con su filete mango, el paño hundido y la gente alrededor.
+   --u es el lado de una foto; --rim, el ancho del borde; --pin, una señal en la esquina de la foto. Los textos van en em: en la TV la mesa entera se escribe más grande. */
+.tertulia { position: relative; z-index: 0; flex: 1; align-self: stretch; min-width: 0; min-height: 0; margin: 0 !important; color: #fff; --relieve: #0e0a2673; --hondo: #0e0a2673; }
+.tablon { position: absolute; background: linear-gradient(#fff, #dcd7f8); box-shadow: inset 0 2px 0 #fff, 0 5px 0 #b7b0ea, 0 9px 0 #8f87d6, 0 18px 24px #0e0a268c; }
+.tablon > u { position: absolute; top: var(--rim); right: var(--rim); bottom: var(--rim); left: var(--rim); overflow: hidden; background: radial-gradient(circle at 50% 42%, #5a56dd, #35329f 76%); box-shadow: 0 0 0 3px #ffc42e, 0 0 0 4.5px #c9891c, inset 0 7px 14px #0e0a2699, inset 0 -2px 0 #ffffff38; }
+.tablon > u::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--losa) 50% 50% / 92px; opacity: .06; }
+
+/* ── La luz sobre quien habla: se queda encendida y va de una persona a la siguiente ── */
+.resplandor { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: transform .7s var(--muelle), opacity .35s; pointer-events: none; } .resplandor.encendida { opacity: 1; }
+.resplandor::before { content: ''; position: absolute; left: calc(var(--u) * -1.7); top: calc(var(--u) * -1.7); width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); border-radius: 50%; background: radial-gradient(#fff6d8 0, #ffe08ae6 30%, #ffc42e80 46%, #ffc42e00 70%); }
+
+/* ── Cada quien en su sitio ── */
+.corro { position: absolute; left: 0; top: 0; margin: 0; padding: 0; list-style: none; }
+.asiento { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform .6s var(--muelle); } .asiento.alumbra { z-index: 1; }
+.busto { position: absolute; left: calc(var(--u) / -2); top: calc(var(--u) / -2); display: grid; width: var(--u); height: var(--u); border-radius: 50%; box-shadow: 0 5px 10px #0e0a2680; transform-origin: 50% 88%; transition: transform .45s var(--muelle), opacity .3s; animation: sentarse .5s calc(var(--i) * .045s) var(--muelle) backwards; } @keyframes sentarse { from { transform: scale(0); } }
+.busto > .avatar { width: 100%; height: 100%; font-size: calc(var(--u) / 2.2); border-width: calc(var(--u) * .055); border-color: transparent; background: var(--loza); transition: box-shadow .2s; }
+.busto > .ico { position: absolute; z-index: 1; left: 50%; top: calc(var(--u) * -.25); width: calc(var(--u) * .42); height: calc(var(--u) * .42); margin-left: calc(var(--u) * -.21); }
+/* Mi corona, ladeada: delante de mí va mi carta. */
+.yo .busto > .ico { left: 12%; top: calc(var(--u) * -.13); transform: rotate(-32deg); }
+.rotulo { position: absolute; z-index: 1; left: 0; top: calc(var(--u) / 2 - .7em); display: grid; justify-items: center; width: -webkit-max-content; width: max-content; min-width: 3.54em; max-width: 84px; max-width: var(--rot); padding: .23em .62em .31em; border-radius: .85em; font-size: .8125em; transform: translateX(-50%); pointer-events: none; background: linear-gradient(#40358f, #1b1445); box-shadow: inset 0 1.5px 0 #ffffff4d, 0 2.5px 0 #0b0722; transition: transform .45s var(--muelle); animation: brota .4s calc(var(--i) * .045s + .12s) var(--bote) backwards; }
+.rotulo b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1em/1.16 var(--display); } .rotulo em { color: #ffcf55; font: 700 1em/1.08 var(--display); font-variant-numeric: tabular-nums; } .rotulo .neg { color: #ff9aa5; }
+/* Quien se fue se apaga, sin dejar ver la mesa a través de su foto. */
+.asiento.lejos .busto > .avatar { opacity: 1; filter: grayscale(1) brightness(.6); } .asiento.lejos .rotulo > * { opacity: .55; }
+.alumbra .busto { transform: scale(1.13); } .alumbra .busto > .avatar { --aro: #ffc42e; } .alumbra .rotulo { transform: translate(-50%, 2px) scale(1.06); background: linear-gradient(#ffdc78, #ffb822); box-shadow: inset 0 1.5px 0 #ffffffb3, 0 2.5px 0 #b06f00; color: #1b1540; } .alumbra .rotulo em { color: #7a3d00; }
+.senalar { position: absolute; z-index: 1; top: -4px; right: -4px; bottom: -24px; left: -4px; padding: 0; border-radius: 28px; }
+/* Aquí lo normal es tener el micrófono abierto: solo se señala a quien no se oye. */
+.busto .oido > i { right: -5px; bottom: auto; top: 50%; margin-top: -2px; } .zurda .busto .oido > i { right: auto; left: -5px; } .busto .oido:not(.mudo):not(.perdido) > i { display: none; } .busto .gesto { font-size: calc(var(--u) * .8); }
+
+/* Una señal en la esquina: ya lo hizo. En rojo, dice que no. */
+.hecho { position: absolute; z-index: 1; right: calc(var(--pin) * -.14); top: calc(var(--pin) * -.14); display: grid; place-items: center; width: var(--pin); height: var(--pin); border-radius: 50%; color: #fff; background: linear-gradient(#4fd699, #17a05f); box-shadow: 0 0 0 2px #fff; animation: brota .45s var(--bote); } .zurda .hecho { right: auto; left: calc(var(--pin) * -.14); } .hecho .ico { width: 60%; height: 60%; } .hecho.nones { background: linear-gradient(#ff8a90, #ee2f4a); }
+
+/* ── El centro ── */
+.nucleo { position: absolute; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; grid-gap: .56em; text-align: center; }
+.nucleo > * { animation: brota .45s var(--bote) backwards; } .nucleo > :nth-child(2) { animation-delay: .05s; } .nucleo > :nth-child(3) { animation-delay: .1s; } .nucleo > :nth-child(4) { animation-delay: .15s; } .nucleo > :nth-child(5) { animation-delay: .2s; }
+.nucleo h2 { font: 400 2em/1.08 'Shrikhand', var(--display); text-shadow: 0 .075em 0 var(--relieve); text-wrap: balance; } .nucleo .susurro { font-size: 1em; line-height: 1.25; } .nucleo > .ico { width: 5.25em; height: 5.25em; } .bajo > .ico { width: 3.6em; height: 3.6em; }
+.nucleo .btn.grande { width: 156px; max-width: 100%; min-height: 62px; border-radius: 22px; font-size: 1.5rem; padding: 0 12px 4px; } .nucleo .btn { margin-bottom: 6px; }
+.sordo { display: grid; justify-items: center; grid-gap: .44em; } .bajo .sordo { grid-gap: .2em; } .bajo .abre-micro { min-height: 54px; } .nucleo .sordo.justo .btn { min-height: 47px; border-radius: 18px; }
+.nucleo .sordo.en-fila { grid-template-columns: auto auto; align-items: stretch; grid-gap: 10px; } .nucleo .sordo.en-fila .btn.grande { width: auto; min-width: 104px; padding: 0 20px 4px; }
+.nucleo.bajo { grid-gap: .31em; } .nucleo.bajo .btn.grande { min-height: 54px; font-size: 1.35rem; }
+
+/* La voz de quien habla: cinco barras que suben con ella. Callada, respiran. */
+.ondas { display: flex; align-items: center; justify-content: center; height: 2.5em; } .ondas u { width: .44em; height: 2.375em; margin: 0 .22em; border-radius: .25em; background: linear-gradient(#ffe7a3, #ffc42e); transform: scaleY(.24); transition: transform .1s linear; animation: respiro 1.5s infinite ease-in-out alternate; } @keyframes respiro { from { transform: scaleY(.18); } to { transform: scaleY(.3); } }
+.ondas u:nth-child(2) { animation-delay: -.5s; } .ondas u:nth-child(3) { animation-delay: -1s; } .ondas u:nth-child(4) { animation-delay: -.3s; } .ondas u:nth-child(5) { animation-delay: -.8s; }
+.ondas[data-habla] u { animation: none; background: linear-gradient(#8bffcb, #2fe08f); transform: scaleY(calc(.24 + var(--voz, 0) * .42)); } .ondas[data-habla] u:nth-child(2), .ondas[data-habla] u:nth-child(4) { transform: scaleY(calc(.26 + var(--voz, 0) * .6)); } .ondas[data-habla] u:nth-child(3) { transform: scaleY(calc(.3 + var(--voz, 0) * .7)); }
+
+/* ── En el teléfono: la mesa llena todo lo que hay entre la barra de arriba y la de abajo ── */
+.escenario.de-mesa { overflow: visible; } .redonda .escenario { padding: 12px 10px 20px; } .redonda .hud { padding-bottom: 9px; } .redonda.parada .escenario { opacity: .4; }
+/* Acostado: a la izquierda, el tiempo, el micrófono y las reacciones; todo lo demás es mesa. */
+@media (min-width: 620px) and (max-height: 480px) {
+  .redonda .hud { grid-column: 1; }
+  .partida.redonda .escenario { grid-row: 1 / 3; padding: 12px calc(16px + env(safe-area-inset-right)) 14px 24px; }
+  .partida.redonda .grada { z-index: 5; grid-column: 1; grid-row: 2; padding: 0 10px 8px calc(10px + env(safe-area-inset-left)); }
+  .redonda .palco { display: flex; flex-direction: column; margin: 0; } .redonda .palco > .micro { position: relative; left: auto; top: auto; order: -1; align-self: center; margin: 0 0 12px; }
+  .redonda .palco > .emojis { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; } .redonda .palco > .emojis > :nth-child(4) { grid-column: auto; }
+}
+/* En una pantalla ancha no hay bordes que cuidar, y la luz de quien está a un lado se ve entera. */
+@media (min-width: 700px) and (min-height: 481px) { .partida.redonda { overflow: visible; } }
+
+/* ── En la TV: los puntos están en el ranking, y la mesa mide siempre lo mismo, con reloj o sin él ── */
+.en-tele .rotulo { min-width: 0; }
+.sin-reloj { flex: none; height: 8vh; margin-top: 2.2vh; }

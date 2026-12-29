@@ -1,0 +1,27 @@
+# Combate y aventura
+1|¿En qué deporte japonés luchan gigantes dentro de un círculo?|El sumo|El kendo|El judo|El aikido
+1|¿Hasta cuánto cuenta el árbitro para dar un nocaut?|10|5|20|3
+1|¿De qué color es el cinturón de quien empieza en karate?|Blanco|Amarillo|Negro|Azul
+1|¿Con qué se baja la montaña en el snowboard?|Con una tabla|Con patines|Con dos esquís|Con un trineo
+1|¿Qué deporte consiste en montar las olas con una tabla?|El surf|El buceo|El remo|La vela
+1|¿En qué deporte se pelea con espada, florete o sable?|La esgrima|El tiro con arco|La lucha|El boxeo
+1|¿Dónde pelean los boxeadores?|En un ring|En un tatami|En una pista|En una jaula
+2|¿Quién le mordió la oreja a Evander Holyfield?|Mike Tyson|Muhammad Ali|George Foreman|Lennox Lewis
+2|¿A qué luchador mexicano llamaban "el Enmascarado de Plata"?|El Santo|Blue Demon|Mil Máscaras|Huracán Ramírez
+2|¿En qué deporte se barre el hielo con escobas?|El curling|El hockey|El bobsleigh|El patinaje
+2|¿De qué país es el muay thai?|Tailandia|Vietnam|Filipinas|Birmania
+2|¿De qué país es la capoeira?|Brasil|Portugal|Colombia|Japón
+2|¿De qué país es Conor McGregor?|Irlanda|Escocia|Inglaterra|Australia
+2|¿De qué país es el boxeador Manny Pacquiao?|Filipinas|Indonesia|Tailandia|Vietnam
+2|¿En qué deporte se hace el "triple axel"?|El patinaje artístico|La gimnasia|El surf|El esquí
+2|¿Qué isla caribeña se hizo famosa por su trineo en los Juegos de Invierno de 1988?|Jamaica|Barbados|Aruba|Granada
+2|¿Qué deporte junta el esquí de fondo con el tiro?|El biatlón|El pentatlón|El eslalon|El skeleton
+2|¿En qué deporte es una leyenda Tony Hawk?|El skateboarding|El surf|El BMX|El snowboard
+3|¿Quién subió primero al Everest junto a Tenzing Norgay?|Edmund Hillary|Reinhold Messner|George Mallory|Roald Amundsen
+3|¿Con quién peleó Ali en Zaire, en 1974?|George Foreman|Joe Frazier|Sonny Liston|Ken Norton
+3|¿Qué peso pesado se retiró invicto con 49 peleas?|Rocky Marciano|Joe Louis|Jack Dempsey|Joe Frazier
+3|¿Cómo se llama en judo la victoria perfecta?|Ippon|Waza-ari|Yuko|Hajime
+3|¿En qué arte marcial se usa una espada de bambú?|El kendo|El aikido|El kyudo|El jiu-jitsu
+3|¿Qué surfista ganó 11 títulos mundiales?|Kelly Slater|Gabriel Medina|Mick Fanning|Andy Irons
+3|¿Quién escaló El Capitán sin cuerda en 2017?|Alex Honnold|Tommy Caldwell|Adam Ondra|Chris Sharma
+3|¿Quién subió solo y sin oxígeno al Everest en 1980?|Reinhold Messner|Edmund Hillary|Jerzy Kukuczka|Chris Bonington

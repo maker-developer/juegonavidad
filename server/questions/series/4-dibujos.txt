@@ -1,0 +1,25 @@
+# Dibujos animados
+1|¿Dónde vive Bob Esponja?|En una piña|En una concha|En una botella|En un barco hundido
+1|¿Qué animal es Patricio, el amigo de Bob Esponja?|Una estrella de mar|Un pulpo|Un cangrejo|Un caracol
+1|¿Qué come Popeye para tener fuerza?|Espinacas|Zanahorias|Frijoles|Huevos
+1|¿A quién persigue siempre el Coyote?|Al Correcaminos|A Piolín|Al Pato Lucas|A Speedy González
+1|¿En qué ciudad viven Los Simpson?|Springfield|South Park|Quahog|Piedradura
+1|¿Qué animal es Peppa?|Una cerdita|Una oveja|Una coneja|Una vaquita
+1|¿Qué plato le encanta a Garfield?|La lasaña|La pizza|El pescado|El pollo
+1|¿De qué color son los Pitufos?|Azules|Verdes|Rojos|Amarillos
+2|¿Qué instrumento toca Lisa Simpson?|El saxofón|La trompeta|El violín|El piano
+2|¿Cuántos dedos tienen Los Simpson en cada mano?|4|5|3|6
+2|¿Quién es el dueño de la planta nuclear en "Los Simpson"?|El señor Burns|Ned Flanders|Moe Szyslak|Krusty
+2|¿Qué intentan hacer cada noche Pinky y Cerebro?|Conquistar el mundo|Salir del laberinto|Robar queso|Volver a casa
+2|¿Quién es el enemigo de los Pitufos?|Gargamel|Skeletor|Jafar|Merlín
+2|¿Qué es Rick de Morty?|Su abuelo|Su padre|Su tío|Su vecino
+2|¿De qué país es la serie de la perrita Bluey?|Australia|Inglaterra|Canadá|Nueva Zelanda
+2|¿Cómo se llama el robot de "Futurama"?|Bender|Robotina|Megatron|Astroboy
+2|¿Qué animal es Perry, el agente secreto de "Phineas y Ferb"?|Un ornitorrinco|Un castor|Un pato|Un canguro
+3|¿Quién creó "Los Simpson"?|Matt Groening|Seth MacFarlane|Trey Parker|Mike Judge
+3|¿En qué estado de Estados Unidos está South Park?|Colorado|Texas|Nevada|Utah
+3|¿Qué dio poderes a "Las chicas superpoderosas" ("Las supernenas")?|La sustancia X|La kriptonita|El mutágeno|Un rayo cósmico
+3|¿En qué ciudad viven Phineas y Ferb?|Danville|Retroville|Dimmsdale|Elmore
+3|¿Cómo se llama el gato de Gargamel?|Azrael|Lucifer|Silvestre|Salem
+3|¿Quién es el gran enemigo de He-Man?|Skeletor|Mumm-Ra|Megatron|Shredder
+3|¿En qué año empezó "Los Simpson" como serie propia?|1989|1985|1994|1997

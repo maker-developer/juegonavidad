@@ -1,0 +1,25 @@
+# Anime
+1|¿Cuántas esferas (bolas) del dragón hay que reunir para pedir un deseo?|7|5|9|12
+1|¿Qué Pokémon va siempre con Ash?|Pikachu|Charmander|Bulbasaur|Meowth
+1|¿De dónde saca Doraemon sus inventos?|De su bolsillo|De un armario|De una mochila|De un sombrero
+1|¿Qué quiere ser Luffy en "One Piece"?|El rey de los piratas|El mejor ninja|Un gran cocinero|Campeón de boxeo
+1|¿A qué juegan los "Supercampeones" ("Oliver y Benji")?|Al fútbol|Al béisbol|Al tenis|Al voleibol
+1|¿Con quién vive Heidi en los Alpes?|Con su abuelo|Con sus padres|Con su hermano|Con una bruja
+1|¿Qué te pasa si anotan tu nombre en la "Death Note"?|Te mueres|Te vuelves invisible|Te haces rico|Lo olvidas todo
+2|¿Qué animal lleva Naruto encerrado en su cuerpo?|Un zorro|Un lobo|Un tigre|Una serpiente
+2|¿De qué raza guerrera es Goku?|Saiyajin|Namekiano|Shinigami|Titán
+2|¿Qué armadura lleva Seiya en "Los caballeros del zodiaco"?|La de Pegaso|La del Dragón|La del Fénix|La del Cisne
+2|¿A qué diosa protegen "Los caballeros del zodiaco"?|Atenea|Afrodita|Hera|Artemisa
+2|¿Qué protege a la gente de los gigantes en "Ataque a los titanes"?|Unas murallas|Un río|Una cúpula|Un volcán
+2|¿En qué se convierte la hermana de Tanjiro en "Demon Slayer"?|En demonio|En zorro|En estatua|En fantasma
+2|¿Qué héroe calvo vence a cualquiera de un solo golpe?|Saitama|Krilín|Piccolo|All Might
+2|¿A quién busca el niño Marco desde Italia hasta Argentina?|A su madre|A su padre|A su hermana|A su perro
+2|¿Qué puede hacer Luffy con su cuerpo?|Estirarse|Volverse invisible|Lanzar rayos|Convertirse en lobo
+2|¿Quién creó "Dragon Ball"?|Akira Toriyama|Eiichiro Oda|Masashi Kishimoto|Osamu Tezuka
+3|¿Quién creó "Astro Boy" y es llamado "el dios del manga"?|Osamu Tezuka|Katsuhiro Otomo|Go Nagai|Hayao Miyazaki
+3|¿Cuál es el nombre original japonés de Sailor Moon?|Usagi|Rei|Ami|Minako
+3|¿Qué robot gigante pilota Koji Kabuto?|Mazinger Z|Voltron|Gundam|Gigantor
+3|¿Cómo se apellidan los hermanos de "Fullmetal Alchemist"?|Elric|Uchiha|Kamado|Zoldyck
+3|¿Qué detective persigue a Kira en "Death Note"?|L|Conan|Lupin|Zenigata
+3|¿En qué Pokémon se convierte Magikarp al evolucionar?|Gyarados|Dragonite|Lapras|Blastoise
+3|¿En qué año se estrenó "Dragon Ball Z" en Japón?|1989|1983|1994|1997
