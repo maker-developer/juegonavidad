@@ -91,7 +91,7 @@ const Past = ({ r }: { r: Rivalry | null }) => !r?.games ? null : (
 );
 
 type Change = (c: Card, op: string, done?: string) => void;
-/** La ficha de una amistad. */
+/** La ficha de una amistad. Que está en línea lo dice el punto de su foto; si juega, se lee debajo, al centro. */
 function Friend({ c, me, back, change }: { c: Card; me: Account; back?: () => void; change: Change }) {
   const [menu, setMenu] = useState(false);
   const r = useRivalry(c);
@@ -104,7 +104,7 @@ function Friend({ c, me, back, change }: { c: Card; me: Account; back?: () => vo
     <div className="pane suya" style={colors(tint(c.id))}>
       <Bar title={c.name} scroll={body} left={back && <button className="redondo" aria-label="Volver" onClick={back}><Volver /></button>} right={<button className="redondo" aria-label={`Opciones de ${c.name}`} onClick={() => setMenu(true)}><Puntos /></button>} />
       <div className="rollo" ref={body}>
-        <header className="heroe"><Wall /><div className="foto"><Face c={c} /></div><h2 ref={title} tabIndex={-1}>{c.name}</h2><p>@{c.alias}{STATUS[c.status!] && <em className={c.status}>{STATUS[c.status!]}</em>}</p></header>
+        <header className="heroe"><Wall /><div className="foto"><Face c={c} /></div><h2 ref={title} tabIndex={-1}>{c.name}</h2><p>@{c.alias}{c.status === 'jugando' ? <em>{STATUS.jugando}</em> : c.status === 'libre' && <span className="oculto">{STATUS.libre}</span>}</p></header>
         <div className="adentro">
           <div className="duo"><button className="btn" onClick={() => void playWith(c.id, c.name)}><Dado /> Jugar</button><button className="btn blanco" onClick={() => void talkTo(c.id)}><Globo /> Chatear</button></div>
           <Duel me={me} c={c} r={r} />
