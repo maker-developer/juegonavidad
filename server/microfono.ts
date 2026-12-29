@@ -3,6 +3,7 @@ import type { Server, Socket } from 'socket.io';
 import { BYTES, type Crew } from '../shared/voz.ts';
 import type { Db } from './db.ts';
 import type { Room } from './game.ts';
+import { ipOf } from './sitio.ts';
 
 interface Seat {
   s: Socket; tab: string; mic: boolean; on: boolean;
@@ -34,7 +35,7 @@ const month = () => `voz:${new Date().toISOString().slice(0, 7)}`;
 
 /** Desde qué casa entra alguien. Detrás de un mismo wifi todos salen por la misma dirección; con IPv6, por el mismo principio. */
 export function placeOf(s: Pick<Socket, 'handshake'>): string {
-  const ip = String(s.handshake.headers['x-forwarded-for'] ?? s.handshake.address).split(',')[0].trim().replace(/^::ffff:(?=\d+\.)/i, '');
+  const ip = ipOf(s.handshake).replace(/^::ffff:(?=\d+\.)/i, '');
   if (isIPv4(ip)) return /^(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(ip) ? 'casa' : ip;
   if (!isIPv6(ip)) return 'casa';
   if (/^(::1$|f[cde])/i.test(ip)) return 'casa';

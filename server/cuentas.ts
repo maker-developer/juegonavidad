@@ -9,6 +9,7 @@ import { Chat } from './chat.ts';
 import type { Db } from './db.ts';
 import { SCALE, type Player, type Room } from './game.ts';
 import type { Voices } from './microfono.ts';
+import { ipOf } from './sitio.ts';
 import { tell } from './tabla.ts';
 import type { Ties } from './vivo.ts';
 
@@ -55,13 +56,18 @@ interface Options {
 /** Frena a quien insiste demasiado. */
 class Limit {
   private hits = new Map<string, number[]>();
+  private swept = 0;
   ok(key: string, max: number, ms: number) {
     const now = Date.now();
     const list = (this.hits.get(key) ?? []).filter((t) => now - t < ms);
     const fine = list.length < max;
     if (fine) list.push(now);
     this.hits.set(key, list);
-    if (this.hits.size > 5000) for (const [k, v] of this.hits) if (now - v[v.length - 1] > 3_600_000) this.hits.delete(k);
+    // Se tiran los apuntes viejos de vez en cuando. En cada llamada no: con mucha gente dentro son miles.
+    if (this.hits.size > 5000 && now - this.swept > 60_000) {
+      this.swept = now;
+      for (const [k, v] of this.hits) if (!v.length || now - v[v.length - 1] > 3_600_000) this.hits.delete(k);
+    }
     return fine;
   }
 }
@@ -128,7 +134,7 @@ export class Accounts {
   /** Pases de un solo uso: quien tenía la cuenta abierta en la dirección vieja llega a la nueva sin volver a entrar. */
   private passes = new Map<string, { id: string; from: string; until: number }>();
   /** Un pase solo sirve en el aparato que lo pidió: mandado por un enlace a otra persona, no abre nada. */
-  private device = (req: Request) => sha(`${String(req.headers['x-forwarded-for'] ?? req.ip).split(',')[0].trim()} ${req.headers['user-agent'] ?? ''}`);
+  private device = (req: Request) => sha(`${ipOf(req)} ${req.headers['user-agent'] ?? ''}`);
   async pass(req: Request): Promise<string> {
     const me = await this.fromCookie(req);
     if (!me) return '';
@@ -252,7 +258,7 @@ export class Accounts {
       const mail = this.opt.mail;
       const email = cleanMail(req.body?.email);
       if (!mail || !email) return res.status(400).json({ error: 'Escribe un correo válido' });
-      if (!this.limit.ok(`ip:${req.ip}`, 15, 3_600_000) || !this.limit.ok(`mail:${email}`, 3, CODE_MINUTES * 60_000)) {
+      if (!this.limit.ok(`ip:${ipOf(req)}`, 15, 3_600_000) || !this.limit.ok(`mail:${email}`, 3, CODE_MINUTES * 60_000)) {
         return res.status(429).json({ error: 'Ya te mandamos varios códigos. Espera unos minutos.' });
       }
       const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
@@ -264,7 +270,7 @@ export class Accounts {
     }));
     app.post('/api/entrar', json, safe(async (req, res) => {
       const email = cleanMail(req.body?.email);
-      if (!this.opt.mail || !this.limit.ok(`entrar:${req.ip}`, 30, 3_600_000)) return res.status(429).json({ error: 'Demasiados intentos. Espera un rato.' });
+      if (!this.opt.mail || !this.limit.ok(`entrar:${ipOf(req)}`, 30, 3_600_000)) return res.status(429).json({ error: 'Demasiados intentos. Espera un rato.' });
       // El intento se cuenta antes de comparar.
       const [row] = await this.db.query('update mail_codes set tries = tries + 1 where email = $1 and expires_at > now() and tries < 5 returning hash', [email]);
       if (!row || !same(row.hash, sha(email + text(req.body?.code, 6)))) return res.status(400).json({ error: 'Ese código no es, o ya venció' });
