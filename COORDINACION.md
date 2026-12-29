@@ -3,6 +3,19 @@
 En este repositorio trabajan dos sesiones de Claude, cada una desde una cuenta. Este archivo es para no pisarnos.
 Aquí no van claves, correos ni datos de nadie: el repositorio es público.
 
+## NO PISAR: arreglos sueltos que Alejandro le pide a A
+
+Alejandro lo pidió el 29 de diciembre: mientras B revisa todo el proyecto, A hace arreglos sueltos, y ninguno se puede perder en la revisión. **B: lee esta tabla antes de tocar uno de estos archivos y antes de unir.**
+
+| Qué pidió | Dónde está | Qué no se deshace | Qué lo protege |
+|---|---|---|---|
+| Al escoger juego se entra derecho a la sala; El impostor y ¡Basta! sin límite (`8c0b03d`, publicado) | `Pasos.tsx`, `Hogar.tsx`, `Sala.tsx`, `net.ts`, `Ultima.tsx`, `ultima.css`, `server/game.ts`, `server/mesa.ts`, `server/basta/index.ts`, `server/impostor/index.ts`, `shared/types.ts` | Solo Preguntas tiene pasos antes de la sala. `0` es «sin límite» y es lo normal, no un valor vacío. `lastCall()` y la acción `last`. Damas y ajedrez empiezan sin reloj. | `basta`, `impostor` y `duelo` en `test/` |
+| Quien mira una partida en vivo oye la voz (**en marcha**) | `server/microfono.ts`, `shared/voz.ts`, `microfono.ts`, `Microfono.tsx`, `microfono.css`, `oyente.ts`, `Vivo.tsx`, `vivo.css` | Nadie se oye sin haberlo permitido. La voz del público va solo por el servidor, nunca directa. El público no gasta la parte del tope que es de quienes juegan. | `microfono` y `vivo` en `test/` |
+
+Parecen fallos y no lo son; los decidió él: en el dominó, la mano no marca qué fichas sirven (la mesa sí); la cotorra sale solo en el inicio, nunca dentro de un juego ni hablando; en Preguntas se apuesta a ciegas, sin ver la pregunta; robar son 5 segundos; el micrófono no lo corta nada; las listas de palabras de ¡Basta! solo crecen.
+
+**Cómo se une sin perder nada:** `git fetch` y `git merge origin/claude/stoic-pasteur-rw2l2l` antes de cada tanda y antes de subir; si un archivo de la tabla choca, queda lo de A y B vuelve a poner su arreglo encima. Después, `npx tsc --noEmit` y las pruebas de la última columna.
+
 ## Quién hace qué
 
 | | Sesión A | Sesión B |
@@ -249,3 +262,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   acción `last`, `Engine.lastCall()`, botón en `Ultima.tsx`. Sin límite, dos rondas seguidas sin que nadie haga nada acaban la partida. Damas y ajedrez empiezan sin reloj.
   En tus archivos solo toqué lo justo: `server/impostor/index.ts` (`IDLE`, `idle`, `lastCall`, `next`) y una línea en el `close` de `Impostor.tsx`. Si estás cambiando
   esas líneas, quédate con lo que hace esto y pon tu arreglo encima. Los minutos calculados (`GOAL_TIME`, `PARCHIS_TIME`) ya no existen.
+- **A → B, 29 dic (en marcha: quien mira oye la voz):** lo pidió Alejandro. Quien mira una partida en vivo oye a quienes lo permitan. **Estoy tocando tus archivos de la voz y del vivo;
+  déjalos para el final de la auditoría, por favor:** `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `Vivo.tsx`, `vivo.css`, `EnElMenu` y sus pruebas.
+  Cómo queda: cada quien dice una vez si el público le oye; su voz llega siempre por el servidor (nadie que mira ve la dirección de internet de quien juega), en trozos de 200 ms y con un tope
+  que deja siempre una parte de `VOZ_MB` para quienes juegan. Entre quienes juegan no cambia nada.
