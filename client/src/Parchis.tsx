@@ -267,12 +267,12 @@ function verbOf(r: RoomView): string {
     default: return '';
   }
 }
-/** Lo que pasa, en una línea. `told`: ya se vio quién sacó más. */
+/** Lo que pasa, en una línea. Con un nombre largo se dice con menos palabras: al lado está la ficha de su color. `told`: ya se vio quién sacó más. */
 function sayOf(r: RoomView, me: boolean, told: boolean): string {
-  const v = r.parchis!, name = v.turn === null ? '' : nameOf(r, v.seats[v.turn]), verb = verbOf(r), prize = prizeOf(r);
+  const v = r.parchis!, called = (c: number) => brief(r, byId(r, v.seats[c])), name = v.turn === null ? '' : called(v.turn), verb = verbOf(r), prize = prizeOf(r);
   if (r.phase === 'first') return !told ? '¿Quién empieza?' : r.me && v.seats[v.turn!] === r.me ? 'Empiezas' : `Empieza ${name}`;
-  if (!me) return r.phase === 'stuck' ? `${name} no puede mover` : verb.startsWith('Cuenta') ? `${name} cuenta ${prize}` : verb.startsWith('¡') ? verb : verb && `${verb} ${name}`;
-  if (r.phase === 'move' || r.phase === 'walk') return prize !== null ? verb : mover(v) !== v.turn ? `Mueve por ${nameOf(r, v.seats[mover(v)])}` : r.phase === 'walk' && v.last!.auto ? 'Te toca' : 'Mueve';
+  if (!me) return r.phase === 'stuck' ? (name.length > 6 ? 'No puede mover' : `${name} no puede mover`) : verb.startsWith('Cuenta') ? `${name} cuenta ${prize}` : verb.startsWith('¡') ? verb : verb && `${verb} ${name}`;
+  if (r.phase === 'move' || r.phase === 'walk') return prize !== null ? verb : mover(v) !== v.turn ? `${called(mover(v)).length > 6 ? 'Por' : 'Mueve por'} ${called(mover(v))}` : r.phase === 'walk' && v.last!.auto ? 'Te toca' : 'Mueve';
   return ({ Repite: 'Repites', Tira: 'Te toca', 'No puede mover': 'No puedes mover' } as Record<string, string>)[verb] ?? verb;
 }
 

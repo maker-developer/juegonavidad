@@ -279,8 +279,8 @@ export function ImpostorStage({ r }: { r: RoomView }) {
         {me && !v.impostors && <MiCarta key={v.key} r={r} v={v} c={c} first={first} up={!!up} flip={flip} done={() => { setUp(0); act({ type: 'seen' }); }} />}
       </>}>
       {(c) => {
-        // El sombrero de mi careta asoma por encima de mi foto: ese trozo no es del centro.
-        const full = away ? c.amplio : c.centro, hat = away && me && v.impostors!.includes(me) ? c.u * 0.3 : 0;
+        // El sombrero de la careta de quien está abajo asoma por encima de su foto: ese trozo no es del centro.
+        const full = away ? c.amplio : c.centro, hat = away && v.impostors!.includes(ids[0]) ? c.u * 0.3 : 0;
         const box = { ...full, y: full.y - hat / 2, h: full.h - hat }, bajo = box.h < c.em * 11.9;
         return (
           <div className={`nucleo ph-${r.phase} ${bajo ? 'bajo' : ''}`} key={`${r.phase}${v.key}`} style={{ left: box.x - box.w / 2, top: box.y - box.h / 2, width: box.w, height: box.h }}>

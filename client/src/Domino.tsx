@@ -281,8 +281,8 @@ const sideName = (r: RoomView, side: number, me: number) => {
 /** El marcador, en una placa de latón. Al tocarlo sale la libreta. */
 function Placa({ r, me, marks }: { r: RoomView; me: number; marks: number[] }) {
   const v = r.domino!, [open, setOpen] = useState(false), first = me >= 0 ? sideOf(v.pairs, me) : 0, all = marks.map((_, i) => (first + i) % marks.length), wide = { '--l': all.length } as CSSProperties;
-  // Quien no juega ve los nombres de cada pareja: largos no caben, y se recortan los dos por igual.
-  const tag = (side: number) => { const s = sideName(r, side, me); return me >= 0 || !v.pairs || s.length < 14 ? s : [side, side + 2].map((i) => { const x = brief(r, byId(r, v.seats[i]), 9); return x.length > 7 ? `${x.slice(0, 5)}…` : x; }).join(' y '); };
+  // Quien no juega ve los nombres de cada pareja: largos no caben en el teléfono, y se recortan los dos por igual.
+  const tag = (side: number) => { const s = sideName(r, side, me); return me >= 0 || !v.pairs || s.length < (enMano(r) ? 14 : 25) ? s : [side, side + 2].map((i) => { const x = brief(r, byId(r, v.seats[i]), 9); return x.length > 7 ? `${x.slice(0, 5)}…` : x; }).join(' y '); };
   const cell = (side: number) => <span key={side} className={`par-${side}`}><small>{tag(side)}</small><b><Num value={marks[side]} /></b></span>, goal = <i key="a"><small>a</small>{v.goal}</i>;
   return (
     <>

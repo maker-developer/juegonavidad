@@ -8,7 +8,7 @@ import { act } from './net.ts';
 import { tap, tick } from './sound.ts';
 import { People, Question, Results, Seats, Tema, track, Verdict } from './Stage.tsx';
 import { LandMark } from './Tablero.tsx';
-import { Avatar, byId, nameOf, secs } from './ui.tsx';
+import { Avatar, brief, byId, nameOf, secs } from './ui.tsx';
 
 export const MINI_NAME: Record<MiniKind, string> = {
   relampago: 'Relámpago', probable: '¿Quién es más probable?', reflejos: 'Reflejos', ojimetro: 'A ojo',
@@ -43,7 +43,7 @@ const Versus = ({ r, g, pick }: { r: RoomView; g: MiniView; pick?: (id: string) 
   const [a, b] = g.duel!;
   const side = (id: string) => {
     const p = byId(r, id);
-    const inside = <><Avatar r={r} p={p} /><b>{nameOf(r, id)}</b>{g.backs && <span className="hinchas">{Object.entries(g.backs).filter(([, to]) => to === id).map(([k]) => <Avatar key={k} r={r} p={byId(r, k)} />)}</span>}</>;
+    const inside = <><Avatar r={r} p={p} /><b>{brief(r, p)}</b>{g.backs && <span className="hinchas">{Object.entries(g.backs).filter(([, to]) => to === id).map(([k]) => <Avatar key={k} r={r} p={byId(r, k)} />)}</span>}</>;
     const look = `${g.winners.length ? (g.winners.includes(id) ? 'gano' : 'fuera') : ''} ${g.mine === id ? 'mia' : ''}`;
     return pick ? <button className={look} style={{ '--c': p?.color } as CSSProperties} onClick={() => { tap(); pick(id); }}>{inside}</button> : <div className={look} style={{ '--c': p?.color } as CSSProperties}>{inside}</div>;
   };

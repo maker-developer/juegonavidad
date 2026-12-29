@@ -245,7 +245,7 @@ function Manos({ r, v }: { r: RoomView; v: DueloView }) {
   const open = r.phase === 'colors', picks = r.phase === 'fists' && !!r.me && r.me === v.picker, game = r.game as Board, [sent, setSent] = useState<number | null>(null);
   const hands = v.hand !== null, own = v.seats.indexOf(v.picker), sideAt = (k: number) => (!hands ? k : k === v.hand ? own : 1 - own), seat = r.me ? v.seats.indexOf(r.me) : -1;
   useEffect(() => { if (open) { const t = setTimeout(() => (hands ? crowned : thud)(), hands ? 260 : 80); return () => clearTimeout(t); } }, [open]);
-  const title = !open ? (picks ? 'Escoge una' : `${nameOf(r, v.picker)} escoge`) : seat >= 0 ? `Juegas con ${inkOf(r, seat)}` : `Empieza ${nameOf(r, v.seats[0])}`;
+  const title = !open ? (picks ? 'Escoge una' : `${brief(r, byId(r, v.picker))} escoge`) : seat >= 0 ? `Juegas con ${inkOf(r, seat)}` : `Empieza ${brief(r, byId(r, v.seats[0]))}`;
   return (
     <div className={`ta-manos ${open ? 'ta-abiertas' : ''} ${picks ? 'ta-escoge' : ''} ${open && !hands ? 'ta-directo' : ''}`}>
       <strong key={title} role="status">{title}</strong>
