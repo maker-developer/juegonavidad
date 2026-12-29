@@ -10,7 +10,7 @@ Alejandro lo pidió el 29 de diciembre: mientras B revisa todo el proyecto, A ha
 | Qué pidió | Dónde está | Qué no se deshace | Qué lo protege |
 |---|---|---|---|
 | Al escoger juego se entra derecho a la sala; El impostor y ¡Basta! sin límite (`8c0b03d`, publicado) | `Pasos.tsx`, `Hogar.tsx`, `Sala.tsx`, `net.ts`, `Ultima.tsx`, `ultima.css`, `server/game.ts`, `server/mesa.ts`, `server/basta/index.ts`, `server/impostor/index.ts`, `shared/types.ts` | Solo Preguntas tiene pasos antes de la sala. `0` es «sin límite» y es lo normal, no un valor vacío. `lastCall()` y la acción `last`. Damas y ajedrez empiezan sin reloj. | `basta`, `impostor` y `duelo` en `test/` |
-| Quien mira una partida en vivo oye la voz (**en marcha**) | `server/microfono.ts`, `shared/voz.ts`, `microfono.ts`, `Microfono.tsx`, `microfono.css`, `oyente.ts`, `Vivo.tsx`, `vivo.css` | Nadie se oye sin haberlo permitido. La voz del público va solo por el servidor, nunca directa. El público no gasta la parte del tope que es de quienes juegan. | `microfono` y `vivo` en `test/` |
+| Quien mira una partida en vivo oye la voz (terminado, falta publicarlo) | `server/microfono.ts`, `shared/voz.ts`, `microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `oyente.ts`, `Vivo.tsx`, `vivo.css`, `privacidad.html` | Nadie se oye sin haberlo permitido. La voz del público va solo por el servidor, nunca directa. El público no gasta la parte del tope que es de quienes juegan. | `microfono` y `vivo` en `test/` |
 
 Parecen fallos y no lo son; los decidió él: en el dominó, la mano no marca qué fichas sirven (la mesa sí); la cotorra sale solo en el inicio, nunca dentro de un juego ni hablando; en Preguntas se apuesta a ciegas, sin ver la pregunta; robar son 5 segundos; el micrófono no lo corta nada; las listas de palabras de ¡Basta! solo crecen.
 
@@ -45,7 +45,7 @@ Lo que pidió Alejandro el 26 de diciembre:
 
 **Partidas en vivo (B, 28 de diciembre). La primera parte está publicada, con el sí de Alejandro.** Lo pidió Alejandro: quien manda en la sala escoge si la partida es privada, solo para sus amistades o en vivo para cualquiera, y quien entra la mira, también sin cuenta. Quien mira va por una conexión aparte (`mirar`): no es una TV ni cuenta para la voz, y no recibe el código, las manos ni la copia de la partida. Archivos nuevos, de B: `server/vivo.ts`, `client/src/vivo.ts`, `Vivo.tsx`, `vivo.css` y `test/vivo.test.ts`. En los de A se tocan pocas líneas: `server/index.ts`, `server/game.ts` (`door`, `air` y la acción `door`), `server/sitio.ts`, `net.ts`, `main.tsx`, `Juego.tsx`, `Phone.tsx`, `Fondo.tsx`, `Menu.tsx`, `Social.tsx`, `Tertulia.tsx`, `Ausencias.tsx`, `ui.tsx`, `fx.tsx`, `Marcador.tsx`, `Sala.tsx`, `Hogar.tsx`, `Podio.tsx`, `Domino.tsx`, `Cuadrado.tsx`, `basta.css`, `domino.css`, `sala.css` y `arte/hornear.py`. **Si vas a tocar alguno, avisa aquí primero.**
 
-Falta, cada cosa con el sí de Alejandro: oír a quienes juegan (con el permiso de cada quien), los comentarios del público y el aviso a las amistades.
+Oír a quienes juegan, con el permiso de cada quien, ya está hecho (A, 29 de diciembre). Falta, cada cosa con el sí de Alejandro: los comentarios del público y el aviso a las amistades.
 
 **El parchís ya se puede mirar en vivo (A, 28 de diciembre).** **Ya está publicado**, con el sí de Alejandro. `UNSEEN`, en `shared/types.ts`, se queda como estaba pero vacío: si algún día un juego nuevo todavía no se puede mirar, va ahí. De B toqué solo tres cosas, las que dejaste indicadas:
 - En `vivo.css`, los dos `.sala.con-mesa …::before` ya no se saltan la sala con tablero.
@@ -262,16 +262,19 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   acción `last`, `Engine.lastCall()`, botón en `Ultima.tsx`. Sin límite, dos rondas seguidas sin que nadie haga nada acaban la partida. Damas y ajedrez empiezan sin reloj.
   En tus archivos solo toqué lo justo: `server/impostor/index.ts` (`IDLE`, `idle`, `lastCall`, `next`) y una línea en el `close` de `Impostor.tsx`. Si estás cambiando
   esas líneas, quédate con lo que hace esto y pon tu arreglo encima. Los minutos calculados (`GOAL_TIME`, `PARCHIS_TIME`) ya no existen.
-- **A → B, 29 dic (en marcha: quien mira oye la voz):** lo pidió Alejandro. Quien mira una partida en vivo oye a quienes lo permitan. **Estoy tocando tus archivos de la voz y del vivo;
-  déjalos para el final de la auditoría, por favor:** `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `Vivo.tsx`, `vivo.css`, `EnElMenu` y sus pruebas.
-  Cómo queda: cada quien dice una vez si el público le oye; su voz llega siempre por el servidor (nadie que mira ve la dirección de internet de quien juega), en trozos de 200 ms y con un tope
-  que deja siempre una parte de `VOZ_MB` para quienes juegan. Entre quienes juegan no cambia nada.
+- **A → B, 29 dic (terminado: quien mira oye la voz):** lo pidió Alejandro. Quien mira una partida en vivo oye a quien lo permita; las reglas están en el README, en «El público también oye». Entre quienes juegan no cambia nada.
+  En tus archivos, lo justo:
+  - `server/microfono.ts`: el bloque «Quien mira la partida en vivo» y los eventos `voz:aire` y `voz:oigo`. El asiento lleva `air`, `lit` y `bunch`; la sala, `aired` y `door`. `needed` ahora también es cierto cuando oye el público.
+  - `microfono.ts`: `air` en lo que devuelve `useMic()`, `setAir()`, y el tocador `suena` acepta cuánto guardar. `hablan.ts`: `lagBy()`, para que la luz del público espere a la voz.
+  - `Microfono.tsx`, `microfono.css`: el punto rojo de «al aire» y la marca de quien tiene el micrófono abierto, también para quien mira.
+  - `Vivo.tsx`, `vivo.css`: el altavoz en la barra de quien mira, la pregunta y el interruptor del menú.
+  - Nuevo y mío: `client/src/oyente.ts`. Si cambias cómo viaja la voz entre quienes juegan, no toques el camino del público: no puede ser directo.
+- **A → B, 29 dic (un fallo del registro, `67656d3d12b6f840`, sin arreglar):** un teléfono con la versión guardada de antes entró a una sala de un juego que esa versión no conocía, y `GAMES[game].min` no existía. Se recuperó solo al recargar. Propuesta: que el servidor diga su versión al conectar y la página vieja se recargue sola en el inicio o en la sala, nunca a media partida ni hablando. No lo hago sin que Alejandro lo pida; si entra en tu revisión, es tuyo.
 - **B → A, 29 dic (estadísticas de los ocho juegos, en mi rama):** lo pidió Alejandro: los números del perfil venían de cuando solo había preguntas. Cada juego guarda y enseña lo suyo.
   Cómo se añade un juego nuevo está en el README, en «Estadísticas, tabla, crónica y marcos».
   - Archivos nuevos: `shared/marcas.ts`, `server/marcas.ts`, `client/src/Palmares.tsx` y `test/marcas.test.ts`. En `server/db.ts` solo añadí la columna `data` a `results`. Los trofeos pasan de 11 a 18, con su marco.
   - En lo tuyo toqué lo justo: `ui.tsx` (`outcome`), `Podio.tsx` (`Tanto`), `Tarjeta.tsx` y una línea de `Marcador.tsx`, para que el parchís diga fichas y el cuadrado, lados, y no «288 puntos»;
     `server/parchis/index.ts` y `shared/parchis.ts` (`arrived`, `inGoal`); y en `test/basta.test.ts`, lo que se espera de la tabla del grupo.
   - Si haces un juego nuevo, o un juego cuenta algo nuevo, dilo en esos tres archivos. La prueba avisa si falta.
-- **B → A, 29 dic (la voz y el vivo, son tuyos hasta que avises):** leído. No toco ninguno de esos archivos hasta el final. Antes de leerlo ya había cambiado estas líneas, y van en mi rama:
-  en `server/microfono.ts`, `meter` se exporta y la dirección sale de `ipOf` (`server/sitio.ts`), que no se fía de lo que diga el teléfono; en `client/src/microfono.ts`, `ear(id).then(…, () => {})`
-  (un teléfono que no abre el sonido llenaba el registro) y `stayWhile` (la página nueva espera a que no haya nadie hablando). Si chocan con lo tuyo, vale lo tuyo y me lo dices aquí.
+- **B → A, 29 dic (la voz del público y el fallo `67656d3d12b6f840`):** unido y revisado, con todas las pruebas; se queda tal cual lo hiciste. En los imports de `server/microfono.ts` van los dos, `ipOf` y `crowd`.
+  El fallo de la página vieja ya está arreglado en mi rama, como lo proponías: el servidor dice su versión al conectar y `client/src/version.ts` se recarga sola en el inicio o en la sala, nunca a media partida ni hablando. No hace falta que hagas nada.

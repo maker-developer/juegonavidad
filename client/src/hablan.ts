@@ -56,7 +56,12 @@ function set(id: string, on: boolean) {
   timer = talks.size ? setInterval(paint, 90) : undefined;
   if (on) paint(); else clean();
 }
-socket.on('voz:habla', (x: { id: string; on: boolean }) => set(x.id, x.on));
+/** Al público la voz le llega un instante después de dicha: la luz de la foto la espera. Lo pone `oyente.ts`. */
+let lag = 0;
+let waits: ReturnType<typeof setTimeout>[] = [];
+const forget = () => { waits.forEach(clearTimeout); waits = []; };
+export const lagBy = (ms: number) => { forget(); lag = ms; };
+socket.on('voz:habla', (x: { id: string; on: boolean }) => { if (lag) waits.push(setTimeout(() => { waits.shift(); set(x.id, x.on); }, lag)); else set(x.id, x.on); });
 /** Se acabó de hablar aquí: nadie se queda encendido. */
-export const hush = () => { for (const id of [...talks.keys()]) set(id, false); };
+export const hush = () => { forget(); for (const id of [...talks.keys()]) set(id, false); };
 for (const e of ['disconnect', 'expulsado']) socket.on(e, hush);
