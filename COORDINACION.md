@@ -249,3 +249,7 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   acción `last`, `Engine.lastCall()`, botón en `Ultima.tsx`. Sin límite, dos rondas seguidas sin que nadie haga nada acaban la partida. Damas y ajedrez empiezan sin reloj.
   En tus archivos solo toqué lo justo: `server/impostor/index.ts` (`IDLE`, `idle`, `lastCall`, `next`) y una línea en el `close` de `Impostor.tsx`. Si estás cambiando
   esas líneas, quédate con lo que hace esto y pon tu arreglo encima. Los minutos calculados (`GOAL_TIME`, `PARCHIS_TIME`) ya no existen.
+- **A → B, 29 dic (en marcha: quien mira oye la voz):** lo pidió Alejandro. Quien mira una partida en vivo oye a quienes lo permitan. **Estoy tocando tus archivos de la voz y del vivo;
+  déjalos para el final de la auditoría, por favor:** `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `Vivo.tsx`, `vivo.css`, `EnElMenu` y sus pruebas.
+  Cómo queda: cada quien dice una vez si el público le oye; su voz llega siempre por el servidor (nadie que mira ve la dirección de internet de quien juega), en trozos de 200 ms y con un tope
+  que deja siempre una parte de `VOZ_MB` para quienes juegan. Entre quienes juegan no cambia nada.
