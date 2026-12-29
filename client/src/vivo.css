@@ -12,7 +12,7 @@
 
 /* La voz de quienes juegan: su botón va pegado al de jugar, y mientras no se oye da un saltito. */
 .vi-butaca .vi-oir { flex: none; display: grid; place-items: center; width: 56px; min-width: 0; margin-left: auto; padding: 0 0 3px; } .vi-oir > i { display: block; animation: habla-ya .5s var(--bote); } .vi-butaca .vi-oir .ico { display: block; width: 34px; height: 34px; margin: 0; } .vi-oir.callada > i { animation: asiente .7s .5s 2 var(--suave); }
-.vi-con-voz { gap: 9px; } .vi-con-voz .btn:last-child { min-width: 0; padding: 0 16px 3px 13px; } @media (max-width: 385px) { .vi-con-voz .vi-aire > span { display: none; } }
+.vi-con-voz { gap: 9px; } .vi-con-voz .btn:last-child { min-width: 0; padding: 0 16px 3px 13px; } @media (max-width: 385px) { .vi-con-voz .vi-aire > span { display: none; } } @media (max-width: 430px), (max-height: 480px) { .fin .vi-con-voz .vi-aire > span { display: none; } }
 
 /* En el podio flota, como la de quien juega. */ .fin .vi-palco { border-radius: 26px; box-shadow: inset 0 2px 0 #ffffff30, 0 5px 0 #a86a0099; } .fin .vi-palco > .emojis { box-shadow: none; padding-bottom: 6px; }
 
