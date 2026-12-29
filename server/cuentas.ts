@@ -2,12 +2,14 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import express, { type Express, type Request, type Response } from 'express';
 import type { Server, Socket } from 'socket.io';
 import webpush from 'web-push';
-import { FRAME_RANK, LEFT, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Stats, type Trophy } from '../shared/types.ts';
+import { FRAME_RANK, LEFT, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Trophy } from '../shared/types.ts';
 import { fold, match } from '../shared/buscar.ts';
+import { countOf, gameOf } from '../shared/marcas.ts';
 import type { Times } from './charla.ts';
 import { Chat } from './chat.ts';
 import { BOTH, type Db } from './db.ts';
 import { SCALE, type Player, type Room } from './game.ts';
+import { detail, statsOf, wonBy } from './marcas.ts';
 import type { Voices } from './microfono.ts';
 import { ipOf } from './sitio.ts';
 import { tell } from './tabla.ts';
@@ -367,7 +369,7 @@ export class Accounts {
       .map((x) => (room.engine?.even && x.place === 1 ? { ...x, place: 2 } : x));
     const rows = all.filter((x) => x.p.user && !done.has(`${gameId}:${x.p.user.id}`)).map(({ p, place }) => [
       gameId, p.user!.id, place, p.score, p.stats.asked, p.stats.right, p.stats.steals, p.stats.betsWon, p.log.fast, p.log.reflex,
-      JSON.stringify(p.log.topics), JSON.stringify(p.log.victims),
+      JSON.stringify(p.log.topics), JSON.stringify(p.log.victims), JSON.stringify(detail(room, p)),
     ]);
     if (!rows.length) return;
     for (const r of rows) done.add(`${gameId}:${r[1]}`);
@@ -377,12 +379,13 @@ export class Accounts {
     let had: Map<string, Trophy[]> | null = null;
     const save = async (tries = 0): Promise<void> => {
       try {
-        if (!had) { const all = new Map<string, Trophy[]>(); for (const r of rows) all.set(r[1] as string, await this.won(r[1] as string)); had = all; }
+        if (!had) { const all = new Map<string, Trophy[]>(); for (const r of rows) all.set(r[1] as string, await wonBy(this.db, r[1] as string)); had = all; }
         await this.db.query('insert into games (id, pack, minutes, players) values ($1, $2, $3, $4) on conflict do nothing', game);
         let fresh = 0;
         for (const r of rows) {
           fresh += (await this.db.query(
-            `insert into results select $1::text, u.id, $3::int, $4::int, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::jsonb, $12::jsonb
+            `insert into results (game_id, user_id, place, score, asked, right_, steals, bets_won, fast, reflex, topics, victims, data)
+             select $1::text, u.id, $3::int, $4::int, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::jsonb, $12::jsonb, nullif($13::jsonb, 'null')
              from users u where u.id = $2 on conflict do nothing returning place`, r)).length;
         }
         // Si alguien la había dejado antes, estaba apuntada con la hora y la gente de entonces.
@@ -403,10 +406,9 @@ export class Accounts {
 
   // ───────── Insignias ─────────
 
-  private async won(id: string) { return (await this.stats(id)).trophies.filter((t) => t.won); }
   /** Pone al día el marco de su foto y, si acaba de ganar insignias, se lo dice. */
   private async earn(id: string, before: Trophy[]) {
-    const now = await this.won(id);
+    const now = await wonBy(this.db, id);
     await this.reframe(id, now);
     const fresh = now.filter((t) => !before.some((x) => x.id === t.id));
     if (fresh.length) for (const s of this.live.get(id) ?? []) s.emit('insignias', fresh);
@@ -426,7 +428,7 @@ export class Accounts {
   /** Quien ya había jugado antes de que existieran los marcos también recibe el suyo. */
   private async frameAll() {
     try {
-      for (const u of await this.db.query(`select id from users where frame is null and frame_auto and exists (select 1 from results where user_id = users.id) limit 2000`)) await this.reframe(u.id, await this.won(u.id));
+      for (const u of await this.db.query(`select id from users where frame is null and frame_auto and exists (select 1 from results where user_id = users.id) limit 2000`)) await this.reframe(u.id, await wonBy(this.db, u.id));
     } catch (err) { console.error('marcos', (err as Error).message); }
   }
 
@@ -550,13 +552,18 @@ export class Accounts {
     const [f] = await this.db.query(`select 1 from friends where a = $1 and b = $2 and state = 'amigos'`, [a, b]);
     if (!f) return { ok: false, error: 'Ya no está en tus amistades' };
     const rows = await this.db.query(
-      `select g.ended_at, g.players, x.place, x.score, y.place their_place, y.score their_score, count(*) over ()::int games
+      `select g.pack, g.ended_at, g.players, x.place, x.score, x.data, y.place their_place, y.score their_score, y.data their_data, count(*) over ()::int games
        from results x join results y on y.game_id = x.game_id and y.user_id = $2 join games g on g.id = x.game_id where x.user_id = $1 order by g.ended_at desc limit 60`, [me, id]);
-    const side = (r: any) => Math.sign(r.their_place - r.place);
+    const all = rows.map((r) => ({ ...r, game: gameOf(r.pack), together: r.place < LEFT && r.their_place < LEFT && typeof r.data?.lado === 'number' && r.data.lado === r.their_data?.lado }));
+    // Lo que jugaron en el mismo lado no es de nadie: ni suma a la racha ni la corta.
+    const against = all.filter((r) => !r.together), side = (r: any) => Math.sign(r.their_place - r.place);
     let n = 0;
-    while (n < rows.length && side(rows[n]) !== 0 && side(rows[n]) === side(rows[0])) n++;
-    return { rivalry: { games: rows[0]?.games ?? 0, streak: n ? n * side(rows[0]) : 0,
-      last: rows.slice(0, 5).map((r) => ({ at: +new Date(r.ended_at), place: r.place, score: r.score, theirPlace: r.their_place, theirScore: r.their_score, players: r.players })) } };
+    while (n < against.length && side(against[n]) !== 0 && side(against[n]) === side(against[0])) n++;
+    return { rivalry: { games: rows[0]?.games ?? 0, streak: n ? n * side(against[0]) : 0,
+      last: all.slice(0, 5).map((r) => ({
+        at: +new Date(r.ended_at), place: r.place, score: r.score, theirPlace: r.their_place, theirScore: r.their_score, players: r.players, game: r.game, together: r.together,
+        count: countOf(r.game, r.score, r.data?.meta), theirCount: countOf(r.game, r.their_score, r.their_data?.meta), end: r.data?.fin ?? null,
+      })) } };
   }
   /** Gente con la que ya jugó o que conoce a sus amistades. */
   private async known(me: string): Promise<Card[]> {
@@ -717,38 +724,6 @@ export class Accounts {
   private view(u: Row): Account {
     return { id: u.id, alias: u.alias, name: u.name, photo: u.photo_v, email: u.email, findable: u.findable, frame: u.frame, autoFrame: u.frame_auto, fresh: Date.now() - +new Date(u.created_at) < 5 * 60_000 };
   }
-  private async stats(id: string): Promise<Stats> {
-    const [[t], [topic], [victim], [social]] = await Promise.all([
-      this.db.query(`select count(*)::int games, count(*) filter (where place < ${LEFT})::int finished, count(*) filter (where place = 1)::int wins, count(*) filter (where place <= 3)::int podiums,
-        coalesce(sum(asked), 0)::int asked, coalesce(sum(right_), 0)::int "right", coalesce(sum(steals), 0)::int steals,
-        coalesce(sum(bets_won), 0)::int "betsWon", min(fast) fast, min(reflex) reflex,
-        coalesce(bool_or(asked >= 4 and right_ = asked and place < ${LEFT}), false) perfect from results where user_id = $1`, [id]),
-      this.db.query(`select key as name, sum((value->>0)::int)::int "right", sum((value->>1)::int)::int asked from results, jsonb_each(topics)
-        where user_id = $1 group by key having sum((value->>1)::int) >= 3 order by sum((value->>0)::int)::float / sum((value->>1)::int) desc, asked desc, key limit 1`, [id]),
-      this.db.query(`select key as name, sum(value::int)::int times from results, jsonb_each_text(victims) where user_id = $1 group by key order by times desc, key limit 1`, [id]),
-      this.db.query(`select count(*)::int n from friends where (a = $1 or b = $1) and state = 'amigos'`, [id]),
-    ]);
-    // Una partida abandonada cuenta como jugada y perdida, pero no como terminada.
-    const { perfect, finished, ...rest } = t;
-    const trophy = (tid: string, name: string, how: string, won: boolean): Trophy => ({ id: tid, name, how, won });
-    const reach = (tid: string, name: string, how: string, have: number, need: number): Trophy => ({ ...trophy(tid, name, how, have >= need), count: [Math.min(have, need), need] });
-    return {
-      ...rest, topic: topic ?? null, victim: victim ?? null,
-      trophies: [
-        trophy('estreno', 'Estreno', 'Termina tu primera partida', finished >= 1),
-        trophy('corona', 'Corona', 'Gana una partida', t.wins >= 1),
-        reach('fijo', 'De la casa', 'Termina 10 partidas', finished, 10),
-        reach('leyenda', 'Leyenda', 'Gana 10 partidas', t.wins, 10),
-        trophy('perfecto', 'Sin fallar', 'Acierta todas tus preguntas en una partida, con 4 o más', perfect),
-        reach('sabio', 'Sabichoso', 'Acierta 100 preguntas', t.right, 100),
-        reach('mano', 'Mano ligera', 'Roba 10 preguntas', t.steals, 10),
-        reach('adivino', 'Adivino', 'Gana 50 apuestas', t.betsWon, 50),
-        trophy('rayo', 'Rayo', 'Acierta en menos de 2 segundos', t.fast !== null && t.fast < 2000),
-        trophy('gato', 'Gato', 'Reacciona en menos de 0,30 s en Reflejos', t.reflex !== null && t.reflex < 300),
-        reach('pandilla', 'Pandilla', 'Ten 5 amistades', social.n, 5),
-      ],
-    };
-  }
 
   attach(s: Socket) {
     this.player(s).catch((err) => console.error('sesión', err.message));
@@ -790,7 +765,7 @@ export class Accounts {
         if ((await this.db.query('select 1 from users where lower(alias) = $1 and id <> $2', [alias, me.id])).length) return { ok: false, error: 'Ese alias ya es de otra persona' };
       }
       if (d.frame !== undefined) {
-        const won = await this.won(me.id);
+        const won = await wonBy(this.db, me.id);
         const id = text(d.frame, 20);
         if (id && id !== 'auto' && !won.some((t) => t.id === id)) return { ok: false, error: 'Todavía no tienes ese trofeo' };
         await this.db.query('update users set frame_auto = $2, frame = $3 where id = $1', [me.id, id === 'auto', id === 'auto' ? null : id || null]);
@@ -807,7 +782,7 @@ export class Accounts {
     on('cuenta:datos', async (me, d) => {
       const id = text(d.id, 20) || me.id;
       if (id !== me.id && (await this.between(me.id, id))?.state !== 'amigos') return { ok: false, error: 'Solo se ven las estadísticas de tus amistades' };
-      const stats = await this.stats(id);
+      const stats = await statsOf(this.db, id);
       // Al ver su perfil se pone al día el marco: la de las amistades no depende de jugar.
       const u = id === me.id ? await this.reframe(id, stats.trophies.filter((t) => t.won)) : null;
       return { stats, ...(u ? { me: this.view(u) } : {}) };

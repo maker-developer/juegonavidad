@@ -1,6 +1,7 @@
 import type { Chess } from './ajedrez.ts';
 import type { Draughts } from './damas.ts';
 import type { Laid, Side } from './domino.ts';
+import type { Mark, Marks } from './marcas.ts';
 
 export type Difficulty = 1 | 2 | 3;
 export const POINTS: Record<Difficulty, number> = { 1: 100, 2: 200, 3: 300 };
@@ -465,11 +466,15 @@ export interface Card {
   games?: number;
 }
 /** De la insignia que más cuesta a la que menos: así se escoge el marco automático. */
-export const FRAME_RANK = ['leyenda', 'sabio', 'adivino', 'gato', 'rayo', 'perfecto', 'mano', 'fijo', 'pandilla', 'corona', 'estreno'];
+export const FRAME_RANK = ['leyenda', 'sabio', 'adivino', 'mate', 'capicua', 'diccionario', 'angel', 'cuarteto', 'diente', 'gato', 'rayo', 'perfecto', 'cadena', 'mano', 'fijo', 'pandilla', 'corona', 'estreno'];
 /** `count`: cuánto lleva y cuánto hace falta, cuando se puede contar. */
 export interface Trophy { id: string; name: string; how: string; won: boolean; count?: [number, number] }
+/** Cómo le va a alguien en un juego. `letter`: con cuál hizo su mejor letra de ¡Basta!; `pair`: con quién ha ganado más jugando en el mismo lado. */
+export interface GameStats { game: Game; games: number; wins: number; marks: Marks; letter?: string; pair?: { name: string; times: number } }
 export interface Stats {
   games: number; wins: number; podiums: number; asked: number; right: number; steals: number; betsWon: number;
+  /** Las más que ha ganado seguidas, y cada juego por separado, del que más juega al que menos. */
+  streak: number; by: GameStats[];
   fast: number | null; reflex: number | null;
   topic: { name: string; right: number; asked: number } | null;
   victim: { name: string; times: number } | null;
@@ -546,9 +551,10 @@ export const POLL_MAX = 8;
 export interface StoryLine { icon: 'corona' | 'robo' | 'ridiculo' | 'rayo'; text: string }
 /** La crónica de una partida. */
 export interface Story {
-  title: string; top: { id: string | null; name: string; place: number; score: number }[]; people: number; lines: StoryLine[];
+  title: string; top: { id: string | null; name: string; place: number; score: number; /** Lo que lleva escrito su escalón. */ n?: string; /** El número de su lado, si jugó en pareja o en trío. */ side?: number }[]; people: number; lines: StoryLine[];
   /** Ganó porque los demás se fueron. */
   forfeit?: boolean;
+  game?: Game;
 }
 
 export interface TableRow {
@@ -556,13 +562,16 @@ export interface TableRow {
   /** Mejor puntuación, y partidas ganadas seguidas hasta hoy. */
   best: number; streak: number;
   victim: { name: string; times: number } | null;
+  by: GameStats[];
 }
 /** Todas las noches de un grupo. En `duels`, `a` es quien va ganando. */
 export interface GroupTable {
   games: number; rows: TableRow[];
   duels: { a: string; b: string; won: number; lost: number }[];
-  records: { kind: 'puntos' | 'rapida' | 'reflejos' | 'robos'; id: string; value: number }[];
-  last: { at: number; id: string; place: number; score: number; people: number }[];
+  /** Lo mejor de cada juego en una sola partida, y de quién es. */
+  records: { game: Game; kind: Mark; id: string; value: number; letter?: string }[];
+  /** `with`: quienes ganaron con esa persona. `count`: con cuánto quedó, donde se lleva la cuenta. `end`: cómo acabó un tablero. */
+  last: { at: number; id: string; place: number; score: number; people: number; game: Game; with: string[]; count: number | null; end: DueloEnd | null; even: boolean }[];
 }
 
 export interface ChatRow {
@@ -574,7 +583,11 @@ export interface ChatRow {
   live?: Live | null;
 }
 /** Lo que han jugado juntas dos amistades. En `streak`, positivo si las últimas seguidas son de quien pregunta. */
-export interface Rivalry { games: number; streak: number; last: { at: number; place: number; score: number; theirPlace: number; theirScore: number; players: number }[] }
+export interface Rivalry {
+  games: number; streak: number;
+  /** `together`: iban en el mismo lado. `count` y `theirCount`: con cuánto quedó cada quien, donde se lleva la cuenta. `end`: cómo acabó un tablero. */
+  last: { at: number; place: number; score: number; theirPlace: number; theirScore: number; players: number; game: Game; together: boolean; count: number | null; theirCount: number | null; end: DueloEnd | null }[];
+}
 export type ChatEvent =
   | { kind: 'mensaje' | 'cambio'; message: ChatMessage }
   | { kind: 'leido'; chat: string; user: string; id: number }

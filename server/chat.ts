@@ -7,7 +7,8 @@ import { Calls, type Times } from './charla.ts';
 import { BOTH, type Db } from './db.ts';
 import type { Room } from './game.ts';
 import type { Voices } from './microfono.ts';
-import { both, groupTable, points, type PlayedRow } from './tabla.ts';
+import type { PlayedRow } from './marcas.ts';
+import { groupTable, headline } from './tabla.ts';
 import { cut, line, whole } from './texto.ts';
 
 const PAGE = 40;
@@ -322,20 +323,18 @@ export class Chat {
        order by count(*) desc limit 8`, [players, players.length, game.code, game.at - 6 * 3_600_000]);
     // Si la partida se armó desde un grupo, se cuenta ahí y no en los demás.
     const groups = all.some((c) => c.invited) ? all.filter((c) => c.invited) : all;
-    // En el dominó y el cuadrado ganan juntas dos personas, o tres.
-    const won = story.top.filter((x) => x.place === 1), who = `${won.length > 1 ? 'Ganaron' : 'Ganó'} ${both(won)}`;
-    const headline = story.forfeit ? `${who}: ${story.people - won.length > 1 ? 'los demás se fueron' : 'su rival se fue'}` : `${who} con ${points(won[0].score)}`;
+    const said = headline(story);
     for (const c of groups) {
       const [m] = await this.db.query(
         `insert into messages (chat_id, user_id, kind, body, key, data) values ($1, null, 'cronica', $2, $3, $4::jsonb) on conflict do nothing returning id`,
-        [c.id, headline, `cronica:${game.id}`, JSON.stringify({ story })]);
+        [c.id, said, `cronica:${game.id}`, JSON.stringify({ story })]);
       if (!m) continue;
       const people = await this.people(c.id);
       this.tell(people.map((p) => p.user_id), { kind: 'mensaje', message: await this.message(m.id) });
       // Quien jugó ya lo sabe: el aviso es para quien se lo perdió.
       for (const p of people) {
         if (p.muted || players.includes(p.user_id) || [...this.deps.sockets(p.user_id)].some((x) => !this.hidden.has(x))) continue;
-        void this.deps.push(p.user_id, { title: `La crónica de ${c.name}`, body: `${headline}. Mira quién hizo el ridículo.`, tag: `chat-${c.id}`, url: `/?chat=${encodeURIComponent(c.id)}`, go: 'Leer' }, 86_400)
+        void this.deps.push(p.user_id, { title: `La crónica de ${c.name}`, body: `${said}. Mira quién hizo el ridículo.`, tag: `chat-${c.id}`, url: `/?chat=${encodeURIComponent(c.id)}`, go: 'Leer' }, 86_400)
           .catch((err) => console.error('aviso de crónica', err.message));
       }
     }
@@ -421,7 +420,7 @@ export class Chat {
       const people = await this.db.query<{ id: string; name: string }>('select u.id, u.name from chat_members m join users u on u.id = m.user_id where m.chat_id = $1', [c.id]);
       const rows = await this.db.query<PlayedRow>(
         `with juntos as (select game_id from results where user_id = any($1) group by game_id having count(*) >= 2)
-         select r.game_id, r.user_id, r.place, r.score, r.asked, r.right_, r.steals, r.bets_won, r.fast, r.reflex, r.victims, g.ended_at, g.pack
+         select r.game_id, r.user_id, r.place, r.score, r.asked, r.right_, r.steals, r.bets_won, r.fast, r.reflex, r.victims, r.data, g.ended_at, g.pack
          from results r join juntos using (game_id) join games g on g.id = r.game_id where r.user_id = any($1) order by g.ended_at desc, r.game_id, r.place limit 6000`, [people.map((p) => p.id)]);
       return { table: groupTable(people, rows) };
     });

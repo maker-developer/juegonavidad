@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import express from 'express';
 import { PACKS, POLL_MAX, type ChatMessage, type Story } from '../shared/types.ts';
 import { deviceOf, Faults, scrub } from '../server/fallos.ts';
-import { groupTable, type PlayedRow } from '../server/tabla.ts';
+import type { PlayedRow } from '../server/marcas.ts';
+import { groupTable } from '../server/tabla.ts';
 import { soon, world, type User } from './ayuda.ts';
 
 const { Room } = await import('../server/game.ts');

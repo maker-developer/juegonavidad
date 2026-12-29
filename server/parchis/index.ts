@@ -336,8 +336,10 @@ export class Parchis implements Engine {
     const c = this.seatOf(id), mine = this.walked(this.side(c));
     return c < 0 ? 0 : 1 + new Set(this.colors.filter((x) => this.at(x)).map((x) => this.side(x)).filter((s) => this.walked(s) > mine)).size;
   }
-  /** Cuántas fichas le faltan a alguien por llegar; en parejas, entre los dos colores. */
-  missing(id: string) { const c = this.seatOf(id); return c < 0 || !this.m ? 0 : this.colors.filter((x) => this.side(x) === this.side(c)).reduce((n, x) => n + this.m!.board.at[x].filter((s) => s !== GOAL).length, 0); }
+  /** Cuántas fichas le faltan a alguien por llegar, y cuántas llegaron; en parejas, entre los dos colores. */
+  missing(id: string) { return this.tokensOf(id).filter((s) => s !== GOAL).length; }
+  arrived(id: string) { return this.tokensOf(id).filter((s) => s === GOAL).length; }
+  private tokensOf(id: string) { const c = this.seatOf(id); return c < 0 || !this.m ? [] : this.colors.filter((x) => this.side(x) === this.side(c)).flatMap((x) => this.m!.board.at[x]); }
   /** A quién le toca tirar, y un número que cambia en cada turno. */
   get playing(): { id: string; n: string } | null { const { m } = this, id = m && this.seats[m.turn]; return m && id ? { id, n: `${m.key}-${m.n}` } : null; }
 

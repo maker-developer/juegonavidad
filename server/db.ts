@@ -64,6 +64,8 @@ create index if not exists chat_reactions_user on chat_reactions (user_id);
 -- frame: la insignia que bordea la foto. Mientras frame_auto sea cierto, es la mejor que tenga.
 alter table users add column if not exists frame text;
 alter table users add column if not exists frame_auto boolean not null default true;
+-- data: lo que cada juego cuenta de quien lo juega, además de sus puntos (server/marcas.ts). Las de preguntas tienen sus columnas.
+alter table results add column if not exists data jsonb;
 -- data: lo propio de cada clase de mensaje. La crónica no tiene remitente.
 alter table messages add column if not exists data jsonb;
 alter table messages alter column user_id drop not null;

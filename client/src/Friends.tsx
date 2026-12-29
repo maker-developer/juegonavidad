@@ -1,13 +1,16 @@
 /** Amistades: la lista, la ficha de cada persona y el sitio para agregar. Con espacio, la lista y lo abierto van juntos. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fold, match } from '../../shared/buscar.ts';
-import { LEFT, type Account, type Card, type Rivalry, type Stats } from '../../shared/types.ts';
+import { marksOf } from '../../shared/marcas.ts';
+import { LEFT, type Account, type Card, type GameStats, type Rivalry, type Stats } from '../../shared/types.ts';
 import { ask, loadFriends, openSheet, playWith, refresh, seen, statusOf, toast, useAccount } from './cuenta.ts';
 import { forgetTalks, show, talkTo, useChat } from './chat.ts';
 import { Face } from './Cara.tsx';
 import { Cotorra } from './Cotorra.tsx';
-import { Antifaz, Cerrar, Corona, CoronaPuesta, Crono, Dado, Diana, Globo, Listo, Llama, Lupa, PeonMas, PeonMenos, Fichas, Prohibido, Puntos, Rayo, Sigue, Trofeo, Volver } from './Figuras.tsx';
-import { aim, secs, Trophies, useStats, wonOf } from './Logros.tsx';
+import { Cerrar, Corona, CoronaPuesta, Dado, Globo, Listo, Llama, Lupa, PeonMas, PeonMenos, Fichas, Prohibido, Puntos, Sigue, Trofeo, Volver } from './Figuras.tsx';
+import { GameArt } from './Laminas.tsx';
+import { Trophies, useStats, wonOf } from './Logros.tsx';
+import { better, ENDED, Games, lookOf, sayMark, shared, useGame } from './Palmares.tsx';
 import { Act, Bar, colors, Head, Lift, moving, Num, Screen, travel, useWide, Wall } from './Plena.tsx';
 import { Add, Ghosts } from './Search.tsx';
 import { ifSure } from './sure.tsx';
@@ -43,24 +46,32 @@ export function Duel({ me, c, r }: { me: Account; c: Card; r: Rivalry | null }) 
   );
 }
 
-/** Tus números frente a los suyos. En cada fila resalta quien va mejor. */
-function Facing({ mine, theirs, name, quiet }: { mine: Stats | null; theirs: Stats | null; name: string; quiet: boolean }) {
-  if (!theirs) return null;
-  const rows: [ReactNode, string, number | null, number | null, (n: number) => string, ('menos' | 'igual')?][] = [
-    [<Trofeo />, 'Victorias', mine?.wins ?? null, theirs.wins, String], [<Dado />, 'Partidas', mine?.games ?? null, theirs.games, String, 'igual'],
-    [<Diana />, 'Aciertos', mine && aim(mine), aim(theirs), (n) => `${n} %`], [<Crono />, 'Más rápida', mine?.fast ?? null, theirs.fast, secs, 'menos'],
-    [<Rayo />, 'Reflejos', mine?.reflex ?? null, theirs.reflex, secs, 'menos'], [<Antifaz />, 'Robos', mine?.steals ?? null, theirs.steals, String],
+type Row = [icon: ReactNode, name: string, mine: number | null, theirs: number | null, say: (n: number) => string, how?: 'menos' | 'igual'];
+/** Tus números frente a los suyos, de todo junto o de un juego. En cada fila resalta quien va mejor. */
+function Facing({ mine, theirs, id, name, quiet }: { mine: Stats | null; theirs: Stats | null; id: string; name: string; quiet: boolean }) {
+  const games = shared(mine?.by, theirs?.by), [on, pick] = useGame(`frente ${id}`, games, true);
+  if (!theirs || !games.length) return null;
+  // Quienes solo han jugado a una cosa la ven entera, sin escoger nada.
+  const game = on || (games.length === 1 ? games[0] : null), of = (s: Stats): Pick<GameStats, 'games' | 'wins' | 'marks'> => (game ? s.by.find((x) => x.game === game) ?? { games: 0, wins: 0, marks: {} } : { games: s.games, wins: s.wins, marks: {} });
+  const [me, them] = [mine && of(mine), of(theirs)];
+  const rows: Row[] = [
+    [<Trofeo />, 'Victorias', me && me.wins, them.wins, String], [<Dado />, 'Partidas', me && me.games, them.games, String, 'igual'],
+    ...(on ? [] : [[<Llama />, 'Mejor racha', mine && mine.streak, theirs.streak, String] as Row]),
+    ...(game ? marksOf(game).map(([k, how]): Row => [lookOf(k).icon, lookOf(k).name, me?.marks[k] || null, them.marks[k] || null, (n) => sayMark(k, n), better(k, how)]) : []),
   ];
   const some = rows.filter(([, , a, b]) => a || b);
-  if (!some.length) return null;
   // En los tiempos gana el más corto; haber jugado más no es ganar.
   const best = (a: number | null, b: number | null, how?: string) => how !== 'igual' && a !== null && (b === null || (how === 'menos' ? a < b : a > b));
   const cell = (a: number | null, b: number | null, say: (n: number) => string, how?: string) => <td className={best(a, b, how) ? 'gana' : ''}><b>{a === null ? '–' : say(a)}</b></td>;
   return (
-    <table className="frente">
-      <thead className={quiet ? 'oculto' : ''}><tr><th scope="col">Tú</th><td /><th scope="col">{name}</th></tr></thead>
-      <tbody>{some.map(([icon, label, a, b, say, how]) => <tr key={label}>{cell(a, b, say, how)}<th scope="row"><span>{icon}{label}</span></th>{cell(b, a, say, how)}</tr>)}</tbody>
-    </table>
+    <section className="pl-juego">
+      <Games games={games} on={on} pick={pick} all />
+      <table className="frente">
+        <colgroup><col /><col /><col /></colgroup>
+        <thead className={quiet ? 'oculto' : ''}><tr><th scope="col">Tú</th><td /><th scope="col">{name}</th></tr></thead>
+        <tbody>{some.map(([icon, label, a, b, say, how]) => <tr key={label}>{cell(a, b, say, how)}<th scope="row"><span>{icon}{label}</span></th>{cell(b, a, say, how)}</tr>)}</tbody>
+      </table>
+    </section>
   );
 }
 
@@ -68,10 +79,13 @@ const Past = ({ r }: { r: Rivalry | null }) => !r?.games ? null : (
   <section>
     <h3>Últimas partidas</h3>
     <ul className="pasado">{r.last.map((g) => {
-      const how = g.place < g.theirPlace ? 'gano' : g.place > g.theirPlace ? 'pierdo' : 'igual';
-      // Si alguien dejó la partida, los puntos ya no dicen nada.
-      const [me, them] = [g.place >= LEFT, g.theirPlace >= LEFT];
-      return <li key={g.at} className={how}><i>{how === 'gano' ? <Corona /> : null}</i><b>{me && them ? 'Abandonaron' : { gano: 'Ganaste', pierdo: 'Perdiste', igual: 'Empate' }[how]}</b><span>{me && them ? '' : me ? 'Abandonaste' : them ? 'Abandonó' : `${fmt(g.score)} a ${fmt(g.theirScore)}`}</span><time>{date(g.at)}</time></li>;
+      const how = (g.together ? g.place === 1 : g.place < g.theirPlace) ? 'gano' : g.together || g.place > g.theirPlace ? 'pierdo' : 'igual';
+      // Si alguien dejó la partida, los puntos ya no dicen nada. En un tablero se dice cómo acabó.
+      const [me, them] = [g.place >= LEFT, g.theirPlace >= LEFT], said = g.end ? how !== 'igual' && ENDED[g.end] : g.count !== null && `${fmt(g.count)} a ${fmt(g.theirCount!)}`;
+      return (
+        <li key={g.at} className={how}><GameArt k={g.game} chico /><b>{me && them ? 'Abandonaron' : g.together ? (how === 'gano' ? 'Ganaron' : 'Perdieron') : { gano: 'Ganaste', pierdo: 'Perdiste', igual: g.end ? 'Tablas' : 'Empate' }[how]}</b>
+          <span>{me && them ? '' : me ? 'Abandonaste' : them ? 'Abandonó' : g.together ? 'En equipo' : said || ''}</span><time>{date(g.at)}</time></li>
+      );
     })}</ul>
   </section>
 );
@@ -94,7 +108,7 @@ function Friend({ c, me, back, change }: { c: Card; me: Account; back?: () => vo
         <div className="adentro">
           <div className="duo"><button className="btn" onClick={() => void playWith(c.id, c.name)}><Dado /> Jugar</button><button className="btn blanco" onClick={() => void talkTo(c.id)}><Globo /> Chatear</button></div>
           <Duel me={me} c={c} r={r} />
-          <Facing mine={mine.st} theirs={theirs.st} name={c.name} quiet={played(c) > 0} />
+          <Facing key={c.id} mine={mine.st} theirs={theirs.st} id={c.id} name={c.name} quiet={played(c) > 0} />
           {theirs.st && wonOf(theirs.st) > 0 && <Trophies st={theirs.st} />}
           <Past r={r} />
           {groups.length > 0 && <section><h3>Grupos en común</h3>{groups.map((g) => <button key={g.id} className="row" onClick={() => show({ kind: 'chat', id: g.id })}><Fichas /><span>{g.name}</span><Sigue /></button>)}</section>}
