@@ -7,10 +7,10 @@ import { MAX_PLAYERS, type Room } from './game.ts';
  *
  * Quien mira no está en la sala. Va por un canal aparte (`mira:KMPT`), así que nada de lo que se manda a la sala le llega por
  * descuido: ni la copia de la partida, ni el chat, ni la voz. Recibe lo mismo que enseñaría una TV, sin manos ni secretos,
- * y con otro nombre en vez del código, que sirve para entrar.
+ * y con otro nombre en vez del código, que sirve para entrar. La voz de quien lo permite se la manda `microfono.ts`.
  */
 
-const crowd = (code: string) => `mira:${code}`;
+export const crowd = (code: string) => `mira:${code}`;
 /** Gente mirando una misma partida. Pasado de ahí, el servidor no daría abasto. */
 const FULL = 300;
 /** Lo que se junta antes de contarlo: con cien personas aplaudiendo, un aviso y no cien. */
@@ -66,7 +66,8 @@ export class Lives {
     const over = { ok: false as const, gone: true, error: 'Esta partida ya no está en vivo' };
     if (!this.room(id)) return reply(over);
     const who = await this.opt.ties(s), room = this.room(id);
-    if (!s.connected) return;
+    // Mientras se miraba quién es, pudo irse o entrar en una sala a jugar.
+    if (!s.connected || s.data.playerId) return reply({ ok: false, error: 'Ya estás en una sala' });
     if (!room || !this.may(room, who)) return reply(!room || who ? over : { ...over, login: true, error: 'Solo la ven sus amistades' });
     const { seats } = this.stand(room.code);
     if (!seats.has(s) && seats.size >= FULL) return reply({ ok: false, gone: true, error: 'Ya no cabe más gente mirando' });

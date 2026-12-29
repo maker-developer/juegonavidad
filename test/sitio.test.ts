@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import express, { type Request, type Response } from 'express';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
-const { doors, evict, SHORT, stayAwake } = await import('../server/sitio.ts');
+const { buildOf, doors, evict, ipOf, SHORT, stayAwake } = await import('../server/sitio.ts');
 const { Accounts } = await import('../server/cuentas.ts');
 const { openDb } = await import('../server/db.ts');
 
@@ -26,7 +26,7 @@ const mails = new Map<string, string>();
 // `http`: la mudanza se dice. `closed`: aún no, que es como sale. `plain`: sin dominio propio.
 const app = express(), shut = express(), bare = express();
 const http = createServer(app), closed = createServer(shut), plain = createServer(bare), io = new Server(closed);
-const accounts = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], mail: { send: async (to, code) => { mails.set(to, code); } }, google: null, base: `https://${HOME}` });
+const accounts = new Accounts(db, { photo: () => null, room: () => undefined, rooms: () => [], mail: { send: async (to, code) => { mails.set(to, code); } }, google: null, base: `https://${HOME}` });
 const game = (code: string) => (code === 'KMPT' ? 'El impostor' : undefined);
 const moved: Record<string, (host?: string) => boolean> = {};
 before(async () => {
@@ -247,7 +247,7 @@ test('se llega a la nueva con la cuenta abierta, una sola vez y solo en ese apar
 async function google(back?: string) {
   const uris: string[] = [], who = { aud: 'cliente', iss: 'https://accounts.google.com', exp: Date.now() / 1000 + 60, sub: '77', email: 'eva@prueba.test', email_verified: true, given_name: 'Eva' };
   const site = express(), server = createServer(site);
-  const more = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], base: `https://${HOME}`, back, google: { id: 'cliente', secret: 'clave', exchange: async (_code, uri) => { uris.push(uri); return who; } } });
+  const more = new Accounts(db, { photo: () => null, room: () => undefined, rooms: () => [], base: `https://${HOME}`, back, google: { id: 'cliente', secret: 'clave', exchange: async (_code, uri) => { uris.push(uri); return who; } } });
   site.set('trust proxy', 1);
   const { page } = doors(site, { dist, home: `https://${HOME}`, old: `https://${OLD}`, pass: async () => '', arrive: async () => {}, game });
   more.routes(site);
@@ -303,7 +303,7 @@ test('el servidor se visita a sí mismo para no dormirse, aunque una visita fall
 test('los avisos llegan también a los teléfonos de la vieja mientras enseña la nueva; cuando se apaga, solo a los de la nueva', async () => {
   const sent: string[] = [];
   let only: string | null = null;
-  const more = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], google: null, base: `https://${HOME}`, only: () => only, push: (async (sub: { endpoint: string }) => { sent.push(sub.endpoint.split('/').pop()!); }) as any });
+  const more = new Accounts(db, { photo: () => null, room: () => undefined, rooms: () => [], google: null, base: `https://${HOME}`, only: () => only, push: (async (sub: { endpoint: string }) => { sent.push(sub.endpoint.split('/').pop()!); }) as any });
   await more.start();
   const [{ id }] = await db.query('select id from users limit 1');
   // La tercera se activó antes de que se apuntara desde dónde.
@@ -313,6 +313,23 @@ test('los avisos llegan también a los teléfonos de la vieja mientras enseña l
   only = HOME;
   assert.deepEqual(await send(), ['nueva']);
   await db.query('delete from pushes');
+});
+
+test('se sabe qué versión hay publicada y de dónde llega cada quien', async () => {
+  assert.equal(await buildOf(dist), '', 'sin construir no hay versión, y nadie recarga nada');
+  assert.equal(await buildOf(path.join(dist, 'no-existe')), '');
+  const other = await mkdtemp(path.join(tmpdir(), 'version-'));
+  await writeFile(path.join(other, 'index.html'), '<script type="module" crossorigin src="/assets/index-Ab_9-Zk2.js"></script>');
+  assert.equal(await buildOf(other), 'index-Ab_9-Zk2');
+  // La página lee la suya de su propio archivo: si las dos cuentas no dieran lo mismo, se recargaría sin parar.
+  assert.equal((/index-[\w-]+/.exec(`https://${HOME}/assets/index-Ab_9-Zk2.js`) ?? [])[0], 'index-Ab_9-Zk2');
+  assert.match(await readFile('client/src/fallos.ts', 'utf8'), /build = \(\/index-\[\\w-\]\+\/\.exec/);
+
+  // La última parada es la misma para todos: vale la primera.
+  assert.equal(ipOf({ headers: { 'x-forwarded-for': '81.2.3.4, 104.16.0.9, 10.2.0.1' }, ip: '10.2.0.1' }), '81.2.3.4');
+  assert.equal(ipOf({ headers: { 'cf-connecting-ip': '81.2.3.4', 'x-forwarded-for': '6.6.6.6, 81.2.3.4' } }), '81.2.3.4', 'lo que escriba quien llama no cuenta');
+  assert.equal(ipOf({ headers: {}, ip: '192.168.1.7' }), '192.168.1.7');
+  assert.equal(ipOf({ headers: {}, address: '::1' }), '::1');
 });
 
 test('los enlaces cortos', async () => {

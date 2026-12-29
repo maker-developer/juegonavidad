@@ -22,7 +22,7 @@ export async function world(times?: Partial<Times>) {
   const mails = new Map<string, string>();
   const pushed: { endpoint: string; body: string }[] = [];
   const voices = new Voices(io, (c) => rooms.get(c));
-  const accounts = new Accounts(db, io, {
+  const accounts = new Accounts(db, {
     voices, times, photo: () => null, room: (c) => rooms.get(c), rooms: () => rooms.values(), mail: { send: async (to, code) => { mails.set(to, code); } }, google: null,
     push: (async (sub: any, body: string) => { pushed.push({ endpoint: sub.endpoint, body }); }) as any,
   });

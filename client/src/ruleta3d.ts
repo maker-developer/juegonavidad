@@ -9,7 +9,7 @@ import { clack } from './sound.ts';
 
 const TAU = Math.PI * 2, LAPS = 5;
 /** Lo que gira y lo que tarda en ponerse en marcha, en segundos. Lo que sobra hasta la pantalla siguiente es para quien ha salido. */
-export const PUSH = 0.24, SPIN = 4.1, SHOWN = PUSH + SPIN + 0.16;
+export const PUSH = 0.24, SPIN = 4.1;
 export interface Face { id: string; name: string; color: string; photo: string | null; frame: string | null }
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -67,7 +67,6 @@ export class Draw {
   t = 0;
   won = false;
   readonly crew: Crew;
-  private n: number;
   private ids: string[];
   private low: boolean[];
   private from: number;
@@ -86,7 +85,7 @@ export class Draw {
   constructor(g: WebGLRenderingContext, wheel: Face[], open: string[], target: string, seed: string) {
     // Con poca gente cada persona lleva varias losas: la mesa siempre está llena.
     const times = Math.max(1, Math.ceil(8 / wheel.length)), all = Array.from({ length: times }, () => wheel).flat(), slice = TAU / all.length;
-    this.ids = all.map((p) => p.id); this.n = all.length; this.low = all.map((p) => !open.includes(p.id));
+    this.ids = all.map((p) => p.id); this.low = all.map((p) => !open.includes(p.id));
     const mine = this.ids.map((id, i) => (id === target ? i : -1)).filter((i) => i >= 0), pick = mine[Math.floor(chance(seed) * mine.length)] ?? 0;
     // Se para cerca de una clavija: casi se pasa, o casi no llega. Luego la aguja la acaba de encajar.
     this.to = (chance(`${seed}*`) < 0.5 ? -1 : 1) * (0.2 + 0.2 * chance(`${seed}+`)) * slice;

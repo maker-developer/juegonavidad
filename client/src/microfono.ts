@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { FRAME, Packer, RATE, unpack, type Crew, type Mate } from '../../shared/voz.ts';
-import type { Live, RoomView } from '../../shared/types.ts';
+import type { Door, Live, RoomView } from '../../shared/types.ts';
 import { calling, know, liveOf, onCall, setCalling } from './charla.ts';
 import { rowOf } from './chat.ts';
 import { toast } from './cuenta.ts';
@@ -37,16 +37,18 @@ export interface Look {
   ask: boolean;
   /** Se intentó abrir y no se pudo: no tiene, o no se dio permiso. */
   no: boolean;
+  /** Con la partida en vivo y el micrófono abierto: si el público me oye, o falta preguntármelo. */
+  air: '' | 'pregunta' | 'si' | 'no';
 }
-const NONE: Look = { call: '', inside: false, mic: 'cerrado', open: [], off: [], near: [], lost: [], by: null, ask: false, no: false };
+const NONE: Look = { call: '', inside: false, mic: 'cerrado', open: [], off: [], near: [], lost: [], by: null, ask: false, no: false, air: '' };
 let look = NONE;
 const subs = new Set<() => void>();
 
 /** Este aparato. Si la misma persona abre el juego en otro, la voz se va con el último. */
 const tab = Math.random().toString(36).slice(2, 12);
-const COARSE = () => matchMedia('(pointer: coarse)').matches;
+export const COARSE = () => matchMedia('(pointer: coarse)').matches;
 const DIRECT = 'RTCPeerConnection' in window && 'RTCRtpTransceiver' in window;
-const RELAY = 'AudioWorkletNode' in window;
+export const RELAY = 'AudioWorkletNode' in window;
 const ICE: RTCConfiguration = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], bundlePolicy: 'max-bundle' };
 
 /** Dónde se habla: en la sala, que se llama por sus letras, o en la charla de un chat. Ahí tengo un nombre interno distinto en cada caso. */
@@ -257,9 +259,11 @@ registerProcessor('oye', class extends AudioWorkletProcessor {
   }
 });
 registerProcessor('suena', class extends AudioWorkletProcessor {
-  constructor() {
+  constructor(o) {
     super();
-    this.q = []; this.have = 0; this.on = false; this.p = 0; this.want = 1280; this.tail = 0; this.rise = 0; this.calm = 0; this.end = false;
+    const { want = 1280, least = 960, most = 4800, slack = 1600 } = o.processorOptions || {};
+    Object.assign(this, { want, least, most, slack });
+    this.q = []; this.have = 0; this.on = false; this.p = 0; this.tail = 0; this.rise = 0; this.calm = 0; this.end = false;
     this.port.onmessage = ({ data: d }) => {
       if (!d) { this.q = []; this.have = this.p = 0; this.on = false; return; }
       this.q.push(d); this.have += d.pcm.length; if (d.last) this.end = true;
@@ -267,13 +271,13 @@ registerProcessor('suena', class extends AudioWorkletProcessor {
     };
   }
   process(_, outputs) {
-    const out = outputs[0][0], r = ${RATE} / sampleRate * (this.have > this.want + 1600 ? 1.08 : 1);
+    const out = outputs[0][0], r = ${RATE} / sampleRate * (this.have > this.want + this.slack ? 1.08 : 1);
     for (let i = 0; i < out.length; i++) {
       if (!this.on && (this.have >= this.want || (this.end && this.have > 0))) { this.on = true; this.rise = 0; }
       const c = this.on ? this.q[0] : null;
       if (!c) {
         // Se acabó antes de tiempo: la próxima vez se espera un poco más. Si es que dejó de hablar, no pasa nada.
-        if (this.on) { this.on = false; if (!this.over) { this.want = Math.min(4800, this.want + 640); this.calm = 0; } this.over = false; }
+        if (this.on) { this.on = false; if (!this.over) { this.want = Math.min(this.most, this.want + 640); this.calm = 0; } this.over = false; }
         out[i] = this.tail *= 0.985;
         continue;
       }
@@ -285,7 +289,7 @@ registerProcessor('suena', class extends AudioWorkletProcessor {
       if (this.p >= c.pcm.length) {
         this.p -= c.pcm.length; this.q.shift(); this.over = c.last; if (c.last) this.end = false;
         if (this.q[0] && ((this.q[0].n - c.n) & 127) !== 1) this.rise = 0;
-        if (++this.calm > 250 && this.want > 960) { this.want -= 160; this.calm = 200; }
+        if (++this.calm > 250 && this.want > this.least) { this.want -= 160; this.calm = 200; }
       }
     }
     return true;
@@ -293,12 +297,12 @@ registerProcessor('suena', class extends AudioWorkletProcessor {
 });`;
 let tools: Promise<AudioContext | null> | null = null;
 /** El sonido listo para medir y tocar voz, o nada si este aparato no puede. */
-function workshop(): Promise<AudioContext | null> {
+export function workshop(): Promise<AudioContext | null> {
   const ctx = audioContext();
   if (!ctx || !RELAY || !ctx.audioWorklet) return Promise.resolve(null);
   return tools ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORK], { type: 'text/javascript' }))).then(() => ctx, () => { tools = null; return null; });
 }
-const pass = (ctx: AudioContext, hz: number) => { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; return f; };
+export const pass = (ctx: AudioContext, hz: number) => { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; return f; };
 
 interface Ear { node: AudioWorkletNode; at: number }
 const ears = new Map<string, Ear>();
@@ -318,13 +322,14 @@ async function ear(id: string): Promise<Ear | null> {
   return e;
 }
 const deafen = (id: string) => { const e = ears.get(id); if (e) { ears.delete(id); e.node.port.postMessage(null); e.node.disconnect(); } };
-const power = (pcm: Float32Array) => { let s = 0; for (const v of pcm) s += v * v; return Math.sqrt(s / pcm.length); };
+export const power = (pcm: Float32Array) => { let s = 0; for (const v of pcm) s += v * v; return Math.sqrt(s / pcm.length); };
 socket.on('voz:trozo', (id: string, data: ArrayBuffer) => {
   if (!asked.includes(id)) return;
   const x = unpack(new Uint8Array(data));
   if (!x) return;
   heard(id, power(x.pcm));
-  void ear(id).then((e) => { if (e) { e.at = Date.now(); e.node.port.postMessage(x, [x.pcm.buffer]); } });
+  // Hay teléfonos que a ratos no dejan abrir el sonido: se pierde ese trozo y se prueba con el siguiente.
+  ear(id).then((e) => { if (e) { e.at = Date.now(); e.node.port.postMessage(x, [x.pcm.buffer]); } }, () => {});
 });
 let post: ReturnType<typeof setTimeout> | undefined;
 function ask(ids: string[]) {
@@ -432,6 +437,22 @@ function shut() {
   told();
   refresh();
 }
+/** Lo que dijo esta persona en esta sala: si el público le oye, y qué puerta había entonces. */
+let said: { door: Door; yes: boolean } | null = null;
+function onAir(): Look['air'] {
+  const door = room?.door ?? 'privada';
+  if (call || mic !== 'abierto' || door === 'privada') return '';
+  // Lo permitió para unas amistades y ahora mira cualquiera: se pregunta otra vez.
+  return !said || (said.yes && said.door === 'amistades' && door === 'publica') ? 'pregunta' : said.yes ? 'si' : 'no';
+}
+const reach = (): Door => (said?.yes ? said.door : 'privada');
+export function setAir(yes: boolean) {
+  if (!room || room.door === 'privada') return;
+  said = { door: room.door, yes };
+  try { sessionStorage.setItem('publico', JSON.stringify([code, said])); } catch { /* modo privado */ }
+  if (socket.connected) socket.emit('voz:aire', { al: reach() });
+  refresh();
+}
 /** Cambió mi micrófono: que lo sepan los demás. */
 function told() {
   if (!call) return hello();
@@ -449,6 +470,8 @@ export function setMic(on: boolean) {
   }
   want = on;
   passive = false;
+  // Quien cierra puede cambiar de idea al volver a abrir: en la sala se le pregunta siempre, y en la partida, donde estorba más, solo si dijo que no.
+  if (!on && said && (!said.yes || room?.phase === 'lobby')) said = null;
   if (on && !soundOn()) setSound(true);
   if (on) void open(); else shut();
 }
@@ -479,7 +502,7 @@ function hello(tries = 6) {
   greeting = true;
   const mine = ++turn, at = code;
   if (call) return sit(call, mine, tries);
-  socket.timeout(4000).emit('voz:hola', { tab, mic: mic === 'abierto' }, (err: unknown, r?: { ok: boolean }) => {
+  socket.timeout(4000).emit('voz:hola', { tab, mic: mic === 'abierto', al: reach() }, (err: unknown, r?: { ok: boolean }) => {
     if (mine !== turn) return;
     greeting = false;
     if (!err && r?.ok) { sent = '?'; return refresh(); }
@@ -508,6 +531,9 @@ function sit(c: Call, mine: number, tries: number) {
     else if (!c.inside) close('No hay conexión. Prueba otra vez.');
   });
 }
+/** Se está oyendo una partida en vivo como público. Lo pone `oyente.ts`. */
+let crowd = false;
+export const sounding = (v: boolean) => { if (v !== crowd) { crowd = v; refresh(); } };
 /** Todo lo que depende de quién está y quién habla. Se puede llamar las veces que haga falta. */
 function refresh() {
   const on = listening();
@@ -522,18 +548,18 @@ function refresh() {
   ask(byServer);
   // En iPhone, con el teléfono en silencio, lo que llega por el servidor no sonaría. Con el micrófono abierto decide él.
   const s = (navigator as { audioSession?: { type: string } }).audioSession;
-  try { const type = byServer.length && mic === 'cerrado' && !pauses.size ? 'playback' : 'auto'; if (s && s.type !== type) s.type = type; } catch { /* no lo permite */ }
+  try { const type = (byServer.length || crowd) && mic === 'cerrado' && !pauses.size ? 'playback' : 'auto'; if (s && s.type !== type) s.type = type; } catch { /* no lo permite */ }
   const next: Look = {
     call: call?.chat ?? '', inside: !!call?.inside, mic: call?.hushed && mic === 'abierto' ? 'cerrado' : mic,
     lost, open: others().filter((m) => m.mic).map((m) => m.id), off: others().filter((m) => quiet(m.id) || (!call && !soundOn())).map((m) => m.id), near: crew?.near ?? [],
-    by: others().some((m) => m.mic && !quiet(m.id)) ? speaker() : null, ask: !!crew?.ask, no: failed,
+    by: others().some((m) => m.mic && !quiet(m.id)) ? speaker() : null, ask: !!crew?.ask, no: failed, air: onAir(),
   };
   if (JSON.stringify(next) !== JSON.stringify(look)) { look = next; subs.forEach((f) => f()); }
 }
 /** Levantarse de donde se hablaba. `keep`: el micrófono sigue abierto, que se va a hablar a otro sitio. */
 function rise(keep = false) {
   for (const l of [...lines.values()]) drop(l, true);
-  code = me = ''; crew = null; passive = feeding = greeting = false; turn++;
+  code = me = ''; crew = null; said = null; passive = feeding = greeting = false; turn++;
   clearInterval(beat);
   hush();
   if (!keep) { want = false; mic = 'cerrado'; release(); }
@@ -542,6 +568,7 @@ let beat: ReturnType<typeof setInterval> | undefined;
 function settle(key: string, id: string) {
   [code, me] = [key, id];
   try { const [at, list] = JSON.parse(sessionStorage.getItem('oidos') ?? '[]'); mute = new Set(at === code ? list : []); } catch { mute = new Set(); }
+  try { const [at, was] = JSON.parse(sessionStorage.getItem('publico') ?? '[]'); said = at === code ? was : null; } catch { said = null; }
   clearInterval(beat);
   beat = setInterval(() => {
     weave();
@@ -560,6 +587,7 @@ function attend(r: RoomView | null) {
   // A quien sacan de la sala se le corta ya, sin esperar.
   const here = new Set(room.players.map((p) => p.id));
   for (const l of [...lines.values()]) if (!here.has(l.id)) drop(l);
+  if (onAir() !== look.air) refresh();
 }
 
 socket.on('voz:gente', (c: Crew) => {
@@ -675,7 +703,7 @@ onCall((e) => {
   refresh();
 });
 // Salir de una partida recarga la página, y eso cortaría la voz: mientras se habla, se sale sin recargar.
-stayWhile(() => !!call);
+stayWhile((room) => !!call || (!!room && (crowd || mic !== 'cerrado' || others().some((m) => m.mic && !quiet(m.id)))));
 
 /** Quien habla en la charla y además juega en la misma sala: ahí tiene otro nombre interno. Se reconoce por su alias. */
 export function inRoom(id: string): string | undefined {

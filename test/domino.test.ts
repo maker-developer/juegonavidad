@@ -464,7 +464,7 @@ test('en la sala se escoge pareja, y quien pierde se levanta si hay gente espera
 test('cambiar parejas pasa por las tres posibles, y solo lo hace quien manda', () => {
   const room: R = new Room('TEST', () => {});
   freeze(room);
-  const [a, b, c, d] = 'abcd'.split('').map((x) => room.join(x, null));
+  const [a, b, , d] = 'abcd'.split('').map((x) => room.join(x, null));
   room.act(a, { type: 'setup', game: 'domino' });
   const mate = () => { const s = view(room).seats, i = s.indexOf(a.id); return room.get(s[(i + 2) % 4])!.name; };
   assert.equal(mate(), 'b', 'de entrada, quienes llegaron primero');

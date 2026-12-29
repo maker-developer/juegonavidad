@@ -33,6 +33,7 @@ import { bringTable, cradle } from './Escena.tsx';
 import { Home } from './Hogar.tsx';
 import { Sure } from './sure.tsx';
 import { calm, morph } from './transicion.ts';
+import { fresh } from './version.ts';
 import { EnVivo } from './Vivo.tsx';
 import ave from './ave.svg';
 
@@ -141,7 +142,7 @@ class Rescue extends Component<{ children: ReactNode }, { broken: boolean }> {
     report(err, 'pantalla');
     let last = 0;
     try { last = Number(sessionStorage.getItem('rescate')); sessionStorage.setItem('rescate', String(Date.now())); } catch { return; }
-    if (Date.now() - last > 15000) setTimeout(() => location.reload(), 600);
+    if (Date.now() - last > 15000) setTimeout(fresh, 600);
   }
   render() {
     if (!this.state.broken) return this.props.children;
@@ -192,7 +193,7 @@ addEventListener('vite:preloadError', () => {
   void fetch('/salud', { cache: 'no-store' }).then((r) => {
     if (!r.ok) return;
     sessionStorage.setItem('piezas', String(Date.now()));
-    location.reload();
+    void fresh();
   }, () => {});
 });
 // Se espera a las letras de los títulos (un segundo como mucho) para que el nombre no cambie de forma a la vista.

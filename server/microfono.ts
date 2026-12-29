@@ -1,8 +1,11 @@
 import { isIPv4, isIPv6 } from 'node:net';
 import type { Server, Socket } from 'socket.io';
-import { BYTES, type Crew } from '../shared/voz.ts';
+import type { Door } from '../shared/types.ts';
+import { BUNCH, BYTES, type Aire, type Crew } from '../shared/voz.ts';
 import type { Db } from './db.ts';
 import type { Room } from './game.ts';
+import { ipOf } from './sitio.ts';
+import { crowd } from './vivo.ts';
 
 interface Seat {
   s: Socket; tab: string; mic: boolean; on: boolean;
@@ -11,30 +14,40 @@ interface Seat {
   /** Alguien le oye por aquí. */
   needed: boolean;
   place: string;
+  /** Hasta qué puerta deja que le oiga quien mira la partida, y si para ellos su foto está encendida. */
+  air: Door; lit: boolean;
+  /** Lo que lleva dicho y todavía no ha salido hacia el público. */
+  bunch: Buffer[];
 }
-/** `side`: por parejas, si están en el mismo cuarto. Solo lo que alguien ha dicho. `spoke`: cuándo se oyó a alguien por última vez. */
-interface Hall { seats: Map<string, Seat>; side: Map<string, boolean>; bytes: number; relay: boolean; spoke: number }
+/** `side`: por parejas, si están en el mismo cuarto. Solo lo que alguien ha dicho. `aired`: lo gastado en su público. `spoke`: cuándo se oyó a alguien por última vez. */
+interface Hall { seats: Map<string, Seat>; side: Map<string, boolean>; bytes: number; aired: number; door: Door; relay: boolean; spoke: number }
 /** Se habla en una sala, que se llama por sus letras, o en la charla de un chat: `d:…` entre dos y `g:…` en un grupo. */
 const chatty = (key: string) => key.includes(':');
 const duo = (a: string, b: string) => (a < b ? `${a} ${b}` : `${b} ${a}`);
 type On = (event: string, fn: (data: any, reply: (r: any) => void) => void) => void;
 
 /** `meter(40, 10_000)`: dice que sí 40 veces cada diez segundos. */
-const meter = (max: number, ms: number) => {
+export const meter = (max: number, ms: number) => {
   let [n, since] = [0, 0];
-  return () => { const t = Date.now(); if (t - since > ms) [n, since] = [0, t]; return ++n <= max; };
+  return (by = 1) => { const t = Date.now(); if (t - since > ms) [n, since] = [0, t]; return (n += by) <= max; };
 };
-/** Lo que ocupa un trozo en el camino: la voz y los sobres en que viaja. */
+/** Lo que ocupa un trozo en el camino: la voz y los sobres en que viaja. Una tanda para el público es más grande y se parte en dos. */
 const COST = BYTES + 180;
+const ENVELOPE = 230;
 /** Trozos por segundo que se reparten entre todas las salas. Por encima se pierde voz, nunca juego: el servidor es pequeño. */
 const PER_SECOND = 600;
 /** Lo que puede esperar en la puerta de cada aparato: seis trozos de dos sobres, un cuarto de segundo. */
 const QUEUE = 12;
+/** La parte del tope del mes que puede gastar el público. El resto queda siempre para quienes juegan y no logran conectarse. */
+const SHARE = 0.75;
+/** Cuántas personas del público pueden oír una misma partida: con más, el servidor no daría abasto y se oiría a saltos. */
+const EARS = 100;
+const doorOf = (v: unknown): Door => (v === 'publica' || v === 'amistades' ? v : 'privada');
 const month = () => `voz:${new Date().toISOString().slice(0, 7)}`;
 
 /** Desde qué casa entra alguien. Detrás de un mismo wifi todos salen por la misma dirección; con IPv6, por el mismo principio. */
 export function placeOf(s: Pick<Socket, 'handshake'>): string {
-  const ip = String(s.handshake.headers['x-forwarded-for'] ?? s.handshake.address).split(',')[0].trim().replace(/^::ffff:(?=\d+\.)/i, '');
+  const ip = ipOf(s.handshake).replace(/^::ffff:(?=\d+\.)/i, '');
   if (isIPv4(ip)) return /^(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(ip) ? 'casa' : ip;
   if (!isIPv6(ip)) return 'casa';
   if (/^(::1$|f[cde])/i.test(ip)) return 'casa';
@@ -58,6 +71,9 @@ export class Voices {
   private fresh = 0;
   private key = month();
   private perSecond = meter(PER_SECOND, 1000);
+  private toCrowd = meter(PER_SECOND, 1000);
+  /** Lo que ha gastado el público desde que arrancó el servidor. */
+  private aired = 0;
   /** Parejas que se oyen, minuto a minuto, y cuántas necesitaron el servidor. */
   private pairs = [0, 0];
   private room: (code: string) => Room | undefined;
@@ -91,7 +107,7 @@ export class Voices {
     }
     if (this.fresh || this.key !== month()) await this.save();
     if (this.pairs[0] >= 60) {
-      console.log(`🎙️ voz: ${Math.round((this.pairs[1] / this.pairs[0]) * 100)} % por el servidor, ${Math.round((this.used + this.fresh) / 1e6)} MB este mes`);
+      console.log(`🎙️ voz: ${Math.round((this.pairs[1] / this.pairs[0]) * 100)} % por el servidor, ${Math.round((this.used + this.fresh) / 1e6)} MB este mes, ${Math.round(this.aired / 1e6)} MB del público`);
       this.pairs = [0, 0];
     }
     for (const [code, h] of this.halls) if (h.relay !== this.relay(h)) this.tell(code, h);
@@ -124,20 +140,21 @@ export class Voices {
         at: key, people, near: rest.filter((y) => y.said ?? y.home).map((y) => y.o), ask: rest.some((y) => y.said === undefined && (y.close || parlour)), relay: h.relay,
       } satisfies Crew);
     }
-    this.need(h);
+    this.stage(key, h);
     if (!h.seats.size) this.halls.delete(key);
   }
   /** Se sienta a hablar, vuelve con otra conexión o cambia su micrófono. Por persona cuenta un solo aparato: el último. */
-  sit(key: string, id: string, s: Socket, tab: string, mic: boolean) {
+  sit(key: string, id: string, s: Socket, tab: string, mic: boolean, air: Door = 'privada') {
     const from = this.at.get(s);
     if (from && (from.key !== key || from.id !== id)) { if (chatty(from.key)) this.moved(from.key, from.id); else this.rise(from.key, from.id, s); }
-    const h = this.halls.get(key) ?? { seats: new Map(), side: new Map(), bytes: 0, relay: true, spoke: Date.now() };
+    const h = this.halls.get(key) ?? { seats: new Map(), side: new Map(), bytes: 0, aired: 0, door: 'privada', relay: true, spoke: Date.now() };
     this.halls.set(key, h);
     const was = h.seats.get(id);
-    const me: Seat = was?.s === s ? was : { s, tab: '', mic: false, on: false, wants: new Set(), needed: false, place: placeOf(s) };
+    const me: Seat = was?.s === s ? was : { s, tab: '', mic: false, on: false, wants: new Set(), needed: false, place: placeOf(s), air, lit: false, bunch: [] };
     if (was && was !== me) { this.speaks(key, id, was, false); this.at.delete(was.s); }
     me.tab = tab.slice(0, 16);
     me.mic = mic;
+    me.air = air;
     h.seats.set(id, me);
     this.at.set(s, { key, id });
     if (!me.mic) this.speaks(key, id, me, false);
@@ -160,17 +177,20 @@ export class Voices {
     return !h || [...h.seats.values()].some((x) => x.on) ? Date.now() : h.spoke;
   }
   /** Quien habla solo manda su voz aquí si a alguien le hace falta. */
-  private need(h: Hall) {
+  private need(key: string, h: Hall) {
+    const heard = this.spare(h) && this.ears(key) > 0;
     for (const [id, x] of h.seats) {
-      const needed = h.relay && x.mic && [...h.seats.values()].some((y) => y !== x && y.wants.has(id));
+      const needed = x.mic && ((h.relay && [...h.seats.values()].some((y) => y !== x && y.wants.has(id))) || (heard && this.airs(key, x)));
       if (needed !== x.needed) { x.needed = needed; x.s.emit('voz:hace-falta', { on: needed }); }
     }
   }
   private speaks(key: string, id: string, x: Seat, on: boolean) {
     if (x.on === on) return;
     x.on = on;
+    if (on) x.bunch = [];
     const h = this.halls.get(key);
     if (h) h.spoke = Date.now();
+    this.light(key, id, x);
     // En una sala lo ven todos, también la TV; en una charla, quien está dentro.
     if (!chatty(key)) this.io.to(key).emit('voz:habla', { id, on });
     else for (const y of h?.seats.values() ?? []) y.s.emit('voz:habla', { id, on });
@@ -179,6 +199,7 @@ export class Voices {
   follow(room: Room) {
     const h = this.halls.get(room.code);
     if (!h) return;
+    if (h.door !== room.door) { h.door = room.door; this.stage(room.code, h); }
     let gone = false;
     for (const [id, x] of h.seats) {
       if (x.s.connected && x.s.data.code === room.code && x.s.data.playerId === id && room.get(id)) continue;
@@ -189,6 +210,57 @@ export class Voices {
     if (gone) this.tell(room.code, h);
   }
 
+  // ───────── Quien mira la partida en vivo ─────────
+
+  /** ¿Le oye el público? Solo si lo permitió para una puerta tan abierta como la de ahora. */
+  private airs(key: string, x: Seat) {
+    const door = chatty(key) ? 'privada' : this.room(key)?.door ?? 'privada';
+    return x.mic && door !== 'privada' && (x.air === 'publica' || x.air === door);
+  }
+  private spare = (h: Hall) => this.used + this.fresh < this.limit * SHARE && h.aired < this.limit / 2;
+  private watchers(key: string): Socket[] {
+    const ids = this.io.sockets.adapter.rooms.get(crowd(key));
+    return ids ? [...ids].flatMap((id) => this.io.sockets.sockets.get(id) ?? []) : [];
+  }
+  private ears = (key: string) => this.watchers(key).filter((s) => s.data.oye).length;
+  /** Cambió quién habla, quién lo permite o quién puede mirar. */
+  private stage(key: string, h: Hall) {
+    for (const [id, x] of h.seats) this.light(key, id, x);
+    this.need(key, h);
+    this.show(key, h);
+  }
+  /** La foto de quien habla se ilumina también para el público, si le puede oír. */
+  private light(key: string, id: string, x: Seat) {
+    const lit = x.on && this.airs(key, x);
+    if (lit === x.lit) return;
+    x.lit = lit;
+    this.io.to(crowd(key)).emit('voz:habla', { id, on: lit });
+  }
+  /** Al público, a quiénes puede oír. `only`: a quien acaba de llegar. */
+  private show(key: string, h: Hall | undefined, only?: Socket) {
+    const crew = [...(h?.seats ?? [])], open = h && this.spare(h) ? crew.filter(([, x]) => this.airs(key, x)).map(([id]) => id) : [];
+    const full = this.ears(key) >= EARS;
+    for (const s of only ? [only] : this.watchers(key)) {
+      const place = placeOf(s);
+      s.emit('voz:publico', { open: full && !s.data.oye ? [] : open, near: crew.some(([, x]) => x.place === place) } satisfies Aire);
+    }
+    if (only) for (const [id, x] of crew) if (x.lit) only.emit('voz:habla', { id, on: true });
+  }
+  /** Lo que alguien dice sale hacia el público de cinco en cinco trozos, o antes si ya terminó la frase. */
+  private broadcast(key: string, h: Hall, id: string, x: Seat, b: Buffer) {
+    x.bunch.push(b);
+    if (x.bunch.length < BUNCH && !(b[3] & 1)) return;
+    const all = Buffer.concat(x.bunch.splice(0)), ears = this.watchers(key).filter((s) => s.data.oye);
+    // Ya no queda nadie oyendo: que deje de mandarla.
+    if (!ears.length) return this.need(key, h);
+    const to = ears.filter((s) => (s.conn as unknown as { writeBuffer: unknown[] }).writeBuffer.length <= QUEUE).map((s) => s.id);
+    if (!to.length || !this.toCrowd(to.length)) return;
+    const cost = (all.length + ENVELOPE) * to.length;
+    this.fresh += cost; this.aired += cost; h.aired += cost;
+    this.io.to(to).emit('voz:tanda', id, all);
+    if (!this.spare(h)) { this.need(key, h); this.show(key, h); }
+  }
+
   attach(s: Socket, on: On) {
     const [calls, asks, notes, turns, frames] = [meter(30, 10_000), meter(80, 10_000), meter(400, 10_000), meter(80, 10_000), meter(300, 10_000)];
 
@@ -196,7 +268,24 @@ export class Voices {
       const { code, playerId: id } = s.data;
       const room = this.room(code);
       if (!room || !id || !room.get(id) || typeof d.tab !== 'string' || !calls()) return reply({ ok: false });
-      this.sit(code, id, s, d.tab, d.mic === true);
+      this.sit(code, id, s, d.tab, d.mic === true, doorOf(d.al));
+      reply({ ok: true });
+    });
+
+    on('voz:aire', (d) => {
+      const x = this.seat(s);
+      if (!x || chatty(x.key) || !calls()) return;
+      x.me.air = doorOf(d.al);
+      this.stage(x.key, x.hall);
+    });
+
+    on('voz:oigo', (d, reply) => {
+      const key: string | undefined = s.data.mira;
+      if (!key || !calls()) return reply({ ok: false });
+      const h = this.halls.get(key);
+      s.data.oye = d.on === true && (s.data.oye === true || this.ears(key) < EARS);
+      if (h) this.need(key, h);
+      this.show(key, h, s);
       reply({ ok: true });
     });
 
@@ -224,7 +313,7 @@ export class Voices {
       const x = this.seat(s);
       if (!x || !Array.isArray(d.ids) || !asks()) return;
       x.me.wants = new Set(d.ids.slice(0, 16).filter((id: unknown) => typeof id === 'string' && id !== x.id && x.hall.seats.has(id)));
-      this.need(x.hall);
+      this.need(x.key, x.hall);
     });
 
     on('voz:habla', (d) => {
@@ -249,6 +338,8 @@ export class Voices {
     on('voz:trozo', (b) => {
       const x = this.seat(s);
       if (!x?.me.needed || !Buffer.isBuffer(b) || b.length !== BYTES || !frames()) return;
+      if (this.airs(x.key, x.me) && this.spare(x.hall)) this.broadcast(x.key, x.hall, x.id, x.me, b);
+      if (!x.hall.relay) return;
       for (const y of x.hall.seats.values()) {
         // A quien va atrasado no se le guarda más: una voz que llega tarde ya no sirve, y le taparía el juego.
         if (y === x.me || !y.wants.has(x.id) || (y.s.conn as unknown as { writeBuffer: unknown[] }).writeBuffer.length > QUEUE || !this.perSecond()) continue;

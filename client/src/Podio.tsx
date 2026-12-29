@@ -21,7 +21,7 @@ import { Figura3, type Board } from './Escaque.tsx';
 import { tap } from './sound.ts';
 import { Tarjeta } from './Tarjeta.tsx';
 import { calm } from './transicion.ts';
-import { Avatar, brief, byId, fmt, leavers, nameOf, secs, table } from './ui.tsx';
+import { Avatar, brief, byId, fmt, leavers, nameOf, outcome, secs, table } from './ui.tsx';
 import { Comparte, Piden } from './Vivo.tsx';
 import './podio.css';
 
@@ -62,6 +62,9 @@ function headline(r: RoomView, max?: number): string {
   return won.length > 2 ? '¡Ganó el trío!' : `¡${won.length > 1 ? 'Ganaron' : 'Ganó'} ${listed(won.map((p) => (max ? brief(r, p, max) : p.name)))}!`;
 }
 
+/** Con cuánto quedó. Los puntos se entienden solos; lo demás dice qué es. */
+const Tanto = ({ r, p }: { r: RoomView; p: PlayerView }) => { const { n, unit } = outcome(r, p); return <><strong>{fmt(n)}</strong>{(r.parchis || r.cuadrado) && <small>{unit}</small>}</>; };
+
 /** Los escalones, uno por persona o por pareja. Se descubren del tercero al primero. */
 function Steps({ r }: { r: RoomView }) {
   const all = rungs(r), d = r.duelo, duo = paired(r) || !!d, even = !!d && d.won === null, wins = !!d && d.tally.some(Boolean);
@@ -77,7 +80,7 @@ function Steps({ r }: { r: RoomView }) {
             <Peana n={n}>
               {x.left ? <Puerta /> : even ? <i className="trebejo"><Figura3 game={r.game as Board} p={seat ? (isChess(r) ? 'k' : 'N') : isChess(r) ? 'K' : 'B'} /></i> : <Pieza k={`medalla${n}`} big label={`Puesto ${n}`} plan={<em>{n}</em>} />}
               {x.people.map((p) => <b key={p.id} style={{ '--l': long } as CSSProperties}>{brief(r, p)}</b>)}
-              {x.left ? <small>{many ? 'Se fueron' : 'Se fue'}</small> : !d ? <strong>{fmt(x.people[0].score)}</strong> : wins && seat >= 0 && <><strong>{d.tally[seat]}</strong><small>{d.tally[seat] === 1 ? 'ganada' : 'ganadas'}</small></>}
+              {x.left ? <small>{many ? 'Se fueron' : 'Se fue'}</small> : !d ? <Tanto r={r} p={x.people[0]} /> : wins && seat >= 0 && <><strong>{d.tally[seat]}</strong><small>{d.tally[seat] === 1 ? 'ganada' : 'ganadas'}</small></>}
               {!many && x.people[0].edge && <small>{x.people[0].edge}</small>}
             </Peana>
           </div>

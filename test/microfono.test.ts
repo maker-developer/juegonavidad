@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { Server, type Socket as Peer } from 'socket.io';
 import { io as connect, type Socket } from 'socket.io-client';
-import { BYTES, FRAME, Packer, unpack, type Crew } from '../shared/voz.ts';
+import { BUNCH, BYTES, FRAME, Packer, unpack, type Aire, type Crew } from '../shared/voz.ts';
 import { placeOf, Voices } from '../server/microfono.ts';
 import { openDb } from '../server/db.ts';
 import { Room } from '../server/game.ts';
@@ -242,4 +242,108 @@ test('nadie puede inundar la sala', async () => {
   await soon(200);
   assert.ok(leo.notes.length <= 400, `${leo.notes.length} recados`);
   assert.ok(leo.talk.length <= 80, `${leo.talk.length} avisos`);
+});
+
+/** Alguien del público: no está en la sala, solo mira. */
+async function watcher(code: string, from = '80.1.1.1') {
+  const p = await phone(from), w = { ...p, air: null as Aire | null, got: [] as [string, number][], ears: (on: boolean) => p.s.timeout(2000).emitWithAck('voz:oigo', { on }) as Promise<{ ok: boolean }> };
+  p.s.on('voz:publico', (x: Aire) => { w.air = x; });
+  p.s.on('voz:tanda', (id: string, b: Uint8Array) => w.got.push([id, b.length / BYTES]));
+  p.peer.data = { mira: code };
+  p.peer.join(`mira:${code}`);
+  return w;
+}
+const end = (n = 0) => { const b = piece(n); b[3] |= 1; return b; };
+const say = (p: Phone, n: number, last = false) => { for (let i = 0; i < n; i++) p.s.emit('voz:trozo', last && i === n - 1 ? end(i) : piece(i)); };
+
+test('quien mira oye solo a quien lo permite, y según quién pueda mirar', async () => {
+  const { room, list: [ana, leo] } = await table('VOZF', ['Ana', 'Leo']);
+  room.door = 'publica'; room.changed();
+  const eva = await watcher('VOZF'), sol = await watcher('VOZF', '80.1.1.2');
+  assert.equal((await eva.ears(true)).ok, true);
+  await ana.hello(true); await leo.hello(true);
+  ana.s.emit('voz:habla', { on: true });
+  await soon();
+  assert.deepEqual([eva.air, eva.talk, ana.needed], [{ open: [], near: false }, [], false], 'sin permiso no se sabe ni que habla');
+  say(ana, 10);
+  await soon();
+  assert.equal(eva.got.length, 0);
+  // Lo permite a mitad de una frase: desde ahí le oyen, y su foto se enciende.
+  ana.s.emit('voz:aire', { al: 'publica' });
+  await soon();
+  assert.deepEqual([eva.air!.open, eva.talk, ana.needed, leo.needed], [[ana.id], [`${ana.id}:true`], true, false]);
+  say(ana, BUNCH * 2); say(leo, BUNCH);
+  await soon();
+  assert.deepEqual(eva.got, [[ana.id, BUNCH], [ana.id, BUNCH]], 'llega en tandas, y de Leo nada');
+  assert.equal(sol.got.length, 0, 'solo a quien quiere oír');
+  assert.equal(leo.heard.length, 0, 'entre quienes juegan no cambia nada');
+  say(ana, 2, true);
+  await soon();
+  assert.deepEqual(eva.got.at(-1), [ana.id, 2], 'el final de la frase no espera');
+  ana.s.emit('voz:habla', { on: false });
+  await soon();
+  assert.equal(eva.talk.at(-1), `${ana.id}:false`);
+
+  // Leo solo deja que le oigan las amistades: con la partida abierta a cualquiera, no.
+  leo.s.emit('voz:aire', { al: 'amistades' });
+  await soon();
+  assert.deepEqual(eva.air!.open, [ana.id]);
+  room.door = 'amistades'; room.changed();
+  await soon();
+  assert.deepEqual([...eva.air!.open].sort(), [ana.id, leo.id].sort(), 'quien lo permite para todos también lo permite para menos');
+  assert.equal(leo.needed, true);
+  // Se arrepiente, cierra el micrófono o se cierra la partida.
+  ana.s.emit('voz:aire', { al: 'privada' });
+  await leo.hello(false);
+  await soon();
+  assert.deepEqual([eva.air!.open, ana.needed, leo.needed], [[], false, false]);
+  await ana.s.timeout(2000).emitWithAck('voz:hola', { tab: ana.tab, mic: true, al: 'publica' });
+  await soon();
+  assert.deepEqual(eva.air!.open, [ana.id], 'al volver de un corte sigue valiendo lo que dijo');
+  room.door = 'privada'; room.changed();
+  await soon();
+  assert.deepEqual([eva.air!.open, ana.needed], [[], false]);
+});
+
+test('el público no habla, ni se conecta con nadie, ni sigue gastando cuando se va', async () => {
+  const { room, list: [ana, leo] } = await table('VOZG', ['Ana', 'Leo'], ['200.55.9.1', '80.1.2.3']);
+  room.door = 'publica'; room.changed();
+  await ana.s.timeout(2000).emitWithAck('voz:hola', { tab: ana.tab, mic: true, al: 'publica' }); await leo.hello(false);
+  const eva = await watcher('VOZG', '80.1.2.3'), sol = await watcher('VOZG', '80.7.7.7');
+  await eva.ears(true); await sol.ears(true);
+  assert.deepEqual([eva.air!.near, sol.air!.near], [true, false], 'entra desde la casa de Leo: ya se oyen');
+  assert.equal((await eva.hello(true)).ok, false);
+  eva.s.emit('voz:trozo', piece()); eva.s.emit('voz:pide', { ids: [ana.id] }); eva.s.emit('voz:aire', { al: 'publica' }); eva.s.emit('voz:habla', { on: true });
+  eva.s.emit('voz:a', { to: ana.id, tab: ana.tab, d: 'hola' });
+  await soon();
+  assert.deepEqual([ana.notes, leo.heard, leo.talk, eva.crew], [[], [], [], null], 'nadie de la partida se entera de su dirección');
+  // Quien llega en mitad de una frase ve la luz encendida.
+  ana.s.emit('voz:habla', { on: true });
+  await soon();
+  const ivo = await watcher('VOZG', '80.8.8.8');
+  await ivo.ears(true);
+  assert.deepEqual(ivo.talk, [`${ana.id}:true`]);
+  for (const w of [eva, sol, ivo]) { w.peer.leave('mira:VOZG'); w.peer.data = {}; }
+  say(ana, BUNCH);
+  await soon();
+  assert.deepEqual([eva.got, ana.needed], [[], false], 'sin nadie oyendo, su voz deja de pasar');
+});
+
+test('tope del público: se corta para quien mira y a quienes juegan les sigue quedando', async () => {
+  const small = new Voices(io, (c) => rooms.get(c), { limit: 40_000, perRoom: 1e6, every: 1e6 }), { room, list: [ana, leo] } = await table('VOZH', ['Ana', 'Leo']);
+  room.door = 'publica';
+  const eva = await watcher('VOZH');
+  // El de siempre no toca esta sala: habla con ella uno más pequeño.
+  for (const p of [ana, leo, eva]) { p.peer.removeAllListeners(); small.attach(p.peer, (event, fn) => p.peer.on(event, (d: unknown, reply: unknown) => fn(d && typeof d === 'object' ? d : {}, typeof reply === 'function' ? (reply as any) : () => {}))); }
+  await ana.s.timeout(2000).emitWithAck('voz:hola', { tab: ana.tab, mic: true, al: 'publica' }); await leo.hello(false); await eva.ears(true);
+  for (let i = 0; i < 20; i++) { say(ana, BUNCH); await soon(6); }
+  await soon();
+  assert.ok(eva.got.length > 8 && eva.got.length < 14, `${eva.got.length} tandas`);
+  assert.deepEqual([eva.air!.open, ana.needed], [[], false], 'al gastarse lo suyo, el público se entera');
+  leo.s.emit('voz:pide', { ids: [ana.id] });
+  await soon();
+  assert.equal(ana.needed, true, 'Leo no logra conectarse, y a él sí le llega');
+  say(ana, 5);
+  await soon();
+  assert.equal(leo.heard.length, 5);
 });

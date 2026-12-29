@@ -14,6 +14,8 @@
 /* En la esquina, la cara de quien habla. */
 .micro > .ese { position: absolute; right: -11px; top: -11px; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; animation: brota .4s var(--bote); }
 .micro > .ese .avatar { width: 31px; height: 31px; font-size: 14px; border: 2.5px solid transparent; background: var(--loza); }
+/* Al aire: también le oye el público. */
+.micro.aire::after { content: ''; position: absolute; left: -4px; top: -4px; width: 19px; height: 19px; border-radius: 50%; border: 3px solid #fff; background: radial-gradient(circle at 38% 32%, #ff8a9a, #e6385a 55%, #b3183a); box-shadow: 0 2px 4px #0e0a2680; animation: brota .4s var(--bote); } .micro.chico.aire::after { left: -3px; top: -3px; width: 15px; height: 15px; border-width: 2.5px; }
 
 /* Al lado del botón grande de la pantalla: su misma altura, sus esquinas y su canto. */
 .micro.junto { width: 78px; height: 74px; margin: 0 14px 6px 0; padding: 0 0 3px; border-radius: 26px; background: linear-gradient(var(--luz), var(--cara) 64%); box-shadow: inset 0 2px 0 #ffffff80, inset 0 0 0 1.5px #ffffff24, 0 6px 0 var(--canto), 0 13px 16px -5px #0e0a2699; } .micro.junto > i > .ico { width: 50px; height: 50px; }

@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import express from 'express';
 import { PACKS, POLL_MAX, type ChatMessage, type Story } from '../shared/types.ts';
 import { deviceOf, Faults, scrub } from '../server/fallos.ts';
-import { groupTable, type PlayedRow } from '../server/tabla.ts';
+import type { PlayedRow } from '../server/marcas.ts';
+import { groupTable } from '../server/tabla.ts';
 import { soon, world, type User } from './ayuda.ts';
 
 const { Room } = await import('../server/game.ts');
@@ -188,6 +189,8 @@ test('encuesta: un voto por persona, se cambia, se quita y no se cuela nadie', a
 test('fallos: se cuentan juntos y no dicen de quién', async () => {
   const clean = scrub('no se pudo con pepe@correo.com en https://sitio.app/assets/index-AbC.js?token=abc');
   assert.ok(!/pepe|correo|sitio|token/.test(clean) && clean.includes('index-AbC.js'), clean);
+  // Así los escribe el iPhone. Si se borrara entero, como un correo, no habría manera de encontrarlo.
+  assert.equal(scrub('Rl@https://sitio.app/assets/Sala-DEsX1234.js:1:2048\n@https://sitio.app/?sala=KMPT:3:7\nasync*go@[native code]'), 'Rl Sala-DEsX1234.js:1:2048\n :3:7\nasync*go@[native code]');
   assert.equal(deviceOf('Mozilla/5.0 (iPhone; CPU iPhone OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'), 'iPhone, iOS 17.4.1');
   const app = express();
   const faults = new Faults();
@@ -196,7 +199,7 @@ test('fallos: se cuentan juntos y no dicen de quién', async () => {
   const server = app.listen(0);
   await new Promise((ok) => server.once('listening', ok));
   const url = `http://localhost:${(server.address() as any).port}/api/fallo`;
-  const send = (body: unknown) => fetch(url, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'user-agent': 'Android 13 Chrome/120' } }).then((r) => r.status);
+  const send = (body: unknown, from = '81.2.3.4') => fetch(url, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'user-agent': 'Android 13 Chrome/120', 'x-forwarded-for': `${from}, 10.0.0.1` } }).then((r) => r.status);
   const quiet = console.error; console.error = () => {};
   try {
     const f = { message: 'x is undefined, ana@correo.com', stack: 'TypeError: x\n at y (https://a.b/assets/index-Abcd1234.js:1:20)', screen: 'movil ph-bet', build: 'index-Abcd1234' };
@@ -210,6 +213,11 @@ test('fallos: se cuentan juntos y no dicen de quién', async () => {
     assert.ok(!JSON.stringify(all).includes('ana@'));
     for (let i = 0; i < 40; i++) await send({ message: `otro ${'abcdefghijklmnopqrstuvwxyz'[i % 26]}${i}` });
     await soon(120);
-    assert.ok((await w.db.query('select 1 from faults')).length <= 25, 'nadie llena la libreta');
+    const full = (await w.db.query('select 1 from faults')).length;
+    assert.ok(full <= 25, 'nadie llena la libreta');
+    // El tope es de cada casa: lo que mande una no calla a las demás, aunque todas pasen por la misma puerta.
+    await send({ message: 'uno de otra casa' }, '92.5.6.7');
+    await soon(120);
+    assert.equal((await w.db.query('select 1 from faults')).length, full + 1);
   } finally { console.error = quiet; server.close(); }
 });

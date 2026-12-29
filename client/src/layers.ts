@@ -15,6 +15,7 @@ export function useLayer(open: boolean, close: () => void, base = false) {
     return () => { layers.splice(layers.indexOf(it), 1); mark(); };
   }, [open]);
 }
+export const layered = () => layers.length > 0;
 /** Cierra lo último abierto. Dice si había algo. */
 export function closeTop(): boolean {
   const top = layers.at(-1);

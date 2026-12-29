@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { PlayerView, RoomView } from '../../shared/types.ts';
+import type { RoomView } from '../../shared/types.ts';
 import { sentar, type Corro, type Sitio } from './corro.ts';
 import { useFaces } from './fx.tsx';
 import { Corona } from './Iconos.tsx';

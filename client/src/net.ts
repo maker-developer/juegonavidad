@@ -219,9 +219,10 @@ export const keepSheet = (id: string, words: Record<string, string>) => write('h
 export const keptSheet = (id: string): Record<string, string> => { try { const s = JSON.parse(read('hoja') ?? '{}'); return (s.id === id && s.words) || {}; } catch { return {}; } };
 export const react = (emoji: string) => socket.emit('reaccion', { emoji });
 let leaving = false;
-/** Hay algo que una recarga cortaría: se está hablando en un chat. Lo pone `microfono.ts`. */
-let stays = () => false;
-export const stayWhile = (f: () => boolean) => { stays = f; };
+/** Hay algo que una recarga cortaría: se está hablando en un chat o, con `room`, también en la sala. Lo pone `microfono.ts`. */
+let stays = (_room = false) => false;
+export const stayWhile = (f: typeof stays) => { stays = f; };
+export const voices = () => stays(true);
 /** La sala que se acaba de dejar sin recargar: lo que llegue de ella ya no cuenta. */
 let left = '';
 let empty = () => {};
@@ -264,6 +265,10 @@ export const quit = async () => {
 };
 /** Lo último que se sabe de la sala. */
 let last: RoomView | null = null;
+export const roomNow = () => last;
+/** Llegó una sala de un juego que esta página no conoce: es de antes de que existiera. Lo pone `version.ts`. */
+let strange = () => {};
+export const onStrange = (f: () => void) => { strange = f; };
 /**
  * Antes de dejar la sala se pregunta. A media partida, irse es perderla, y se dice; cuando ya acabó no se pierde nada y no se pregunta.
  * `other`: es para entrar en otra.
@@ -286,7 +291,7 @@ export function useRoom() {
   useEffect(() => {
     let fresh = Date.now();
     empty = () => { last = null; setRoom(null); };
-    const state = (r: RoomView) => { if (r.code === left) return; last = r; fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); if (r.phase === 'lobby' || r.phase === 'podium') write('hoja', null); setRoom(r); };
+    const state = (r: RoomView) => { if (r.code === left) return; if (!(r.game in GAMES)) return strange(); last = r; fresh = Date.now(); offset = r.now - Date.now(); moment = momentOf(r); if (r.phase === 'lobby' || r.phase === 'podium') write('hoja', null); setRoom(r); };
     /** La sala sigue, pero ya sin esta persona: se le dice por qué y, si puede entrar otra vez, se le ofrece. Quien se fue porque quiso ya lo sabe. */
     const out = async (code: string, why?: Why) => {
       if (why === 'sacado') return void tell('Te sacaron de la sala');

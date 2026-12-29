@@ -1,5 +1,6 @@
 /** Lo que el chat enseña además de texto: voz, encuestas y la crónica de cada partida. */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { listed } from '../../shared/texto.ts';
 import { PACKS, POLL_MAX, VOICE_MAX, type ChatMessage, type ChatRow, type Story, type Voice } from '../../shared/types.ts';
 import { toast } from './cuenta.ts';
 import { faster, hushVoice, lapse, playVoice, record, seekVoice, useVoice, whyNot, type Clip, type Take } from './voz.ts';
@@ -119,14 +120,15 @@ export const PollForm = ({ send, close }: { send: (q: string, options: string[])
 
 // ───────── Crónica ─────────
 
-export interface Spot { key: string; place: number; face: Parameters<typeof Face>[0]['c']; name: string; n: string; tap?: () => void }
-/** Los tres primeros en su cajón: quien ganó, al centro. */
+type Seen = Parameters<typeof Face>[0]['c'];
+export interface Spot { key: string; place: number; faces: Seen[]; name: string; n: string; tap?: () => void }
+/** Los tres primeros en su cajón: quien ganó, al centro. Quienes jugaron en el mismo lado comparten el suyo. */
 export function Cajon({ spots }: { spots: Spot[] }) {
   const Box = spots.some((s) => s.tap) ? 'button' : 'div';
   return (
     <div className={`peldanos de${Math.min(3, spots.length)}`}>
       {[spots[1], spots[0], spots[2]].map((s) => s && (
-        <Box key={s.key} className={`p${s.place}`} onClick={s.tap}><span>{s.place === 1 && <CoronaPuesta />}<Face c={s.face} /></span><b>{s.name}</b><i>{s.n}</i></Box>
+        <Box key={s.key} className={`p${s.place}`} onClick={s.tap}><span className={s.faces.length > 1 ? `pl-lado n${s.faces.length}` : ''}>{s.place === 1 && <CoronaPuesta />}{s.faces.map((f) => <Face key={f.id} c={f} />)}</span><b>{s.name}</b><i>{s.n}</i></Box>
       ))}
     </div>
   );
@@ -135,10 +137,13 @@ export function Cajon({ spots }: { spots: Spot[] }) {
 const LINE = { corona: <Corona />, robo: <Antifaz />, ridiculo: <img src={mal} alt="" />, rayo: <Rayo /> };
 export const Parrot = () => <span className="face"><span className="avatar loro"><img src={ave} alt="" /></span></span>;
 export function StoryCard({ story, c, table, play }: { story: Story; c: ChatRow; table: () => void; play: () => void }) {
+  const steps: Story['top'][] = [];
+  for (const p of story.top) { const own = p.side === undefined ? undefined : steps.find((s) => s[0].side === p.side); if (own) own.push(p); else steps.push([p]); }
+  const face = (p: Story['top'][number]): Seen => { const m = c.members.find((x) => x.id === p.id); return m ? { ...m, status: undefined } : { id: p.id ?? p.name, name: p.name, photo: 0 }; };
   return (
     <div className="story">
       <header><img src={feliz} alt="" /><b>{story.title}</b></header>
-      <Cajon spots={story.top.slice(0, 3).map((p, i) => { const m = c.members.find((x) => x.id === p.id); return { key: `${i}`, place: p.place, face: m ? { ...m, status: undefined } : { id: p.id ?? p.name, name: p.name, photo: 0 }, name: p.name, n: fmt(p.score) }; })} />
+      <Cajon spots={steps.slice(0, 3).map((s, i) => ({ key: `${i}`, place: s[0].place, faces: s.map(face), name: listed(s.map((p) => p.name)), n: s[0].n ?? fmt(s[0].score) }))} />
       <ul>{story.lines.map((l) => <li key={l.icon}><i>{LINE[l.icon]}</i>{l.text}</li>)}</ul>
       <footer><button className="btn blanco" onClick={table}><Trofeo /> Tabla</button>{c.can && <button className="btn" onClick={play}><Dado /> Revancha</button>}</footer>
     </div>

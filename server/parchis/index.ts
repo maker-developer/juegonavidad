@@ -1,5 +1,5 @@
 import type { Action, Award, ParchisMove, ParchisView } from '../../shared/types.ts';
-import { drop, GATE, GOAL, HOME, mates, options, play, spent, stride, walls, type Board, type Hand, type Option, type Token } from '../../shared/parchis.ts';
+import { drop, GATE, GOAL, HOME, inGoal, options, play, spent, stride, walls, type Board, type Hand, type Option, type Token } from '../../shared/parchis.ts';
 import type { Player } from '../game.ts';
 import type { Edge, Engine, Table } from '../mesa.ts';
 import { only, think } from './jugada.ts';
@@ -336,8 +336,10 @@ export class Parchis implements Engine {
     const c = this.seatOf(id), mine = this.walked(this.side(c));
     return c < 0 ? 0 : 1 + new Set(this.colors.filter((x) => this.at(x)).map((x) => this.side(x)).filter((s) => this.walked(s) > mine)).size;
   }
-  /** Cuántas fichas le faltan a alguien por llegar; en parejas, entre los dos colores. */
-  missing(id: string) { const c = this.seatOf(id); return c < 0 || !this.m ? 0 : this.colors.filter((x) => this.side(x) === this.side(c)).reduce((n, x) => n + this.m!.board.at[x].filter((s) => s !== GOAL).length, 0); }
+  /** Cuántas fichas le faltan a alguien por llegar, y cuántas llegaron; en parejas, entre los dos colores. */
+  missing(id: string) { return this.tokensOf(id).length - this.arrived(id); }
+  arrived(id: string) { const c = this.seatOf(id); return c < 0 || !this.m ? 0 : inGoal(this.m.board.at, this.pairs, c); }
+  private tokensOf(id: string) { const c = this.seatOf(id); return c < 0 || !this.m ? [] : this.colors.filter((x) => this.side(x) === this.side(c)).flatMap((x) => this.m!.board.at[x]); }
   /** A quién le toca tirar, y un número que cambia en cada turno. */
   get playing(): { id: string; n: string } | null { const { m } = this, id = m && this.seats[m.turn]; return m && id ? { id, n: `${m.key}-${m.n}` } : null; }
 

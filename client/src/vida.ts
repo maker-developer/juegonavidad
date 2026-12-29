@@ -62,7 +62,7 @@ export class Life {
   private hidden = false;
   private drop = -1;
 
-  constructor(private faces = label([0, 1, 0], 5)) { this.table.die = { ...REST_DIE, p: REST_DIE.p.map((v) => v * DIE) as V3, size: DIE, faces }; }
+  constructor(faces = label([0, 1, 0], 5)) { this.table.die = { ...REST_DIE, p: REST_DIE.p.map((v) => v * DIE) as V3, size: DIE, faces }; }
   /** La losa donde está la ficha. */
   get here() { return this.step % SLICES; }
   get entering() { return this.hidden || !!this.flight || this.drop >= 0; }
@@ -126,7 +126,7 @@ export class Life {
   ready() { if (!this.next && !this.roll) { this.next = lap(this.spot, ++this.seed, { ...TRACK, goal: TRACK.goal + Math.PI * 2 }); } }
   /** Tira. Devuelve los segundos que tarda en pararse. */
   throwDie(value: number) {
-    if (this.roll) { this.spot = poseAt(this.roll.path, this.roll.path.time)[0]; this.table.die!.faces = this.faces = this.roll.faces; this.roll = null; }
+    if (this.roll) { this.spot = poseAt(this.roll.path, this.roll.path.time)[0]; this.table.die!.faces = this.roll.faces; this.roll = null; }
     this.ready();
     const path = this.next!;
     this.next = null; this.value = value;
@@ -152,7 +152,7 @@ export class Life {
       const e = t - this.roll.at, { path } = this.roll, [p] = poseAt(path, e);
       d.p = p.p.map((v) => v * DIE) as V3; d.q = p.q;
       // Las caras se cambian cuando va dando vueltas: nadie lo ve, y queda arriba la que tocaba.
-      if (e > 0.13) d.faces = this.faces = this.roll.faces;
+      if (e > 0.13) d.faces = this.roll.faces;
       while (this.roll.heard < path.hits.length && path.hits[this.roll.heard].t <= e) { const h = path.hits[this.roll.heard++]; this.onHit(-h.k); }
       if (e >= path.time) { this.roll = null; this.spot = p; }
     }

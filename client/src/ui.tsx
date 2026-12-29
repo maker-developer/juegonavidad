@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { inGoal } from '../../shared/parchis.ts';
 import { listed } from '../../shared/texto.ts';
 import type { PlayerView, RoomView } from '../../shared/types.ts';
 import { FRAMES, TINTS } from './marcos.ts';
@@ -26,6 +27,11 @@ export const table = (r: RoomView): PlayerView[] => [...ranked(r).filter((p) => 
 /** De quién es el momento: el turno, quien tiene la bomba o quien tira la letra. */
 export const onTurn = (r: RoomView) => (r.duelo ? (r.phase === 'fists' ? r.duelo.picker : r.duelo.turn === null ? null : r.duelo.seats[r.duelo.turn]) : r.parchis ? (r.parchis.turn === null ? null : r.parchis.seats[r.parchis.turn]) : r.domino ? (r.domino.turn === null ? null : r.domino.seats[r.domino.turn]) : r.impostor ? r.impostor.speaker ?? (r.phase === 'guess' ? r.impostor.caught![0] : null) : r.basta ? (r.phase === 'toss' || r.phase === 'letter' ? r.basta.thrower : r.phase === 'round' ? r.basta.caller : null) : r.mini ? r.mini.holder : r.turn?.targetId);
 export const fmt = (n: number) => String(n).replace('-', '−');
+/** Con cuánto acaba alguien. Casi siempre son puntos; en el cuadrado, lados, y en el parchís, las fichas que llevó a la meta. */
+export function outcome(r: RoomView, p: PlayerView): { n: number; unit: string } {
+  const n = r.parchis ? inGoal(r.parchis.at, r.parchis.pairs, r.parchis.seats.indexOf(p.id)) : p.score;
+  return { n, unit: `${r.parchis ? 'ficha' : r.cuadrado ? 'lado' : 'punto'}${n === 1 ? '' : 's'}` };
+}
 
 /** Número que sube o baja contando hasta el nuevo valor. */
 export function Num({ value }: { value: number }) {

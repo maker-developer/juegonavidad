@@ -21,13 +21,19 @@ export const toast = (text: string) => { set({ toast: text }); clearTimeout(clea
 
 type Answer = { ok: boolean; error?: string } & Record<string, any>;
 export async function ask(event: string, data: object = {}, wait = 10_000): Promise<Answer> {
-  const t0 = Date.now();
-  const online = socket.connected;
+  const t0 = Date.now(), { id } = socket;
   try { return await socket.timeout(wait).emitWithAck(event, data); } catch {
-    // Con conexión y la pantalla a la vista, el silencio es un fallo del servidor y no de la señal.
-    if (online && socket.connected && !document.hidden && Date.now() - t0 < wait + 2000) report(new Error(`sin respuesta a ${event}`));
+    if (id && !document.hidden && Date.now() - t0 < wait + 2000) doubt(id, event);
     return { ok: false, error: 'No hay conexión. Prueba otra vez.' };
   }
+}
+/** Silencio con la conexión puesta. Si a algo sencillo sí contesta, falló el servidor y se apunta; si tampoco, la señal murió sin avisar y se conecta otra vez. */
+function doubt(id: string, event: string) {
+  if (socket.id !== id) return;
+  socket.timeout(4000).emit('sincronizar', {}, (err: unknown) => {
+    if (socket.id !== id) return;
+    if (err) socket.disconnect().connect(); else report(new Error(`sin respuesta a ${event}`));
+  });
 }
 
 /** Quién está en línea llega solo, sin preguntar. Lo último que dijo el servidor manda sobre la lista. */
@@ -68,6 +74,8 @@ export const remember = (me: { id: string; photo: number; name: string } | null)
 export const refresh = async () => {
   try {
     const session: Session = await socket.timeout(10_000).emitWithAck('cuenta', {});
+    // Sigue como estaba hasta que se sepa: a quien tiene cuenta no se le pide que entre otra vez.
+    if (session.wait) throw new Error('la base no contesta');
     set({ session });
     if (session.on) { await sync(session); void keepPush(); }
   } catch { if (socket.connected) setTimeout(() => void refresh(), 3000); }

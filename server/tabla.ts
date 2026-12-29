@@ -1,5 +1,6 @@
+import { countOf, gameOf, gather, isBoard, marksOf } from '../shared/marcas.ts';
 import { listed } from '../shared/texto.ts';
-import { LEFT, type DueloEnd, type GroupTable, type Story, type StoryLine, type TableRow } from '../shared/types.ts';
+import { LEFT, type DueloEnd, type Game, type GameStats, type GroupTable, type Story, type StoryLine, type TableRow } from '../shared/types.ts';
 import type { Basta } from './basta/index.ts';
 import type { Cuadrado } from './cuadrado/index.ts';
 import type { Domino } from './domino/index.ts';
@@ -7,15 +8,9 @@ import type { Duelo } from './duelo/index.ts';
 import type { Parchis } from './parchis/index.ts';
 import type { Impostor } from './impostor/index.ts';
 import type { Player, Room } from './game.ts';
+import { inOrder, marksIn, percent, sideIn, type PlayedRow } from './marcas.ts';
 
-export interface PlayedRow {
-  game_id: string; user_id: string; place: number; score: number; asked: number; right_: number; steals: number; bets_won: number;
-  fast: number | null; reflex: number | null; victims: Record<string, number>; ended_at: Date | string; pack: string;
-}
 interface Person { id: string; name: string }
-
-/** Los juegos que no son de preguntas, como quedan guardados. */
-const OTHER = new Set(['basta', 'impostor', 'domino', 'cuadrado', 'parchis', 'damas', 'ajedrez']);
 
 /**
  * La tabla de un grupo, con las partidas en que coincidieron al menos dos de sus personas.
@@ -27,43 +22,51 @@ export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
   for (const r of rows) if (name.has(r.user_id)) games.set(r.game_id, [...(games.get(r.game_id) ?? []), r]);
   for (const [id, list] of games) if (list.length < 2) games.delete(id);
 
-  // Cada juego puntúa a su manera: el récord de puntos es de las preguntas, salvo que el grupo nunca las haya jugado.
-  const trivia = [...games.values()].some(([r]) => !OTHER.has(r.pack));
-  const counts = (r: PlayedRow) => r.place < LEFT && (!trivia || !OTHER.has(r.pack));
-
   const table = new Map<string, TableRow>();
   const duels = new Map<string, { a: string; b: string; won: number; lost: number }>();
   const victims = new Map<string, Record<string, number>>();
   /** Quién ha ganado las últimas partidas seguidas; se cierra con la primera que no ganó. */
   const open = new Set<string>();
+  const each = new Map<string, Map<Game, GameStats>>();
+  /** A cuántas personas del grupo dejó detrás en total, menos las que quedaron por delante. */
+  const net = new Map<string, number>();
   const records: GroupTable['records'] = [];
-  const record = (kind: GroupTable['records'][number]['kind'], id: string, value: number, better: boolean) => {
-    const old = records.find((x) => x.kind === kind);
-    if (!old) records.push({ kind, id, value }); else if (better ? value > old.value : value < old.value) Object.assign(old, { id, value });
-  };
   for (const list of games.values()) {
     for (const r of list) {
       let t = table.get(r.user_id);
       if (!t) {
-        table.set(r.user_id, (t = { id: r.user_id, games: 0, wins: 0, podiums: 0, asked: 0, right: 0, steals: 0, bets: 0, best: 0, streak: 0, victim: null }));
+        table.set(r.user_id, (t = { id: r.user_id, games: 0, wins: 0, podiums: 0, asked: 0, right: 0, steals: 0, bets: 0, best: 0, streak: 0, victim: null, by: [] }));
+        each.set(r.user_id, new Map());
         open.add(r.user_id);
+      }
+      const game = gameOf(r.pack), own = each.get(r.user_id)!, one = marksIn(r), was = own.get(game) ?? { game, games: 0, wins: 0, marks: {} };
+      was.games++;
+      if (r.place === 1) was.wins++;
+      if (one.letra && one.letra > (was.marks.letra ?? 0)) was.letter = r.data!.con;
+      gather(game, was.marks, one);
+      own.set(game, was);
+      for (const [kind, how] of marksOf(game)) {
+        // Unas tablas no son un récord de nadie, no haber hecho algo tampoco, y mate no se da más que uno.
+        const value = one[kind], old = records.find((x) => x.game === game && x.kind === kind);
+        if (!value || kind === 'tablas' || kind === 'mates' || kind === 'apuestas' || (old && (how === 'menor' ? value >= old.value : value <= old.value))) continue;
+        if (old) records.splice(records.indexOf(old), 1);
+        records.push({ game, kind, id: r.user_id, value, ...(kind === 'letra' ? { letter: r.data!.con } : {}) });
       }
       t.games++;
       if (r.place === 1) t.wins++;
       if (r.place <= 3) t.podiums++;
       if (r.place === 1 && open.has(r.user_id)) t.streak++; else open.delete(r.user_id);
       t.asked += r.asked; t.right += r.right_; t.steals += r.steals; t.bets += r.bets_won;
-      if (counts(r)) t.best = Math.max(t.best, r.score);
+      if (r.place < LEFT && game === 'preguntas') t.best = Math.max(t.best, r.score);
       const v = victims.get(r.user_id) ?? {};
       for (const [who, n] of Object.entries(r.victims ?? {})) v[who] = (v[who] ?? 0) + Number(n);
       victims.set(r.user_id, v);
-      if (counts(r)) record('puntos', r.user_id, r.score, true);
-      if (r.steals > 0) record('robos', r.user_id, r.steals, true);
-      if (r.fast !== null) record('rapida', r.user_id, r.fast, false);
-      if (r.reflex !== null) record('reflejos', r.user_id, r.reflex, false);
     }
     for (const x of list) for (const y of list) {
       if (x.user_id >= y.user_id || x.place === y.place) continue;
+      const [ahead, behind] = x.place < y.place ? [x, y] : [y, x];
+      net.set(ahead.user_id, (net.get(ahead.user_id) ?? 0) + 1);
+      net.set(behind.user_id, (net.get(behind.user_id) ?? 0) - 1);
       const key = `${x.user_id}|${y.user_id}`;
       const d = duels.get(key) ?? { a: x.user_id, b: y.user_id, won: 0, lost: 0 };
       if (x.place < y.place) d.won++; else d.lost++;
@@ -74,17 +77,27 @@ export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
     const [top] = Object.entries(v).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'es'));
     if (top) table.get(id)!.victim = { name: top[0], times: top[1] };
   }
-  const rate = (t: TableRow) => (t.asked ? t.right / t.asked : 0);
+  for (const t of table.values()) {
+    const own = each.get(t.id)!, trivia = own.get('preguntas');
+    if (trivia && t.asked) trivia.marks.aciertos = percent(t.right, t.asked);
+    t.by = inOrder(own.values());
+  }
+  // Los de preguntas van primero: es lo único que mira una página abierta desde antes de que hubiera otros juegos.
+  const order = (x: { game: Game; kind: string }) => +(x.game !== 'preguntas') * 100 + marksOf(x.game).findIndex(([k]) => k === x.kind);
   return {
     games: games.size,
-    rows: [...table.values()].sort((x, y) => y.wins - x.wins || y.podiums - x.podiums || rate(y) - rate(x) || y.best - x.best || name.get(x.id)!.localeCompare(name.get(y.id)!, 'es')),
+    // Con las mismas victorias va delante quien haya dejado a más gente detrás. Vale para todos los juegos: los puntos de uno no dicen nada en otro.
+    rows: [...table.values()].sort((x, y) => y.wins - x.wins || (net.get(y.id) ?? 0) - (net.get(x.id) ?? 0) || name.get(x.id)!.localeCompare(name.get(y.id)!, 'es')),
     // Delante va siempre quien gana.
     duels: [...duels.values()].map((d) => (d.lost > d.won ? { a: d.b, b: d.a, won: d.lost, lost: d.won } : d)),
-    records,
+    records: records.sort((x, y) => order(x) - order(y)),
     // Una que dejaron todos los del grupo no tuvo quien la ganara aquí.
     last: [...games.values()].filter((list) => list.some((r) => r.place < LEFT)).slice(0, 5).map((list) => {
-      const top = [...list].sort((x, y) => x.place - y.place)[0];
-      return { at: +new Date(top.ended_at), id: top.user_id, place: top.place, score: top.score, people: list.length };
+      const [top, ...rest] = [...list].sort((x, y) => x.place - y.place), game = gameOf(top.pack), level = rest.filter((r) => r.place === top.place).map((r) => r.user_id);
+      return {
+        at: +new Date(top.ended_at), id: top.user_id, place: top.place, score: top.score, people: list.length, game, with: level,
+        count: countOf(game, top.score, top.data?.meta), end: top.data?.fin ?? null, even: isBoard(game) && top.place > 1 && level.length > 0,
+      };
     }),
   };
 }
@@ -93,9 +106,8 @@ export function groupTable(people: Person[], rows: PlayedRow[]): GroupTable {
 const pick = <T>(list: T[], seed: string) => list[[...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % list.length];
 const times = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
-export const points = (n: number) => `${String(n).replace('-', '−')} puntos`;
-
-export const both = (list: { name: string }[]) => listed(list.map((p) => p.name));
+const points = (n: number) => `${String(n).replace('-', '−')} ${Math.abs(n) === 1 ? 'punto' : 'puntos'}`;
+const both = (list: { name: string }[]) => listed(list.map((p) => p.name));
 /** Cómo acabó cada quien. Quien se fue va detrás. */
 type Result = { p: Player; place: number };
 const results = (room: Room): Result[] => [
@@ -129,9 +141,32 @@ export function tell(room: Room): Story | null {
       ...rest.filter((x) => x.icon !== 'corona'),
     ];
   } else if (left.length) story.lines = [...rest, { icon: 'ridiculo', text: `${both(left)} se ${many ? 'fueron' : 'fue'} a media partida. Quien se va, pierde.` }];
-  story.top = all.filter((x) => x.place < LEFT).slice(0, 3).map(({ p, place }) => ({ id: p.user?.id ?? null, name: p.name, place, score: p.score }));
+  story.top = podium(room, all.filter((x) => x.place < LEFT));
   story.people = all.length;
+  story.game = room.game;
   return story;
+}
+/** Los tres primeros escalones. Quienes juegan en el mismo lado comparten el suyo. */
+function podium(room: Room, all: Result[]): Story['top'] {
+  const steps: string[] = [], even = !!room.engine?.even;
+  return all.flatMap(({ p, place }) => {
+    const side = sideIn(room, p), step = side === null ? p.id : `lado ${side}`;
+    if (!steps.includes(step)) steps.push(step);
+    if (steps.indexOf(step) > 2) return [];
+    // En un tablero, uno y cero, o medio para cada quien, que es como se apunta; en el parchís, las fichas que llegaron.
+    const n = room.duelo ? (even ? '½' : place === 1 ? '1' : '0') : room.parchis ? String(room.parchis.arrived(p.id)) : undefined;
+    return [{ id: p.user?.id ?? null, name: p.name, place: even ? 2 : place, score: p.score, ...(n ? { n } : {}), ...(side !== null ? { side } : {}) }];
+  });
+}
+const AT: Partial<Record<Game, string>> = { parchis: 'al parchís', damas: 'a las damas', ajedrez: 'al ajedrez' };
+/** La partida en una línea: lo que se lee en la lista de chats y en el aviso. */
+export function headline(s: Story): string {
+  const won = s.top.filter((x) => x.place === 1);
+  if (!won.length) return `${both(s.top)} hicieron tablas`;
+  const count = s.game === 'cuadrado' ? times(won[0].score, 'lado', 'lados') : points(won[0].score), who = `${won.length > 1 ? 'Ganaron' : 'Ganó'} ${both(won)}`;
+  if (s.forfeit) return `${who}: ${s.people - won.length > 1 ? 'los demás se fueron' : 'su rival se fue'}`;
+  if (new Set(won.map((x, i) => x.side ?? -1 - i)).size > 1) return `Empate entre ${both(won)}`;
+  return `${who} ${AT[s.game!] ?? `con ${count}`}`;
 }
 
 function tellTrivia(room: Room, all: Result[]): Story | null {
