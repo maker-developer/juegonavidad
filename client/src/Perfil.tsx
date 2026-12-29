@@ -5,7 +5,8 @@ import { ask, canInstall, canPush, install, installed, isIOS, openSheet, pushOn,
 import { forgetDrafts, forgetTalks } from './chat.ts';
 import { Face } from './Cara.tsx';
 import { Ajuste, Altavoz, AltavozNo, Camara, Campana, CampanaNo, Candado, Cerrar, Lapiz, LupaColor, Movil, Papelera, Prohibido, Puerta, Safari, Sigue } from './Figuras.tsx';
-import { Bests, Figures, forgetStats, Trophies, useStats } from './Logros.tsx';
+import { Figures, forgetStats, Trophies, useStats } from './Logros.tsx';
+import { Palmares } from './Palmares.tsx';
 import { profile } from './net.ts';
 import { shrink } from './photo.ts';
 import { Bar, colors, Head, Screen, travel, useWide, Wall } from './Plena.tsx';
@@ -158,7 +159,7 @@ export function Profile({ me, over, room }: { me: Account; over: ReactNode; room
   const gear = <button className="redondo" aria-label="Ajustes" aria-current={wide && (sub === 'ajustes' || sub === 'bloqueados') ? 'page' : undefined} onClick={() => go('ajustes')}><Ajuste /></button>;
   const bar = <Bar title={me.name} scroll={body} left={room && gear} right={room ? <button className="redondo" aria-label="Cerrar" onClick={close}><Cerrar /></button> : gear} />;
   const rack = st && <Showcase st={st} me={me} wear={wear} back={wide ? undefined : () => go('')} />;
-  const rest = st ? <><Bests st={st} />{!wide && <Trophies st={st} open={() => go('trofeos')} />}</> : error ? <p className="empty">{error}</p> : <div className="hueso ghost" aria-hidden><i /><i /></div>;
+  const rest = st ? <><Palmares st={st} id={me.id} />{!wide && <Trophies st={st} open={() => go('trofeos')} />}</> : error ? <p className="empty">{error}</p> : <div className="hueso ghost" aria-hidden><i /><i /></div>;
   const inner = sub === 'editar' ? <Edit me={me} back={() => go('')} /> : sub === 'ajustes' ? <Prefs me={me} back={() => go('')} go={go} /> : sub === 'bloqueados' ? <Blocked back={() => go('ajustes')} /> : sub === 'trofeos' || wide ? rack : null;
   return (
     <Screen label="Tu perfil" name="perfil" bar={wide || !sub || sub === 'trofeos' ? tint(me.id)[0] : undefined} two={wide} nav={!room && (wide || !sub) && 'perfil'} back={step} over={over}>

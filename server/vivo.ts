@@ -66,7 +66,8 @@ export class Lives {
     const over = { ok: false as const, gone: true, error: 'Esta partida ya no está en vivo' };
     if (!this.room(id)) return reply(over);
     const who = await this.opt.ties(s), room = this.room(id);
-    if (!s.connected) return;
+    // Mientras se miraba quién es, pudo irse o entrar en una sala a jugar.
+    if (!s.connected || s.data.playerId) return reply({ ok: false, error: 'Ya estás en una sala' });
     if (!room || !this.may(room, who)) return reply(!room || who ? over : { ...over, login: true, error: 'Solo la ven sus amistades' });
     const { seats } = this.stand(room.code);
     if (!seats.has(s) && seats.size >= FULL) return reply({ ok: false, gone: true, error: 'Ya no cabe más gente mirando' });

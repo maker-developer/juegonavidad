@@ -93,7 +93,7 @@ Hay dos archivos que no se escriben a mano:
 
 ### Añadir otro juego
 Cada juego tiene su carpeta en `server` y su pantalla en `client/src`; `room.game` dice cuál se juega. La sala, el ranking, la TV, el chat, el podio,
-las reconexiones, los abandonos y la copia de respaldo son los mismos para todos. Se añade su losa en «¿A qué jugamos?» (`Hogar.tsx`) y sus láminas en `Reglas.tsx`.
+las reconexiones, los abandonos y la copia de respaldo son los mismos para todos. Se añade su losa en «¿A qué jugamos?» (`Hogar.tsx`), sus láminas en `Reglas.tsx` y lo que cuenta en las estadísticas (abajo, en «Estadísticas, tabla, crónica y marcos»).
 
 Cumple `Engine` (`server/mesa.ts`). Para que alguien pueda irse a media partida le bastan tres cosas: `left(id)`, que sigue sin esa persona, y `least` y `camps`, que dicen
 cuántos bandos hacen falta y cuántos quedan. Si tiene cabecera propia, se apunta en `hoja.css` donde pone `data-parada`: así el menú y el micrófono siguen a mano mientras se espera a alguien.
@@ -323,7 +323,15 @@ Se activan con variables de entorno en el servidor:
 
 Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.
 
-### Tabla, crónica y marcos
+### Estadísticas, tabla, crónica y marcos
+
+Cada juego cuenta lo suyo: aciertos en las preguntas, capicúas en el dominó, fichas comidas en el parchís, mates en el ajedrez. Al terminar una partida se guarda en `results.data` lo que hizo cada quien, y con eso salen el perfil, la ficha de una amistad, la tabla y los récords del grupo, y los trofeos. Un juego nuevo lo dice en tres sitios, y `test/marcas.test.ts` falla si falta alguno:
+
+- `shared/marcas.ts` (`MARKS`): qué se cuenta, y si de muchas partidas se queda la suma, la mayor o la menor.
+- `server/marcas.ts` (`FROM`): de dónde sale cada marca. También están ahí los trofeos (`trophies`).
+- `client/src/Palmares.tsx` (`LOOK`): su icono y su nombre.
+
+El número con que acaba alguien lo dice `outcome(r, p)` (`ui.tsx`): puntos, lados en el cuadrado y, en el parchís, fichas en la meta. Damas y ajedrez no llevan puntos: ganan, pierden o quedan en tablas.
 
 `server/tabla.ts` calcula la tabla de un grupo con las partidas en las que jugaron al menos dos de sus miembros, y escribe la crónica que la cotorra deja en el grupo al terminar. Si la sala se armó desde un grupo, sale solo en ese; si no, en los grupos donde jugó más de la mitad. Los marcos de foto (`client/src/marcos.ts`) son las insignias ganadas.
 

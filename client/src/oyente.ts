@@ -54,7 +54,8 @@ socket.on('voz:tanda', (id: string, data: ArrayBuffer) => {
   for (let i = 0; i + BYTES <= all.length; i += BYTES) { const x = unpack(all.subarray(i, i + BYTES)); if (x) list.push(x); }
   // El aro se mueve cuando suena, y no cuando llega.
   list.map((x) => power(x.pcm)).forEach((v, i) => setTimeout(() => heard(id, v), LATE + (i * FRAME * 1000) / RATE));
-  void voice(id).then((v) => { if (v) { v.at = Date.now(); for (const x of list) v.node.port.postMessage(x, [x.pcm.buffer]); } });
+  // Hay teléfonos que a ratos no dejan abrir el sonido: se pierde esa tanda y se prueba con la siguiente.
+  voice(id).then((v) => { if (v) { v.at = Date.now(); for (const x of list) v.node.port.postMessage(x, [x.pcm.buffer]); } }, () => {});
 });
 
 function refresh() {

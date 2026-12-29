@@ -10,7 +10,7 @@ import { Oido } from './Microfono.tsx';
 import { serverNow } from './net.ts';
 import { tap } from './sound.ts';
 import { Figura } from './tiles.tsx';
-import { Avatar, brief, byId, fmt, leavers, nameOf, Num, onTurn, ranked, table } from './ui.tsx';
+import { Avatar, brief, byId, fmt, leavers, nameOf, Num, onTurn, outcome, ranked, table } from './ui.tsx';
 import { Comparte } from './Vivo.tsx';
 
 /** ¿Corre el tiempo para alguien? Mientras dura el suspenso se esconde. */
@@ -149,7 +149,7 @@ export function Clasif({ r, up }: { r: RoomView; up?: string[] }) {
       {list.map((p) => {
         const name = up ? brief(r, p, list.length > 6 ? 7 : 9) : p.name;
         if (left.has(p.id)) return <li key={p.id} className="dejo"><em><Puerta /></em><Avatar r={r} p={p} /><b>{name}</b><strong>Se fue</strong></li>;
-        return <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected || over ? '' : 'lejos'}`}><em>{p.place || '–'}</em><Avatar r={r} p={p} /><b>{name}</b>{!over && <Marcas p={p} />}<Oido r={r} p={p} fila /><strong className={p.score < 0 ? 'neg' : ''}>{fmt(p.score)}</strong></li>;
+        return <li key={p.id} className={`${p.id === r.me ? 'yo' : ''} ${p.connected || over ? '' : 'lejos'}`}><em>{p.place || '–'}</em><Avatar r={r} p={p} /><b>{name}</b>{!over && <Marcas p={p} />}<Oido r={r} p={p} fila /><strong className={p.score < 0 ? 'neg' : ''}>{fmt(outcome(r, p).n)}</strong></li>;
       })}
     </ol>
   );

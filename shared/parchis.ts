@@ -37,6 +37,8 @@ export function crowd(b: Board, at: number): Token[] {
   return list.length > 1 ? list.sort((x, y) => b.since[x[0]][x[1]] - b.since[y[0]][y[1]]) : list;
 }
 const barrier = (list: Token[]) => list.length > 1 && list[0][0] === list[1][0];
+/** Las fichas en la meta de quien lleva el color `c`; en parejas, las de los dos colores. */
+export const inGoal = (at: number[][], pairs: boolean, c: number) => at.filter((_, x) => (pairs ? x % 2 === c % 2 : x === c)).flat().filter((s) => s === GOAL).length;
 /** Las barreras de un color en el círculo, por los pasos a los que están. */
 export const walls = (b: Board, c: number) => [...new Set(b.at[c].filter((s, i, row) => s > HOME && s <= GATE && row.indexOf(s) !== i))];
 

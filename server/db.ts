@@ -1,6 +1,9 @@
 /** Base de datos. Sin DATABASE_URL no hay cuentas y el juego funciona igual. */
 export interface Db { query<T = any>(text: string, params?: unknown[]): Promise<T[]> }
 
+/** En un bloqueo se anota quién lo puso. Esto dice que se bloquearon las dos personas: si una se arrepiente, el de la otra sigue. */
+export const BOTH = '*';
+
 const SCHEMA = `
 create table if not exists config (key text primary key, value text not null);
 create table if not exists users (
@@ -61,6 +64,8 @@ create index if not exists chat_reactions_user on chat_reactions (user_id);
 -- frame: la insignia que bordea la foto. Mientras frame_auto sea cierto, es la mejor que tenga.
 alter table users add column if not exists frame text;
 alter table users add column if not exists frame_auto boolean not null default true;
+-- data: lo que cada juego cuenta de quien lo juega, además de sus puntos (server/marcas.ts). Las de preguntas tienen sus columnas.
+alter table results add column if not exists data jsonb;
 -- data: lo propio de cada clase de mensaje. La crónica no tiene remitente.
 alter table messages add column if not exists data jsonb;
 alter table messages alter column user_id drop not null;
@@ -92,6 +97,8 @@ export async function openDb(url: string | undefined): Promise<Db | null> {
   }
   const { default: pg } = await import('pg');
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+  // Con `ssl` se comprueba siempre de quién es el certificado. El `sslmode` que trae la dirección haría lo mismo hoy y menos en la próxima versión de la librería.
+  if (!local) url = url.replace(/([?&])sslmode=(?:require|prefer|verify-ca|verify-full)(?:&|$)/, '$1').replace(/[?&]$/, '');
   // Sin conexiones ociosas, para que la base gratis pueda dormir.
   const pool = new pg.Pool({
     connectionString: url, max: 5, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 8_000, query_timeout: 10_000,

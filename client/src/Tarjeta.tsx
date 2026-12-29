@@ -7,7 +7,7 @@ import { Bajar } from './IconosJuego.tsx';
 import { HOW, whyOf } from './duelo.ts';
 import { tap } from './sound.ts';
 import { frameSvg, FRAMES } from './marcos.ts';
-import { byId, fmt, leavers, ranked } from './ui.tsx';
+import { byId, fmt, leavers, outcome, ranked } from './ui.tsx';
 import happy from './ave-feliz.svg';
 import sad from './ave-mal.svg';
 
@@ -17,6 +17,7 @@ const load = (src: string) => new Promise<HTMLImageElement | null>((ok) => { con
 const svg = (s: string) => load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}`);
 const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
 
+const said = (r: RoomView, p: PlayerView) => { const { n, unit } = outcome(r, p); return `${fmt(n)} ${unit}`; };
 /** En las damas y el ajedrez, contra quién jugó. */
 const rival = (r: RoomView, me: PlayerView) => (r.duelo ? byId(r, r.duelo.seats.find((id) => id !== me.id)) : undefined);
 /** Lo mejor que hizo en la noche. Siempre hay algo que contar. */
@@ -30,7 +31,7 @@ function moment(r: RoomView, me: PlayerView): [string, string] {
   if (mine) return [mine.title, r.game !== 'preguntas' ? `${mine.detail} en ${GAMES[r.game].name}` : mine.detail];
   if (r.best.answer?.id === me.id) return ['La respuesta más rápida', secs(r.best.answer.ms)];
   const next = ranked(r).find((p) => p.place > me.place);
-  if (next && next.score < me.score) return [`Le gané a ${next.name}`, `por ${fmt(me.score - next.score)} puntos`];
+  if (next && next.score < me.score) return [`Le gané a ${next.name}`, `por ${fmt(me.score - next.score)} ${r.parchis ? 'casilla' : r.cuadrado ? 'lado' : 'punto'}${me.score - next.score === 1 ? '' : 's'}`];
   if (r.forfeit) return ['Aguanté hasta el final', 'y me quedé con la partida'];
   return ['Esto no se queda así', 'quiero la revancha'];
 }
@@ -98,7 +99,7 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
 
   const title = even ? '¡Tablas!' : other && !won ? '¡Qué partida!' : won ? ((r.domino ?? r.cuadrado ?? r.parchis)?.pairs ? '¡Ganamos!' : '¡Gané!') : last ? 'Último lugar' : me.place === 2 ? 'Segundo lugar' : me.place === 3 ? 'Tercer lugar' : `Puesto ${me.place} de ${many}`;
   text(g, title, W / 2, 806, 128, 960, SHRIK, won ? INK : MANGO);
-  text(g, other ? `${me.name} contra ${other.name}` : `${me.name}, ${fmt(me.score)} puntos`, W / 2, 876, 52, other ? 530 : 940, FRED, on);
+  text(g, other ? `${me.name} contra ${other.name}` : `${me.name}, ${said(r, me)}`, W / 2, 876, 52, other ? 530 : 940, FRED, on);
 
   // Lo mejor de la noche, con la cotorra asomada.
   const [a, b] = moment(r, me);
@@ -120,7 +121,7 @@ export async function drawCard(r: RoomView, me: PlayerView): Promise<Blob> {
     text(g, even ? '=' : String(p.place), x + 34, 1134, 28, 40, FRED, INK);
     text(g, p.name, x + 124, 1151, 34, cell - 138, FRED, ink, 'left');
     const wins = r.duelo ? (r.duelo.tally[r.duelo.seats.indexOf(p.id)] ?? 0) : 0;
-    text(g, r.duelo ? `${wins} ${wins === 1 ? 'ganada' : 'ganadas'}` : fmt(p.score), x + 124, 1190, 32, cell - 138, NUN, ink, 'left');
+    text(g, r.duelo ? `${wins} ${wins === 1 ? 'ganada' : 'ganadas'}` : r.parchis || r.cuadrado ? said(r, p) : fmt(p.score), x + 124, 1190, 32, cell - 138, NUN, ink, 'left');
   });
   const when = new Date().toLocaleDateString('es', { day: 'numeric', month: 'long' });
   text(g, `${when}, jugamos ${many}`, 70, 1288, 34, 420, NUN, on, 'left');
@@ -149,7 +150,7 @@ export function Tarjeta({ r }: { r: RoomView }) {
   const share = () => { tap(); nav.share({ files: [file.current!], text: `Mi resultado en Sabichoso. ¿Quién se atreve? ${location.origin}` }).catch((err) => { if (err?.name !== 'AbortError') toast('No se pudo compartir.'); }); };
   return (
     <div className="mi-tarjeta">
-      <div>{url ? <img src={url} alt={r.duelo ? `Tarjeta de ${me.name}: ${whyOf(r, r.duelo)}` : `Tarjeta de ${me.name}: puesto ${me.place}, ${fmt(me.score)} puntos`} /> : <Dado />}</div>
+      <div>{url ? <img src={url} alt={r.duelo ? `Tarjeta de ${me.name}: ${whyOf(r, r.duelo)}` : `Tarjeta de ${me.name}: puesto ${me.place}, ${said(r, me)}`} /> : <Dado />}</div>
       <p>{can && <button className="btn verde" onClick={share}><Avion />Compartir</button>}<a className="btn blanco" aria-disabled={!url} href={url || undefined} download="sabichoso.jpg"><Bajar />Guardar</a></p>
     </div>
   );

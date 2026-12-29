@@ -328,7 +328,8 @@ socket.on('voz:trozo', (id: string, data: ArrayBuffer) => {
   const x = unpack(new Uint8Array(data));
   if (!x) return;
   heard(id, power(x.pcm));
-  void ear(id).then((e) => { if (e) { e.at = Date.now(); e.node.port.postMessage(x, [x.pcm.buffer]); } });
+  // Hay teléfonos que a ratos no dejan abrir el sonido: se pierde ese trozo y se prueba con el siguiente.
+  ear(id).then((e) => { if (e) { e.at = Date.now(); e.node.port.postMessage(x, [x.pcm.buffer]); } }, () => {});
 });
 let post: ReturnType<typeof setTimeout> | undefined;
 function ask(ids: string[]) {
@@ -702,7 +703,7 @@ onCall((e) => {
   refresh();
 });
 // Salir de una partida recarga la página, y eso cortaría la voz: mientras se habla, se sale sin recargar.
-stayWhile(() => !!call);
+stayWhile((room) => !!call || (!!room && (crowd || mic !== 'cerrado' || others().some((m) => m.mic && !quiet(m.id)))));
 
 /** Quien habla en la charla y además juega en la misma sala: ahí tiene otro nombre interno. Se reconoce por su alias. */
 export function inRoom(id: string): string | undefined {

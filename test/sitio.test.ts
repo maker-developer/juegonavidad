@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import express, { type Request, type Response } from 'express';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
-const { doors, evict, SHORT, stayAwake } = await import('../server/sitio.ts');
+const { buildOf, doors, evict, ipOf, SHORT, stayAwake } = await import('../server/sitio.ts');
 const { Accounts } = await import('../server/cuentas.ts');
 const { openDb } = await import('../server/db.ts');
 
@@ -313,6 +313,23 @@ test('los avisos llegan también a los teléfonos de la vieja mientras enseña l
   only = HOME;
   assert.deepEqual(await send(), ['nueva']);
   await db.query('delete from pushes');
+});
+
+test('se sabe qué versión hay publicada y de dónde llega cada quien', async () => {
+  assert.equal(await buildOf(dist), '', 'sin construir no hay versión, y nadie recarga nada');
+  assert.equal(await buildOf(path.join(dist, 'no-existe')), '');
+  const other = await mkdtemp(path.join(tmpdir(), 'version-'));
+  await writeFile(path.join(other, 'index.html'), '<script type="module" crossorigin src="/assets/index-Ab_9-Zk2.js"></script>');
+  assert.equal(await buildOf(other), 'index-Ab_9-Zk2');
+  // La página lee la suya de su propio archivo: si las dos cuentas no dieran lo mismo, se recargaría sin parar.
+  assert.equal((/index-[\w-]+/.exec(`https://${HOME}/assets/index-Ab_9-Zk2.js`) ?? [])[0], 'index-Ab_9-Zk2');
+  assert.match(await readFile('client/src/fallos.ts', 'utf8'), /build = \(\/index-\[\\w-\]\+\/\.exec/);
+
+  // La última parada es la misma para todos: vale la primera.
+  assert.equal(ipOf({ headers: { 'x-forwarded-for': '81.2.3.4, 104.16.0.9, 10.2.0.1' }, ip: '10.2.0.1' }), '81.2.3.4');
+  assert.equal(ipOf({ headers: { 'cf-connecting-ip': '81.2.3.4', 'x-forwarded-for': '6.6.6.6, 81.2.3.4' } }), '81.2.3.4', 'lo que escriba quien llama no cuenta');
+  assert.equal(ipOf({ headers: {}, ip: '192.168.1.7' }), '192.168.1.7');
+  assert.equal(ipOf({ headers: {}, address: '::1' }), '::1');
 });
 
 test('los enlaces cortos', async () => {

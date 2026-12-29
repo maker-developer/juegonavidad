@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto';
 import express, { type Express } from 'express';
 import type { Db } from './db.ts';
+import { ipOf } from './sitio.ts';
 
 const line = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max) : '');
 /** Fuera correos, parámetros de las direcciones y claves largas: del fallo interesa qué se rompió, no a quién. */
 export const scrub = (s: string) => s
-  .replace(/[^\s@"'(]+@[^\s@"')]+/g, '…')
+  // Safari y Firefox escriben «función@dirección»: no es un correo, es justo lo que hace falta para encontrar el fallo.
+  .replace(/@(?=https?:)/g, ' ')
+  .replace(/[^\s@"'(]+@[^\s@"')[]+/g, '…')
   .replace(/https?:\/\/[^\s)]*\/([^\s/?#)]*)(?:[?#][^\s):]*)?/g, '$1')
   .replace(/data:[^\s)]+/g, 'data:…')
   .replace(/(?<![\w.-])(?=[\w-]*\d)[\w-]{20,}(?![\w-]*\.(?:js|css))/g, '…');
@@ -32,8 +35,8 @@ export class Faults {
     // El navegador lo manda como texto para que salga aunque la página se esté cerrando.
     app.post('/api/fallo', express.text({ type: () => true, limit: '6kb' }), (req, res) => {
       res.status(204).end();
-      const n = (this.byIp.get(req.ip ?? '') ?? 0) + 1;
-      this.byIp.set(req.ip ?? '', n);
+      const ip = ipOf(req), n = (this.byIp.get(ip) ?? 0) + 1;
+      this.byIp.set(ip, n);
       if (n > 25) return;
       try {
         const d = JSON.parse(String(req.body));

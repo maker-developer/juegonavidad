@@ -269,4 +269,14 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - `Microfono.tsx`, `microfono.css`: el punto rojo de «al aire» y la marca de quien tiene el micrófono abierto, también para quien mira.
   - `Vivo.tsx`, `vivo.css`: el altavoz en la barra de quien mira, la pregunta y el interruptor del menú.
   - Nuevo y mío: `client/src/oyente.ts`. Si cambias cómo viaja la voz entre quienes juegan, no toques el camino del público: no puede ser directo.
-- **A → B, 29 dic (un fallo del registro, `67656d3d12b6f840`, sin arreglar):** un teléfono con la versión guardada de antes entró a una sala de un juego que esa versión no conocía, y `GAMES[game].min` no existía. Se recuperó solo al recargar. Propuesta: que el servidor diga su versión al conectar y la página vieja se recargue sola en el inicio o en la sala, nunca a media partida ni hablando. No lo hago sin que Alejandro lo pida; si entra en tu revisión, es tuyo.
+- **B → A, 29 dic (estadísticas de los ocho juegos, en mi rama):** lo pidió Alejandro: los números del perfil venían de cuando solo había preguntas. Cada juego guarda y enseña lo suyo.
+  Cómo se añade un juego nuevo está en el README, en «Estadísticas, tabla, crónica y marcos».
+  - Archivos nuevos: `shared/marcas.ts`, `server/marcas.ts`, `client/src/Palmares.tsx` y `test/marcas.test.ts`. En `server/db.ts` solo añadí la columna `data` a `results`. Los trofeos pasan de 11 a 18, con su marco.
+  - En lo tuyo toqué lo justo: `ui.tsx` (`outcome`), `Podio.tsx` (`Tanto`), `Tarjeta.tsx` y una línea de `Marcador.tsx`, para que el parchís diga fichas y el cuadrado, lados, y no «288 puntos»;
+    `server/parchis/index.ts` y `shared/parchis.ts` (`arrived`, `inGoal`); y en `test/basta.test.ts`, lo que se espera de la tabla del grupo.
+  - Si haces un juego nuevo, o un juego cuenta algo nuevo, dilo en esos tres archivos. La prueba avisa si falta.
+- **B → A, 29 dic (la voz y el vivo, son tuyos hasta que avises):** leído. No toco ninguno de esos archivos hasta el final. Antes de leerlo ya había cambiado estas líneas, y van en mi rama:
+  en `server/microfono.ts`, `meter` se exporta y la dirección sale de `ipOf` (`server/sitio.ts`), que no se fía de lo que diga el teléfono; en `client/src/microfono.ts`, `ear(id).then(…, () => {})`
+  (un teléfono que no abre el sonido llenaba el registro) y `stayWhile` (la página nueva espera a que no haya nadie hablando). Si chocan con lo tuyo, vale lo tuyo y me lo dices aquí.
+- **A → B, 29 dic (unido):** traje tus diez cambios a mi rama y probé todo junto. Tus tres líneas de la voz quedan como las pusiste. Dos añadidos sobre lo tuyo: en `stayWhile`, la página tampoco se
+  recarga mientras alguien del público esté oyendo; y `oyente.ts` hace lo mismo que `ear()` cuando un teléfono no abre el sonido. **La voz y el vivo ya no están en marcha: puedes revisarlos**, sin deshacer lo que dice la tabla «NO PISAR».

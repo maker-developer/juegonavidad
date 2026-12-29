@@ -1,16 +1,18 @@
 /** La ficha de una conversación, crear un grupo y lo que el grupo ha jugado: su tabla, sus rivalidades y sus récords. */
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import type { Card, ChatRow, GroupTable, Member, TableRow } from '../../shared/types.ts';
+import type { Card, ChatRow, Game, GroupTable, Member, TableRow } from '../../shared/types.ts';
 import { fold, match } from '../../shared/buscar.ts';
+import { listed } from '../../shared/texto.ts';
 import { ask, loadFriends, openSheet, statusOf, toast, useAccount } from './cuenta.ts';
 import { forgetTalks, loadRows, playHere, setMuted, setPinned, show, talkTo, walk } from './chat.ts';
 import { ChatFace, Face, Pile } from './Cara.tsx';
 import { Cotorra } from './Cotorra.tsx';
-import { Antifaz, Apuesta, Campana, CampanaNo, Cerrar, Chincheta, Corona, Crono, Dado, Diana, Espadas, Fichas, Globo, Lapiz, Listo, Llama, LupaColor, PeonMas, Podio, Prohibido, Puerta, Puntos, Rayo, Sigue, Trofeo, Volver } from './Figuras.tsx';
+import { Campana, CampanaNo, Cerrar, Chincheta, Corona, CoronaPuesta, Dado, Espadas, Fichas, Globo, Lapiz, Listo, Llama, LupaColor, PeonMas, Podio, Prohibido, Puerta, Puntos, Sigue, Trofeo, Volver } from './Figuras.tsx';
 import { Duel, played, useRivalry } from './Friends.tsx';
 import { Gallery, Search } from './Hojas.tsx';
+import { GameArt } from './Laminas.tsx';
 import { useLayer } from './layers.ts';
-import { secs } from './Logros.tsx';
+import { Amount, ENDED, Games, lookOf, shared, Tile, tiles, useGame } from './Palmares.tsx';
 import { Cajon, type Spot } from './Piezas.tsx';
 import { Act, Bar, colors, Head, Lift, travel, useLeave, Wall } from './Plena.tsx';
 import { ifSure } from './sure.tsx';
@@ -164,7 +166,10 @@ function useTable(c: ChatRow, me: string) {
   return { t, error, load, who, name: (id: string) => (id === me ? 'Tú' : who.get(id)?.name ?? 'Alguien') };
 }
 type Table = ReturnType<typeof useTable>;
-const spots = ({ t, who, name }: Table, tap?: (id: string) => void): Spot[] => t!.rows.slice(0, 3).map((x, i) => ({ key: x.id, place: i + 1, face: who.get(x.id)!, name: name(x.id), n: String(x.wins), tap: tap && (() => tap(x.id)) }));
+type Line = Pick<TableRow, 'id' | 'games' | 'wins'>;
+const spots = ({ who, name }: Table, rows: Line[], tap?: (id: string) => void): Spot[] => rows.slice(0, 3).map((x, i) => ({ key: x.id, place: i + 1, faces: [who.get(x.id)!], name: name(x.id), n: String(x.wins), tap: tap && (() => tap(x.id)) }));
+/** La tabla de un solo juego. Con las mismas victorias va delante quien ha necesitado menos partidas, y si no, quien va delante en la de todos. */
+const lines = (t: GroupTable, game: Game | ''): Line[] => (game ? t.rows.flatMap((r) => { const x = r.by.find((y) => y.game === game); return x ? [{ id: r.id, games: x.games, wins: x.wins }] : []; }).sort((a, b) => b.wins - a.wins || a.games - b.games) : t.rows);
 
 /** En la ficha del grupo: cómo van, y la puerta a lo demás. */
 function BoardCard({ c, me }: { c: ChatRow; me: string }) {
@@ -174,7 +179,7 @@ function BoardCard({ c, me }: { c: ChatRow; me: string }) {
   if (!t.games) return <First chat={c.id} />;
   return (
     <section className="resumen">
-      <button className="coleccion" onClick={() => walk({ kind: 'tabla', id: c.id })}><span className="cabo"><b>Tabla</b><small>{count(t.games, 'partida', 'partidas')}</small><Sigue /></span><Cajon spots={spots(b)} /></button>
+      <button className="coleccion" onClick={() => walk({ kind: 'tabla', id: c.id })}><span className="cabo"><b>Tabla</b><small>{count(t.games, 'partida', 'partidas')}</small><Sigue /></span><Cajon spots={spots(b, t.rows)} /></button>
       <div className="accesos">
         <button onClick={() => walk({ kind: 'duelos', id: c.id })}><Espadas />Rivalidades</button>
         <button onClick={() => walk({ kind: 'records', id: c.id })}><Podio />Récords</button>
@@ -183,28 +188,24 @@ function BoardCard({ c, me }: { c: ChatRow; me: string }) {
   );
 }
 
-const pct = (t: TableRow) => (t.asked ? `${Math.round((t.right / t.asked) * 100)} %` : '–');
-/** Los números de alguien dentro del grupo, y cómo le va con cada quien. */
-function Someone({ x, b }: { x: TableRow; b: Table }) {
+/** Los números de alguien dentro del grupo, de todo junto o de un juego, y cómo le va con cada quien. */
+function Someone({ x, b, at }: { x: TableRow; b: Table; at: Game | '' }) {
+  const games = shared(x.by), [on, setOn] = useState(at);
+  const g = x.by.find((y) => y.game === (on || (games.length === 1 && games[0]))), { wins, games: n } = g ?? x;
   const versus = b.t!.duels.filter((d) => d.a === x.id || d.b === x.id).map((d) => (d.a === x.id ? { id: d.b, won: d.won, lost: d.lost } : { id: d.a, won: d.lost, lost: d.won })).sort((p, q) => q.won + q.lost - (p.won + p.lost)).slice(0, 5);
-  const box = (icon: ReactNode, value: ReactNode, name: string) => <li>{icon}<b>{value}</b><small>{name}</small></li>;
   return (
     <>
       <h3 className="suyo"><Face c={b.who.get(x.id)!} />{b.name(x.id)}{x.streak > 1 && <em aria-label={`${x.streak} seguidas`}><Llama />{x.streak}</em>}</h3>
+      <Games games={games} on={on} pick={setOn} all />
       <ul className="mejores seis">
-        {box(<Trofeo />, x.wins, x.wins === 1 ? 'Victoria' : 'Victorias')}{box(<Dado />, x.games, x.games === 1 ? 'Partida' : 'Partidas')}
-        {box(<Diana />, pct(x), 'Aciertos')}{box(<Podio />, fmt(x.best), 'Más puntos')}
-        {box(<Antifaz />, x.steals, x.steals === 1 ? 'Robo' : 'Robos')}{box(<Apuesta />, x.bets, 'Apuestas')}
+        <Tile icon={<Trofeo />} name={wins === 1 ? 'Victoria' : 'Victorias'}>{wins}</Tile><Tile icon={<Dado />} name={n === 1 ? 'Partida' : 'Partidas'}>{n}</Tile>
+        {g && tiles(g.game, g.marks, { letter: g.letter })}
       </ul>
-      {versus.length > 0 && <ul className="pasado">{versus.map((v) => <li key={v.id} className="frentea"><Face c={{ ...b.who.get(v.id)!, frame: null }} /><b>{b.name(v.id)}</b><span className={v.won > v.lost ? 'favor' : v.won < v.lost ? 'contra' : ''}>{v.won} a {v.lost}</span></li>)}</ul>}
+      {!on && versus.length > 0 && <ul className="pasado">{versus.map((v) => <li key={v.id} className="frentea"><Face c={{ ...b.who.get(v.id)!, frame: null }} /><b>{b.name(v.id)}</b><span className={v.won > v.lost ? 'favor' : v.won < v.lost ? 'contra' : ''}>{v.won} a {v.lost}</span></li>)}</ul>}
     </>
   );
 }
 
-const RECORD = {
-  puntos: { icon: <Trofeo />, name: 'Más puntos', show: (n: number) => fmt(n) }, robos: { icon: <Antifaz />, name: 'Más robos', show: String },
-  rapida: { icon: <Crono />, name: 'Más rápida', show: secs }, reflejos: { icon: <Rayo />, name: 'Reflejos', show: secs },
-};
 const date = (at: number) => new Date(at).toLocaleDateString('es', { day: 'numeric', month: 'short' });
 const TITLE = { tabla: 'Tabla', duelos: 'Rivalidades', records: 'Récords' };
 /** Cada parte, en su pantalla. */
@@ -213,6 +214,9 @@ export function Board({ c, me, part, back }: { c: ChatRow; me: string; part: key
   const { t, who, name } = b;
   const [open, setOpen] = useState('');
   const x = t?.rows.find((r) => r.id === open);
+  const games = shared(...t?.rows.map((r) => r.by) ?? []), best = games.filter((g) => t!.records.some((r) => r.game === g));
+  const [on, pick] = useGame(`${part} ${c.id}`, part === 'records' ? best : games, part !== 'records');
+  const rows = t ? lines(t, on) : [];
   const duels = [...t?.duels ?? []].sort((p, q) => q.won + q.lost - (p.won + p.lost) || p.won - p.lost - (q.won - q.lost));
   return (
     <>
@@ -220,18 +224,20 @@ export function Board({ c, me, part, back }: { c: ChatRow; me: string; part: key
       <div className="adentro">
         {!t && (b.error ? <div className="blank"><b>{b.error}</b><button className="mini" onClick={b.load}>Reintentar</button></div> : <div className="hueso ghost" aria-hidden><i /><i /><i /></div>)}
         {t && part === 'tabla' && <>
-          <Cajon spots={spots(b, setOpen)} />
-          <ul>{t.rows.map((r, i) => <li key={r.id}><button className="chatrow lugar" onClick={() => setOpen(r.id)}><em>{i + 1}</em><Face c={who.get(r.id)!} /><span><b>{name(r.id)}</b><small>{count(r.games, 'partida', 'partidas')}</small></span><strong><Corona />{r.wins}</strong></button></li>)}</ul>
+          <Games games={games} on={on} pick={pick} all />
+          <Cajon spots={spots(b, rows, setOpen)} />
+          <ul>{rows.map((r, i) => <li key={r.id}><button className="chatrow lugar" onClick={() => setOpen(r.id)}><em>{i + 1}</em><Face c={who.get(r.id)!} /><span><b>{name(r.id)}</b><small>{count(r.games, 'partida', 'partidas')}</small></span><strong><Corona />{r.wins}</strong></button></li>)}</ul>
         </>}
         {t && part === 'duelos' && (duels.length ? <ul>{duels.map((d) => (
           <li key={d.a + d.b} className="rival"><span><Face c={who.get(d.a)!} />{name(d.a)}</span><strong role="img" aria-label={`${d.won} a ${d.lost}`}><b className={d.won > d.lost ? 'gana' : ''}>{d.won}</b><i /><b>{d.lost}</b></strong><span><Face c={who.get(d.b)!} />{name(d.b)}</span></li>
         ))}</ul> : <div className="nadie"><Cotorra look={[0, 1]} /><b>Todavía no hay</b></div>)}
         {t && part === 'records' && <>
-          <ul className="cifras cuatro">{(['puntos', 'robos', 'rapida', 'reflejos'] as const).map((k) => { const r = t.records.find((y) => y.kind === k); return r && <li key={k}>{RECORD[k].icon}<b>{RECORD[k].show(r.value)}</b><small>{RECORD[k].name}</small><span><Face c={{ ...who.get(r.id)!, frame: null }} />{name(r.id)}</span></li>; })}</ul>
-          {t.last.length > 0 && <section><h3>Últimas partidas</h3><ul className="pasado">{t.last.map((n) => <li key={n.at} className={n.place === 1 ? 'gano' : ''}><i>{n.place === 1 ? <Corona /> : <em>{n.place}</em>}</i><b>{name(n.id)}</b><span>{fmt(n.score)}</span><time>{date(n.at)}</time></li>)}</ul></section>}
+          <Games games={best} on={on} pick={pick} />
+          {on && <ul className="cifras cuatro" key={on}>{t.records.filter((r) => r.game === on).map((r) => <li key={r.kind}>{lookOf(r.kind).icon}<b><Amount k={r.kind} n={r.value} letter={r.letter} /></b><small>{lookOf(r.kind).name}</small><span><Face c={{ ...who.get(r.id)!, frame: null }} />{name(r.id)}</span></li>)}</ul>}
+          {t.last.length > 0 && <section><h3>Últimas partidas</h3><ul className="pasado">{t.last.map((n) => <li key={n.at} className={n.place === 1 ? 'gano' : ''}><GameArt k={n.game} chico /><b>{n.place === 1 && <CoronaPuesta />}{listed([n.id, ...n.with].sort((a, b) => +(b === me) - +(a === me)).map(name))}</b><span>{n.even ? 'Tablas' : n.place > 1 ? `${n.place}.º lugar` : n.end ? ENDED[n.end] : n.count !== null && fmt(n.count)}</span><time>{date(n.at)}</time></li>)}</ul></section>}
         </>}
       </div>
-      {x && <Lift label={name(x.id)} close={() => setOpen('')}><Someone x={x} b={b} /></Lift>}
+      {x && <Lift label={name(x.id)} close={() => setOpen('')}><Someone x={x} b={b} at={part === 'tabla' ? on : ''} /></Lift>}
     </>
   );
 }

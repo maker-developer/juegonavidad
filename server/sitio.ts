@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { IncomingHttpHeaders } from 'node:http';
 import type { Express, NextFunction, Request, Response } from 'express';
 import type { Socket } from 'socket.io';
 import { listed } from '../shared/texto.ts';
@@ -37,6 +38,17 @@ const inside = (v: unknown) => (typeof v === 'string' && /^\/(?![/\\])[\x21-\x7e
 const plain = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Las páginas no llevan escrita la dirección, que el código es público: dicen esto y se cambia al mandarlas. */
 const HERE = 'https://casa.invalid';
+
+/**
+ * Desde qué dirección de internet llega alguien. Delante del juego hay varias paradas, y la última es la misma para todo el mundo:
+ * la de verdad la apunta la primera, en `cf-connecting-ip` y al principio de la lista de `x-forwarded-for`.
+ */
+export const ipOf = (r: { headers: IncomingHttpHeaders; ip?: string; address?: string }): string =>
+  String(r.headers['cf-connecting-ip'] ?? r.headers['x-forwarded-for'] ?? r.ip ?? r.address ?? '').split(',')[0].trim();
+
+/** Qué versión está publicada: la huella que lleva el archivo del juego. Vacía si todavía no se ha construido. */
+export const buildOf = async (dist: string) =>
+  /\/assets\/(index-[\w-]+)\.js/.exec(await readFile(path.join(dist, 'index.html'), 'utf8').catch(() => ''))?.[1] ?? '';
 
 interface Options {
   /** Donde quedan las páginas ya construidas. */

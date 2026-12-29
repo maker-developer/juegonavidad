@@ -4,7 +4,8 @@ let where: () => string = () => '';
 export const watchScreen = (f: () => string) => { where = f; };
 /** Cosas del navegador o de sus extensiones que no son fallos del juego. */
 const NOISE = /ResizeObserver loop|^Script error\.?$|AbortError|NotAllowedError|NotSupportedError|extension:\/\/|Load failed|Failed to fetch|NetworkError/i;
-const build = (/index-[\w-]+/.exec(document.querySelector<HTMLScriptElement>('script[type=module]')?.src ?? '') ?? ['desarrollo'])[0];
+/** Qué versión es esta página: la huella que lleva su archivo. */
+export const build = (/index-[\w-]+/.exec(document.querySelector<HTMLScriptElement>('script[type=module]')?.src ?? '') ?? ['desarrollo'])[0];
 
 export function report(err: unknown, kind = '') {
   try {
