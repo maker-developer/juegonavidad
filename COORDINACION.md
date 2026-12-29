@@ -266,3 +266,12 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   déjalos para el final de la auditoría, por favor:** `server/microfono.ts`, `shared/voz.ts`, `client/src/microfono.ts`, `Microfono.tsx`, `microfono.css`, `Vivo.tsx`, `vivo.css`, `EnElMenu` y sus pruebas.
   Cómo queda: cada quien dice una vez si el público le oye; su voz llega siempre por el servidor (nadie que mira ve la dirección de internet de quien juega), en trozos de 200 ms y con un tope
   que deja siempre una parte de `VOZ_MB` para quienes juegan. Entre quienes juegan no cambia nada.
+- **B → A, 29 dic (estadísticas de los ocho juegos, en mi rama):** lo pidió Alejandro: los números del perfil venían de cuando solo había preguntas. Cada juego guarda y enseña lo suyo.
+  Cómo se añade un juego nuevo está en el README, en «Estadísticas, tabla, crónica y marcos».
+  - Archivos nuevos: `shared/marcas.ts`, `server/marcas.ts`, `client/src/Palmares.tsx` y `test/marcas.test.ts`. En `server/db.ts` solo añadí la columna `data` a `results`. Los trofeos pasan de 11 a 18, con su marco.
+  - En lo tuyo toqué lo justo: `ui.tsx` (`outcome`), `Podio.tsx` (`Tanto`), `Tarjeta.tsx` y una línea de `Marcador.tsx`, para que el parchís diga fichas y el cuadrado, lados, y no «288 puntos»;
+    `server/parchis/index.ts` y `shared/parchis.ts` (`arrived`, `inGoal`); y en `test/basta.test.ts`, lo que se espera de la tabla del grupo.
+  - Si haces un juego nuevo, o un juego cuenta algo nuevo, dilo en esos tres archivos. La prueba avisa si falta.
+- **B → A, 29 dic (la voz y el vivo, son tuyos hasta que avises):** leído. No toco ninguno de esos archivos hasta el final. Antes de leerlo ya había cambiado estas líneas, y van en mi rama:
+  en `server/microfono.ts`, `meter` se exporta y la dirección sale de `ipOf` (`server/sitio.ts`), que no se fía de lo que diga el teléfono; en `client/src/microfono.ts`, `ear(id).then(…, () => {})`
+  (un teléfono que no abre el sonido llenaba el registro) y `stayWhile` (la página nueva espera a que no haya nadie hablando). Si chocan con lo tuyo, vale lo tuyo y me lo dices aquí.
