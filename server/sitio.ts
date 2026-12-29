@@ -46,6 +46,10 @@ const HERE = 'https://casa.invalid';
 export const ipOf = (r: { headers: IncomingHttpHeaders; ip?: string; address?: string }): string =>
   String(r.headers['cf-connecting-ip'] ?? r.headers['x-forwarded-for'] ?? r.ip ?? r.address ?? '').split(',')[0].trim();
 
+/** Qué versión está publicada: la huella que lleva el archivo del juego. Vacía si todavía no se ha construido. */
+export const buildOf = async (dist: string) =>
+  /\/assets\/(index-[\w-]+)\.js/.exec(await readFile(path.join(dist, 'index.html'), 'utf8').catch(() => ''))?.[1] ?? '';
+
 interface Options {
   /** Donde quedan las páginas ya construidas. */
   dist: string;

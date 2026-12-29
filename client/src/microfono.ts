@@ -675,7 +675,7 @@ onCall((e) => {
   refresh();
 });
 // Salir de una partida recarga la página, y eso cortaría la voz: mientras se habla, se sale sin recargar.
-stayWhile(() => !!call);
+stayWhile((room) => !!call || (!!room && (mic !== 'cerrado' || others().some((m) => m.mic && !quiet(m.id)))));
 
 /** Quien habla en la charla y además juega en la misma sala: ahí tiene otro nombre interno. Se reconoce por su alias. */
 export function inRoom(id: string): string | undefined {

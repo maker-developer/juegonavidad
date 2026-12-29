@@ -13,7 +13,7 @@ import { Accounts, mailer } from './cuentas.ts';
 import { openDb } from './db.ts';
 import { Faults } from './fallos.ts';
 import { Voices } from './microfono.ts';
-import { doors, evict, stayAwake } from './sitio.ts';
+import { buildOf, doors, evict, stayAwake } from './sitio.ts';
 import { Lives } from './vivo.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -288,8 +288,11 @@ function quit(room: Room, p: Player, s: Socket) {
   room.quit(p.id);
 }
 
+const build = await buildOf(DIST);
 io.on('connection', (s) => {
   if (moved(s.handshake.headers.host)) return evict(s);
+  // Quien tiene abierta la página de antes se pone al día sola (client/src/version.ts).
+  if (build) s.emit('version', build);
   const on = (event: string, fn: (data: any, reply: Reply) => void | Promise<void>) =>
     s.on(event, (data: unknown, reply: unknown) => {
       try {

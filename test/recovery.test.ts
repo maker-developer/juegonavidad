@@ -3,6 +3,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { test } from 'node:test';
 import { io, type Socket } from 'socket.io-client';
 import type { Action, RoomView } from '../shared/types.ts';
+import { buildOf } from '../server/sitio.ts';
 
 const PORT = 3977;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -23,11 +24,12 @@ async function start(scale = '0.03') {
 
 /** Un móvil (o la TV) que se comporta como el navegador: guarda la copia y vuelve solo. */
 class Phone {
-  s: Socket; view: RoomView | null = null; backup = ''; code = ''; token?: string;
+  s: Socket; view: RoomView | null = null; backup = ''; code = ''; token?: string; version = '';
   constructor() {
     this.s = io(`http://localhost:${PORT}`, { reconnectionDelay: 100, reconnectionDelayMax: 300, forceNew: true });
     this.s.on('estado', (v: RoomView) => { this.view = v; });
     this.s.on('respaldo', (b: string) => { this.backup = b; });
+    this.s.on('version', (v: string) => { this.version = v; });
     this.s.on('connect', async () => {
       if (!this.code) return;
       let r;
@@ -105,6 +107,8 @@ test('la partida sobrevive a cortes de wifi y a dos caídas del servidor', async
     assert.equal(tv.view!.phase, 'podium');
     assert.match(log, /partida recuperada \(juego/);
     assert.doesNotMatch(log, /atascada|error/i);
+    // Al volver tras una publicación, cada pantalla sabe si la suya es la de antes.
+    assert.equal(tv.version, await buildOf('dist'));
 
     // Mismo nombre desde otro navegador: recupera el puesto si estaba fuera.
     await wait(700); // que no quede ninguna reconexión pendiente de las de arriba
