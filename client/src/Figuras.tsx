@@ -220,11 +220,6 @@ export const Loro = fig(<>
   <path fill="#ffd277" d="M24 28.5c4.5 0 6.7 2.6 6 6-.7 3.3-3.7 4.5-6 8-2.3-3.5-5.3-4.7-6-8-.7-3.4 1.5-6 6-6z" /><path fill="#ffe9b5" d="M24 28.5c3 0 4.9 1.1 5.7 2.9-3.2-.9-8.2-.9-11.4 0 .8-1.8 2.7-2.9 5.7-2.9z" />
 </>, 'loro');
 
-export const Rueda = fig(<>
-  <path fill={GREY2} stroke={GREY2} strokeWidth="3" d={cog(24, 25.5, 18.5)} /><path fill={GREY} stroke={GREY} strokeWidth="3" d={cog(24, 22, 18.5)} />
-  <circle cx="24" cy="22" r="7.8" fill={GREY2} /><ellipse cx="24" cy="23.2" rx="7" ry="6.4" fill={INK} />{shine('M13 17.5c1-2.3 2.5-4 4.7-5.2', GREY3)}
-</>, 'engranaje');
-
 /** En vivo: la cámara de grabar, con sus dos carretes. */
 export const Rodaje = fig(<>
   <circle cx="14" cy="13" r="9.5" fill={GOLD2} /><circle cx="14" cy="12" r="9.5" fill={GOLD} /><circle cx="14" cy="12" r="3.4" fill={INK} /><circle cx="31" cy="14.500" r="7.500" fill={GOLD2} /><circle cx="31" cy="13.500" r="7.500" fill={GOLD} /><circle cx="31" cy="13.500" r="2.700" fill={INK} />
@@ -244,7 +239,6 @@ export const Micro = sign(<><rect x="7.7" y="1.5" width="8.6" height="13.4" rx="
 export const Mudo = sign(<><path fill="currentColor" stroke="currentColor" strokeWidth="2.4" d="M3.2 9.3h3.300l5.300-4.500v14.400l-5.300-4.500H3.200z" /><path stroke="currentColor" strokeWidth="2.900" d="M16 9l5.400 6M21.400 9L16 15" /></>);
 export const Abajo = sign(<path stroke="currentColor" strokeWidth="3.3" d="M4.7 13.2l7.3 7.3 7.3-7.3M12 19.7V3.5" />);
 export const Sigue = sign(<path stroke="currentColor" strokeWidth="3.5" d="M8.5 4.8 15.7 12l-7.2 7.2" />);
-export const Baja = sign(<path stroke="currentColor" strokeWidth="3.5" d="M4.8 8.5 12 15.7l7.2-7.2" />);
 export const Suena = sign(<path fill="currentColor" stroke="currentColor" strokeWidth="4" d="M8 5.7 18.5 12 8 18.3z" />);
 export const Pausa = sign(<g fill="currentColor"><rect x="4.7" y="3.5" width="5.6" height="17" rx="2.2" /><rect x="13.7" y="3.5" width="5.6" height="17" rx="2.2" /></g>);
 export const Fijo = sign(<path fill="currentColor" d="M8.2 1.7h7.6a1.6 1.6 0 0 1 .7 3l-.5.3.5 5.3c1.8 1 3 2.7 3 4.6 0 .9-.7 1.6-1.6 1.6h-4.4v4.4a1.5 1.5 0 0 1-3 0v-4.4H6.1c-.9 0-1.6-.7-1.6-1.6 0-1.9 1.2-3.6 3-4.6L8 5l-.5-.3a1.6 1.6 0 0 1 .7-3z" transform="rotate(38 12 12)" />);

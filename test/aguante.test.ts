@@ -23,7 +23,7 @@ const http = createServer(app);
 const io = new Server(http);
 const rooms = new Map<string, InstanceType<typeof Room>>();
 const mails = new Map<string, string>();
-const accounts = new Accounts(db, io, { photo: () => null, calm: 20, room: (c) => rooms.get(c), rooms: () => rooms.values(), mail: { send: async (to, code) => { mails.set(to, code); } } });
+const accounts = new Accounts(db, { photo: () => null, calm: 20, room: (c) => rooms.get(c), rooms: () => rooms.values(), mail: { send: async (to, code) => { mails.set(to, code); } } });
 const peers: Peer[] = [], open: Socket[] = [];
 let url = '';
 before(async () => {

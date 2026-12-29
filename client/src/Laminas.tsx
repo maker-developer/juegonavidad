@@ -1,7 +1,6 @@
 import { Diana } from './Figuras.tsx';
 import type { ReactNode } from 'react';
 import type { Game, Pack } from '../../shared/types.ts';
-import { Figura } from './tiles.tsx';
 import { Ficha } from './Ficha.tsx';
 import { Pieza } from './Horno.tsx';
 import { I, Ruleta } from './Iconos.tsx';

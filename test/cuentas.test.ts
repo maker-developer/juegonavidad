@@ -21,7 +21,7 @@ const mails = new Map<string, string>();
 const pushed: { endpoint: string; body: string }[] = [];
 let identity: Record<string, unknown> = {};
 let gone = false;
-const accounts = new Accounts(db, io, {
+const accounts = new Accounts(db, {
   photo: (v) => (typeof v === 'string' && v.startsWith('data:image/jpeg;base64,') ? { type: 'image/jpeg', data: Buffer.from(v.slice(23), 'base64') } : null),
   calm: 20, room: (c) => rooms.get(c), rooms: () => rooms.values(), mail: { send: async (to, code) => { mails.set(to, code); } },
   google: { id: 'cliente', secret: 'x', exchange: async () => identity },

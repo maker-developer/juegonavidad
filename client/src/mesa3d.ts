@@ -10,7 +10,7 @@ import { FOOT, footprint, setFeet, warmDice, type Die } from './dado3d.ts';
 export const SLICES = 16, REST = 17.4, RISE = 0.576, COIN = 5.3;
 type V2 = [number, number];
 const TAU = Math.PI * 2, SLICE = TAU / SLICES;
-const INK = rgb('#1b1540'), GREEN = rgb('#1db36b'), LEAF = rgb('#0e7e49'), BLUE = rgb('#2f6bff'), GOLD = rgb('#ffb92e'), CORAL = rgb('#fb4b61'), WHITE = rgb('#fbf9ff');
+const INK = rgb('#1b1540'), GREEN = rgb('#1db36b'), BLUE = rgb('#2f6bff'), GOLD = rgb('#ffb92e'), CORAL = rgb('#fb4b61'), WHITE = rgb('#fbf9ff');
 const mix = (a: V3, b: V3, t: number) => a.map((x, i) => x + (b[i] - x) * Math.min(1, Math.max(0, t))) as V3;
 const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 

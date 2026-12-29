@@ -65,7 +65,7 @@ export function exit(b: Board, c: number): Go | null {
  * los dos dados; y si toca repetir, se abre la barrera. Dos fichas en la misma casilla dan lo mismo: sale una.
  */
 export function options(b: Board, c: number, h: Hand): Option[] {
-  const mine = b.at[c].map((s, i) => i).filter((i, _, all) => all.findIndex((j) => b.at[c][j] === b.at[c][i]) === i);
+  const mine = b.at[c].map((_, i) => i).filter((i, _, all) => all.findIndex((j) => b.at[c][j] === b.at[c][i]) === i);
   if (h.bonus.length) return mine.flatMap((i) => { const go = walk(b, c, i, h.bonus[0]); return go ? [{ go, uses: [] }] : []; });
   const five = h.left.indexOf(FIVE), both = h.left.length === 2 && h.left[0] + h.left[1] === FIVE, out = five >= 0 || both ? exit(b, c) : null;
   if (out) return [{ go: out, uses: five >= 0 ? [five] : [0, 1] }];

@@ -86,7 +86,7 @@ async function openAccounts(wait = 5000): Promise<void> {
     const db = await openDb(process.env.DATABASE_URL);
     if (!db) return;
     const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = process.env;
-    const next = new Accounts(db, io, {
+    const next = new Accounts(db, {
       photo: parsePhoto, room: (code) => rooms.get(code), rooms: () => rooms.values(), voices, mail: mailer(process.env),
       google: id && secret ? { id, secret } : null, base: PUBLIC_URL ?? RENDER_EXTERNAL_URL, back: process.env.GOOGLE_VUELTA,
       only: () => (PUBLIC_URL && (!open || gone()) ? new URL(PUBLIC_URL).host : null),

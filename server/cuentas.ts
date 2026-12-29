@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import express, { type Express, type Request, type Response } from 'express';
-import type { Server, Socket } from 'socket.io';
+import type { Socket } from 'socket.io';
 import webpush from 'web-push';
 import { FRAME_RANK, LEFT, type Account, type Card, type Notice, type Relation, type Rivalry, type Session, type Trophy } from '../shared/types.ts';
 import { fold, match } from '../shared/buscar.ts';
@@ -81,7 +81,6 @@ const cookie = (req: { headers: { cookie?: string } }, name: string) =>
 
 export class Accounts {
   private db: Db;
-  private io: Server;
   private opt: Options;
   readonly limit = new Limit();
   private vapid: { publicKey: string; privateKey: string } | null = null;
@@ -94,9 +93,8 @@ export class Accounts {
   private rush = new Promise<void>((ok) => { this.hurry = ok; });
   private chat: Chat;
 
-  constructor(db: Db, io: Server, opt: Options) {
+  constructor(db: Db, opt: Options) {
     this.db = db;
-    this.io = io;
     this.opt = opt;
     this.chat = new Chat(db, {
       limit: this.limit, photo: opt.photo, room: opt.room, sockets: (id) => this.live.get(id) ?? [], status: (id) => this.status(id),

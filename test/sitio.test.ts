@@ -26,7 +26,7 @@ const mails = new Map<string, string>();
 // `http`: la mudanza se dice. `closed`: aún no, que es como sale. `plain`: sin dominio propio.
 const app = express(), shut = express(), bare = express();
 const http = createServer(app), closed = createServer(shut), plain = createServer(bare), io = new Server(closed);
-const accounts = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], mail: { send: async (to, code) => { mails.set(to, code); } }, google: null, base: `https://${HOME}` });
+const accounts = new Accounts(db, { photo: () => null, room: () => undefined, rooms: () => [], mail: { send: async (to, code) => { mails.set(to, code); } }, google: null, base: `https://${HOME}` });
 const game = (code: string) => (code === 'KMPT' ? 'El impostor' : undefined);
 const moved: Record<string, (host?: string) => boolean> = {};
 before(async () => {
@@ -247,7 +247,7 @@ test('se llega a la nueva con la cuenta abierta, una sola vez y solo en ese apar
 async function google(back?: string) {
   const uris: string[] = [], who = { aud: 'cliente', iss: 'https://accounts.google.com', exp: Date.now() / 1000 + 60, sub: '77', email: 'eva@prueba.test', email_verified: true, given_name: 'Eva' };
   const site = express(), server = createServer(site);
-  const more = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], base: `https://${HOME}`, back, google: { id: 'cliente', secret: 'clave', exchange: async (_code, uri) => { uris.push(uri); return who; } } });
+  const more = new Accounts(db, { photo: () => null, room: () => undefined, rooms: () => [], base: `https://${HOME}`, back, google: { id: 'cliente', secret: 'clave', exchange: async (_code, uri) => { uris.push(uri); return who; } } });
   site.set('trust proxy', 1);
   const { page } = doors(site, { dist, home: `https://${HOME}`, old: `https://${OLD}`, pass: async () => '', arrive: async () => {}, game });
   more.routes(site);
@@ -303,7 +303,7 @@ test('el servidor se visita a sí mismo para no dormirse, aunque una visita fall
 test('los avisos llegan también a los teléfonos de la vieja mientras enseña la nueva; cuando se apaga, solo a los de la nueva', async () => {
   const sent: string[] = [];
   let only: string | null = null;
-  const more = new Accounts(db, io, { photo: () => null, room: () => undefined, rooms: () => [], google: null, base: `https://${HOME}`, only: () => only, push: (async (sub: { endpoint: string }) => { sent.push(sub.endpoint.split('/').pop()!); }) as any });
+  const more = new Accounts(db, { photo: () => null, room: () => undefined, rooms: () => [], google: null, base: `https://${HOME}`, only: () => only, push: (async (sub: { endpoint: string }) => { sent.push(sub.endpoint.split('/').pop()!); }) as any });
   await more.start();
   const [{ id }] = await db.query('select id from users limit 1');
   // La tercera se activó antes de que se apuntara desde dónde.

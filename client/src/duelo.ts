@@ -8,8 +8,6 @@ import { nameOf } from './ui.tsx';
  * Se mide en casillas, con el (0, 0) en el centro de la de arriba a la izquierda. `turned`: con las negras abajo.
  */
 export type Point = [x: number, y: number];
-/** Lo que ocupa el marco del tablero a cada lado, en casillas. Es el `FRAME` de `arte/ajedrez.py`. */
-export const FRAME = 0.5;
 export const spot = (s: number, n: number, turned: boolean): Point => { const x = s % n, y = Math.floor(s / n); return turned ? [n - 1 - x, y] : [x, n - 1 - y]; };
 export const far = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** Del punto al palo que va de los pies a la cabeza de una pieza: así se la coge por donde se la ve. */

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from 'react';
-import { ARRIVE, COLORS, EAT, FLY, GATE, GOAL, HOME, LAND, options, PACE, play, square, type Hand, type Option } from '../../shared/parchis.ts';
+import { ARRIVE, COLORS, EAT, FLY, GATE, GOAL, HOME, options, PACE, play, square, type Hand, type Option } from '../../shared/parchis.ts';
 import { listed } from '../../shared/texto.ts';
 import type { ParchisView, RoomView } from '../../shared/types.ts';
 import { ChatButton } from './Chat.tsx';
