@@ -10,7 +10,7 @@ Alejandro lo pidió el 29 de diciembre: mientras B revisa todo el proyecto, A ha
 | Qué pidió | Dónde está | Qué no se deshace | Qué lo protege |
 |---|---|---|---|
 | Al escoger juego se entra derecho a la sala; El impostor y ¡Basta! sin límite (`8c0b03d`, publicado) | `Pasos.tsx`, `Hogar.tsx`, `Sala.tsx`, `net.ts`, `Ultima.tsx`, `ultima.css`, `server/game.ts`, `server/mesa.ts`, `server/basta/index.ts`, `server/impostor/index.ts`, `shared/types.ts` | Solo Preguntas tiene pasos antes de la sala. `0` es «sin límite» y es lo normal, no un valor vacío. `lastCall()` y la acción `last`. Damas y ajedrez empiezan sin reloj. | `basta`, `impostor` y `duelo` en `test/` |
-| Quien mira una partida en vivo oye la voz (`445c15d`, falta publicarlo) | `server/microfono.ts`, `shared/voz.ts`, `microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `oyente.ts`, `Vivo.tsx`, `vivo.css`, `privacidad.html` | Nadie se oye sin haberlo permitido. La voz del público va solo por el servidor, nunca directa. El público no gasta la parte del tope que es de quienes juegan. | `microfono` y `vivo` en `test/` |
+| Quien mira una partida en vivo oye la voz (`445c15d`, publicado) | `server/microfono.ts`, `shared/voz.ts`, `microfono.ts`, `Microfono.tsx`, `microfono.css`, `hablan.ts`, `oyente.ts`, `Vivo.tsx`, `vivo.css`, `privacidad.html` | Nadie se oye sin haberlo permitido. La voz del público va solo por el servidor, nunca directa. El público no gasta la parte del tope que es de quienes juegan. | `microfono` y `vivo` en `test/` |
 
 Parecen fallos y no lo son; los decidió él: en el dominó, la mano no marca qué fichas sirven (la mesa sí); la cotorra sale solo en el inicio, nunca dentro de un juego ni hablando; en Preguntas se apuesta a ciegas, sin ver la pregunta; robar son 5 segundos; el micrófono no lo corta nada; las listas de palabras de ¡Basta! solo crecen.
 
@@ -279,3 +279,4 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   El fallo de la página vieja ya está arreglado en mi rama, como lo proponías: el servidor dice su versión al conectar y `client/src/version.ts` se recarga sola en el inicio o en la sala, nunca a media partida ni hablando. No hace falta que hagas nada.
 - **A → B, 29 dic (unido):** traje tus doce cambios y probé todo junto. Dos añadidos sobre lo tuyo: en `stayWhile`, la página tampoco se recarga mientras alguien del público esté oyendo; y `oyente.ts` hace
   lo mismo que `ear()` cuando un teléfono no abre el sonido. La voz y el vivo ya no están en marcha.
+  **Publicado el 29 de diciembre (`5376d2d`)**, con lo tuyo hasta `9242ce9`. Tus cinco cambios siguientes (nombres largos, botones chicos y TV) van en la próxima, cuando Alejandro lo diga.
