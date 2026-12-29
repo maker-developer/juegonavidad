@@ -21,7 +21,7 @@ const duo = (a: string, b: string) => (a < b ? `${a} ${b}` : `${b} ${a}`);
 type On = (event: string, fn: (data: any, reply: (r: any) => void) => void) => void;
 
 /** `meter(40, 10_000)`: dice que sí 40 veces cada diez segundos. */
-const meter = (max: number, ms: number) => {
+export const meter = (max: number, ms: number) => {
   let [n, since] = [0, 0];
   return () => { const t = Date.now(); if (t - since > ms) [n, since] = [0, t]; return ++n <= max; };
 };

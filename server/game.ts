@@ -339,8 +339,8 @@ export class Room implements Table {
   join(name: string, photo: Player['photo']): Player {
     const { playing } = this;
     const taken = new Set(this.players.map((p) => p.color));
-    // Con la partida empezada se entra con los puntos de quien menos tiene o tenía: irse y volver no da ventaja.
-    const floor = playing ? [...this.players, ...this.gone.map((x) => x.p)].map((p) => p.score) : [];
+    // Con la partida empezada se entra con los puntos de quien menos tiene o tenía: irse y volver no da ventaja. Quien solo espera la siguiente no tiene.
+    const floor = playing && !this.engine?.queue ? [...this.players, ...this.gone.map((x) => x.p)].map((p) => p.score) : [];
     const p: Player = {
       id: randomUUID().slice(0, 8), token: randomUUID(), name, photo, photoV: photo ? 1 : 0,
       color: COLORS.find((c) => !taken.has(c)) ?? COLORS[0],
@@ -473,9 +473,9 @@ export class Room implements Table {
     };
     setTimeout(run, ms * SCALE).unref();
   }
-  /** Lo que queda de partida. */
   /** Los milisegundos que le quedan a esta fase. */
   get rest() { return Math.max(0, this.pausedLeft ?? this.endsAt - Date.now()) / SCALE; }
+  /** Lo que queda de partida. */
   private get timeLeft() { return this.pausedLeft !== null ? this.gameEndsAt : this.gameEndsAt - Date.now(); }
   private pause(why: 'mano' | 'nadie' | 'falta') {
     if (this.pausedLeft === null) {

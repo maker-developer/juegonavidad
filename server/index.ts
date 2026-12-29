@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import { Server, type Socket } from 'socket.io';
 import { MAX_PLAYERS, Room, SCALE, type Gone, type Player, type Snapshot } from './game.ts';
 import { GAMES, REACTIONS, STICKERS, type Action, type LiveCard, type RoomMessage } from '../shared/types.ts';
@@ -12,8 +12,9 @@ import { Trees } from './tree.ts';
 import { Accounts, mailer } from './cuentas.ts';
 import { openDb } from './db.ts';
 import { Faults } from './fallos.ts';
-import { Voices } from './microfono.ts';
+import { meter, Voices } from './microfono.ts';
 import { buildOf, doors, evict, stayAwake } from './sitio.ts';
+import { line } from './texto.ts';
 import { Lives } from './vivo.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -21,7 +22,8 @@ const DIST = path.resolve(import.meta.dirname, '../dist');
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 /** Lo que se aguanta una conexión caída antes de dar a alguien por ausente: recargar la página o cambiar de red no se nota. */
 const BLINK = 4000 * SCALE;
-const ROOM_TTL = 3 * 60 * 60 * 1000;
+/** Lo que dura una sala sin nadie conectado, lo que dura vacía y lo más que dura en una TV encendida sin que nadie toque nada. */
+const ROOM_TTL = 3 * 60 * 60 * 1000, EMPTY_TTL = 10 * 60 * 1000, SHOWN_TTL = 24 * 60 * 60 * 1000;
 
 const rooms = new Map<string, Room>();
 const app = express();
@@ -55,7 +57,7 @@ const { moved, gone, page } = doors(app, {
 if (PUBLIC_URL && RENDER_EXTERNAL_URL) stayAwake(PUBLIC_URL);
 const faults = new Faults();
 faults.routes(app);
-app.get('/api/red', (_req, res) => { res.json({ url: lanUrl() }); });
+app.get('/api/red', (_req, res) => { res.json({ url: PUBLIC_URL || RENDER_EXTERNAL_URL ? null : lanUrl() }); });
 app.get('/foto/:code/:id', (req, res) => {
   const photo = (rooms.get(req.params.code) ?? lives.room(req.params.code))?.face(req.params.id)?.photo;
   if (!photo) { res.status(404).end(); return; }
@@ -114,6 +116,13 @@ app.get('/piezas', async (_req, res) => {
 });
 app.use(express.static(DIST, { index: false }));
 app.use(page);
+// Lo que llega roto o demasiado grande se rechaza sin llenar el registro: no es un fallo del servidor.
+app.use((err: Error & { status?: number }, req: Request, res: Response, next: NextFunction) => {
+  const status = err.status && err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error(req.path, err.message);
+  if (res.headersSent) return next(err);
+  res.status(status).end();
+});
 
 // ───────── Copia de seguridad ─────────
 // El servidor no guarda nada en disco. Cada aparato de la sala conserva una copia cifrada de la
@@ -226,7 +235,7 @@ function parsePhoto(value: unknown): Player['photo'] {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(value);
   return m ? { type: m[1], data: Buffer.from(m[2], 'base64') } : null;
 }
-const cleanName = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 14) : '');
+const cleanName = (v: unknown) => line(v, 14);
 const cleanCode = (v: unknown) => (typeof v === 'string' ? v.trim().toUpperCase() : '');
 
 function newCode() {
@@ -291,6 +300,9 @@ function quit(room: Room, p: Player, s: Socket) {
 const build = await buildOf(DIST);
 io.on('connection', (s) => {
   if (moved(s.handshake.headers.host)) return evict(s);
+  // Nadie toca veinte veces por segundo. Lo que pase de ahí no se atiende. La voz lleva su propia cuenta.
+  const pace = meter(200, 10_000);
+  s.use(([event], next) => { if (event === 'voz:trozo' || event === 'voz:a' || pace()) next(); });
   // Quien tiene abierta la página de antes se pone al día sola (client/src/version.ts).
   if (build) s.emit('version', build);
   const on = (event: string, fn: (data: any, reply: Reply) => void | Promise<void>) =>
@@ -314,7 +326,9 @@ io.on('connection', (s) => {
   };
 
   on('crear', async (d, reply) => {
-    if ((await whoPlays(reply)) === undefined) return;
+    const user = await whoPlays(reply);
+    if (user === undefined) return;
+    if (user && !accounts!.limit.ok(`sala:${user.id}`, 30, 600_000)) return reply({ ok: false, error: 'Creaste muchas salas seguidas. Espera un rato.' });
     const name = cleanName(d.name);
     if (!name) return reply({ ok: false, error: 'Escribe tu nombre' });
     const room = new Room(newCode(), broadcast, undefined, whisper);
@@ -444,7 +458,7 @@ io.on('connection', (s) => {
     if (deaf(room, p.id)) return reply({ ok: false, error: room.impostor ? 'Alguien está adivinando. El chat vuelve enseguida.' : room.engine ? 'Ahora a escribir. El chat vuelve al terminar.' : 'Es tu turno. El chat vuelve cuando respondas.' });
     if (room.phase === 'finalAsk' || room.phase === 'tieAsk') return reply({ ok: false, error: 'Ahora no, que se copian. Vuelve al terminar la pregunta.' });
     const sticker = d.kind === 'sticker';
-    const body = sticker ? String(d.body) : typeof d.body === 'string' ? d.body.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    const body = sticker ? String(d.body) : line(d.body, 200);
     if (!body || (sticker && !Object.hasOwn(STICKERS, body))) return reply({ ok: false, error: 'Escribe algo' });
     talk = talk.filter((t) => Date.now() - t < 10_000);
     if (talk.length >= 8) return reply({ ok: false, error: 'Vas muy rápido. Espera unos segundos.' });
@@ -474,13 +488,13 @@ io.on('connection', (s) => {
 
 setInterval(() => {
   for (const [code, room] of rooms) {
-    if (Date.now() - room.touched > ROOM_TTL) {
-      room.destroy();
-      rooms.delete(code);
-      lives.drop(code);
-    }
+    const life = io.sockets.adapter.rooms.has(code) ? SHOWN_TTL : room.players.length ? ROOM_TTL : EMPTY_TTL;
+    if (Date.now() - room.touched < life) continue;
+    room.destroy();
+    rooms.delete(code);
+    lives.drop(code);
   }
-}, 10 * 60 * 1000).unref();
+}, EMPTY_TTL / 2).unref();
 
 setInterval(() => {
   for (const room of rooms.values()) {
@@ -488,8 +502,15 @@ setInterval(() => {
   }
 }, 4000).unref();
 
-// Al actualizar o reiniciar, se corta enseguida para que los móviles pasen al servidor nuevo.
-for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => process.exit(0));
+// Al actualizar o reiniciar, se corta enseguida para que los móviles pasen al servidor nuevo. Los resultados que se estaban guardando terminan de guardarse.
+let closing = false;
+for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => {
+  if (closing) return;
+  closing = true;
+  void io.close();
+  setTimeout(() => process.exit(0), 20_000);
+  void Promise.resolve(accounts?.settle()).finally(() => process.exit(0));
+});
 process.on('unhandledRejection', (err) => faults.crash(err, 'promesa sin atender'));
 process.on('uncaughtException', (err) => faults.crash(err, 'error inesperado'));
 

@@ -22,9 +22,9 @@ export function setSound(v: boolean) {
   dispatchEvent(new Event('sonido'));
   return v;
 }
-/** Llegó un mensaje o una invitación. */
 /** El toque de cada reacción en la TV. Sube de tono cuando se arma la ola. */
 export const bop = (n: number) => tone([392 * 2 ** (Math.min(n, 12) / 12), 587 * 2 ** (Math.min(n, 12) / 12)], 0.05, 'sine', 0.07);
+/** Llegó un mensaje o una invitación. */
 export const pop = () => { const was = on; on = enabled; tone([740, 988], 0.06, 'sine', 0.12); on = was; };
 /** Alguien quiere hablar: el mismo aviso, más largo y dos veces. */
 export const rings = () => { const was = on; on = enabled; tone([659, 784, 988, 0, 659, 784, 988], 0.13, 'sine', 0.13); on = was; };

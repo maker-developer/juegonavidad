@@ -357,7 +357,6 @@ export const GAMES: Record<Game, { name: string; min: number }> = { preguntas: {
 
 /** De qué paquete salen las preguntas; lo elige quien crea la sala. */
 export type Pack = 'mundo' | 'cine' | 'series' | 'deportes' | 'musica' | 'cuba' | 'mezcla';
-/** Lo que se elige antes de empezar. */
 /** Quién puede mirar la partida sin estar en ella. Privada: nadie. */
 export const DOORS = ['privada', 'amistades', 'publica'] as const;
 export type Door = (typeof DOORS)[number];
@@ -370,6 +369,7 @@ export interface LiveCard {
 }
 /** Quien mira y quiere jugar la siguiente. */
 export interface Wisher { id: string; name: string; photo: number; frame: string | null }
+/** Lo que se elige antes de empezar. */
 export interface Settings { game?: Game; minutes?: number; pack?: Pack; letters?: number; rounds?: number; goal?: number; prizes?: boolean; squares?: number; dice?: number; tokens?: number; duos?: boolean; clock?: number; size?: number; blow?: boolean }
 /** En el orden en que se enseñan. */
 export const PACKS: Record<Pack, { name: string; about: string }> = {
@@ -475,7 +475,11 @@ export interface Stats {
   victim: { name: string; times: number } | null;
   trophies: Trophy[];
 }
-export interface Session { on: boolean; google: boolean; mail: boolean; me: Account | null; pending: number; unread: number; vapid: string | null }
+export interface Session {
+  on: boolean; google: boolean; mail: boolean; me: Account | null; pending: number; unread: number; vapid: string | null;
+  /** La base de datos no contestó: no se sabe si tiene cuenta. Hay que volver a preguntar. */
+  wait?: boolean;
+}
 export type Notice = { kind: 'invitacion'; from: Card; code: string } | { kind: 'solicitud' | 'aceptada'; from: Card };
 
 // ───────── Mensajes ─────────

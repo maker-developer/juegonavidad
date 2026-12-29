@@ -324,7 +324,8 @@ socket.on('voz:trozo', (id: string, data: ArrayBuffer) => {
   const x = unpack(new Uint8Array(data));
   if (!x) return;
   heard(id, power(x.pcm));
-  void ear(id).then((e) => { if (e) { e.at = Date.now(); e.node.port.postMessage(x, [x.pcm.buffer]); } });
+  // Hay teléfonos que a ratos no dejan abrir el sonido: se pierde ese trozo y se prueba con el siguiente.
+  ear(id).then((e) => { if (e) { e.at = Date.now(); e.node.port.postMessage(x, [x.pcm.buffer]); } }, () => {});
 });
 let post: ReturnType<typeof setTimeout> | undefined;
 function ask(ids: string[]) {
