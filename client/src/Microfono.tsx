@@ -9,6 +9,7 @@ import { Hoja } from './Hoja.tsx';
 import { pieza } from './Horno.tsx';
 import { I, Listo } from './Iconos.tsx';
 import { enterCall, hangUp, hears, inRoom, setBeside, setMic, setQuiet, useMic, useVoice, type Look } from './microfono.ts';
+import { useOyente } from './oyente.ts';
 import { soundOn, tap } from './sound.ts';
 import { sure } from './sure.tsx';
 import { Avatar, brief, byId, nameOf } from './ui.tsx';
@@ -31,7 +32,7 @@ function useSala(): Look {
   useCalls();
   if (!v.call) return v;
   const here = (ids: string[]) => ids.flatMap((id) => inRoom(id) ?? []);
-  return { ...v, open: here(v.open), off: here(v.off), lost: here(v.lost), near: [], by: null, ask: false };
+  return { ...v, open: here(v.open), off: here(v.off), lost: here(v.lost), near: [], by: null, ask: false, air: '' };
 }
 /** Las demás personas de la sala. */
 export const company = (r: RoomView) => (r.me ? r.players.filter((p) => p.id !== r.me) : []);
@@ -106,7 +107,7 @@ export function Micro({ r, como = '' }: { r: RoomView; como?: '' | 'junto' | 'ch
   const face = byId(r, talking.flatMap((id) => (v.call ? inRoom(id) ?? [] : id)).reverse().find((id) => id !== r.me && !v.off.includes(id) && !v.lost.includes(id)));
   return (
     <>
-      <button className={`micro ${como} ${v.mic} ${!on && v.open.length ? 'invita' : ''}`} data-quien={r.me} aria-pressed={on} aria-label={on ? 'Cerrar el micrófono' : 'Abrir el micrófono'} onClick={press}>
+      <button className={`micro ${como} ${v.mic} ${v.air === 'si' ? 'aire' : ''} ${!on && v.open.length ? 'invita' : ''}`} data-quien={r.me} aria-pressed={on} aria-label={on ? `Cerrar el micrófono${v.air === 'si' ? '. Te oye el público' : ''}` : 'Abrir el micrófono'} onClick={press}>
         <i key={String(on)}>{on ? <Abierto /> : <Cerrado />}</i>
         {face && <span key={face.id} className="ese"><Avatar r={r} p={face} /></span>}
       </button>
@@ -149,10 +150,12 @@ function Cerca({ r, open, close }: { r: RoomView; open: boolean; close: () => vo
 
 /** Sobre la foto de alguien: si tiene el micrófono abierto. Al tocarla se le deja de oír, y al volver a tocarla se le oye. `fila`: en una lista, y se toca el renglón entero. */
 export function Oido({ r, p, fila }: { r: RoomView; p: PlayerView; fila?: boolean }) {
-  const v = useSala();
+  const v = useSala(), { open } = useOyente();
+  const how = fila ? 'fila' : '', suyo = <span className={`oido ${how}`}><i><Signo /></i></span>;
+  // El público ve quién lo tiene abierto para él, y no toca nada.
+  if (r.mira) return open.includes(p.id) ? suyo : null;
   if (!r.me) return null;
-  const how = fila ? 'fila' : '';
-  if (p.id === r.me) return v.mic === 'abierto' ? <span className={`oido ${how}`}><i><Signo /></i></span> : null;
+  if (p.id === r.me) return v.mic === 'abierto' ? suyo : null;
   if (!v.open.includes(p.id)) return null;
   const [off, lost] = [v.off.includes(p.id), v.lost.includes(p.id)];
   const press = () => {

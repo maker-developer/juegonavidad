@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
 import { io, type Socket } from 'socket.io-client';
 import { GAMES, type Game, type LiveCard, type RoomView, type Wisher } from '../shared/types.ts';
+import { BUNCH, BYTES, type Aire } from '../shared/voz.ts';
 
 // El servidor de verdad, con cuentas de verdad y la base en memoria. El reloj va diez veces más rápido.
 const PORT = 3980, URL = `http://localhost:${PORT}`;
@@ -142,6 +143,28 @@ test('quiero jugar: hace falta cuenta, lo ve quien manda y entra cuando acaba la
   assert.deepEqual(await eva.ask('quiero', { on: true }), { ok: true, on: true });
   await wait(600);
   assert.equal(ana.p.wishes.length, 0, 'insistir no molesta');
+});
+
+test('quien mira oye a quien lo permite, sin saber su dirección ni poder hablar', async () => {
+  const open: string[][] = [], got: string[] = [], tab = 'pestaña', id = ana.p.room!.me!, piece = (last = false) => { const b = Buffer.alloc(BYTES); b[3] = last ? 1 : 0; return b; };
+  guest.s.on('voz:publico', (x: Aire) => open.push(x.open));
+  guest.s.on('voz:tanda', (who: string, b: Uint8Array) => got.push(`${who} ${b.length / BYTES}`));
+  assert.ok((await guest.ask('voz:oigo', { on: true })).ok);
+  assert.ok((await ana.ask('voz:hola', { tab, mic: true })).ok);
+  assert.ok((await leo.ask('voz:hola', { tab, mic: false })).ok);
+  ana.s.emit('voz:habla', { on: true });
+  for (let i = 0; i < BUNCH; i++) ana.s.emit('voz:trozo', piece());
+  await wait(150);
+  assert.deepEqual([open.flat(), got, guest.heard.includes('voz:habla')], [[], [], false], 'sin permiso no sale nada');
+  ana.s.emit('voz:aire', { al: 'publica' });
+  await until(() => open.at(-1)?.[0] === id, 'no supo que ya se puede oír');
+  for (let i = 0; i < BUNCH; i++) ana.s.emit('voz:trozo', piece());
+  ana.s.emit('voz:trozo', piece(true));
+  await until(() => got.length === 2, 'no le llegó la voz');
+  assert.deepEqual(got, [`${id} ${BUNCH}`, `${id} 1`]);
+  assert.deepEqual(guest.heard.filter((e) => ['voz:gente', 'voz:de', 'voz:trozo', 'voz:hace-falta'].includes(e)), [], 'nada de lo que usan los teléfonos para conectarse');
+  assert.equal(leo.p.heard.includes('voz:tanda'), false);
+  ana.s.emit('voz:habla', { on: false });
 });
 
 test('solo amistades: quien no lo es sale, y el enlace no le abre', async () => {

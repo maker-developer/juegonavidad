@@ -3,17 +3,21 @@ import type { Door, LiveCard, RoomView, Wisher } from '../../shared/types.ts';
 import { Face } from './Cara.tsx';
 import { openSheet, toast, useAccount } from './cuenta.ts';
 import { Emo } from './Emociones.tsx';
-import { Candado, Ojo, Rodaje } from './Figuras.tsx';
+import { Altavoz, AltavozNo, Candado, Ojo, Rodaje } from './Figuras.tsx';
 import { busy } from './Fondo.tsx';
 import { Avion, Cerrar, Fichas, Jugar, Listo } from './Iconos.tsx';
 import { GameArt } from './Laminas.tsx';
+import { Abierto, Cerrado } from './Microfono.tsx';
+import { setAir, useMic } from './microfono.ts';
 import { act, mirando, socket } from './net.ts';
+import { hear, leaveStand, useOyente } from './oyente.ts';
 import { pop, tap } from './sound.ts';
+import { sure } from './sure.tsx';
 import { Frame, nameOf } from './ui.tsx';
 import { forgive, linkTo, myName, reply, share, useLives, useVivo, watch, wish } from './vivo.ts';
 
 /** El punto encendido y cuánta gente mira. */
-const Aire = ({ n }: { n: number }) => <span className="vi-aire" aria-label={n ? `En vivo, ${n} mirando` : 'En vivo'}><i />En vivo{n > 0 && <b><Ojo />{n}</b>}</span>;
+const Aire = ({ n }: { n: number }) => <span className="vi-aire" aria-label={n ? `En vivo, ${n} mirando` : 'En vivo'}><i /><span>En vivo</span>{n > 0 && <b><Ojo />{n}</b>}</span>;
 
 /** Manda el enlace para mirar. Sin menú de compartir, lo copia. */
 async function send(r: RoomView) {
@@ -29,16 +33,25 @@ export const Comparte = ({ r }: { r: RoomView }) => <button className="redondo" 
 /** Qué partida quería jugar cuando le pidieron entrar. Sobrevive a ir a Google y volver: al entrar con la cuenta queda en la lista sin tocar nada más. */
 const wanted = (id?: string) => { try { if (id !== undefined) sessionStorage.setItem('quiero', id); return sessionStorage.getItem('quiero') ?? ''; } catch { return ''; } };
 
-/** Encima de las reacciones: que está en vivo, cuánta gente mira y el botón para jugar la siguiente. */
+/** Oír a quienes juegan. Sale cuando hay a quién oír. */
+function Oir({ on }: { on: boolean }) {
+  const was = useRef<boolean | null>(null);
+  // El primer toque de la página ya deja que suene: cuenta cómo estaba al poner el dedo, para no quitarla en el mismo gesto.
+  const press = () => { const v = !(was.current ?? on); was.current = null; tap(); hear(v); };
+  return <button className={`btn blanco vi-oir ${on ? '' : 'callada'}`} aria-pressed={on} aria-label={on ? 'Quitar la voz' : 'Oír a quienes juegan'} onPointerDown={() => { was.current = on; }} onClick={press}><i key={String(on)}>{on ? <Altavoz /> : <AltavozNo />}</i></button>;
+}
+
+/** Encima de las reacciones: que está en vivo, cuánta gente mira, la voz y el botón para jugar la siguiente. */
 export function Butaca() {
-  const { n, asked } = useVivo(), { session } = useAccount();
+  const { n, asked } = useVivo(), { session } = useAccount(), { open, on } = useOyente(), hay = open.length > 0;
   const me = session?.me;
   myName(me?.name ?? '');
   const go = async (on: boolean) => { if (await wish(on) !== 'cuenta') return; wanted(mirando()); openSheet('entrar'); };
   useEffect(() => { if (!me || !wanted()) return; const same = wanted() === mirando(); wanted(''); if (same) { openSheet(null); void go(true); } }, [me?.id]);
   return (
-    <div className="vi-butaca">
+    <div className={`vi-butaca ${hay ? 'vi-con-voz' : ''}`}>
       <Aire n={n} />
+      {hay && <Oir on={on} />}
       <button className={`btn ${asked ? 'blanco' : 'mango'}`} aria-pressed={asked} onClick={() => { tap(); void go(!asked); }}>{asked ? <><Listo />En la lista</> : <><Jugar />Quiero jugar</>}</button>
     </div>
   );
@@ -72,18 +85,19 @@ export function PickDoor({ value, pick }: { value: Door; pick: (d: Door) => void
           return <button key={k} className={`vi-${k}`} aria-pressed={(hit ?? value) === k} onClick={() => { if (hit) return; tap(); set(k); setTimeout(() => pick(k), 240); }}>{icon()}<span><b>{name}</b><small>{text}</small></span><i className="sello"><Listo /></i></button>;
         })}
       </div>
-      <p className="vi-nota">Quien mira no oye la voz</p>
+      <p className="vi-nota">Quien mira oye a quien lo permita</p>
     </>
   );
 }
 
-/** En el menú de la partida: cómo va, mandar el enlace y dejar de estar en vivo. */
+/** En el menú de la partida: cómo va, si el público me oye, mandar el enlace y dejar de estar en vivo. */
 export function EnElMenu({ r, close }: { r: RoomView; close: () => void }) {
-  const { n } = useVivo();
+  const { n } = useVivo(), { air } = useMic(), oye = air === 'si';
   if (r.door === 'privada') return null;
   return (
     <div className="vi-menu">
-      <span><b>{r.door === 'publica' ? 'En vivo' : 'La ven sus amistades'}</b><small>{n === 1 ? '1 persona mirando' : `${n} personas mirando`}</small></span>
+      <span><b>{r.door === 'publica' ? 'En vivo' : 'La ven sus amistades'}</b><small>{n} mirando</small></span>
+      {(oye || air === 'no') && <button className={`mini vi-voz ${oye ? '' : 'callada'}`} aria-pressed={oye} aria-label="Que el público me oiga" onClick={() => { tap(); setAir(!oye); toast(oye ? 'El público ya no te oye' : 'El público te oye'); }}>{oye ? <Abierto /> : <Cerrado />}</button>}
       <button className="mini vi-manda" aria-label="Compartir el enlace para mirar" onClick={() => void send(r)}><Avion /></button>
       {r.me === r.hostId && <button className="mini" onClick={() => { tap(); act({ type: 'door', door: 'privada' }); close(); }}>Cerrar</button>}
     </div>
@@ -132,6 +146,12 @@ export function EnVivo({ r }: { r: RoomView | null }) {
     if (r?.me && door !== 'privada' && door !== was.current && r.me !== r.hostId) { pop(); toast(door === 'publica' ? 'Esta partida está en vivo' : `La pueden ver las amistades de ${nameOf(r, r.hostId)}`); }
     was.current = door;
   }, [door, r?.code]);
+  // Al abrir el micrófono con público, cada quien dice una vez si le oyen. Cerrar la pregunta es que no.
+  const { air } = useMic();
+  useEffect(() => {
+    if (air === 'pregunta' && r) void sure('¿Dejas que te oiga el público?', 'Que me oiga', false, door === 'publica' ? 'Cualquiera puede mirar esta partida' : r.me === r.hostId ? 'La miran tus amistades' : `La miran las amistades de ${nameOf(r, r.hostId)}`, 'Solo quienes juegan').then(setAir);
+  }, [air]);
+  useEffect(() => { if (!r?.mira) leaveStand(); }, [!r?.mira]);
   return r && (r.mira || (r.me && r.door !== 'privada')) ? <Aplausos eye={!!r.mira} off={!!r.me && busy(r)} hand={!!r.me && r.phase !== 'lobby' && r.phase !== 'podium' && !!(r.domino ?? r.cuadrado)} /> : null;
 }
 

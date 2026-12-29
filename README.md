@@ -319,7 +319,7 @@ Se activan con variables de entorno en el servidor:
 | `PUBLIC_URL` | La dirección oficial, `https://ejemplo.com`. Con ella puesta, la del alojamiento deja de abrir el juego. |
 | `MUDANZA` | `abierta`: la dirección vieja dice cuál es la nueva. Con una fecha, `2027-01-31T00:00-05:00`, lo dice hasta entonces y después no enseña nada. Sin ella, solo que ya no está ahí. |
 | `GOOGLE_VUELTA` | `https://` y la dirección vieja, mientras en la consola de Google no esté autorizada la de vuelta de la nueva. Después, vacía. |
-| `VOZ_MB` | Megas al mes para la voz que no puede ir directa y pasa por el servidor. Si no se pone, 2000. Con `0`, nunca pasa. |
+| `VOZ_MB` | Megas al mes para la voz que no puede ir directa y pasa por el servidor. Si no se pone, 2000. Con `0`, nunca pasa. El público de las partidas en vivo gasta de ahí como mucho tres cuartas partes. |
 
 Las tablas se crean solas al arrancar. Las claves de los avisos se generan la primera vez y se guardan en la base.
 
@@ -352,6 +352,13 @@ python arte/recorte.py fotos client/src/horno   # las recorta y las deja en WebP
 
 Es un sistema propio, sin proveedor ni cuenta. La voz va directa y cifrada de un teléfono a otro; como en cualquier llamada, para encontrarse cada teléfono conoce la dirección de internet del otro. Cuando no pueden, pasa por el servidor, que no guarda nada y para al llegar a `VOZ_MB`. A quien está en el mismo cuarto no se le repite la voz por el altavoz. `test/microfono.test.ts` cubre el servidor.
 
+**El público también oye.** Quien mira una partida en vivo oye a quien lo permita, y a nadie más. Lo lleva `client/src/oyente.ts`, y el altavoz está en su barra.
+
+- Al abrir el micrófono con la partida abierta se le pregunta a cada persona, una vez, si le oye el público. Cerrar la pregunta es que no. En la partida se cambia desde el menú, y en la sala, cerrando y abriendo el micrófono. Un sí para las amistades no vale si después puede mirar cualquiera: se pregunta otra vez.
+- Esa voz va siempre por el servidor, nunca directa: así nadie de fuera conoce la dirección de internet de quien juega. Sale en tandas de 200 ms (`voz:tanda`), solo mientras alguien hable y alguien del público oiga.
+- Oír una hora sin silencios gasta unos 33 MB por persona. Con el tope de siempre salen unas 45 horas al mes. Al gastarse, a quien mira se le va el altavoz y la partida sigue igual; quienes juegan conservan su parte.
+- A quien mira desde la misma casa que alguien de la partida le sale apagada, porque ya se oyen. Con un toque la enciende.
+
 **Hablar en los chats.** En un chat o en un grupo, quien toca «Hablar» ya está dentro; los demás lo ven en la conversación, en la lista y en un aviso, y entran cuando quieran. No suena ningún timbre. `server/charla.ts` lleva quién está (hasta 12 personas), el contador y lo que queda escrito («Hablaron 12:34»); en el teléfono, `client/src/charla.ts` guarda lo que dice el servidor, `microfono.ts` lleva la voz y `Charla.tsx` lo que se ve.
 
 - El tiempo corre mientras hay dos personas o más, y es el mismo en todos los teléfonos. En las partidas no hay contador: la voz de una sala dura lo que se esté en ella.
@@ -365,7 +372,7 @@ Es un sistema propio, sin proveedor ni cuenta. La voz va directa y cifrada de un
 
 `server/vivo.ts` y, en el teléfono, `client/src/vivo.ts` y `Vivo.tsx`. En la sala, quien manda escoge quién puede mirar: nadie (así nace siempre), sus amistades o cualquiera. Las que se pueden mirar salen en el inicio, en «En vivo», y cada una tiene su enlace, `/vivo/ID`, que no dice el código de la sala. Para mirar no hace falta cuenta; para jugar, sí.
 
-- Quien mira ve lo mismo que la TV: ni manos, ni quién es el impostor, ni el chat, ni la voz. Puede reaccionar, y con «Quiero jugar» se apunta para la siguiente; quien manda dice sí o no, y si dice que sí entra sin escribir el código.
+- Quien mira ve lo mismo que la TV: ni manos, ni quién es el impostor, ni el chat. Oye a quien lo permita (ver «La voz en vivo»). Puede reaccionar, y con «Quiero jugar» se apunta para la siguiente; quien manda dice sí o no, y si dice que sí entra sin escribir el código.
 - Quienes juegan ven un ojo con cuánta gente mira debajo del botón del menú, y desde el menú se comparte el enlace o se cierra. Al entrar a una sala abierta sale un aviso.
 - Las reacciones del público se juntan y se mandan cada medio segundo. A quien le toca hacer algo no se le enseñan.
 - Google no deja entrar desde el navegador de Instagram, TikTok y otras: ahí, en vez de su botón, sale «Abrir en Safari» o «Abrir en Chrome», en la misma página.
