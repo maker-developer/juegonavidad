@@ -60,7 +60,8 @@ sus frases para los minijuegos en `OWN` (`server/party.ts`) y su dibujo (`DISENO
 
 ## ¡Basta!
 Sale una letra con el dado y hay seis casillas: nombre, animal, lugar, comida, cosa y una sorpresa que cambia. Quien las llena grita
-¡Basta! y se cierra la hoja de todos. Son 3, 5, 8 o 12 letras, sin repetir ninguna, y la última vale el doble.
+¡Basta! y se cierra la hoja de todos. Se juega sin límite, sin repetir letra hasta que salen todas: al cerrar cada una, quien manda en la sala
+puede tocar **¡La última!**, y la siguiente vale el doble y lleva al podio. En la sala también se puede fijar que sean 3, 5 u 8 letras.
 
 - **Puntos:** 200 si nadie más llenó esa casilla, 100 si tu palabra es única y 50 si se repite. Gritar suma 50 si valen las seis, y resta 50
   por cada una que no valga.
@@ -110,7 +111,8 @@ sentaran juntos. Nadie cambia de sitio en toda la partida.
    quien tenga más y, si hay empate en el corte, se escapa.
 4. **La última oportunidad.** Quien cae dice qué palabra era. La palabra se enseña y quienes la sabían tocan Sí o No; en la duda, a su favor.
 
-Son 3, 5, 8 o 12 rondas; la última vale el doble. Con un televisor, la mesa se ve allí y cada teléfono sigue con la suya.
+Se juega sin límite: al cerrar cada ronda, quien manda en la sala puede tocar **¡La última!**, y la siguiente vale el doble y lleva al podio.
+En la sala también se puede fijar que sean 3, 5 u 8 rondas. Con un televisor, la mesa se ve allí y cada teléfono sigue con la suya.
 
 | Qué | Puntos |
 |---|---|
@@ -220,7 +222,7 @@ Dos personas, un tablero en medio y un reloj cada una. Si hay más gente, espera
 | Qué | Cómo |
 |---|---|
 | Quién empieza | Una de las dos escoge entre dos campanas: debajo de cada una hay un peón. En la revancha cambian de color |
-| El reloj | 3, 5 o 10 minutos cada quien, o sin reloj. Con cada jugada se ganan 2, 3 o 5 segundos. Si se acaba, se pierde |
+| El reloj | Sin reloj, salvo que en la sala se escojan 3, 5 o 10 minutos cada quien. Con cada jugada se ganan 2, 3 o 5 segundos. Si se acaba, se pierde |
 | Tablas | Se ofrecen con un botón. Si no se aceptan, hay que esperar diez jugadas para insistir |
 | Devolver | Cada quien puede pedir que le devuelvan su última jugada, y la otra persona dice sí o no |
 | Quien espera | Quien gana se queda y quien pierde deja el sitio. Con tablas, sale quien lleva más partidas seguidas |

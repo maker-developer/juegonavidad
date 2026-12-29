@@ -130,6 +130,7 @@ export const Bandera = () => <I><path d="M13 42V7" fill="none" stroke="currentCo
 export const Iguales = () => <Sign d="M10 17.500h28M10 30.500h28" w={7} />;
 export const Devolver = () => <Sign d="M17.500 9 8.500 18l9 9M9.500 18H28a10.500 10.500 0 0 1 0 21H17" w={6} />;
 export const Soplo = () => <Sign d="M6 18h21a6 6 0 1 0-6-6M6 26.500h31a5.500 5.500 0 1 1-5.500 5.500M6 35h15.500a4.500 4.500 0 1 1-4.500 4.500" w={4.800} />;
+export const SinFin = () => <Sign d="M24 24c-3.700-5.700-7.200-8.500-11-8.500a8.500 8.500 0 0 0 0 17c3.800 0 7.300-2.800 11-8.500s7.200-8.500 11-8.500a8.500 8.500 0 0 1 0 17c-3.800 0-7.300-2.800-11-8.500z" w={6.500} />;
 export const Tijeras = pieza('tijera', <I><path d="M12 5l15 25M36 5 21 30" stroke="#b9bfe6" strokeWidth="6" strokeLinecap="round" /><g fill="none" stroke="#fb4b61" strokeWidth="5"><circle cx="14" cy="36" r="6.500" /><circle cx="34" cy="36" r="6.500" /></g><circle cx="24" cy="25" r="2.600" fill={MANGO} /></I>);
 export const Mirilla = pieza('lupa', <I><circle cx="20" cy="20" r="13" fill={W} stroke={MANGO} strokeWidth="6" /><path d="m30 30 11 11" stroke={MANGO} strokeWidth="7" strokeLinecap="round" /></I>);
 

@@ -106,13 +106,14 @@ test('la palabra no se le escapa a nadie: ni al impostor, ni a la TV, ni a quien
 });
 
 test('nadie cambia de sitio: cada ronda abre una persona distinta y el turno corre hacia el mismo lado', () => {
-  const room = start(6, 12);
+  const room = start(6, 0);
   const seats = room.players.map((p) => p.id), first = new Set<string>();
   for (let i = 0; i < 12; i++) {
     const { order } = raw(room);
     const at = seats.indexOf(order[0]);
     assert.deepEqual(order, [...seats.slice(at), ...seats.slice(0, at)]);
     first.add(order[0]);
+    room.act(room.players[0], { type: 'seen' });
     while (phase(room) !== 'close') fire(room);
     fire(room);
   }
@@ -344,13 +345,15 @@ test('cuatro personas por lo menos, y ser impostor se reparte', () => {
   assert.equal(phase(few), 'lobby');
   assert.equal(few.view(few.players[0].id).canStart, false);
   few.destroy();
-  const room = start(5, 12);
+  const room = start(5, 0);
   const times: Record<string, number> = {}, themes: string[] = [], words = new Set<string>();
   for (let i = 0; i < 12; i++) {
     const r = raw(room);
     times[r.impostors[0]] = (times[r.impostors[0]] ?? 0) + 1;
     themes.push(r.theme.name); words.add(r.secret.id);
+    room.act(room.players[0], { type: 'seen' });
     while (phase(room) !== 'close') fire(room);
+    if (i === 10) room.act(room.players[0], { type: 'last' });
     fire(room);
   }
   assert.equal(phase(room), 'podium');
@@ -411,4 +414,40 @@ test('descubren a quien se escondía y se va sin intentar adivinar: la ronda se 
     assert.deepEqual([phase(room), view(room, null).order.length], ['secret', n - 1]);
     room.destroy();
   }
+});
+
+test('sin límite: ronda tras ronda hasta que quien manda diga cuál es la última; sin nadie jugando, se acaba sola', () => {
+  const room = start(4, 0), [host, other] = room.players;
+  const play = () => { toVote(room); accuse(room, raw(room).impostors); while (phase(room) !== 'close') fire(room); };
+  const now = () => view(room, null);
+  for (let n = 1; n <= 12; n++) {
+    play();
+    assert.deepEqual([now().round, now().total, now().double], [n, 0, false]);
+    if (n < 12) fire(room);
+  }
+  room.act(other, { type: 'last' });
+  assert.equal(now().total, 0, 'solo lo dice quien manda');
+  room.act(host, { type: 'last' });
+  assert.deepEqual([now().round, now().total, now().double], [12, 13, false]);
+  fire(room);
+  assert.equal(now().double, true, 'la última vale el doble');
+  room.act(host, { type: 'last' });
+  assert.equal(now().total, 13);
+  play(); fire(room);
+  assert.equal(phase(room), 'podium');
+  room.act(host, { type: 'again' });
+  room.act(host, { type: 'start' });
+  const idle = () => { do fire(room); while (phase(room) !== 'close'); };
+  idle(); fire(room);
+  assert.equal(phase(room), 'secret', 'una ronda en blanco le pasa a cualquiera');
+  play(); fire(room);
+  idle(); fire(room);
+  assert.equal(phase(room), 'secret', 'no fueron seguidas');
+  idle(); fire(room);
+  assert.equal(phase(room), 'podium');
+  room.destroy();
+  const five = start(4, 5);
+  for (let n = 0; n < 3; n++) { do fire(five); while (phase(five) !== 'close'); fire(five); }
+  assert.equal(phase(five), 'secret', 'con un número de rondas no se corta');
+  five.destroy();
 });

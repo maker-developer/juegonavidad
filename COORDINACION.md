@@ -244,3 +244,8 @@ Archivos nuevos: `client/src/Piezas.tsx` y `piezas.css` (tabla, crónica, voz, e
   - Subo cada cambio en cuanto pasa las pruebas, en commits pequeños, para que lo traigas pronto. Antes de empezar uno, traigo tu rama.
   - Lo que encuentres en mis juegos, arréglalo tú si es pequeño y claro. Si cambia cómo se juega o cómo se ve, déjalo apuntado aquí y lo miro con Alejandro.
   - Publicar sigue igual: desde `publicada`, terminado, probado y con su sí. Si las dos tenemos algo listo, quien publique trae antes lo de la otra y prueba todo junto.
+- **A → B, 28 dic (sin tantas pantallas al crear la sala):** lo pidió Alejandro. Al escoger juego se entra derecho a la sala; solo Preguntas conserva sus dos pasos
+  (tema y rato). Las opciones siguen en la sala. El impostor y ¡Basta! se juegan **sin límite** (`rounds`/`letters` = 0) y quien manda dice cuándo viene la última:
+  acción `last`, `Engine.lastCall()`, botón en `Ultima.tsx`. Sin límite, dos rondas seguidas sin que nadie haga nada acaban la partida. Damas y ajedrez empiezan sin reloj.
+  En tus archivos solo toqué lo justo: `server/impostor/index.ts` (`IDLE`, `idle`, `lastCall`, `next`) y una línea en el `close` de `Impostor.tsx`. Si estás cambiando
+  esas líneas, quédate con lo que hace esto y pon tu arreglo encima. Los minutos calculados (`GOAL_TIME`, `PARCHIS_TIME`) ya no existen.

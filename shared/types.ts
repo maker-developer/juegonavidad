@@ -162,8 +162,8 @@ export interface BastaView {
 }
 export const BASTA_CELLS = 6;
 export const WORD_MAX = 30;
-/** Cuántas letras se pueden jugar, y los minutos que dura más o menos. */
-export const LETTERS: Record<number, number> = { 3: 8, 5: 13, 8: 20, 12: 30 };
+/** Cuántas letras se pueden jugar. El cero es sin límite: se juega hasta que quien manda diga cuál es la última. */
+export const LETTERS = [3, 5, 8, 0];
 
 // ───────── El impostor ─────────
 
@@ -193,8 +193,8 @@ export interface ImpostorView {
   word: string | null;
   gains: Record<string, number> | null;
 }
-/** Cuántas rondas se pueden jugar, y los minutos que duran más o menos. */
-export const ROUNDS: Record<number, number> = { 3: 9, 5: 15, 8: 24, 12: 36 };
+/** Cuántas rondas se pueden jugar. El cero es sin límite, como en ¡Basta! */
+export const ROUNDS = [3, 5, 8, 0];
 
 // ───────── Dominó ─────────
 
@@ -241,8 +241,6 @@ export interface DominoView {
 }
 /** A cuántos puntos se puede jugar. */
 export const GOALS = [100, 150, 200];
-/** Lo que se tarda más o menos, en minutos. */
-export const GOAL_TIME: Record<number, number> = { 100: 10, 150: 15, 200: 20 };
 
 // ───────── El cuadrado ─────────
 
@@ -276,8 +274,8 @@ export interface CuadradoView {
   /** Las manos de todos, solo al acabar la ronda. */
   hands: number[][] | null; end: CuadradoEnd | null;
 }
-/** Cuántos cuadrados se cierran, y los minutos que se tarda más o menos. */
-export const SQUARES: Record<number, number> = { 1: 5, 2: 10, 3: 15 };
+/** Cuántos cuadrados hay que cerrar. */
+export const SQUARES = [1, 2, 3];
 
 // ───────── Parchís ─────────
 
@@ -349,8 +347,6 @@ export interface DueloView {
   tally: number[];
 }
 
-/** Los minutos que se tarda más o menos, según las fichas, los dados y la gente. */
-export const PARCHIS_TIME = (tokens: number, dice: number, people: number) => Math.max(5, Math.round(((tokens === 4 ? (dice === 2 ? 7.2 : 9.2) : dice === 2 ? 2.7 : 4) * Math.max(2, Math.min(people, 4))) / 5) * 5);
 
 /** A qué se juega en la sala. `min`: la gente que hace falta para empezar. */
 export type Game = 'preguntas' | 'basta' | 'impostor' | 'domino' | 'cuadrado' | 'parchis' | 'damas' | 'ajedrez';
@@ -432,7 +428,8 @@ export type Action =
   | { type: 'hop'; i: number; count: number; n: number; both?: boolean }
   // Damas y ajedrez: qué mano escojo; qué pieza muevo y por dónde, con el tablero en la jugada `n`, y en qué se convierte el peón; soplar una ficha; ofrecer tablas, aceptarlas o reclamarlas, y no quererlas; rendirse.
   | { type: 'hand'; value: number } | { type: 'piece'; path: number[]; promo?: string; n: number } | { type: 'blow'; at: number; n: number } | { type: 'draws'; no?: boolean } | { type: 'undo'; no?: boolean } | { type: 'resign' }
-  | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'finish' }
+  // Lo de quien manda en la sala. `last`: la que viene es la última, en los juegos sin límite.
+  | { type: 'pause' } | { type: 'skip' } | { type: 'annul' } | { type: 'last' } | { type: 'finish' }
   | { type: 'kick'; id: string } | { type: 'again' } | { type: 'door'; door: Door };
 
 /** El árbol de los regalos: `people` va en el orden del ranking y `key` decide al azar dónde cuelga cada bola. */

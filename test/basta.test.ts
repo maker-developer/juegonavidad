@@ -260,11 +260,60 @@ test('partida entera: letras sin repetir, la última vale el doble y el podio re
   room.act(room.players[0], { type: 'again' });
   assert.deepEqual([room.phase, room.view(null).basta, room.game], ['lobby', null, 'basta']);
   // La bolsa sigue: en la siguiente salen antes las letras que faltan.
-  room.act(room.players[0], { type: 'start', letters: 12 });
+  room.act(room.players[0], { type: 'start', letters: 8 });
   assert.deepEqual(scores(room), [0, 0, 0]);
   const next = [...raw(room).bag, raw(room).r.letter];
   assert.ok(letters.every((l) => !next.includes(l)));
   room.destroy();
+});
+
+test('sin límite: se juega hasta que quien manda diga cuál es la última, y esa vale el doble', () => {
+  const room = start(3, 0), [host, other] = room.players;
+  const now = () => room.view(null).basta!;
+  const play = () => { until(room, 'write'); draft(room, 1, good(room, 1)); until(room, 'round'); };
+  const letters: string[] = [];
+  // Una letra más que el abecedario: no se acaba, y al dar la vuelta vuelven a valer todas.
+  for (let n = 1; n <= ALPHABET.length + 1; n++) {
+    play();
+    assert.deepEqual([now().round, now().total, now().double], [n, 0, false]);
+    letters.push(now().letter!);
+  }
+  assert.equal(new Set(letters.slice(0, -1)).size, ALPHABET.length);
+  assert.deepEqual(now().used, letters.slice(-1));
+  room.act(other, { type: 'last' });
+  assert.equal(now().total, 0, 'solo lo dice quien manda');
+  room.act(host, { type: 'last' });
+  assert.equal(now().total, ALPHABET.length + 2);
+  room.act(host, { type: 'last' });
+  assert.equal(now().total, ALPHABET.length + 2, 'y una sola vez');
+  play();
+  assert.equal(now().double, true);
+  fire(room);
+  assert.equal(room.phase, 'podium');
+  // La siguiente partida vuelve a ser sin límite.
+  room.act(host, { type: 'again' });
+  room.act(host, { type: 'start' });
+  assert.equal(now().total, 0);
+  until(room, 'write');
+  room.act(host, { type: 'last' });
+  assert.equal(now().total, 0, 'a media letra, no');
+  room.destroy();
+});
+
+test('sin límite y sin nadie jugando, se acaba sola; con un número de letras, no', () => {
+  const alone = start(3, 0);
+  until(alone, 'round'); fire(alone);
+  assert.equal(alone.phase, 'toss', 'una letra en blanco le pasa a cualquiera');
+  until(alone, 'write'); draft(alone, 1, good(alone, 1)); until(alone, 'round'); fire(alone);
+  until(alone, 'round'); fire(alone);
+  assert.equal(alone.phase, 'toss', 'no fueron seguidas');
+  until(alone, 'round'); fire(alone);
+  assert.equal(alone.phase, 'podium');
+  alone.destroy();
+  const five = start(3, 5);
+  for (let n = 0; n < 3; n++) { until(five, 'round'); fire(five); }
+  assert.equal(five.phase, 'toss');
+  five.destroy();
 });
 
 test('empate: muerte súbita, y gana la primera palabra que el juego conoce', () => {
@@ -429,8 +478,8 @@ test('en la tabla del grupo, los puntos de ¡Basta! no se comparan con los de la
   });
   const people = [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Leo' }];
   const mix = groupTable(people, [row('2', 'a', 1, 4200, 'basta'), row('2', 'b', 2, 100, 'basta'), row('1', 'b', 1, 640, 'mundo'), row('1', 'a', 2, 300, 'mundo')]);
-  assert.deepEqual(mix.records.find((r) => r.kind === 'puntos'), { kind: 'puntos', id: 'b', value: 640 });
-  assert.deepEqual([mix.games, mix.rows.map((r) => [r.id, r.wins, r.best])], [2, [['b', 1, 640], ['a', 1, 300]]]);
+  assert.deepEqual(mix.records.find((r) => r.kind === 'puntos'), { game: 'preguntas', kind: 'puntos', id: 'b', value: 640 });
+  assert.deepEqual([mix.games, mix.rows.map((r) => [r.id, r.wins, r.best])], [2, [['a', 1, 300], ['b', 1, 640]]], 'una victoria cada quien y una a una: van por el nombre');
   const alone = groupTable(people, [row('2', 'a', 1, 4200, 'basta'), row('2', 'b', 2, 100, 'basta')]);
   assert.equal(alone.records.find((r) => r.kind === 'puntos')!.value, 4200);
 });

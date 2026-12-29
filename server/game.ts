@@ -177,8 +177,9 @@ export class Room implements Table {
   pack: Pack = 'mundo';
   /** A qué se juega. Las preguntas viven aquí; los demás juegos, en su propia pieza. */
   game: Game = 'preguntas';
-  letters = 5;
-  rounds = 5;
+  /** Cuántas letras y cuántas rondas. El cero es sin límite. */
+  letters = 0;
+  rounds = 0;
   /** Quién puede mirar sin jugar (server/vivo.ts), y con qué nombre: el código de la sala sirve para entrar y ese no se enseña. */
   door: Door = 'privada';
   air = airId();
@@ -262,8 +263,8 @@ export class Room implements Table {
   get engine(): Engine | null { return this.basta ?? this.impostor ?? this.domino ?? this.cuadrado ?? this.parchis ?? this.duelo; }
   /** Los juegos en que importa dónde se sienta cada quien. */
   private get seating() { return this.domino ?? this.cuadrado ?? this.parchis ?? this.duelo; }
-  /** Lo que dura más o menos la partida que se escogió. */
-  get length(): number { return this.game === 'basta' ? LETTERS[this.letters] : this.game === 'impostor' ? ROUNDS[this.rounds] : this.domino?.goal ?? this.cuadrado?.goal ?? this.parchis?.tokens ?? this.duelo?.minutes ?? this.minutes; }
+  /** De qué largo se escogió la partida, en la medida de cada juego. */
+  get length(): number { return this.game === 'basta' ? this.letters : this.game === 'impostor' ? this.rounds : this.domino?.goal ?? this.cuadrado?.goal ?? this.parchis?.tokens ?? this.duelo?.minutes ?? this.minutes; }
   /** Con qué nombre se apunta la partida en las cuentas. */
   get label(): string { return this.engine?.label ?? this.pack; }
 
@@ -1655,11 +1656,11 @@ export class Room implements Table {
   setup({ game, minutes, pack, letters, rounds, goal, prizes, squares, dice, tokens, duos, clock, size, blow }: { [K in keyof Settings]?: unknown }) {
     if (typeof game === 'string' && Object.hasOwn(GAMES, game)) this.game = game as Game;
     if (UNSEEN.includes(this.game)) this.door = 'privada';
-    if (typeof letters === 'number' && Object.hasOwn(LETTERS, letters)) this.letters = letters;
-    if (typeof rounds === 'number' && Object.hasOwn(ROUNDS, rounds)) this.rounds = rounds;
+    if (LETTERS.includes(letters as number)) this.letters = letters as number;
+    if (ROUNDS.includes(rounds as number)) this.rounds = rounds as number;
     if (this.domino && GOALS.includes(goal as number)) this.domino.goal = goal as number;
     if (this.domino && typeof prizes === 'boolean') this.domino.prizes = prizes;
-    if (this.cuadrado && typeof squares === 'number' && Object.hasOwn(SQUARES, squares)) this.cuadrado.squares = squares;
+    if (this.cuadrado && SQUARES.includes(squares as number)) this.cuadrado.squares = squares as number;
     if (this.parchis) {
       if (dice === 1 || dice === 2) this.parchis.dice = dice;
       if (tokens === 2 || tokens === 4) this.parchis.tokens = tokens;
@@ -1713,6 +1714,9 @@ export class Room implements Table {
           this.tie!.round--;
           this.tieAsk();
         }
+        return true;
+      case 'last':
+        if (this.playing) this.engine?.lastCall?.();
         return true;
       case 'finish':
         if (this.playing && !this.final) this.quietly(() => {

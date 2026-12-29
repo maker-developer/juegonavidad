@@ -146,7 +146,8 @@ test('el reloj corre solo para quien piensa, y cada jugada da unos segundos', (t
   assert.deepEqual([phase(room), v(room).won, v(room).end, v(room).left[1]], ['over', 0, 'tiempo', 0]);
   room.destroy();
   for (const min of Object.keys(CLOCKS).map(Number)) { const x = begin('damas', 2, { clock: min }); assert.deepEqual([v(x).minutes, v(x).left[0]], [min, min * 60_000]); x.destroy(); }
-  const odd = lobby('damas', 2, { clock: 7 });
+  const odd = lobby('damas', 2, { clock: 5 });
+  odd.act(odd.players[0], { type: 'setup', clock: 7 } as Action);
   assert.equal(v(odd).minutes, 5, 'ni otros minutos');
   odd.destroy();
 });
@@ -411,7 +412,7 @@ test('damas: el tablero grande y lo que se escoge en la sala', (t) => {
   assert.deepEqual([v(room).size, v(room).blow], [10, true]);
   room.destroy();
   const odd = lobby('damas', 2, { size: 9, blow: 'x', clock: '3' });
-  assert.deepEqual([v(odd).size, v(odd).blow, v(odd).minutes], [8, false, 5]);
+  assert.deepEqual([v(odd).size, v(odd).blow, v(odd).minutes], [8, false, 0], 'sin tocar nada, sin reloj');
   odd.destroy();
 });
 
